@@ -21,6 +21,20 @@ for sub in sorted(glob.glob(os.path.join(D, 'ab_m*'))):
     rows_f = os.path.join(sub, 'diag_f1_grind_rows.jsonl')
     if not os.path.exists(rows_f): continue
     rows = [json.loads(l) for l in open(rows_f)]
+    # Dedup (2026-08-10): the 07.08. launcher fired twice, so that run's
+    # jsonl holds every game exactly twice, bit-identically -- the engine is
+    # deterministic given a seed, so a duplicate adds no information. Left
+    # in, it halves the apparent variance: the draw-rate CI came out sqrt(2)
+    # too narrow. The paired delta was never affected (it pairs on seed_idx).
+    seen, dedup = set(), []
+    for r in rows:
+        k = (r['seed_idx'], r['cand'], r['cand_home'])
+        if k in seen: continue
+        seen.add(k); dedup.append(r)
+    if len(dedup) != len(rows):
+        print(f"  !! {len(rows)-len(dedup)} duplicitnich radku zahozeno "
+              f"({len(rows)} -> {len(dedup)})")
+    rows = dedup
     if not rows: continue
     mi = rows[0]['matchup']
     n = len(rows)
