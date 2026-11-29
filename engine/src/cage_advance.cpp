@@ -616,6 +616,16 @@ CageAdvancePlanner::AssignmentResult CageAdvancePlanner::tryAssign(
         }
         carrierBlocker = occ;
     }
+    // N9a (uživatel 29.11.2026: „připouštím riziko na roh ale nestavět nosiče vedle něj - jen roh“): krok nesmí skončit
+    //   s nosičem vedle ležícího soupeře — vstane (3 pole) a bije z místa, bez úhybu a bez cesty, kterou by klec zavřela.
+    //   Omráčený smí (v příštím tahu nevstane). Stání na místě (step 0) zůstává — nouzi řeší N9b (Guardy, faul).
+    if (step > 0 && extraFeatureOn(kN9NoProneByCarrier)) {
+        bool proneNext = false;
+        state.forEachOnPitch(opponent(mySide), [&](const Player& o) {
+            if (o.state == PlayerState::PRONE && o.position.distanceTo(newPos) == 1) proneNext = true;
+        });
+        if (proneNext) return res;
+    }
     res.newCarrierPos = newPos;
 
     // Slots: front diagonal pair first (the screen the advance is for),

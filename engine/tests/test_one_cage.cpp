@@ -3714,6 +3714,11 @@ TEST(OneCageClearPath, N5FreeBackCornerHitsWithoutAReplacement) {
         g.getPlayer(2).state = PlayerState::OFF_PITCH;
         return blitzThreat(g, g.getPlayer(1));
     };
+    // odtlačení v simulaci rány (N9a × N1, 29.11.2026): blitz zadního rohu 3 na #15 (odtlačený na (16,10)) je stejně dobrý
+    //   jako roh 2 na #13 ⇒ mechanismus N5 = „blitzuje některý volný zadní roh“
+    auto backCornerBlitz = [](const CageTurn& t) {
+        return hasMacro(t, MacroType::BLITZ, 2) || hasMacro(t, MacroType::BLITZ, 3);
+    };
     {
         Board b = board(false);
         GameState down = b.s.clone();
@@ -3729,16 +3734,16 @@ TEST(OneCageClearPath, N5FreeBackCornerHitsWithoutAReplacement) {
         setExtraFeaturesOff(base | kN5FreeBackCorner);
         const CageTurn t = cageTurn(off);
         setExtraFeaturesOff(base);
-        EXPECT_FALSE(hasMacro(t, MacroType::BLITZ, 2, 13)) << "bez N5 roh bez náhradníka neblitzuje";
+        EXPECT_FALSE(backCornerBlitz(t)) << "bez N5 roh bez náhradníka neblitzuje";
     }
     Board runner = board(true);
-    EXPECT_FALSE(hasMacro(cageTurn(runner), MacroType::BLITZ, 2, 13)) << "soupeř za klecí ⇒ roh drží";
+    EXPECT_FALSE(hasMacro(cageTurn(runner), MacroType::BLITZ, 2)) << "soupeř za klecí ⇒ roh drží";
     Board b = board(false);
-    EXPECT_TRUE(hasMacro(cageTurn(b), MacroType::BLITZ, 2, 13)) << "N5: volný zadní roh blitzuje";
+    EXPECT_TRUE(backCornerBlitz(cageTurn(b))) << "N5: volný zadní roh blitzuje";
     setExtraFeaturesOff(kP217BestChance);                           // N7 zapnuto
     Board n7 = board(false);
     EXPECT_GT(threatWithout2(n7.s), blitzThreat(n7.s, n7.s.getPlayer(1)) + 1e-9) << "N7: roh 2 dává obrannou asistenci";
-    EXPECT_FALSE(hasMacro(cageTurn(n7), MacroType::BLITZ, 2, 13)) << "N7: odchod rohu by hrozbu zvedl ⇒ neblitzuje";
+    EXPECT_FALSE(hasMacro(cageTurn(n7), MacroType::BLITZ, 2)) << "N7: odchod rohu by hrozbu zvedl ⇒ neblitzuje";
 }
 
 // ⭐ N2b (uživatel 26.11.: „1 má se zahrát když se vybere - nevybírat z jiných“). Klec postoupí bezpečně (soupeř 13
@@ -3954,7 +3959,23 @@ TEST(OneCageClearPath, N1dHelperFirstThenTheBlitzOnTwoDice) {
     ASSERT_GE(t.macros.size(), 2u);
     EXPECT_EQ(t.macros[0].type, MacroType::REPOSITION) << "napřed pomocník";
     EXPECT_EQ(t.macros[0].playerId, 6);
-    EXPECT_EQ(t.macros[0].targetPos, (Position{16, 4}));
+    // pole pomocníka: vedle cíle a s ním 2 kostky (od odtlačení v simulaci rány 29.11.2026 volí (16,5) — (16,4) nechá
+    //   volné jako pole, kam se #14 odtlačí; obojí dává asistenci)
+    EXPECT_EQ(t.macros[0].targetPos.distanceTo(Position{15, 5}), 1) << "pomocník vedle cíle";
+    {   // blitz 7 je s pomocníkem na jeho poli na 2 kostky z některého volného pole vedle cíle (pole doběhu makro nenese)
+        GameState s = n1dBoard(true).s.clone();                    // deska před tahem
+        s.getPlayer(6).position = t.macros[0].targetPos;
+        int best = 0;
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) {
+                const Position sq{15 + dx, 5 + dy};
+                if ((dx == 0 && dy == 0) || s.getPlayerAtPosition(sq)) continue;
+                GameState at = s.clone();
+                at.getPlayer(7).position = sq;
+                best = std::max(best, blockDiceCount(at, at.getPlayer(7), at.getPlayer(14)));
+            }
+        EXPECT_GE(best, 2) << "s pomocníkem na jeho poli 2 kostky";
+    }
     EXPECT_EQ(t.macros[1].type, MacroType::BLITZ);
     EXPECT_EQ(t.macros[1].playerId, 7);
     EXPECT_EQ(t.macros[1].targetId, 14);
