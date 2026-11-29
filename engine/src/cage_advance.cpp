@@ -392,25 +392,11 @@ double blitzThreat(const GameState& state, const Player& carrier, double stopAbo
             dirty.push_back(p->id);
     }
     if (dirty.empty()) return plain;
-    // riziko jednoho výběru rohů v daném pořadí (blokaře bere hladově, každý jiný)
-    auto evalOrder = [&](const std::vector<int>& corners) -> double {
-        std::vector<int> blockers;
+    // riziko pro dané rohy a dané blokaře (blockers[i] blokuje corners[i])
+    auto riskFor = [&](const std::vector<int>& corners, const std::vector<int>& blockers) -> double {
         std::vector<std::pair<int, CornerBlockOutcome>> hits;
-        for (int cid : corners) {
-            const Player& c = state.getPlayer(cid);
-            int bestId = -1;
-            CornerBlockOutcome best{-1.0, 0.0};
-            state.forEachOnPitch(opponent(side), [&](const Player& o) {
-                if (o.state != PlayerState::STANDING || o.position.distanceTo(c.position) != 1) return;
-                if (std::find(blockers.begin(), blockers.end(), o.id) != blockers.end()) return;
-                const CornerBlockOutcome out = cornerBlockOutcome(state, o, c);
-                if (out.removed > best.removed + 1e-12 ||
-                    (std::abs(out.removed - best.removed) <= 1e-12 && out.nothing > best.nothing)) { best = out; bestId = o.id; }
-            });
-            if (bestId < 0) return -1.0;                                  // roh nemá kdo napadnout
-            blockers.push_back(bestId);
-            hits.push_back({cid, best});
-        }
+        for (size_t i = 0; i < corners.size(); ++i)
+            hits.push_back({corners[i], cornerBlockOutcome(state, state.getPlayer(blockers[i]), state.getPlayer(corners[i]))});
         double risk = 0.0;
         const int h = static_cast<int>(hits.size());
         for (int gone = 0; gone < (1 << h); ++gone) {                    // které rohy blok odstranil
@@ -419,27 +405,83 @@ double blitzThreat(const GameState& state, const Player& carrier, double stopAbo
             if (pr <= 0.0) continue;
             // Roh pryč z desky. Sražený by ležel na poli (pole by blokoval, jen bez zóny a asistence), odtlačený pole
             // uvolní — bere se horší z obou: pole volné (soupeř do něj může vstoupit a bít odtamtud).
-            auto threatWith = [&](bool lieInPlace) {
+            // N7 (29.11.2026, g0052): `follow` = rohy, na jejichž pole blokař udělal follow-up — blokař tam stojí (vedle
+            //   nosiče: zóna, asistence útočníkovi) a jeho domovské pole je volné (ork #13 z (14,6) na (13,6) ⇒ Black Orc
+            //   prošel přes (14,6) na (13,7) bez úhybu a srazil nosiče; model dřív nechal blokaře doma: 0,11 místo ~0,32).
+            //   Follow-up volí útočník ⇒ bere se nejhorší podmnožina. Roh se Stand Firm pole neopouští ⇒ bez follow-upu.
+            auto threatWith = [&](bool lieInPlace, int follow) {
                 GameState sim = state.clone();
                 for (int i = 0; i < h; ++i) {
                     if (!(gone & (1 << i))) continue;
                     Player& gone1 = sim.getPlayer(hits[i].first);
                     if (lieInPlace) { gone1.state = PlayerState::PRONE; continue; }
+                    const Position cornerSq = gone1.position;
                     gone1.state = PlayerState::OFF_PITCH;
                     gone1.position = Position{-1, -1};
+                    if (follow & (1 << i)) sim.getPlayer(blockers[i]).position = cornerSq;
                 }
                 return singleHitThreat(sim, sim.getPlayer(carrier.id), 2.0, blockers);
             };
-            double th = threatWith(false);
+            int canFollow = 0;
+            if (extraFeatureOn(kN7FollowUpThreat))
+                for (int i = 0; i < h; ++i)
+                    if ((gone & (1 << i)) && !state.getPlayer(hits[i].first).hasSkill(SkillName::StandFirm)) canFollow |= 1 << i;
+            double th = 0.0;
+            for (int follow = canFollow;; follow = (follow - 1) & canFollow) {   // všechny podmnožiny canFollow
+                th = std::max(th, threatWith(false, follow));
+                if (follow == 0) break;
+            }
             // N4a: pro odtlačení do davu je to naopak — sražený roh leží na svém poli a pole odtlačení nosiče OBSAZUJE
             // (ř. 639-651: bez prázdného pole na hřišti jde nosič mimo hřiště). U kraje hřiště (jen tam může pole odtlačení
             // ležet mimo hřiště) se proto počítá i varianta „sražený leží“ a bere se horší z obou.
             const Position cp = carrier.position;
             if (crowdOn && (cp.x == 0 || cp.x == Position::PITCH_WIDTH - 1 || cp.y == 0 || cp.y == Position::PITCH_HEIGHT - 1))
-                th = std::max(th, threatWith(true));
+                th = std::max(th, threatWith(true, 0));
             risk += pr * th;
         }
         return risk;
+    };
+    // kandidáti na blok rohu: stojící soupeři vedle něj, kromě už vybraných
+    auto adjacentBlockers = [&](int cid, const std::vector<int>& taken) {
+        std::vector<int> out;
+        const Position cp = state.getPlayer(cid).position;
+        state.forEachOnPitch(opponent(side), [&](const Player& o) {
+            if (o.state == PlayerState::STANDING && o.position.distanceTo(cp) == 1 &&
+                std::find(taken.begin(), taken.end(), o.id) == taken.end()) out.push_back(o.id);
+        });
+        return out;
+    };
+    const bool anyBlocker = extraFeatureOn(kN7FollowUpThreat);
+    auto evalOrder = [&](const std::vector<int>& corners) -> double {
+        if (anyBlocker) {
+            // N7: blokaře volí soupeř — follow-up rozhoduje, KTERÉ pole se uvolní, takže hladový výběr podle šance
+            // odstranit roh nestačí (g0052: vybral by orka z (14,5), cestu otevřel ork z (14,6)) ⇒ všechny volby
+            double worst = -1.0;
+            std::vector<int> chosen;
+            std::function<void(size_t)> rec = [&](size_t k) {
+                if (k == corners.size()) { worst = std::max(worst, riskFor(corners, chosen)); return; }
+                for (int b : adjacentBlockers(corners[k], chosen)) {
+                    chosen.push_back(b);
+                    rec(k + 1);
+                    chosen.pop_back();
+                }
+            };
+            rec(0);
+            return worst;                                                 // −1 = některý roh nemá kdo napadnout
+        }
+        std::vector<int> blockers;
+        for (int cid : corners) {
+            int bestId = -1;
+            CornerBlockOutcome best{-1.0, 0.0};
+            for (int b : adjacentBlockers(cid, blockers)) {
+                const CornerBlockOutcome out = cornerBlockOutcome(state, state.getPlayer(b), state.getPlayer(cid));
+                if (out.removed > best.removed + 1e-12 ||
+                    (std::abs(out.removed - best.removed) <= 1e-12 && out.nothing > best.nothing)) { best = out; bestId = b; }
+            }
+            if (bestId < 0) return -1.0;                                  // roh nemá kdo napadnout
+            blockers.push_back(bestId);
+        }
+        return riskFor(corners, blockers);
     };
     double worst = plain;
     const int k = static_cast<int>(dirty.size());
@@ -1019,6 +1061,25 @@ CageAdvancePlan CageAdvancePlanner::riskyForward(const GameState& state, CageAdv
     //    i nad stáním nehrál a klec stála (g0035: hrozba 0,50 proti hranici 0,30). Teď vpřed i nad hranicí — po pásmech
     //    o 0,10 nahoru, aby se z kroků vpřed vzal ten v nejnižším pásmu hrozby (v pásmu nejdál). Stání s užitkem (tah na
     //    mlácení zdi těsně před klecí — N1) řeší řadič mimo tento plán.
+    // N3b (uživatel 29.11.2026: „1 ano“; g0121: postup o 1 pole s hrozbou 0,53, stát 0,11, potřeba 4 tahů ze zbývajících 5):
+    //   nad hranicí jen tehdy, když stání v tomto tahu stojí TD — potřeba tahů tempem klece (teamHasTimeSlack) se do
+    //   zbývajících bez tohoto tahu nevejde. Jinak dostavba na místě (build vezme fill ze stání).
+    if (extraFeatureOn(kN3bTimeBinds)) {
+        int need = 0;
+        teamHasTimeSlack(state, carrier, &need);
+        const int turnsLeftIncl = std::clamp(9 - state.getTeamState(carrier.teamSide).turnNumber, 0, 8);
+        if (need <= turnsLeftIncl - 1) {
+            stayNow();                                                   // fillOut = dostavba na místě
+            if (dbg)
+                fprintf(stderr, "[cage] N3b vpřed nad hranicí ne: stání TD nestojí (potřeba %d, zbývá %d), stát %.2f\n",
+                        need, turnsLeftIncl, stay);
+            if (!forward) return plan;                                   // stranou / ústup / stání — beze změny
+            CageAdvancePlan none = std::move(plan);
+            none.valid = false;
+            none.macros.clear();
+            return none;
+        }
+    }
     for (double lim = edge + 0.10; lim < 1.0 + 1e-9; lim += 0.10) {
         if (forward && plan.blitzThreat <= lim) break;   // dosavadní krok vpřed je v tomto pásmu — stačí
         CageAdvancePlan risky = pass(std::min(1.0, lim));
