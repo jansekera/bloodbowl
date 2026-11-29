@@ -2094,16 +2094,21 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
     auto rank = [&](const Player& p) { return p.position.distanceTo(cp) != 1 ? 0 : freeBackCorner(state, carrier, p) ? 1 : 2; };
     auto inCage = [&](const Player& p) { return rank(p) == 2; };
     // N1b záloha za roh: po ráně (útočník `attId` na `at`, odehraný; 1 kostka ⇒ i ležící) a sraženém cíli plán stále bezpečný
-    auto cornerCovered = [&](int attId, Position at, int defId, int dice) {
-        // náhradník: jiný volný hráč mimo klec, který na uvolněné pole rohu dojde bez hodu (plánovač sám by zadní roh
-        // někdy oželel — test CornerBlitzesOnlyWithAReplacementForTheCorner; uživatel chce zálohu vždy)
-        const Position corner = state.getPlayer(attId).position;
-        GameState sim = state.clone();   // deska po ráně: roh uvolněný (útočník na poli dopadu), cíl sražený
+    // deska po ráně: útočník na poli rány (odehraný; 1 kostka ⇒ i ležící), cíl sražený (cornerCovered i N1d)
+    auto boardAfterHit = [](const GameState& base, int attId, Position at, int defId, int dice) {
+        GameState sim = base.clone();
         Player& a = sim.getPlayer(attId);
         a.position = at;
         a.hasMoved = a.hasActed = true;
         if (dice < 2) a.state = PlayerState::PRONE;
         sim.getPlayer(defId).state = PlayerState::PRONE;
+        return sim;
+    };
+    auto cornerCovered = [&](int attId, Position at, int defId, int dice) {
+        // náhradník: jiný volný hráč mimo klec, který na uvolněné pole rohu dojde bez hodu (plánovač sám by zadní roh
+        // někdy oželel — test CornerBlitzesOnlyWithAReplacementForTheCorner; uživatel chce zálohu vždy)
+        const Position corner = state.getPlayer(attId).position;
+        const GameState sim = boardAfterHit(state, attId, at, defId, dice);   // roh uvolněný, cíl sražený
         bool spare = false;
         std::vector<Position> reach;
         sim.forEachOnPitch(side, [&](const Player& r) {
@@ -2121,51 +2126,118 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
     for (int pass = 0; pass < (n6 ? 2 : 1); ++pass)
     for (const Cand& c : cands) {
         const Player& d = state.getPlayer(c.id);
-        // (1) blok hráče, který u něj už stojí — napřed hráči mimo klec, pak víc kostek, pak Block
-        const Player* bestBlock = nullptr;
-        std::tuple<int, int, int> bestKey{INT_MAX, INT_MAX, INT_MAX};
-        state.forEachOnPitch(side, [&](const Player& a) {
-            if (pass == 1) return;   // 2. průchod jen blitz rohem (bloky zkusil 1. průchod)
-            if (a.id == carrier.id || !freeToAct(a) || a.position.distanceTo(d.position) != 1) return;
-            if (frenzyCorner(a, carrier)) return;
-            const int dice = blockDiceCount(state, a, d);
-            if (!hitAllowed(state, a, dice) || (dice < 2 && !wider)) return;   // 2+ kostky, nebo 1 s Block/Wrestle (N1b)
-            if (!hitKeepsCage(state, carrier.id, a.id, a.position, d.id, false)) return;
-            if (dice < 2 && inCage(a) && !cornerCovered(a.id, a.position, d.id, dice)) return;
-            const std::tuple<int, int, int> key{rank(a), -dice, a.hasSkill(SkillName::Block) ? 0 : 1};
-            if (key < bestKey) { bestKey = key; bestBlock = &a; }
-        });
-        if (bestBlock && pass == 0) {
-            ++n1[2];
-            if (std::get<1>(bestKey) == -1) ++n1[4];
-            if (std::get<0>(bestKey) == 2) ++n1[5];
+        // (1) blok hráče, který u něj už stojí — napřed hráči mimo klec, pak víc kostek, pak Block. `board` = deska, na
+        //   které se bije (N1d: s pomocníkem), `minDice` 2 = jen 2+ kostky; pořadí v kleci (rank) vždy podle desky tahu.
+        struct BlockPick { int id = -1; std::tuple<int, int, int> key{INT_MAX, INT_MAX, INT_MAX}; };
+        auto bestStandingBlock = [&](const GameState& board, int minDice, int excludeId) {
+            BlockPick pick;
+            const Player& t = board.getPlayer(d.id);
+            board.forEachOnPitch(side, [&](const Player& a) {
+                if (a.id == carrier.id || a.id == excludeId || !freeToAct(a) || a.position.distanceTo(t.position) != 1) return;
+                if (frenzyCorner(a, carrier)) return;
+                const int dice = blockDiceCount(board, a, t);
+                if (dice < minDice || !hitAllowed(board, a, dice)) return;   // 2+ kostky, nebo 1 s Block/Wrestle (N1b)
+                if (!hitKeepsCage(board, carrier.id, a.id, a.position, d.id, false)) return;
+                const Player& here = state.getPlayer(a.id);
+                if (dice < 2 && inCage(here) && !cornerCovered(a.id, a.position, d.id, dice)) return;
+                const std::tuple<int, int, int> key{rank(here), -dice, a.hasSkill(SkillName::Block) ? 0 : 1};
+                if (key < pick.key) { pick.key = key; pick.id = a.id; }
+            });
+            return pick;
+        };
+        // rána do fronty (s pomocníkem N1d napřed): čítač N1 [2] blok / [3] blitz, [4] 1 kostka, [5] rohem
+        auto playHit = [&](MacroType type, int attId, Position via, int dice, int attRank, std::vector<Macro> pre) {
+            ++n1[type == MacroType::BLOCK ? 2 : 3];
+            if (dice == 1) ++n1[4];
+            if (attRank == 2) ++n1[5];
             if (std::getenv("BB_CAGE_DEBUG"))
-                std::fprintf(stderr, "[cage ctl] N1 uvolnit cestu: blok %d -> %d (hrozba po %.2f, krok %d)\n",
-                             bestBlock->id, d.id, c.threat, c.step);
-            Macro b{MacroType::BLOCK, bestBlock->id, d.id, {-1, -1}};
-            wallHits_.push_back({b.playerId, b.targetId});
-            queue_ = {b};
-            return true;
+                std::fprintf(stderr, "[cage ctl] N1 uvolnit cestu: %s%s %d -> %d na %d kostky (hrozba po %.2f, krok %d)\n",
+                             pre.empty() ? "" : "s pomocníkem (N1d) ", type == MacroType::BLOCK ? "blok" : "blitz",
+                             attId, d.id, dice, c.threat, c.step);
+            Macro hit{type, attId, d.id, {-1, -1}};
+            if (type == MacroType::BLITZ) hit.viaPos = via;
+            wallHits_.push_back({hit.playerId, hit.targetId});
+            pre.push_back(hit);
+            queue_ = std::move(pre);
+        };
+        const BlockPick block = pass == 1 ? BlockPick{} : bestStandingBlock(state, wider ? 1 : 2, -1);   // 2. průchod jen blitz rohem
+        const bool blitzFree = !state.getTeamState(side).blitzUsedThisTurn;
+        const bool oneDieBlock = block.id >= 0 && std::get<1>(block.key) == -1;
+        auto playBlock = [&]() { playHit(MacroType::BLOCK, block.id, {-1, -1}, -std::get<1>(block.key), std::get<0>(block.key), {}); };
+        // N1d (uživatel 29.11.2026: „AI má vždy preferovat přijde pomoc a pak blitz na 2 kostky - když je pomocník k ruce“).
+        //   Pořadí ran v 1. průchodu: (a) blok z místa na 2+ kostky · (b) blitz na 2+ kostky bez pomoci · (c) pomocník mimo
+        //   klec bez hodu na pole vedle cíle (asistenci počítá blockDiceCount — pole v zóně jiného soupeře ji nedá, Guard ano),
+        //   pak blok z místa na 2+ (blitz zůstane), jinak blitz na 2+; pomocník nesmí plán po ráně zhoršit (planSafeOn s cílem
+        //   na zemi) · (d) blok na 1 kostku (N1b) · (e) blitz na 1 kostku (N1b, níž). Bez N1d jako dřív: blok, pak blitz.
+        //   ⏳ kniha: sjednotit pomocníka s planStart (A) a P233 addAssists do jedné funkce (simplify 29.11.).
+        const bool n1d = extraFeatureOn(kN1dAssistFirst) && pass == 0;
+        if (block.id >= 0 && !(n1d && oneDieBlock)) { playBlock(); return true; }        // (a), bez N1d i 1 kostka
+        if (n1d) {
+            const Player* plain = nullptr;
+            Position plainLanding{-1, -1};
+            BlitzKey plainKey;
+            if (blitzFree && bestCageBlitzer(state, carrier, d, false, nullptr, plain, plainLanding, plainKey)) {   // (b)
+                playHit(MacroType::BLITZ, plain->id, plainLanding, -std::get<2>(plainKey), std::get<0>(plainKey), {});
+                return true;
+            }
+            // (c) kandidáti pomocník × pole × rána; plán po ráně (drahý build) až v pořadí blok > víc kostek > kratší cesta
+            struct Help { int id; Position sq; int hitter; Position landing; bool block; int dice; int rank; int steps; };
+            std::vector<Help> helps;
+            std::vector<Position> reach;
+            state.forEachOnPitch(side, [&](const Player& h) {
+                if (h.id == carrier.id || !cageMayMove(h) || inCage(h) || h.position.distanceTo(d.position) == 1) return;
+                if (h.position.distanceTo(d.position) - 1 > static_cast<int>(h.movementRemaining)) return;   // nedojde
+                reach.clear();
+                diceFreeReach(state, h, reach);
+                for (const Position& sq : reach) {
+                    if (sq.distanceTo(d.position) != 1 || sq.distanceTo(cp) <= 1 || state.getPlayerAtPosition(sq)) continue;
+                    GameState sim = state.clone();
+                    Player& hs = sim.getPlayer(h.id);
+                    hs.position = sq;
+                    hs.hasMoved = hs.hasActed = true;
+                    const int steps = sq.distanceTo(h.position);
+                    const BlockPick bp = bestStandingBlock(sim, 2, h.id);
+                    if (bp.id >= 0) {
+                        helps.push_back({h.id, sq, bp.id, sim.getPlayer(bp.id).position, true, -std::get<1>(bp.key),
+                                         std::get<0>(bp.key), steps});
+                        continue;
+                    }
+                    const Player* bz = nullptr;
+                    Position landing{-1, -1};
+                    BlitzKey key;
+                    if (blitzFree && bestCageBlitzer(sim, sim.getPlayer(carrier.id), sim.getPlayer(d.id), false, nullptr, bz, landing, key))
+                        helps.push_back({h.id, sq, bz->id, landing, false, -std::get<2>(key), std::get<0>(key), steps});
+                }
+            });
+            std::stable_sort(helps.begin(), helps.end(), [](const Help& x, const Help& y) {
+                if (x.block != y.block) return x.block;
+                if (x.dice != y.dice) return x.dice > y.dice;
+                return x.steps < y.steps;
+            });
+            for (const Help& hp : helps) {
+                GameState sim = state.clone();
+                sim.getPlayer(hp.id).position = hp.sq;
+                sim.getPlayer(hp.id).hasMoved = sim.getPlayer(hp.id).hasActed = true;
+                if (!planSafeOn(planner_.build(boardAfterHit(sim, hp.hitter, hp.landing, d.id, hp.dice), {}, scoringRangeCage_)))
+                    continue;
+                Macro help{MacroType::REPOSITION, hp.id, -1, hp.sq};
+                help.cageManaged = true;
+                playHit(hp.block ? MacroType::BLOCK : MacroType::BLITZ, hp.hitter, hp.landing, hp.dice, hp.rank, {help});
+                return true;
+            }
+            if (oneDieBlock) { playBlock(); return true; }                                    // (d)
         }
         // (2) blitz: doběh bez hodu (jedno GFI s přehozem), kostky z pole dopadu; rohem klece jen se zálohou (N1b)
-        if (state.getTeamState(side).blitzUsedThisTurn) continue;
+        if (!blitzFree) continue;
+        std::function<bool(const Player&, Position, int)> cornerOk;
+        if (n6 ? pass == 1 : wider) cornerOk = [&](const Player& p, Position at, int dice) { return cornerCovered(p.id, at, d.id, dice); };
+        if (n1d && !wider && !cornerOk) continue;          // (e) by hledal se stejnými podmínkami jako (b), který nevyšel
         const Player* best = nullptr;
         Position bestLanding{-1, -1};
         BlitzKey bestBz;
-        std::function<bool(const Player&, Position, int)> cornerOk;
-        if (n6 ? pass == 1 : wider) cornerOk = [&](const Player& p, Position at, int dice) { return cornerCovered(p.id, at, d.id, dice); };
         if (bestCageBlitzer(state, carrier, d, wider, cornerOk, best, bestLanding, bestBz) &&
             (pass == 0 || std::get<0>(bestBz) == 2)) {
-            ++n1[3];
-            if (std::get<2>(bestBz) == -1) ++n1[4];
-            if (std::get<0>(bestBz) == 2) ++n1[5];
-            if (std::getenv("BB_CAGE_DEBUG"))
-                std::fprintf(stderr, "[cage ctl] N1 uvolnit cestu: blitz %d -> %d z (%d,%d) (hrozba po %.2f, krok %d)\n",
-                             best->id, d.id, bestLanding.x, bestLanding.y, c.threat, c.step);
-            Macro bz{MacroType::BLITZ, best->id, d.id, {-1, -1}};
-            bz.viaPos = bestLanding;
-            wallHits_.push_back({bz.playerId, bz.targetId});
-            queue_ = {bz};
+            playHit(MacroType::BLITZ, best->id, bestLanding, -std::get<2>(bestBz), std::get<0>(bestBz), {});
             return true;
         }
     }

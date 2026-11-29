@@ -991,7 +991,7 @@ TEST(RiskyForward, AStepAboveTheEdgeIsReplacedByTheLowestBandStep) {
 //   po kroku klece vysoká už bez zaostalců, přesun Wild Animal zaostalce 2 na roh (11,6) ji podle modelu nezvedne ⇒ pojistka
 //   ho pustí (ověřeno: s N7 hráč 2 na (11,6), bez N7 zůstane na (7,6)).
 TEST(RiskyForward, WildAnimalLaggardsDoNotRaiseTheThreatEither) {
-    const uint64_t newer = uint64_t{kN7FollowUpThreat};
+    const uint64_t newer = kN7FollowUpThreat | kN7bAllBlockers;
     for (uint64_t off : {newer, uint64_t{kP232KeepThreat} | newer}) {
         setExtraFeaturesOff(off);
         Board b = riskBoard(22, 8, 4, true);
@@ -1322,6 +1322,13 @@ TEST(EdgeCage, ACarrierAlreadyOnTheEdgeGetsHisTwoCornersInPlace) {
     }
 }
 
+// nastaví masku vypnutých úprav a na konci bloku vrátí původní (i když ASSERT test ukončí)
+struct ExtraMask {
+    uint64_t saved;
+    explicit ExtraMask(uint64_t m) : saved(extraFeaturesOff()) { setExtraFeaturesOff(m); }
+    ~ExtraMask() { setExtraFeaturesOff(saved); }
+};
+
 // N7 (29.11.2026, vada g0052): blokař rohu udělá follow-up na pole rohu a uvolní své pole ⇒ útočník projde k nosiči.
 // Nosič (12,7), roh A (13,6) v zóně orka X (14,6), roh B (13,8) čistý; ostatní pole kolem nosiče drží naši ležící,
 // přístupy k (13,6) a (13,7) zavírají ležící orkové (12,5), (13,5), (14,5), (14,7), (14,8). Útočník Y (16,6) MA 6.
@@ -1329,8 +1336,7 @@ TEST(EdgeCage, ACarrierAlreadyOnTheEdgeGetsHisTwoCornersInPlace) {
 // (14,6) je volné ⇒ Y přes (15,6) → (14,6) → (13,7) bez hodu, rána na 2 kostky. Bez N7 zbývá jen X úhybem na 1 kostku.
 namespace {
 double followUpThreat(bool n7, bool standFirmCorner) {
-    const uint64_t saved = extraFeaturesOff();
-    setExtraFeaturesOff(n7 ? 0 : static_cast<uint64_t>(kN7FollowUpThreat));
+    ExtraMask mask(n7 ? 0 : uint64_t{kN7FollowUpThreat});
     Board b;
     b.put(1, TeamSide::HOME, {12, 7}, 6, 3);
     b.s.ball = BallState::carried({12, 7}, 1);
@@ -1344,9 +1350,7 @@ double followUpThreat(bool n7, bool standFirmCorner) {
     id = 14;
     for (Position p : {Position{12, 5}, Position{13, 5}, Position{14, 5}, Position{14, 7}, Position{14, 8}})
         b.put(id++, TeamSide::AWAY, p).state = PlayerState::PRONE;
-    const double t = blitzThreat(b.s, b.s.getPlayer(1), 2.0);
-    setExtraFeaturesOff(saved);
-    return t;
+    return blitzThreat(b.s, b.s.getPlayer(1), 2.0);
 }
 }  // namespace
 
@@ -1369,8 +1373,7 @@ TEST(FollowUpThreat, StandFirmCornerKeepsItsSquareSoNoFollowUp) {
 namespace {
 struct N3bOut { bool forwardAbove; double threat; };
 N3bOut n3bPlan(int cx, int wallX, bool n3b) {
-    const uint64_t saved = extraFeaturesOff();
-    setExtraFeaturesOff(n3b ? 0 : static_cast<uint64_t>(kN3bTimeBinds));
+    ExtraMask mask(n3b ? 0 : uint64_t{kN3bTimeBinds});
     Board b = wallAhead(cx, wallX, 4, 3);
     const Player& c = b.s.getPlayer(1);
     const double edge = forwardRiskEdge(b.s, c);
@@ -1379,27 +1382,51 @@ N3bOut n3bPlan(int cx, int wallX, bool n3b) {
     int progress = 0;
     for (const Macro& m : p.macros)
         if (m.playerId == 1 && m.type == MacroType::REPOSITION) progress = m.targetPos.x - cx;
-    setExtraFeaturesOff(saved);
     return {p.valid && progress >= 1 && p.blitzThreat > edge, p.blitzThreat};
 }
 }  // namespace
 
 TEST(N3bTimeBinds, AboveTheEdgeOnlyWhenStandingCostsTheTouchdown) {
-    {
-        Board b = wallAhead(16, 19, 4, 3);
+    auto spare = [](int cx, int wallX) {                         // zbývající tahy bez tohoto − potřeba tahů
+        Board b = wallAhead(cx, wallX, 4, 3);
         int need = 0;
         teamHasTimeSlack(b.s, b.s.getPlayer(1), &need);
-        ASSERT_LE(need, 7 - 1) << "předpoklad: stání TD nestojí";
-    }
+        return turnsLeftInclOf(b.s, TeamSide::HOME) - 1 - need;
+    };
+    ASSERT_GE(spare(16, 19), 0) << "předpoklad: stání TD nestojí";
     EXPECT_TRUE(n3bPlan(16, 19, false).forwardAbove) << "pozitivní kontrola: bez N3b vpřed nad hranicí";
     const N3bOut on = n3bPlan(16, 19, true);
     EXPECT_FALSE(on.forwardAbove) << "s N3b se stojí (hrozba " << on.threat << ")";
-    {
-        Board b = wallAhead(8, 11, 4, 3);
-        int need = 0;
-        teamHasTimeSlack(b.s, b.s.getPlayer(1), &need);
-        ASSERT_GT(need, 7 - 1) << "předpoklad: stání by TD stálo";
-    }
+    ASSERT_LT(spare(8, 11), 0) << "předpoklad: stání by TD stálo";
     EXPECT_EQ(n3bPlan(8, 11, true).forwardAbove, n3bPlan(8, 11, false).forwardAbove) << "čas tlačí ⇒ N3b nic nemění";
     EXPECT_TRUE(n3bPlan(8, 11, true).forwardAbove) << "a vpřed nad hranicí jde";
+}
+
+// N7b (review 29.11.2026): blokaře rohu volí soupeř ze všech sousedů rohu. Roh A (13,6) má vedle sebe X1 (14,5, ST 4, Block —
+// hladový výběr ho vezme, roh odstraní nejjistěji) a X2 (14,6). Follow-up X1 uvolní (14,5), odkud se k nosiči nedojde;
+// follow-up X2 uvolní (14,6) ⇒ Y přes (15,6) → (14,6) → (13,7). S N7 bez N7b vyjde hrozba nízko, s N7b vysoko.
+namespace {
+double allBlockersThreat(bool n7b) {
+    ExtraMask mask(n7b ? 0 : uint64_t{kN7bAllBlockers});
+    Board b;
+    b.put(1, TeamSide::HOME, {12, 7}, 6, 3);
+    b.s.ball = BallState::carried({12, 7}, 1);
+    b.put(2, TeamSide::HOME, {13, 6});
+    b.put(3, TeamSide::HOME, {13, 8});
+    int id = 4;
+    for (Position p : {Position{11, 6}, Position{12, 6}, Position{11, 7}, Position{11, 8}, Position{12, 8}})
+        b.put(id++, TeamSide::HOME, p).state = PlayerState::PRONE;
+    b.put(12, TeamSide::AWAY, {14, 5}, 4, 4, {SkillName::Block});                    // X1
+    b.put(13, TeamSide::AWAY, {14, 6}, 4, 3);                                       // X2
+    b.put(14, TeamSide::AWAY, {16, 6}, 6, 4);                                       // Y
+    id = 15;
+    for (Position p : {Position{12, 5}, Position{13, 5}, Position{14, 7}, Position{14, 8}})
+        b.put(id++, TeamSide::AWAY, p).state = PlayerState::PRONE;
+    return blitzThreat(b.s, b.s.getPlayer(1), 2.0);
+}
+}  // namespace
+
+TEST(FollowUpThreat, N7bTheOpponentPicksTheBlockerWhoseFollowUpOpensThePath) {
+    const double greedy = allBlockersThreat(false), all = allBlockersThreat(true);
+    EXPECT_GT(all, greedy + 0.10) << "hladově " << greedy << " · všichni " << all;
 }
