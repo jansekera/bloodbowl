@@ -1373,7 +1373,16 @@ TEST(BlitzThreat, P228WeakerDirtyCornerMeansTheCarrierIsHitStrongerOrReinforcedI
                  tEqOff, tEq, tWeak, tStrong, tReinf);
     // 27.10.: bez P228 0,055 · stejná síla 0,33 · slabší 0,55 · silnější 0,33 · posílené 0,087
     EXPECT_GT(tWeak, kSafeBlitzThreat) << "slabší špinavý roh = sražení a rána na nosiče";
-    EXPECT_GT(tWeak, tEq + 0.1);
+    // N7 (29.11.2026): blokař zdi po follow-upu stojí na poli rohu vedle nosiče a asistuje útočníkovi ⇒ i roh stejné síly
+    // je stejně nebezpečný jako slabší (bez N7 0,29 · se slabším 0,49; s N7 oba 0,49). Rozdíl síly se proto ověřuje bez N7.
+    {
+        const uint64_t saved = extraFeaturesOff();
+        setExtraFeaturesOff(kN7FollowUpThreat);
+        const double eqOff = blitzThreat(equal, equal.getPlayer(1)), weakOff = blitzThreat(weaker, weaker.getPlayer(1));
+        setExtraFeaturesOff(saved);
+        EXPECT_GT(weakOff, eqOff + 0.1) << "bez N7: slabší roh horší než stejně silný";
+        EXPECT_GE(tEq, weakOff - 1e-9) << "s N7: asistence blokaře po follow-upu ⇒ stejně silný roh jako slabší";
+    }
     EXPECT_LE(tReinf, kSafeBlitzThreat) << "posílený roh (Guard: soupeř blokuje roh proti 2 kostkám) je bezpečný";
     // Silnější roh BEZ posílení nepomůže: soupeř u zdi si přivede asistenci souseda (ST3+1 na ST4 =
     // jedna kostka) a roh je pryč i při Pushed (5 ze 6 stěn) — riziko zůstává nad mezí.
@@ -1489,3 +1498,4 @@ TEST(CageAdvance, AnEmptyCornerBehindAWallOfOpponentsIsNotAssigned) {
     auto a = planner.tryAssign(state, state.getPlayer(1), 0, {});
     EXPECT_EQ(slotOwner(a, {13, 8}), -1);
 }
+

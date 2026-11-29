@@ -34,6 +34,10 @@ Příkazy:
   tahai [greedy|macro] [semínko] [iterace]
                            -- jak by tah odehrála AI — NANEČISTO (kopie stavu, vlastní kostky)
   kontrola [posledni]      -- kontrola rozehraného / posledního dokončeného tahu
+  odpovedai [n] [iterace]  -- 29.11.2026: na tahu je soupeř ⇒ jeho tah AI n× nanečisto (semínka 1..n): jak často
+                              přijdeme o míč, TD soupeře, kolik našich leží; vypíše první odpověď
+  srovnej [n] [iterace]    -- 29.11.2026: z pozice na začátku NAŠEHO tahu (`pozice`) AI odehraje náš tah a pak
+                              odpověď soupeře, n× (semínka 1..n) — totéž měřítko jako `odpovedai` po tahu kouče
   do! <i>                  -- P201 (7): akce i přes varování, že nosič s rozehranou akcí ztratí přihrávku;
                               P243: i blok, který by AI nedala (kostky volí obránce / 1 kostka bez Block a Wrestle)
   zpet                     -- P201 (14): vrátí poslední akci (do + odp + volby), záloha logu vedle
@@ -169,6 +173,63 @@ PARTIE = {
         # orkové útočí doleva (TD x=0), na tahu jsou orkové (AWAY), 1. poločas 4. kolo orků
         "zrcadlo": "zed-orkove", "na_tahu": "AWAY", "kolo": 4},
 }
+
+
+# 29.11.2026 (uživatel: „máš sporné situace z her tak, že budeme moci navázat a zahrát tah my a pak porovnat s AI?“):
+# partie `z-logu` = pozice ze začátku tahu dohrané hry sběrače. BB_LOG=<g….json.gz>, BB_LOG_IDX=<index tahu>.
+# Bere pole a stav hráčů (stojí / leží / omráčen), nosiče, poločas, kola a skóre; TV 1200 jako sběrač (id hráčů sedí).
+# ⚠️ log nemá týmové rerolly ani počasí ⇒ rerolly jsou ze soupisky (plné), počasí pěkně.
+_RASY = {"dwarf": ("TRPASLÍCI", "TRP", "D", "trpaslík", _role_trpaslici,
+                   "role trpaslíci: L longbeard · LW longbeard Wrestle · LG longbeard s GUARD · R runner"
+                   " · B blitzer · BP blitzer s Pro · SG troll slayer s GUARD"),
+         "orc": ("ORKOVÉ", "ORK", "O", "ork", _role_orkove,
+                 "role orkové: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
+                 " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB"),
+         "human": ("LIDÉ", "LID", "H", "člověk", _role_lide,
+                   "role lidé: L lineman · LW lineman Wrestle · T thrower (Pro) · C catcher · BG blitzer s GUARD"
+                   " · BT blitzer MB+Tackle · BH lovec míče · OG ogre"),
+         "skaven": ("SKAVENI", "SKA", "S", "skaven", _role_skaveni,
+                    "role skaveni: LW lineman Wrestle · T thrower (Pro) · BG storm vermin s GUARD · R gutter runner"
+                    " · RW runner Horns+Wrestle · RS runner Sprint · OG rat ogre")}
+
+
+def _partie_z_logu(cesta, idx):
+    import ast
+    import gzip
+    import json
+    g = json.load(gzip.open(cesta, "rt"))
+    tl = g["turn_logs"]
+    t = tl[idx]
+    L = lambda v: ast.literal_eval(v) if isinstance(v, str) else v   # noqa: E731
+    rasy = (g["home_race"], g["away_race"])
+    r = [_RASY.get(x, (x.upper(), x[:3].upper(), x[0].upper(), x, lambda p, st, sk: "?", "")) for x in rasy]
+    na_tahu = t["active_team"].upper()
+    ceka = "away" if t["active_team"] == "home" else "home"
+    kolo_ceka = t["turn"] - 1                       # soupeř v tomto poločase ještě nehrál toto kolo
+    for u in reversed(tl[:idx]):
+        if u["half"] != t["half"]:
+            break
+        if u["active_team"] == ceka:
+            kolo_ceka = u["turn"]
+            break
+    pozice, stav = {}, {}
+    for strana in ("home", "away"):
+        for q in L(t[strana + "_players"]):
+            if q["x"] >= 0 and q["state"] in (0, 1, 2):
+                pozice[q["id"]] = (q["x"], q["y"])
+                stav[q["id"]] = q["state"]
+    jm = os.path.basename(cesta).split(".")[0]
+    return {"soupisky": rasy, "tv": 1200, "seminko": int(os.environ.get("BB_SEED", g["seed"])),
+            "adresar": f"play_z_logu_{jm}_{idx}",
+            "jmena": (r[0][0], r[1][0]), "kratce": (r[0][1], r[1][1]), "pismena": (r[0][2], r[1][2]),
+            "kdo": (r[0][3], r[1][3]), "role": (r[0][4], r[1][4]), "legenda": (r[0][5], r[1][5]),
+            "pozice": pozice, "stav": stav, "nosic": t["ball_carrier_id"] if t["ball_held"] else None,
+            "mic": (t["ball_x"], t["ball_y"]), "na_tahu": na_tahu, "kolo": t["turn"], "kolo_ceka": kolo_ceka,
+            "polocas": t["half"], "skore": (t["home_score"], t["away_score"])}
+
+
+if os.environ.get("BB_PARTIE") == "z-logu":
+    PARTIE["z-logu"] = _partie_z_logu(os.environ["BB_LOG"], int(os.environ["BB_LOG_IDX"]))
 P = PARTIE[os.environ.get("BB_PARTIE", "lide-orkove")]
 MA_POZICI = "pozice" in P or "zrcadlo" in P
 
@@ -227,26 +288,33 @@ def zaloz_pozici(state):
     kope = _kope(P)
     bb.setup_half(state, ROSTERS[0], ROSTERS[1], kope)
     pozice, nosic = zrcadlo(P["zrcadlo"], state) if "zrcadlo" in P else (P["pozice"], P["nosic"])
+    stavy = (bb.PlayerState.STANDING, bb.PlayerState.PRONE, bb.PlayerState.STUNNED)
     for p in _hraci(state):
         x, y = pozice.get(p.id, (-1, -1))
         p.position = bb.Position(x, y)
-        p.state = bb.PlayerState.STANDING if x >= 0 else bb.PlayerState.OFF_PITCH
+        p.state = stavy[P.get("stav", {}).get(p.id, 0)] if x >= 0 else bb.PlayerState.OFF_PITCH
         p.movement_remaining = p.stats.movement
         p.has_moved = False
         p.has_acted = False
-    c = state.get_player(nosic)
-    state.ball.position = c.position
-    state.ball.is_held = True
-    state.ball.carrier_id = c.id
+    if nosic is not None:
+        c = state.get_player(nosic)
+        state.ball.position = c.position
+        state.ball.is_held = True
+        state.ball.carrier_id = c.id
+    else:                               # z-logu: míč leží na zemi
+        state.ball.position = bb.Position(*P["mic"])
+        state.ball.is_held = False
     na_tahu = druha(kope)
     state.kicking_team = kope
     state.active_team = na_tahu
     state.phase = bb.GamePhase.PLAY
-    state.half = 1
+    state.half = P.get("polocas", 1)
     tahne, ceka = ((state.home_team, state.away_team) if na_tahu == bb.TeamSide.HOME
                    else (state.away_team, state.home_team))
     tahne.turn_number = P["kolo"]
-    ceka.turn_number = P["kolo"] - 1   # soupeři se kolo zvýší, až převezme tah
+    ceka.turn_number = P.get("kolo_ceka", P["kolo"] - 1)   # soupeři se kolo zvýší, až převezme tah
+    if "skore" in P:
+        state.home_team.score, state.away_team.score = P["skore"]
 
 # BB_PLAY_DIR = jiný adresář partie (zkoušky); stejnou proměnnou čte bb_play_cmd.py
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -257,6 +325,46 @@ OUT = os.path.join(DIR, "out.txt")
 
 ENDZONE_HOME_X = 0   # HOME brání nižší x
 ENDZONE_AWAY_X = 25  # AWAY brání vyšší x
+
+
+def odpoved_ai(start, nase, n, it_odp, it_nas):
+    """29.11.2026: měřítko tahu i s odpovědí soupeře. `it_nas` None ⇒ start = stav po našem tahu (na tahu soupeř);
+    jinak AI napřed odehraje náš tah (it_nas iterací). Pak tah soupeře (macro_mcts). n× se semínky 1..n."""
+    ztraty = td_soup = td_nase = 0
+    lezi = []
+    ukazka = None
+    nosic0 = start.ball.carrier_id if start.ball.is_held else None
+    for sd in range(1, n + 1):
+        s = start
+        if it_nas is not None:
+            _, s, _ = kt.plan_tahu(s, seed=sd, mcts_iterations=it_nas)
+            if s.phase != bb.GamePhase.PLAY or s.active_team == nase:
+                sc = lambda x: x.home_team.score if nase == bb.TeamSide.HOME else x.away_team.score  # noqa: E731
+                td_nase += sc(s) > sc(start)
+                continue
+        sk0 = (s.home_team.score, s.away_team.score)
+        kroky, po, _ = kt.plan_tahu(s, seed=1000 + sd, mcts_iterations=it_odp)
+        if ukazka is None:
+            ukazka = (sd, kroky, po)
+        drzi = po.ball.is_held and po.get_player(po.ball.carrier_id).team_side == nase
+        soup_skore = (po.away_team.score if nase == bb.TeamSide.HOME else po.home_team.score) > \
+                     (sk0[1] if nase == bb.TeamSide.HOME else sk0[0])
+        td_soup += soup_skore
+        ztraty += not drzi
+        lezi.append(sum(1 for p in enum_players(po) if p.team_side == nase and p.state != bb.PlayerState.STANDING))
+    m = len(lezi)
+    out = [f"=== {'AI náš tah + ' if it_nas is not None else ''}odpověď soupeře AI, {n}× ===" ,
+           (f"TD v našem tahu: {td_nase}/{n}" if it_nas is not None else "") ]
+    if m:
+        out.append(f"po odpovědi soupeře (z {m}): míč NEMÁME {ztraty} = {100 * ztraty / m:.0f} % · TD soupeře {td_soup}"
+                   f" · našich na zemi / mimo průměrně {sum(lezi) / m:.1f}")
+    if ukazka:
+        sd, kroky, po = ukazka
+        out.append(f"--- ukázka odpovědi (semínko {sd}) ---")
+        for k in kroky:
+            out.append("  " + kt.popis_kroku(k))
+        out.append(board(po))
+    return [x for x in out if x]
 
 
 def new_game(seed=None):
@@ -418,7 +526,10 @@ def board(state):
                if p.team_side == bb.TeamSide.HOME and p.state == bb.PlayerState.STANDING}
     st_away = {(p.position.x, p.position.y) for p in players
                if p.team_side == bb.TeamSide.AWAY and p.state == bb.PlayerState.STANDING}
-    # `/n` jen u NASICH stojicich (HOME), VZDY i s /0.
+    # 29.11.2026: BB_NASI=AWAY ⇒ deska z pohledu hostů (kouč hraje AWAY, partie z-logu): /n u nich, čísla = zóny domácích
+    if os.environ.get("BB_NASI", "HOME") == "AWAY":
+        st_home, st_away = st_away, st_home
+    # `/n` jen u NASICH stojicich, VZDY i s /0.
     for (x, y) in list(st_home):
         if (x, y) in cell:
             cell[(x, y)] = f"{cell[(x, y)]}/{zon((x, y), st_away)}"
@@ -437,7 +548,7 @@ def board(state):
     occx = [x for (x, y) in cell] + [state.ball.position.x]
     occy = [y for (x, y) in cell] + [state.ball.position.y]
     xlo, xhi = max(0, min(occx)), min(25, max(occx))   # uživatel 02.10.: bez okraje navíc, hřiště je široké
-    ylo, yhi = max(0, min(occy) - 1), min(14, max(occy) + 1)
+    ylo, yhi = 0, 14   # 29.11.2026 uživatel: „nevidím nižší Y“ — vždy celá výška hřiště (prázdné řádky nevadí, 30.10.)
     venku = [(sq, v) for sq, v in cell.items() if not (xlo <= sq[0] <= xhi)]
 
     lines = []
@@ -474,7 +585,8 @@ def board(state):
     if venku:
         lines.append(f"⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
     lines.append("")
-    lines.append(f"{P['pismena'][0]} {P['kdo'][0]} (náš, HOME) · {P['pismena'][1]} {P['kdo'][1]} (jejich, AWAY)"
+    _nasi_away = os.environ.get("BB_NASI", "HOME") == "AWAY"
+    lines.append(f"{P['pismena'][0]} {P['kdo'][0]} ({'jejich' if _nasi_away else 'náš'}, HOME) · {P['pismena'][1]} {P['kdo'][1]} ({'náš' if _nasi_away else 'jejich'}, AWAY)"
                  " · +role +ID")
     lines += list(P["legenda"])
     lines.append("G v kódu role = Guard (asistuje i v soupeřově zóně)")
@@ -787,6 +899,7 @@ def main():
     # přijímá; za AI volí defaultTossElection (rychlé soupisky přijímají, ostatní kopou).
     # `kouc` říká, která strana je člověk -- los vyhraný druhou stranou rozhodne AI hned.
     zalozeno = False
+    pozice_start = None   # 29.11.2026: stav po `pozice` (začátek tahu) pro `srovnej`
     los_vitez = None      # kdo vyhrál los a ještě nezvolil
     prvni_kope = None     # kdo kopal první výkop (2. poločas kope druhá strana, ř. 1016-1017)
     # review 14.10.: po `zpet` (restart + přehrání) by úvodní hláška přepsala výstup dřív, než
@@ -955,6 +1068,7 @@ def main():
                     result_lines.append(board(state))
             elif cmd == "pozice" and not zalozeno and MA_POZICI:
                 zaloz_pozici(state)
+                pozice_start = state.clone()
                 zalozeno = True
                 result_lines.append(board(state))
             elif not zalozeno and cmd != "kouc":
@@ -1071,6 +1185,15 @@ def main():
                 result_lines.append(board(po))
                 result_lines.append("--- kontrola tahu ---")
                 result_lines += kt.kontrola_tahu(state, po, state.active_team, kroky)
+            elif cmd in ("odpovedai", "srovnej"):
+                n = int(parts[1]) if len(parts) > 1 else 20
+                it = int(parts[2]) if len(parts) > 2 else 100
+                if cmd == "odpovedai":
+                    result_lines += odpoved_ai(state, druha(state.active_team), n, it, None)
+                elif pozice_start is None:
+                    result_lines.append("srovnej: chybí pozice začátku tahu (jen partie s `pozice`)")
+                else:
+                    result_lines += odpoved_ai(pozice_start, pozice_start.active_team, n, it, it)
             elif cmd == "kontrola" and len(parts) > 1 and parts[1] == "posledni":
                 if posledni_tah is None:
                     result_lines.append("zatím žádný dokončený tah")

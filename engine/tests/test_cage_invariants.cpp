@@ -987,8 +987,12 @@ TEST(RiskyForward, AStepAboveTheEdgeIsReplacedByTheLowestBandStep) {
 // Ani Wild Animal zaostalec před koncem tahu nezvedne hrozbu na nosiče (review 2 P232). Pozice ze sondy 28.10.:
 // soupeři i kolem klece, zaostalci 2 a 3 (Wild Animal) by šli na zadní rohy do zóny soupeře — špinavé rohy (P228)
 // by hrozbu zvedly 0,37 → 0,46, proto zůstanou.
+// N7 (29.11.2026) vypnuto: měří se pojistka P232 na starém modelu hrozby. S follow-upem blokaře v hrozbě P228 je hrozba
+//   po kroku klece vysoká už bez zaostalců, přesun Wild Animal zaostalce 2 na roh (11,6) ji podle modelu nezvedne ⇒ pojistka
+//   ho pustí (ověřeno: s N7 hráč 2 na (11,6), bez N7 zůstane na (7,6)).
 TEST(RiskyForward, WildAnimalLaggardsDoNotRaiseTheThreatEither) {
-    for (unsigned off : {0u, static_cast<unsigned>(kP232KeepThreat)}) {
+    const uint64_t newer = uint64_t{kN7FollowUpThreat};
+    for (uint64_t off : {newer, uint64_t{kP232KeepThreat} | newer}) {
         setExtraFeaturesOff(off);
         Board b = riskBoard(22, 8, 4, true);
         for (int id : {2, 3, 6, 7}) b.s.getPlayer(id).skills.add(SkillName::WildAnimal);
@@ -998,7 +1002,7 @@ TEST(RiskyForward, WildAnimalLaggardsDoNotRaiseTheThreatEither) {
         if (cc.beforeEndTurn(b.s, m)) { play(b.s, m); playAll(cc, b); }
         setExtraFeaturesOff(0);
         const Position p2 = b.s.getPlayer(2).position;
-        if (off) EXPECT_EQ(p2, (Position{11, 6})) << "pozitivní kontrola: bez pojistky Wild Animal jde na roh";
+        if (off & kP232KeepThreat) EXPECT_EQ(p2, (Position{11, 6})) << "pozitivní kontrola: bez pojistky Wild Animal jde na roh";
         else EXPECT_EQ(p2, (Position{7, 6})) << "zůstal stát";
     }
 }
@@ -1316,4 +1320,86 @@ TEST(EdgeCage, ACarrierAlreadyOnTheEdgeGetsHisTwoCornersInPlace) {
             EXPECT_FALSE(fill.valid) << "pozitivní kontrola: bez N4b na kraji dostavba není";
         }
     }
+}
+
+// N7 (29.11.2026, vada g0052): blokař rohu udělá follow-up na pole rohu a uvolní své pole ⇒ útočník projde k nosiči.
+// Nosič (12,7), roh A (13,6) v zóně orka X (14,6), roh B (13,8) čistý; ostatní pole kolem nosiče drží naši ležící,
+// přístupy k (13,6) a (13,7) zavírají ležící orkové (12,5), (13,5), (14,5), (14,7), (14,8). Útočník Y (16,6) MA 6.
+// Bez follow-upu: Y na (13,6) / (13,7) nedojde (X stojí na (14,6)). S follow-upem X stojí na (13,6),
+// (14,6) je volné ⇒ Y přes (15,6) → (14,6) → (13,7) bez hodu, rána na 2 kostky. Bez N7 zbývá jen X úhybem na 1 kostku.
+namespace {
+double followUpThreat(bool n7, bool standFirmCorner) {
+    const uint64_t saved = extraFeaturesOff();
+    setExtraFeaturesOff(n7 ? 0 : static_cast<uint64_t>(kN7FollowUpThreat));
+    Board b;
+    b.put(1, TeamSide::HOME, {12, 7}, 6, 3);
+    b.s.ball = BallState::carried({12, 7}, 1);
+    b.put(2, TeamSide::HOME, {13, 6}, 4, 3, standFirmCorner ? std::vector<SkillName>{SkillName::StandFirm} : std::vector<SkillName>{});
+    b.put(3, TeamSide::HOME, {13, 8});
+    int id = 4;
+    for (Position p : {Position{11, 6}, Position{12, 6}, Position{11, 7}, Position{11, 8}, Position{12, 8}})
+        b.put(id++, TeamSide::HOME, p).state = PlayerState::PRONE;
+    b.put(12, TeamSide::AWAY, {14, 6}, 4, 3);                                             // X: blokař rohu A (sám k nosiči jen úhybem)
+    b.put(13, TeamSide::AWAY, {16, 6}, 6, 4);                                             // Y: útočník na nosiče, ST 4 ⇒ 2 kostky
+    id = 14;
+    for (Position p : {Position{12, 5}, Position{13, 5}, Position{14, 5}, Position{14, 7}, Position{14, 8}})
+        b.put(id++, TeamSide::AWAY, p).state = PlayerState::PRONE;
+    const double t = blitzThreat(b.s, b.s.getPlayer(1), 2.0);
+    setExtraFeaturesOff(saved);
+    return t;
+}
+}  // namespace
+
+TEST(FollowUpThreat, BlockerFollowUpOpensThePathToTheCarrier) {
+    const double off = followUpThreat(false, false);
+    const double on = followUpThreat(true, false);
+    EXPECT_LT(off, 0.25) << "bez follow-upu k nosiči jen X (úhyb, 1 kostka)";
+    EXPECT_GT(on, off + 0.10) << "follow-up uvolní (14,6) ⇒ rána na nosiče";
+}
+
+TEST(FollowUpThreat, StandFirmCornerKeepsItsSquareSoNoFollowUp) {
+    EXPECT_GT(followUpThreat(true, false), 0.10) << "pozitivní kontrola: bez Stand Firm hrozba je";
+    EXPECT_DOUBLE_EQ(followUpThreat(true, true), followUpThreat(false, true));
+}
+
+
+// N3b (uživatel 29.11.2026: „1 ano“; vada g0121): krok vpřed NAD hranicí jen tehdy, když stání v tomto tahu stojí TD.
+// Zeď ST4 před klecí blízko zóny (časová rezerva): bez N3b jde klec vpřed nad hranicí (pozitivní kontrola), s N3b ne.
+// Táž zeď daleko od zóny ve 2. kole (potřeba tahů = zbývající): stání by TD stálo ⇒ vpřed i s N3b.
+namespace {
+struct N3bOut { bool forwardAbove; double threat; };
+N3bOut n3bPlan(int cx, int wallX, bool n3b) {
+    const uint64_t saved = extraFeaturesOff();
+    setExtraFeaturesOff(n3b ? 0 : static_cast<uint64_t>(kN3bTimeBinds));
+    Board b = wallAhead(cx, wallX, 4, 3);
+    const Player& c = b.s.getPlayer(1);
+    const double edge = forwardRiskEdge(b.s, c);
+    CageAdvancePlanner planner(nullptr, cfg(), 1);
+    const CageAdvancePlan p = planner.build(b.s);
+    int progress = 0;
+    for (const Macro& m : p.macros)
+        if (m.playerId == 1 && m.type == MacroType::REPOSITION) progress = m.targetPos.x - cx;
+    setExtraFeaturesOff(saved);
+    return {p.valid && progress >= 1 && p.blitzThreat > edge, p.blitzThreat};
+}
+}  // namespace
+
+TEST(N3bTimeBinds, AboveTheEdgeOnlyWhenStandingCostsTheTouchdown) {
+    {
+        Board b = wallAhead(16, 19, 4, 3);
+        int need = 0;
+        teamHasTimeSlack(b.s, b.s.getPlayer(1), &need);
+        ASSERT_LE(need, 7 - 1) << "předpoklad: stání TD nestojí";
+    }
+    EXPECT_TRUE(n3bPlan(16, 19, false).forwardAbove) << "pozitivní kontrola: bez N3b vpřed nad hranicí";
+    const N3bOut on = n3bPlan(16, 19, true);
+    EXPECT_FALSE(on.forwardAbove) << "s N3b se stojí (hrozba " << on.threat << ")";
+    {
+        Board b = wallAhead(8, 11, 4, 3);
+        int need = 0;
+        teamHasTimeSlack(b.s, b.s.getPlayer(1), &need);
+        ASSERT_GT(need, 7 - 1) << "předpoklad: stání by TD stálo";
+    }
+    EXPECT_EQ(n3bPlan(8, 11, true).forwardAbove, n3bPlan(8, 11, false).forwardAbove) << "čas tlačí ⇒ N3b nic nemění";
+    EXPECT_TRUE(n3bPlan(8, 11, true).forwardAbove) << "a vpřed nad hranicí jde";
 }
