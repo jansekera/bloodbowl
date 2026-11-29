@@ -439,6 +439,18 @@ ReleaseDecision decideRelease(const GameState& state, const Player& carrier,
 //   soupeřově tahu (blitzThreat — týž výpočet jako plánovač) nezvýší: soupeř zezadu na nosiče nedojde ani bez něj. Takový
 //   roh klec nedrží a smí pomáhat vpředu — rána N1 bez náhradníka, přesun hledáním, blok mimo pojistku P169, křídlo
 //   a blitz u zdi (P230). Každý zadní roh se posuzuje zvlášť (druhý zůstává na desce). Čtení, ne hledání.
+// N9a × N1 (uživatel 29.11.2026: „Simulovat odtlačení“): sražený soupeř v simulaci rány neleží na svém poli — odtlačí se
+//   stejným výběrem pole jako skutečná rána (previewPushBack, směr volí útočník na `at`) a leží až tam; v davu je pryč.
+//   Dřív ležel na místě ⇒ N9a (nosič ne vedle ležícího) zakázalo krok klece, kvůli kterému se bilo, a N1 nebilo vůbec.
+//   Útočník po ráně stojí na `at` (follow-up se nemodeluje, jako dřív).
+static void knockDownPushed(GameState& sim, int attId, Position at, int defId) {
+    bool surf = false;
+    sim = previewPushBack(sim, attId, defId, at, /*isBlitz=*/false, surf);
+    Player& d = sim.getPlayer(defId);
+    if (surf) { d.state = PlayerState::OFF_PITCH; d.position = Position{-1, -1}; }
+    else d.state = PlayerState::PRONE;
+}
+
 static bool freeBackCorner(const GameState& state, const Player& carrier, const Player& p) {
     if (!extraFeatureOn(kN5FreeBackCorner) || p.teamSide != carrier.teamSide || p.state != PlayerState::STANDING) return false;
     const int dir = carrier.teamSide == TeamSide::HOME ? 1 : -1;
@@ -507,6 +519,13 @@ bool CageController::stillValid(const GameState& state, const Macro& m) const {
         GameState sim = state.clone();
         sim.getPlayer(a.id).position = m.viaPos;
         return hitAllowed(sim, a, blockDiceCount(sim, sim.getPlayer(a.id), sim.getPlayer(d.id)));
+    }
+    if (m.type == MacroType::FOUL) {   // N9b: faul na ležícího u nosiče — faulující stojí vedle, cíl pořád leží
+        const Player& a = state.getPlayer(m.playerId);
+        const Player& d = state.getPlayer(m.targetId);
+        return a.isOnPitch() && a.state == PlayerState::STANDING && !a.hasActed && d.isOnPitch() &&
+               (d.state == PlayerState::PRONE || d.state == PlayerState::STUNNED) &&
+               a.position.distanceTo(d.position) == 1 && !state.getTeamState(a.teamSide).foulUsedThisTurn;
     }
     return false;
 }
@@ -1265,7 +1284,7 @@ void CageController::planStart(const GameState& state) {
                     Player& tb = trial.getPlayer(pickId);
                     tb.position = pickLanding;
                     tb.hasMoved = true;                                   // do klece už nepůjde
-                    trial.getPlayer(o->id).state = PlayerState::PRONE;    // sražený soupeř zónu nemá
+                    knockDownPushed(trial, pickId, pickLanding, o->id);   // sražený (odtlačený) soupeř zónu nemá
                     const int sc = planScore(planner_.build(trial, {}, scoringRangeCage_));
                     // při stejně dobrém plánu blitz bez GFI (review 30.10. nález 3)
                     if (sc > bestScore || (bestBlitzer > 0 && sc == bestScore && pickGfi < bestGfi)) {
@@ -2079,8 +2098,12 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
         if (o.state != PlayerState::STANDING || o.lostTacklezones) return;
         const int dx = (o.position.x - cp.x) * dir;
         if (dx < 2 || dx > 3 || std::abs(o.position.y - cp.y) > 3) return;
+        // útočník zatím neznámý ⇒ odtlačení od pole vedle soupeře na straně nosiče (nosič jen pro výpočet, vrací se)
         GameState sim = state.clone();
-        sim.getPlayer(o.id).state = PlayerState::PRONE;
+        const Position from{o.position.x - (o.position.x > cp.x) + (o.position.x < cp.x),
+                            o.position.y - (o.position.y > cp.y) + (o.position.y < cp.y)};
+        knockDownPushed(sim, carrier.id, from, o.id);
+        sim.getPlayer(carrier.id).position = cp;
         const CageAdvancePlan p = planner_.build(sim, {}, scoringRangeCage_);
         if (planSafeOn(p)) cands.push_back({o.id, p.blitzThreat, p.step});
     });
@@ -2100,8 +2123,8 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
         Player& a = sim.getPlayer(attId);
         a.position = at;
         a.hasMoved = a.hasActed = true;
-        if (dice < 2) a.state = PlayerState::PRONE;
-        sim.getPlayer(defId).state = PlayerState::PRONE;
+        knockDownPushed(sim, attId, at, defId);
+        if (dice < 2) sim.getPlayer(attId).state = PlayerState::PRONE;
         return sim;
     };
     auto cornerCovered = [&](int attId, Position at, int defId, int dice) {
@@ -3206,6 +3229,109 @@ void CageController::planMarkers(const GameState& state) {
     }
 }
 
+// N9b (uživatel 29.11.2026: „pokud by měl být ležící u nosiče - zkusit na konci tahu faul ale předtím okolo guardy“):
+//   N9a krok klece vedle ležícího soupeře nepustí, ale klec, která stojí (jiná cesta nebyla), u něj zůstat může — vstane
+//   a bije bez úhybu. Po zaostalcích (klec) / markovačích (výběh) proto: volní hráči s Guard na volná pole vedle ležícího
+//   (asistují faulu i přes cizí zónu a příští tah ubírají jeho ráně kostky), pak faul hráčem, který došel bez hodu a není
+//   roh ani nosič. Omráčený se nefauluje (příští tah nevstane). Faul je poslední makro ŘADIČE; zbytek tahu hraje hledání —
+//   vyloučení za dvojici je turnover, který ho ukončí dřív (i bez dostavby v beforeEndTurn); riziko uživatel přijal.
+//   Review 29.11.: cesty na desce po přesunech fronty; přesuny N9b hlídá P232 (nezvednou hrozbu na nosiče); nebere se
+//   hráč, kterého P232 podržel, připravený hráč (P180), záloha (P230) ani roh přes GFI.
+void CageController::planProneFoul(const GameState& state) {
+    if (!extraFeatureOn(kN9bProneFoul) || !ourBall(state)) return;
+    const Player& carrier = state.getPlayer(state.ball.carrierId);
+    const TeamSide side = carrier.teamSide;
+    if (state.getTeamState(side).foulUsedThisTurn) return;
+    // deska po přesunech, které fronta už má (zaostalci, markovači, roh přes GFI)
+    GameState after = state.clone();
+    std::vector<int> used;
+    for (const Macro& q : queue_) {
+        used.push_back(q.playerId);
+        if (q.type == MacroType::REPOSITION && q.playerId != carrier.id) after.getPlayer(q.playerId).position = q.targetPos;
+    }
+    for (const Macro& d : deferredGfi_) used.push_back(d.playerId);
+    // cíl: ležící vedle nosiče, jehož rána po vstání by byla nejsilnější (kostky proti nosiči)
+    int targetId = -1, bestDice = INT_MIN;
+    after.forEachOnPitch(opponent(side), [&](const Player& o) {
+        if (o.state != PlayerState::PRONE || o.position.distanceTo(carrier.position) != 1) return;
+        GameState sim = after.clone();
+        sim.getPlayer(o.id).state = PlayerState::STANDING;
+        const int dice = blockDiceCount(sim, sim.getPlayer(o.id), sim.getPlayer(carrier.id));
+        if (dice > bestDice) { bestDice = dice; targetId = o.id; }
+    });
+    if (targetId < 0) return;
+    const Position tp = after.getPlayer(targetId).position;
+    auto listed = [](const std::vector<int>& v, int id) { return std::find(v.begin(), v.end(), id) != v.end(); };
+    auto usable = [&](const Player& p) {
+        const bool corner = std::abs(p.position.x - carrier.position.x) == 1 && std::abs(p.position.y - carrier.position.y) == 1;
+        return p.id != carrier.id && cageMayMove(p) && !corner &&        // i volný zadní roh: klec se kvůli faulu nerozbíjí
+               !listed(used, p.id) && !listed(backups_, p.id) && !listed(threatHeld_, p.id) && !listed(readyMates_, p.id);
+    };
+    // nejbližší volné pole vedle ležícího, kam hráč dojde bez hodu (na desce `b`; −1 = nikam)
+    std::vector<Position> taken;
+    auto reachSquare = [&](const GameState& b, const Player& p, Position& sq) {
+        if (p.position.distanceTo(tp) == 1) { sq = p.position; return 0; }
+        int best = INT_MAX;
+        for (const Position& a : tp.getAdjacent()) {
+            if (!a.isOnPitch() || b.getPlayerAtPosition(a)) continue;
+            if (std::find(taken.begin(), taken.end(), a) != taken.end()) continue;
+            if (pathFailProb(b, p, a, p.movementRemaining, Position{-1, -1}) != 0.0) continue;
+            const int steps = pathStepsToward(b, p, a, p.movementRemaining, Position{-1, -1});
+            if (steps >= 0 && steps < best) { best = steps; sq = a; }
+        }
+        return best == INT_MAX ? -1 : best;
+    };
+    struct Pick { int id; Position sq; int steps; };
+    std::vector<Pick> guards, others;
+    after.forEachOnPitch(side, [&](const Player& p) {
+        if (!usable(p)) return;
+        Position sq{-1, -1};
+        const int steps = reachSquare(after, p, sq);
+        if (steps >= 0) (p.hasSkill(SkillName::Guard) ? guards : others).push_back({p.id, sq, steps});
+    });
+    auto bySteps = [](const Pick& a, const Pick& b) { return a.steps < b.steps; };
+    std::sort(guards.begin(), guards.end(), bySteps);
+    std::sort(others.begin(), others.end(), bySteps);
+    // faulující: napřed nejbližší hráč bez Guard (Guard asistuje), jinak nejbližší Guard
+    Pick fouler{-1, {-1, -1}, 0};
+    if (!others.empty()) fouler = others.front();
+    else if (!guards.empty()) { fouler = guards.front(); guards.erase(guards.begin()); }
+    if (fouler.id < 0) return;
+    taken.push_back(fouler.sq);
+    std::vector<Macro> moves;                                         // Guardy, pak faulující — v pořadí provedení
+    auto addMove = [&](int id, Position sq) {
+        Macro mv{MacroType::REPOSITION, id, -1, sq};
+        mv.cageManaged = true;
+        moves.push_back(mv);
+    };
+    GameState b = after.clone();
+    for (const Pick& g : guards) {
+        if (g.steps == 0) continue;                                   // už stojí vedle — asistuje z místa
+        Position sq{-1, -1};
+        if (reachSquare(b, b.getPlayer(g.id), sq) <= 0) continue;     // pole znovu: dřívější volbu mohl sebrat jiný
+        taken.push_back(sq);
+        b.getPlayer(g.id).position = sq;
+        addMove(g.id, sq);
+    }
+    bool foulOk = true;
+    if (fouler.steps > 0) {                                           // cesta faulujícího znovu, až Guardy stojí
+        const Player& f = b.getPlayer(fouler.id);
+        foulOk = !b.getPlayerAtPosition(fouler.sq) &&
+                 pathFailProb(b, f, fouler.sq, f.movementRemaining, Position{-1, -1}) == 0.0;
+        if (foulOk) addMove(fouler.id, fouler.sq);
+    }
+    // P232: přesun N9b nesmí zvednout hrozbu na nosiče (kdo stojí soupeři v cestě, zůstane)
+    std::vector<int> held;
+    dropThreatRaisingMoves(after, moves, 0, {}, held);
+    threatHeld_.insert(threatHeld_.end(), held.begin(), held.end());
+    if (listed(held, fouler.id)) foulOk = false;
+    queue_.insert(queue_.end(), moves.begin(), moves.end());
+    if (!foulOk) return;                                              // Guardy kolem i bez faulu: ubírají kostky příští tah
+    queue_.push_back({MacroType::FOUL, fouler.id, targetId, {-1, -1}});
+    if (std::getenv("BB_CAGE_DEBUG"))
+        std::fprintf(stderr, "[cage ctl] N9b faul #%d na ležícího #%d vedle nosiče\n", fouler.id, targetId);
+}
+
 // Rána do zdi těsně před zahráním: odtlačení stále jen od klece (rány rohů P229 a asistenti mezitím postavení mění; review 4)
 static bool wallHitKeepsCage(const GameState& state, const Macro& m) {
     if (m.type != MacroType::BLOCK && m.type != MacroType::BLITZ) return true;
@@ -3308,8 +3434,9 @@ bool CageController::next(const GameState& state, Macro& out) {
                     if (planLaneBlitz(state)) break;
                 }
                 planLaggards(state);
+                planProneFoul(state);   // N9b: až po zaostalcích (klec)…
                 break;
-            case Stage::AFTER_RUN:    planMarkers(state); break;
+            case Stage::AFTER_RUN:    planMarkers(state); planProneFoul(state); break;   // …i po markovačích (výběh)
             case Stage::WALL_CLEAR:   // P233: další rána do zdi, dokud jde; pak zaostalci
                 if (!planWallClear(state)) stage_ = Stage::AFTER_ADVANCE;
                 break;

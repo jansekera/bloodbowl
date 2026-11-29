@@ -163,6 +163,8 @@ private:
     bool pathCleared_ = false;
     // N2b: po postupu klece (před zaostalci) blitz na soupeře v pruhu klece — zahraje řadič, ne hledání. True = blitz ve frontě.
     bool planLaneBlitz(const GameState& state);
+    // N9b: na konci tahu řadiče ležící (ne omráčený) soupeř vedle nosiče ⇒ Guardy kolem něj, pak faul (fronta)
+    void planProneFoul(const GameState& state);
     bool laneBlitzDone_ = false;    // nejvýš 1× za tah
     bool wallClearing_ = false;   // planWallBreak předal tah čištění zdi (P233)
     double wallThreat_ = -1.0;    // P233: hrozba na nosiče na začátku čištění zdi (-1 = ještě nezměřena)
