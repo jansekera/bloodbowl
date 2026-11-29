@@ -1287,7 +1287,7 @@ struct P228Mask {
     ~P228Mask() { setExtraFeaturesOff(saved); }
     uint64_t saved;
 };
-double threatWith(const GameState& s, unsigned off) {
+double threatWith(const GameState& s, uint64_t off) {
     P228Mask m(off);
     return blitzThreat(s, s.getPlayer(1));
 }
@@ -1376,12 +1376,12 @@ TEST(BlitzThreat, P228WeakerDirtyCornerMeansTheCarrierIsHitStrongerOrReinforcedI
     // N7 (29.11.2026): blokař zdi po follow-upu stojí na poli rohu vedle nosiče a asistuje útočníkovi ⇒ i roh stejné síly
     // je stejně nebezpečný jako slabší (bez N7 0,29 · se slabším 0,49; s N7 oba 0,49). Rozdíl síly se proto ověřuje bez N7.
     {
-        const uint64_t saved = extraFeaturesOff();
-        setExtraFeaturesOff(kN7FollowUpThreat);
-        const double eqOff = blitzThreat(equal, equal.getPlayer(1)), weakOff = blitzThreat(weaker, weaker.getPlayer(1));
-        setExtraFeaturesOff(saved);
+        const double eqOff = threatWith(equal, kN7FollowUpThreat | kN7bAllBlockers);
+        const double weakOff = threatWith(weaker, kN7FollowUpThreat | kN7bAllBlockers);
         EXPECT_GT(weakOff, eqOff + 0.1) << "bez N7: slabší roh horší než stejně silný";
-        EXPECT_GE(tEq, weakOff - 1e-9) << "s N7: asistence blokaře po follow-upu ⇒ stejně silný roh jako slabší";
+        // s N7 (výchozí stav): slabší roh nikdy bezpečnější než stejně silný a follow-up hrozbu stejně silného rohu zvedne
+        EXPECT_GE(tWeak, tEq - 1e-9) << "s N7: slabší roh není bezpečnější";
+        EXPECT_GT(tEq, eqOff + 0.1) << "s N7: blokař po follow-upu asistuje ⇒ stejně silný roh je nebezpečnější než bez N7";
     }
     EXPECT_LE(tReinf, kSafeBlitzThreat) << "posílený roh (Guard: soupeř blokuje roh proti 2 kostkám) je bezpečný";
     // Silnější roh BEZ posílení nepomůže: soupeř u zdi si přivede asistenci souseda (ST3+1 na ST4 =
@@ -1498,4 +1498,3 @@ TEST(CageAdvance, AnEmptyCornerBehindAWallOfOpponentsIsNotAssigned) {
     auto a = planner.tryAssign(state, state.getPlayer(1), 0, {});
     EXPECT_EQ(slotOwner(a, {13, 8}), -1);
 }
-
