@@ -165,6 +165,9 @@ private:
     bool planLaneBlitz(const GameState& state);
     // N9b: na konci tahu řadiče ležící (ne omráčený) soupeř vedle nosiče ⇒ Guardy kolem něj, pak faul (fronta)
     void planProneFoul(const GameState& state);
+    void planCornerProneGuards(const GameState& state);   // N9c
+    GameState boardAfterQueue(const GameState& state, int carrierId, std::vector<int>& used) const;   // N9b/N9c
+    bool freeForProne(const Player& p, const Player& carrier, const std::vector<int>& used) const;    // N9b/N9c
     bool laneBlitzDone_ = false;    // nejvýš 1× za tah
     bool wallClearing_ = false;   // planWallBreak předal tah čištění zdi (P233)
     double wallThreat_ = -1.0;    // P233: hrozba na nosiče na začátku čištění zdi (-1 = ještě nezměřena)
