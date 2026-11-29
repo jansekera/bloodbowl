@@ -3968,7 +3968,7 @@ TEST(OneCageClearPath, N1dHelperFirstThenTheBlitzOnTwoDice) {
         int best = 0;
         for (int dx = -1; dx <= 1; ++dx)
             for (int dy = -1; dy <= 1; ++dy) {
-                const Position sq{15 + dx, 5 + dy};
+                const Position sq{static_cast<int8_t>(15 + dx), static_cast<int8_t>(5 + dy)};
                 if ((dx == 0 && dy == 0) || s.getPlayerAtPosition(sq)) continue;
                 GameState at = s.clone();
                 at.getPlayer(7).position = sq;
