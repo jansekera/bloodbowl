@@ -251,6 +251,8 @@ CageSnapshot cageSnapshot(const GameState& state, const Player& carrier,
 // pomalejšího z pohybu nosiče a typického spoluhráče, + poslední tah na doběh) proti tahům, které
 // zbývají, s jedním tahem v záloze. Z pohybu, ne z rasy. `needOut` / `paceOut` jen pro výpis.
 bool teamHasTimeSlack(const GameState& state, const Player& carrier, int* needOut = nullptr, int* paceOut = nullptr);
+// zbývající tahy týmu v poločase včetně tohoto (9 − číslo tahu, 0–8) — jediná definice
+int turnsLeftInclOf(const GameState& state, TeamSide side);
 
 //   `stopAbove`: jakmile hrozba překročí tuto mez, výpočet končí (pro předvýběr polí, kde stačí
 //   vědět „je nad mezí“) — plná hodnota se pak nevrací.

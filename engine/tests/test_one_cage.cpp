@@ -26,6 +26,12 @@ struct P217Off {
     P217Off() { setExtraFeaturesOff(kP217BestChance); }
     ~P217Off() { setExtraFeaturesOff(0); }
 };
+// přidá úpravy do masky vypnutých a na konci bloku vrátí původní masku (i když ASSERT test ukončí)
+struct ExtraOff {
+    uint64_t saved;
+    explicit ExtraOff(uint64_t m) : saved(extraFeaturesOff()) { setExtraFeaturesOff(saved | m); }
+    ~ExtraOff() { setExtraFeaturesOff(saved); }
+};
 
 // N2b je od 27.11.2026 v enginu vypnuté — testy N2b ho zapínají výslovně
 struct N2bOn {
@@ -2565,7 +2571,9 @@ TEST(OneCageBestChance, OnATieTheLaterTouchdownWins) {
 // dopředu“). Klec stojí v sloupci 12; zaostalec, který jde dopředu, dojde nejméně do sloupce 11, záloha stojí 2+ sloupce za nosičem.
 namespace {
 // Klec stojí (zeď na x=14, P228–P230 vypnuté jako v OneCageLaggards.LaggardDoesNotStandRightNextToTheCarrier).
-struct WallOff { WallOff() { setExtraFeaturesOff(kP228DirtyCorner | kP229WallBreak | kP230WallShift); } ~WallOff() { setExtraFeaturesOff(0); } };
+// N1d vypnuto (29.11.2026): s pomocníkem by volný zadní roh 3 blitzoval na 2 kostky a klec by postoupila o 4 pole na (13,3)
+//   (hrozba 0,02) — záloha P230 se měří u klece, která stojí.
+struct WallOff { WallOff() { setExtraFeaturesOff(kP228DirtyCorner | kP229WallBreak | kP230WallShift | kN1dAssistFirst); } ~WallOff() { setExtraFeaturesOff(0); } };
 Board backupBoard() { return walledCageBoard(2); }
 // Dojde záloha `p` blitzem (pohyb + pole vedle) na řadu `y` ve sloupci nosiče?
 bool covers(const Player& p, Position cp, int y) {
@@ -2982,7 +2990,10 @@ TEST(OneCageWallClear, AwaySideMirrored) {
 }
 
 // Odtržený soupeř za mezerou zdí není: cílem je konec souvislého úseku před nosičem (review P233 F5).
+// N7 (29.11.2026) vypnuto: měří se P233 a N2b na starém modelu hrozby. S N7 (follow-up blokaře v hrozbě P228) vychází
+//   blitz N2b do 13 nad mezí ⇒ nehraje se (hits prázdné); N2b je v enginu stejně vypnuté (uzavřeno 28.11.).
 TEST(OneCageWallClear, ADetachedPlayerBeyondAGapIsNotTheEnd) {
+    ExtraOff n7off(kN7FollowUpThreat | kN7bAllBlockers);
     {   // zeď 14,6–14,9, za mezerou 13 na (14,4): bije se od konce zdi dovnitř, odtržený 13 ne
         Board b = wallWithHelpers(4);
         b.s.getPlayer(13).position = {14, 4};
@@ -3334,7 +3345,10 @@ TEST(OneCageWallClear, AStandFirmInTheChainDoesNotPushTheCorner) {
 
 // Přesuny rány nesmí zvednout hrozbu na nosiče (P232, review P233 F4): hráč 8 na (10,7) drží zónou cestu silného
 //   soupeře zezadu (8,7) ke kleci; jeho odchod k zdi by hrozbu zvedl (0,29 → 0,41).
+// N7 vypnuto: s follow-upem v hrozbě je hrozba už před tahem 0,49 (asistence blokaře na poli rohu) a odchod hráče 8
+//   ji nezvedne o víc než 0,01 — pozitivní kontrola pojistky P232 by tu nic neměřila.
 TEST(OneCageWallClear, AnAssistDoesNotOpenTheWayToTheCarrier) {
+    ExtraOff n7off(kN7FollowUpThreat | kN7bAllBlockers);
     Board b = wallWithHelpers(4);
     b.s.getPlayer(8).position = {10, 7};
     b.put(18, TeamSide::AWAY, {8, 7}, 6, 5).stats.agility = 4;
@@ -3344,7 +3358,7 @@ TEST(OneCageWallClear, AnAssistDoesNotOpenTheWayToTheCarrier) {
     ASSERT_FALSE(hits.empty()) << "předpoklad: zeď se bije";
     EXPECT_LE(blitzThreat(b.s, b.s.getPlayer(1)), before + 0.01);
     {   // pozitivní kontrola: bez hlídání hrozby (P232) by tah hrozbu zvedl
-        struct Off { Off() { setExtraFeaturesOff(kP232KeepThreat); } ~Off() { setExtraFeaturesOff(0); } } off;
+        ExtraOff off(kP232KeepThreat);
         wallClearTurn(unguarded);
         EXPECT_GT(blitzThreat(unguarded.s, unguarded.s.getPlayer(1)), before + 0.01);
     }
@@ -3677,8 +3691,13 @@ TEST(OneCageClearPath, CornerDoesNotBlitzWithoutAReplacement) {
 // ⭐ N5 (uživatel: „každý zadní roh zvlášť“; 26.11.: „N5 začni“). Táž deska, ale soupeři na (15,5) a (15,9) mají MA 2 — za
 // klec nedojdou. Zadní roh 2 (11,6): bez něj hrozba na nosiče nestoupne ⇒ je volný a N1 jím blitzne bez náhradníka.
 // Pozitivní kontrola: s vypnutým N5 ne; a s rychlým soupeřem za klecí na (8,6) — který by bez rohu k nosiči došel — taky ne.
+// N7 vypnuto pro mechanismus N5; s N7 (níž) odchod zadního rohu 2 zvedne hrozbu i bez běžce zezadu (0,22 → 0,31: roh
+//   dával nosiči obrannou asistenci proti ráně z pole vedle sebe) ⇒ N5 správně neblitzuje (uživatel 28.11.: „N5 — pokud je
+//   správně spočítané, musí nekazit“).
 TEST(OneCageClearPath, N5FreeBackCornerHitsWithoutAReplacement) {
     P217Off p217;
+    const uint64_t base = kP217BestChance | kN7FollowUpThreat | kN7bAllBlockers;   // starý model hrozby
+    setExtraFeaturesOff(base);
     auto board = [](bool runnerBehind) {
         Board b = pathBoard(false);
         b.put(2, TeamSide::HOME, {11, 6}, 4, 4);
@@ -3707,15 +3726,19 @@ TEST(OneCageClearPath, N5FreeBackCornerHitsWithoutAReplacement) {
     }
     {
         Board off = board(false);
-        setExtraFeaturesOff(kP217BestChance | kN5FreeBackCorner);
+        setExtraFeaturesOff(base | kN5FreeBackCorner);
         const CageTurn t = cageTurn(off);
-        setExtraFeaturesOff(kP217BestChance);
+        setExtraFeaturesOff(base);
         EXPECT_FALSE(hasMacro(t, MacroType::BLITZ, 2, 13)) << "bez N5 roh bez náhradníka neblitzuje";
     }
     Board runner = board(true);
     EXPECT_FALSE(hasMacro(cageTurn(runner), MacroType::BLITZ, 2, 13)) << "soupeř za klecí ⇒ roh drží";
     Board b = board(false);
     EXPECT_TRUE(hasMacro(cageTurn(b), MacroType::BLITZ, 2, 13)) << "N5: volný zadní roh blitzuje";
+    setExtraFeaturesOff(kP217BestChance);                           // N7 zapnuto
+    Board n7 = board(false);
+    EXPECT_GT(threatWithout2(n7.s), blitzThreat(n7.s, n7.s.getPlayer(1)) + 1e-9) << "N7: roh 2 dává obrannou asistenci";
+    EXPECT_FALSE(hasMacro(cageTurn(n7), MacroType::BLITZ, 2, 13)) << "N7: odchod rohu by hrozbu zvedl ⇒ neblitzuje";
 }
 
 // ⭐ N2b (uživatel 26.11.: „1 má se zahrát když se vybere - nevybírat z jiných“). Klec postoupí bezpečně (soupeř 13
@@ -3893,3 +3916,53 @@ TEST(SideFeatures, TheScopeAppliesTheMaskOfTheSideOnTheMoveAndRestoresIt) {
     EXPECT_TRUE(extraFeatureOnFor(TeamSide::HOME, kN6UnifiedHit));
     { SideFeatureScope after(TeamSide::AWAY); EXPECT_EQ(extraFeaturesOff(), 0u) << "po setExtraFeaturesOff masky po stranách neplatí"; }
 }
+
+// N1d (uživatel 29.11.2026: „AI má vždy preferovat přijde pomoc a pak blitz na 2 kostky - když je pomocník k ruce“; g0121:
+// blitz #18 na 1 kostku nevyšel, pomocník #20 mohl dojít). Deska N1 bez hráče 6 u soupeře: 13 (ST 4) na (14,7), cíl N1 je
+// 14 na (15,5). Hráč 6 (ST 3, Block) na (17,5) by sám blitzoval na 1 kostku; s hráčem 7 na (17,8) N1d pošle 6 jako pomocníka
+// na (16,4) a blitzuje 7 z (15,6) na 2 kostky. Bez pomocníka po ruce blitz na 1 kostku jako dřív (N1b).
+namespace {
+Board n1dBoard(bool helper) {
+    Board b = pathBoard(false);
+    b.put(13, TeamSide::AWAY, {14, 7}, 6, 4);
+    b.put(6, TeamSide::HOME, {17, 5}, 6, 3, {SkillName::Block});
+    if (helper) b.put(7, TeamSide::HOME, {17, 8}, 4, 3);
+    return b;
+}
+}  // namespace
+
+TEST(OneCageClearPath, N1dHelperFirstThenTheBlitzOnTwoDice) {
+    P217Off p217;
+    {
+        Board b = n1dBoard(true);
+        GameState s = b.s.clone();
+        s.getPlayer(6).position = {16, 4};
+        s.getPlayer(7).position = {15, 6};
+        ASSERT_GE(blockDiceCount(s, s.getPlayer(7), s.getPlayer(14)), 2) << "předpoklad: s pomocníkem na (16,4) 2 kostky";
+    }
+    {   // pozitivní kontrola: bez N1d blitz 6 na 1 kostku
+        Board off = n1dBoard(true);
+        setExtraFeaturesOff(kP217BestChance | kN1dAssistFirst);
+        const CageTurn t = cageTurn(off);
+        setExtraFeaturesOff(kP217BestChance);
+        ASSERT_FALSE(t.macros.empty());
+        EXPECT_EQ(t.macros[0].type, MacroType::BLITZ);
+        EXPECT_EQ(t.macros[0].playerId, 6);
+    }
+    Board b = n1dBoard(true);
+    const CageTurn t = cageTurn(b);
+    ASSERT_GE(t.macros.size(), 2u);
+    EXPECT_EQ(t.macros[0].type, MacroType::REPOSITION) << "napřed pomocník";
+    EXPECT_EQ(t.macros[0].playerId, 6);
+    EXPECT_EQ(t.macros[0].targetPos, (Position{16, 4}));
+    EXPECT_EQ(t.macros[1].type, MacroType::BLITZ);
+    EXPECT_EQ(t.macros[1].playerId, 7);
+    EXPECT_EQ(t.macros[1].targetId, 14);
+    // bez pomocníka po ruce: blitz na 1 kostku jako dřív
+    Board alone = n1dBoard(false);
+    const CageTurn ta = cageTurn(alone);
+    ASSERT_FALSE(ta.macros.empty());
+    EXPECT_EQ(ta.macros[0].type, MacroType::BLITZ) << "pomocník není ⇒ 1 kostka s Block";
+    EXPECT_EQ(ta.macros[0].playerId, 6);
+}
+
