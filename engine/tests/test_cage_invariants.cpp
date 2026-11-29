@@ -1430,3 +1430,106 @@ TEST(FollowUpThreat, N7bTheOpponentPicksTheBlockerWhoseFollowUpOpensThePath) {
     const double greedy = allBlockersThreat(false), all = allBlockersThreat(true);
     EXPECT_GT(all, greedy + 0.10) << "hladově " << greedy << " · všichni " << all;
 }
+
+// N9a (uživatel 29.11.2026: „připouštím riziko na roh ale nestavět nosiče vedle něj - jen roh“): nosič (8,7) s klecí,
+// volné pole vpřed; na (12,8) leží slabý soupeř (ST 2 — hrozba jeho rány je nízká, plán bez N9 by si ho nevšiml).
+// S N9 krok nesmí skončit vedle něj; omráčený na témže poli krok nezastaví.
+namespace {
+Position n9Target(bool n9, PlayerState lying) {
+    ExtraMask mask(n9 ? 0 : uint64_t{kN9NoProneByCarrier});
+    Board b(2);
+    b.put(1, TeamSide::HOME, {8, 7}, 4);
+    cageAround(b, 8, 4);
+    b.s.ball = BallState::carried({8, 7}, 1);
+    b.put(12, TeamSide::AWAY, {12, 8}, 3, 2).state = lying;
+    b.put(13, TeamSide::AWAY, {20, 2}, 6, 3);
+    CageAdvancePlanner planner(nullptr, cfg(), 1);
+    const CageAdvancePlan p = planner.build(b.s);
+    Position t{8, 7};
+    for (const Macro& m : p.macros)
+        if (m.playerId == 1 && m.type == MacroType::REPOSITION) t = m.targetPos;
+    return t;
+}
+}  // namespace
+
+TEST(N9NoProneByCarrier, TheCarrierDoesNotEndNextToAProneOpponent) {
+    const Position prone{12, 8};
+    const Position off = n9Target(false, PlayerState::PRONE);
+    EXPECT_EQ(off.distanceTo(prone), 1) << "pozitivní kontrola: bez N9 nosič skončí vedle ležícího (" << int(off.x) << "," << int(off.y) << ")";
+    const Position on = n9Target(true, PlayerState::PRONE);
+    EXPECT_GT(on.distanceTo(prone), 1) << "s N9 ne (" << int(on.x) << "," << int(on.y) << ")";
+    EXPECT_GT(on.x, 8) << "a klec přesto postoupí";
+    const Position stunned = n9Target(true, PlayerState::STUNNED);
+    EXPECT_EQ(stunned, off) << "omráčený krok nezastaví";
+}
+
+// N9b (uživatel 29.11.2026: „pokud by měl být ležící u nosiče - zkusit na konci tahu faul ale předtím okolo guardy“):
+// nosič (10,7) s MA 0 v kleci; na (11,7), (13,5) a (13,9) leží soupeři — každý krok (jen GFI, nejvýš 2 pole) by skončil
+// vedle ležícího (N9a), klec stojí. Volný hráč #6 na (16,7) a volný Guard #7 na (16,9); stojící soupeř #13 dosáhne na
+// nosiče (klec, ne výběh) a už ho markuje #8.
+namespace {
+struct N9bOpt { bool n9b = true; PlayerState lying = PlayerState::PRONE; bool foulUsed = false; bool guardOnly = false; };
+struct N9bOut { bool fouled; int fouler; bool guardNext; bool foulPlayed; int corners; std::vector<Macro> macros; };
+N9bOut n9bTurn(N9bOpt opt) {
+    ExtraMask mask(opt.n9b ? 0 : uint64_t{kN9bProneFoul});
+    Board b(6);                                                      // 3 tahy: ani sólo TD nestihne ⇒ klec, ne výběh
+    b.put(1, TeamSide::HOME, {10, 7}, 0);                            // MA 0: krok jen přes GFI, nejvýš 2 pole
+    cageAround(b, 10, 4);
+    b.s.ball = BallState::carried({10, 7}, 1);
+    if (!opt.guardOnly) b.put(6, TeamSide::HOME, {16, 7}, 4);
+    b.put(7, TeamSide::HOME, {16, 9}, 4, 3, {SkillName::Guard});
+    b.put(12, TeamSide::AWAY, {11, 7}, 5, 3).state = opt.lying;
+    b.put(14, TeamSide::AWAY, {13, 5}, 5, 3).state = PlayerState::PRONE;
+    b.put(15, TeamSide::AWAY, {13, 9}, 5, 3).state = PlayerState::PRONE;
+    b.put(13, TeamSide::AWAY, {14, 3}, 6, 3);                       // dosáhne na nosiče ⇒ klec, ne výběh
+    b.put(8, TeamSide::HOME, {14, 2}, 4);                            // a už je markovaný ⇒ markovač nikoho neodvede
+    b.s.homeTeam.foulUsedThisTurn = opt.foulUsed;
+    CageController cc(nullptr, cfg(), 1);
+    N9bOut o{false, -1, false, false, 0, {}};
+    playAll(cc, b, &o.macros);
+    o.foulPlayed = b.s.homeTeam.foulUsedThisTurn && !opt.foulUsed;
+    for (const Macro& m : o.macros)
+        if (m.type == MacroType::FOUL && m.targetId == 12) { o.fouled = true; o.fouler = m.playerId; }
+    o.guardNext = b.s.getPlayer(7).position.distanceTo({11, 7}) == 1;
+    o.corners = standingCorners(b.s, b.s.getPlayer(1));
+    return o;
+}
+}  // namespace
+
+TEST(N9NoProneByCarrier, N9bGuardsFirstThenAFoulOnTheProneOpponentByTheCarrier) {
+    const N9bOut off = n9bTurn({false});
+    EXPECT_FALSE(off.fouled) << "pozitivní kontrola: bez N9b řadič nefauluje";
+    const N9bOut on = n9bTurn({});
+    EXPECT_TRUE(on.fouled) << "s N9b faul na ležícího u nosiče";
+    EXPECT_EQ(on.fouler, 6) << "fauluje hráč bez Guard";
+    EXPECT_TRUE(on.guardNext) << "Guard napřed vedle ležícího";
+    EXPECT_TRUE(on.foulPlayed) << "faul se na desce opravdu odehrál (přesun + faul týmž hráčem)";
+    EXPECT_EQ(on.corners, 4) << "roh nefauluje, klec zůstane";
+    int guardIdx = -1, foulIdx = -1;
+    for (size_t i = 0; i < on.macros.size(); ++i) {
+        if (on.macros[i].playerId == 7 && on.macros[i].type == MacroType::REPOSITION) guardIdx = static_cast<int>(i);
+        if (on.macros[i].type == MacroType::FOUL) foulIdx = static_cast<int>(i);
+    }
+    EXPECT_GE(guardIdx, 0);
+    EXPECT_LT(guardIdx, foulIdx) << "Guard před faulem";
+    EXPECT_EQ(foulIdx, static_cast<int>(on.macros.size()) - 1) << "faul poslední";
+}
+
+TEST(N9NoProneByCarrier, N9bNoFoulOnAStunnedOpponentOrWhenTheFoulIsUsed) {
+    N9bOpt stunned;
+    stunned.lying = PlayerState::STUNNED;
+    EXPECT_FALSE(n9bTurn(stunned).fouled) << "omráčený příští tah nevstane ⇒ bez faulu";
+    N9bOpt used;
+    used.foulUsed = true;
+    EXPECT_FALSE(n9bTurn(used).fouled) << "faul tohoto tahu už padl";
+}
+
+TEST(N9NoProneByCarrier, N9bOnlyAGuardIsFreeSoTheGuardFouls) {
+    N9bOpt g;
+    g.guardOnly = true;
+    const N9bOut o = n9bTurn(g);
+    EXPECT_TRUE(o.fouled);
+    EXPECT_EQ(o.fouler, 7) << "bez hráče bez Guard fauluje Guard";
+    EXPECT_EQ(o.corners, 4);
+}
+
