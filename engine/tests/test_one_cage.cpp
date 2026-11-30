@@ -3726,6 +3726,72 @@ TEST(OneCageClearPath, OpponentThreateningTheStepIsHitFirstThenTheCageAdvances) 
     EXPECT_GT(t.carrier.x, 12) << "po sražení soupeře klec postoupila";
 }
 
+// ⭐ N21a (rozbor 30.11.2026: „volný hráč blokoval“ — uživatel: „když blokoval, tak nebyl volný?“; „povolit ránu, co
+// ubere roh — jen když brání ohrožení nosiče“). Klec kolem (12,7) má tři rohy, čtvrtý (11,6) doběhne bez hodu hráč 6
+// z (10,4). Náš 7 na (10,1) bije soupeře na (10,2): odtlačení (10,3)/(9,3)/(11,3) ho postaví vedle hráče 6 ⇒ ten
+// na roh jen přes úhyb. Pomalý soupeř (MA 1) nosiče neohrožuje ⇒ rána se nehraje. Silný soupeř (MA 4, ST 5; vstát stojí 3 pole)
+// nosiče ohrožuje a sražený už ne ⇒ rána smí, i když roh ubere. Pozitivní kontrola: bez N21a smí vždy.
+namespace {
+Board n21aBoard(int8_t defMa, int8_t defSt) {
+    Board b(3);
+    b.put(1, TeamSide::HOME, {12, 7}, 4);
+    b.put(3, TeamSide::HOME, {11, 8});
+    b.put(4, TeamSide::HOME, {13, 6});
+    b.put(5, TeamSide::HOME, {13, 8});
+    b.put(6, TeamSide::HOME, {10, 4}, 4);
+    b.put(7, TeamSide::HOME, {10, 1}, 4, 4);
+    b.put(13, TeamSide::AWAY, {10, 2}, defMa, defSt);
+    b.s.ball = BallState::carried({12, 7}, 1);
+    return b;
+}
+}  // namespace
+
+TEST(OneCageN21a, AHitThatCostsACornerIsPlayedOnlyWhenItStopsAThreatToTheCarrier) {
+    {
+        Board b = n21aBoard(1, 3);
+        ASSERT_EQ(cornersWithinReach(b.s, b.s.getPlayer(1), {12, 7}), 4) << "předpoklad: hráč 6 roh doběhne";
+        ASSERT_DOUBLE_EQ(carrierThreatAt(b.s, b.s.getPlayer(1), {12, 7}), 0.0) << "předpoklad: pomalý soupeř neohrožuje";
+        EXPECT_FALSE(hitKeepsCage(b.s, 1, 7, {10, 1}, 13, false)) << "rána ubere roh a hrozbě nebrání ⇒ ne";
+        ExtraOff off(kN21aHitKeepsCorners);
+        EXPECT_TRUE(hitKeepsCage(b.s, 1, 7, {10, 1}, 13, false)) << "pozitivní kontrola: bez N21a smí";
+    }
+    {
+        Board b = n21aBoard(4, 5);
+        b.s.getPlayer(7).stats.strength = 6;   // 2 kostky naše — sražení je pravděpodobné (hrozba se váží šancí sražení)
+        ASSERT_GT(blockDiceCount(b.s, b.s.getPlayer(7), b.s.getPlayer(13)), 1);
+        ASSERT_GT(carrierThreatAt(b.s, b.s.getPlayer(1), {12, 7}), 0.0) << "předpoklad: rychlý soupeř nosiče ohrožuje";
+        EXPECT_TRUE(hitKeepsCage(b.s, 1, 7, {10, 1}, 13, false)) << "rána ubere roh, ale brání ohrožení nosiče ⇒ smí";
+        // review nález 4: táž rána na 2 kostky soupeřovy (ST 4 proti 5) soupeře srazí málokdy ⇒ ohrožení nebrání
+        b.s.getPlayer(7).stats.strength = 4;
+        ASSERT_LT(blockDiceCount(b.s, b.s.getPlayer(7), b.s.getPlayer(13)), 0);
+        EXPECT_FALSE(hitKeepsCage(b.s, 1, 7, {10, 1}, 13, false)) << "sražení nepravděpodobné ⇒ roh se nebere";
+    }
+    {   // review nález 9a: rána, jejíž odtlačení (od (9,3) na (10,1)/(11,1)/(11,2)) hráče 6 neoznačí, smí i s N21a
+        Board b = n21aBoard(1, 3);
+        b.s.getPlayer(7).position = {9, 3};
+        EXPECT_TRUE(hitKeepsCage(b.s, 1, 7, {9, 3}, 13, false)) << "odtlačení od hráče 6 roh nebere";
+    }
+    {   // review nález 1: blitz — kontrola při plánu (útočník už na poli rány) a při zahrání (útočník na svém poli,
+        //   (12,2), odkud by sám roh (11,6) doběhl) musí dát totéž, jinak plán ránu pustí a před zahráním ji zahodí
+        //   Jediný, kdo by roh doběhl, je sám blitzer (hráč 6 tu má pohyb 1); utracení blitzera roh nebere (to je N21b).
+        auto board = [](Position seven) {
+            Board b = n21aBoard(1, 3);
+            b.s.getPlayer(6).stats.movement = 1;
+            b.s.getPlayer(6).movementRemaining = 1;
+            b.s.getPlayer(7).position = seven;
+            return b;
+        };
+        Board atOrigin = board({12, 2});
+        Board atLanding = board({11, 1});
+        ASSERT_EQ(cornersWithinReach(atOrigin.s, atOrigin.s.getPlayer(1), {12, 7}), 4) << "předpoklad: blitzer roh doběhne";
+        EXPECT_EQ(hitKeepsCage(atOrigin.s, 1, 7, {11, 1}, 13, true), hitKeepsCage(atLanding.s, 1, 7, {11, 1}, 13, true));
+    }
+    {   // N1 (preventsThreat): rána, která dělá krok klece bezpečným, se N21a nekontroluje
+        Board b = n21aBoard(1, 3);
+        EXPECT_TRUE(hitKeepsCage(b.s, 1, 7, {10, 1}, 13, false, /*preventsThreat=*/true));
+    }
+}
+
 // N1b (uživatel 25.11.: „block jednou kostkou s block nebo wrestle povoluji“). Táž deska, soupeř na (14,7) má ST 5 ⇒
 // blok hráče 6 (ST 4 + 2 asistence rohů proti ST 5 + 1 asistence) je na 1 kostku. Bez Block rána nepřijde, s Block ano.
 TEST(OneCageClearPath, OneDieHitOnlyWithBlockOrWrestle) {

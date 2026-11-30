@@ -46,6 +46,11 @@ Position farthestSafeForward(const GameState& state, const Player& carrier, int 
 // Kolik ze čtyř polí rohů kolem `sq` ještě v tomto tahu obsadí různí spoluhráči: stojí tam,
 // nebo jsou volní (nehráli, nestojí v zóně soupeře) a na pole dosáhnou pohybem bez GFI.
 int cornersWithinReach(const GameState& state, const Player& carrier, Position sq);
+// Rána řadiče u klece smí odtlačit jen od klece (P229/P233) a s N21a nesmí ubrat rohy, které v tomto tahu dojdou, leda
+// brání ohrožení nosiče. Jediné místo, kudy jdou všechny rány řadiče (N1, P229, P233, N2b). `preventsThreat` = rána
+// N1, která krok klece dělá bezpečným (ověřuje plánem po ráně) ⇒ N21a ji nekontroluje. Volat mimo CoachChoiceScope.
+bool hitKeepsCage(const GameState& b, int carrierId, int attId, Position attPos, int defId, bool isBlitz,
+                  bool preventsThreat = false);
 // Totéž jako seznam (hráč, pole rohu).
 std::vector<std::pair<int, Position>> cornersComing(const GameState& state, const Player& carrier, Position sq);
 
