@@ -443,9 +443,9 @@ ReleaseDecision decideRelease(const GameState& state, const Player& carrier,
 //   stejným výběrem pole jako skutečná rána (previewPushBack, směr volí útočník na `at`) a leží až tam; v davu je pryč.
 //   Dřív ležel na místě ⇒ N9a (nosič ne vedle ležícího) zakázalo krok klece, kvůli kterému se bilo, a N1 nebilo vůbec.
 //   Útočník po ráně stojí na `at` (follow-up se nemodeluje, jako dřív).
-static void knockDownPushed(GameState& sim, int attId, Position at, int defId) {
+static void knockDownPushed(GameState& sim, int attId, Position at, int defId, bool isBlitz = false) {
     bool surf = false;
-    sim = previewPushBack(sim, attId, defId, at, /*isBlitz=*/false, surf);
+    sim = previewPushBack(sim, attId, defId, at, isBlitz, surf);   // isBlitz řídí Grab (review N21a nález 5)
     Player& d = sim.getPlayer(defId);
     if (surf) { d.state = PlayerState::OFF_PITCH; d.position = Position{-1, -1}; }
     else d.state = PlayerState::PRONE;
@@ -1866,7 +1866,22 @@ void CageController::planAdvance(const GameState& state) {
 //   klec nechrání vždy (rána zezadu, Stand Firm v řetězu) ⇒ odtlačení se přehraje nanečisto týmiž funkcemi
 //   (previewPushBack). Side Step volí obránce sám (v živé partii člověk) ⇒ nejhorší volba: má-li obránce Side Step
 //   a volné sousední pole vedle nosiče, rána se nehraje (review 4). Volat mimo CoachChoiceScope (plánování).
-static bool hitKeepsCage(const GameState& b, int carrierId, int attId, Position attPos, int defId, bool isBlitz) {
+// Šance, že rána obránce srazí (kostky z blockDiceCount: kladné volí útočník, záporné obránce). Na kostce: Defender Down
+//   vždy, Stumbles bez Dodge (nebo s Tackle útočníka), Both Down bez Block obránce. Jen odhad pro N21a.
+static double knockDownChance(const GameState& b, int attId, Position attPos, int defId) {
+    GameState s = b.clone();
+    s.getPlayer(attId).position = attPos;
+    const Player& a = s.getPlayer(attId);
+    const Player& d = s.getPlayer(defId);
+    const int dice = blockDiceCount(s, a, d);
+    const bool stumbles = !d.hasSkill(SkillName::Dodge) || a.hasSkill(SkillName::Tackle);
+    const double p = (1.0 + (stumbles ? 2.0 : 0.0) + (d.hasSkill(SkillName::Block) ? 0.0 : 1.0)) / 6.0;
+    const int n = std::max(1, std::abs(dice));
+    return dice > 0 ? 1.0 - std::pow(1.0 - p, n) : std::pow(p, n);
+}
+
+bool hitKeepsCage(const GameState& b, int carrierId, int attId, Position attPos, int defId, bool isBlitz,
+                  bool preventsThreat) {
     const Position cp = b.getPlayer(carrierId).position;
     const bool grab = b.getPlayer(attId).hasSkill(SkillName::Grab);   // Grab ruší Side Step (pushSkills)
     // hráč se Side Step, který se pohne (obránce, nebo kdokoli v řetězu), si pole volí sám ⇒ nejhorší volba
@@ -1889,7 +1904,56 @@ static bool hitKeepsCage(const GameState& b, int carrierId, int attId, Position 
     };
     sim.forEachOnPitch(TeamSide::HOME, check);
     sim.forEachOnPitch(TeamSide::AWAY, check);
-    return ok;
+    if (!ok || preventsThreat || !extraFeatureOn(kN21aHitKeepsCorners)) return ok;
+    // ⭐ N21a (rozbor 30.11.2026: v neúplných klecích fáze 2 „volný hráč blokoval“ 21/27 rohů — uživatel: „když blokoval,
+    //   tak nebyl volný?“ — naše odtlačení postavilo soupeře vedle hráče, který měl doběhnout na roh). Rohy kolem nosiče,
+    //   které v tomto tahu dojdou bez hodu (cornersComing: ne v zóně, dojde bez úhybu), před ranou × po ní. Po ráně:
+    //   obránce STOJÍ na poli odtlačení (horší případ pro rohy), útočník je utracený. Ubere-li rána roh, smí jen když brání
+    //   ohrožení nosiče (uživatel 30.11.: „povolit ránu, co ubere roh — jen když brání ohrožení nosiče“): hrozba po ráně
+    //   (obránce sražený na poli odtlačení, rohy, co ještě dojdou) menší než bez rány.
+    // `preventsThreat` (N1): rána je tam proto, aby krok klece byl bezpečný (N1 to ověřuje plánem po ráně) — brání
+    //   ohrožení z definice a rohy se počítají kolem cíle kroku, ne tady (review N21a nález 3).
+    // Rohy, které už stojí (naši na všech čtyřech polích), rána neubere (cornersComing bere stojícího vždy) ⇒ levný
+    //   odchod; stejně tak, když nikdo odtlačený (ani řetěz) neskončí vedle našeho hráče (review nález 8).
+    const Player& car = b.getPlayer(carrierId);
+    int standing = 0;
+    for (int cx : {-1, 1}) for (int cy : {-1, 1}) {
+        const Player* q = b.getPlayerAtPosition({static_cast<int8_t>(cp.x + cx), static_cast<int8_t>(cp.y + cy)});
+        if (q && q->teamSide == car.teamSide && q->state == PlayerState::STANDING) ++standing;
+    }
+    if (standing == 4) return true;
+    bool nearOurs = false;
+    sim.forEachOnPitch(b.getPlayer(defId).teamSide, [&](const Player& o) {
+        if (b.getPlayer(o.id).position == o.position) return;
+        sim.forEachOnPitch(car.teamSide, [&](const Player& m) {
+            if (m.id != attId && m.id != carrierId && m.position.distanceTo(o.position) == 1) nearOurs = true;
+        });
+    });
+    if (!nearOurs) return true;
+    // Útočník: u bloku stojí na attPos už teď, u blitzu se tam teprve dostane ⇒ PŘED ranou stojí na attPos s pohybem
+    //   (vedle obránce, roh odtud nedoběhne) v obou chvílích — plánu i zahrání (review nález 1; jinak by plán ránu
+    //   pustil a těsně před zahráním ji tatáž kontrola zakázala). Po ráně je utracený (nález 6).
+    auto spendAttacker = [&](GameState& g) {
+        Player& a = g.getPlayer(attId);
+        a.movementRemaining = 0;
+        a.hasMoved = true;
+        a.hasActed = true;
+    };
+    GameState pre = b.clone();
+    pre.getPlayer(attId).position = attPos;
+    GameState spent = sim;
+    spendAttacker(spent);
+    if (cornersWithinReach(spent, spent.getPlayer(carrierId), cp) >= cornersWithinReach(pre, pre.getPlayer(carrierId), cp))
+        return true;
+    // Brání ohrožení? Rána obránce srazí jen někdy: hrozba po ní = šance sražení × hrozba se sraženým + zbytek × hrozba
+    //   s obráncem stojícím na poli odtlačení (review nález 4); proti hrozbě bez rány s mezí 0,02 proti kmitání (jako P173).
+    GameState down = b.clone();
+    knockDownPushed(down, attId, attPos, defId, isBlitz);
+    spendAttacker(down);
+    const double pKd = knockDownChance(b, attId, attPos, defId);
+    const double after = pKd * carrierThreatAt(down, down.getPlayer(carrierId), cp) +
+                         (1.0 - pKd) * carrierThreatAt(spent, spent.getPlayer(carrierId), cp);
+    return after + 0.02 < carrierThreatAt(pre, pre.getPlayer(carrierId), cp);
 }
 
 bool CageController::planWallBreak(const GameState& state, const Player& carrier) {
@@ -1971,6 +2035,8 @@ bool CageController::planWallBreak(const GameState& state, const Player& carrier
         wings.push_back(m);
         Player& moved = after.getPlayer(best->id);
         moved.position = sq;
+        moved.hasMoved = true;          // křídlo je tah odehrané — roh už nedoběhne (review N21a nález 2)
+        moved.movementRemaining = 0;
     }
 
     // silnější: oba přední rohy mají na soupeře před sebou 2+ kostky, které volíme my
@@ -2070,7 +2136,8 @@ using BlitzKey = std::tuple<int, int, int, int>;
 static bool bestCageBlitzer(const GameState& state, const Player& carrier, const Player& d, bool wider,
                             const std::function<bool(const Player&, Position, int)>& cornerOk, const Player*& best,
                             Position& bestLanding, BlitzKey& bestKey,
-                            const std::function<bool(const Player&, Position, int)>& moveOk = nullptr) {
+                            const std::function<bool(const Player&, Position, int)>& moveOk = nullptr,
+                            bool preventsThreat = false) {
     const Position cp = carrier.position;
     best = nullptr;
     bestKey = BlitzKey{INT_MAX, INT_MAX, INT_MAX, INT_MAX};
@@ -2088,7 +2155,7 @@ static bool bestCageBlitzer(const GameState& state, const Player& carrier, const
         const int dice = blockDiceCount(sim, sim.getPlayer(p.id), sim.getPlayer(d.id));
         if (!hitAllowed(sim, p, dice) || (dice < 2 && !wider)) return;
         if (moveOk && !moveOk(p, landing, dice)) return;
-        if (!hitKeepsCage(sim, carrier.id, p.id, landing, d.id, true)) return;
+        if (!hitKeepsCage(sim, carrier.id, p.id, landing, d.id, true, preventsThreat)) return;
         if (rank == 2 && !cornerOk(p, landing, dice)) return;
         const BlitzKey key{rank, blitzGfiCount(p, steps), -dice, steps};
         if (key < bestKey) { bestKey = key; best = &p; bestLanding = landing; }
@@ -2176,7 +2243,7 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
                 if (frenzyCorner(a, carrier)) return;
                 const int dice = blockDiceCount(board, a, t);
                 if (dice < minDice || !hitAllowed(board, a, dice)) return;   // 2+ kostky, nebo 1 s Block/Wrestle (N1b)
-                if (!hitKeepsCage(board, carrier.id, a.id, a.position, d.id, false)) return;
+                if (!hitKeepsCage(board, carrier.id, a.id, a.position, d.id, false, /*preventsThreat=*/true)) return;
                 const Player& here = state.getPlayer(a.id);
                 if (dice < 2 && inCage(here) && !cornerCovered(a.id, a.position, d.id, dice)) return;
                 const std::tuple<int, int, int> key{rank(here), -dice, a.hasSkill(SkillName::Block) ? 0 : 1};
@@ -2215,7 +2282,7 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
             const Player* plain = nullptr;
             Position plainLanding{-1, -1};
             BlitzKey plainKey;
-            if (blitzFree && bestCageBlitzer(state, carrier, d, false, nullptr, plain, plainLanding, plainKey)) {   // (b)
+            if (blitzFree && bestCageBlitzer(state, carrier, d, false, nullptr, plain, plainLanding, plainKey, nullptr, true)) {   // (b)
                 playHit(MacroType::BLITZ, plain->id, plainLanding, -std::get<2>(plainKey), std::get<0>(plainKey), {});
                 return true;
             }
@@ -2244,7 +2311,7 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
                     const Player* bz = nullptr;
                     Position landing{-1, -1};
                     BlitzKey key;
-                    if (blitzFree && bestCageBlitzer(sim, sim.getPlayer(carrier.id), sim.getPlayer(d.id), false, nullptr, bz, landing, key))
+                    if (blitzFree && bestCageBlitzer(sim, sim.getPlayer(carrier.id), sim.getPlayer(d.id), false, nullptr, bz, landing, key, nullptr, true))
                         helps.push_back({h.id, sq, bz->id, landing, false, -std::get<2>(key), std::get<0>(key), steps});
                 }
             });
@@ -2274,7 +2341,7 @@ bool CageController::planPathClear(const GameState& state, const Player& carrier
         const Player* best = nullptr;
         Position bestLanding{-1, -1};
         BlitzKey bestBz;
-        if (bestCageBlitzer(state, carrier, d, wider, cornerOk, best, bestLanding, bestBz) &&
+        if (bestCageBlitzer(state, carrier, d, wider, cornerOk, best, bestLanding, bestBz, nullptr, true) &&
             (pass == 0 || std::get<0>(bestBz) == 2)) {
             playHit(MacroType::BLITZ, best->id, bestLanding, -std::get<2>(bestBz), std::get<0>(bestBz), {});
             return true;
@@ -2485,7 +2552,10 @@ bool CageController::planWallClear(const GameState& state) {
                 }
             });
             if (bestMover < 0) break;
-            board.getPlayer(bestMover).position = bestSq;
+            Player& moved = board.getPlayer(bestMover);
+            moved.position = bestSq;
+            moved.hasMoved = true;          // asistent je tah odehraný — roh už nedoběhne (review N21a nález 2)
+            moved.movementRemaining = 0;
             Macro m{MacroType::REPOSITION, bestMover, -1, bestSq};
             m.cageManaged = true;
             out.push_back(m);
@@ -2508,7 +2578,12 @@ bool CageController::planWallClear(const GameState& state) {
         if (!extraFeatureOn(kN6UnifiedHit) || !hitAllowed(board, board.getPlayer(a.id), h.dice)) return false;
         auto boardWith = [&](const std::vector<Macro>& as) {
             GameState g = state.clone();
-            for (const Macro& m : as) g.getPlayer(m.playerId).position = m.targetPos;
+            for (const Macro& m : as) {   // asistent je tah odehraný — roh už nedoběhne (review N21a nález 2)
+                Player& q = g.getPlayer(m.playerId);
+                q.position = m.targetPos;
+                q.hasMoved = true;
+                q.movementRemaining = 0;
+            }
             return g;
         };
         for (size_t k = h.assists.size(); k-- > 0;) {
@@ -3458,10 +3533,12 @@ void CageController::planCornerProneGuards(const GameState& state) {
 }
 
 // Rána do zdi těsně před zahráním: odtlačení stále jen od klece (rány rohů P229 a asistenti mezitím postavení mění; review 4)
-static bool wallHitKeepsCage(const GameState& state, const Macro& m) {
+// `cornersToo` = false: jen odtlačení od klece (bez N21a) — rozliší „rána by klec rozbila“ od „rána by ubrala roh“.
+static bool wallHitKeepsCage(const GameState& state, const Macro& m, bool cornersToo = true) {
     if (m.type != MacroType::BLOCK && m.type != MacroType::BLITZ) return true;
     const Position from = (m.type == MacroType::BLITZ && m.viaPos.isOnPitch()) ? m.viaPos : state.getPlayer(m.playerId).position;
-    return hitKeepsCage(state, state.ball.carrierId, m.playerId, from, m.targetId, m.type == MacroType::BLITZ);
+    return hitKeepsCage(state, state.ball.carrierId, m.playerId, from, m.targetId, m.type == MacroType::BLITZ,
+                        /*preventsThreat=*/!cornersToo);
 }
 
 // P233: rána do zdi jen na 2+ kostky naše, i útočníkem s Block (stillValid pustí s Block i 1 kostku — review 2).
@@ -3531,6 +3608,12 @@ bool CageController::next(const GameState& state, Macro& out) {
             const bool wallHit = std::find(wallHits_.begin(), wallHits_.end(), std::make_pair(m.playerId, m.targetId)) != wallHits_.end() &&
                                  (m.type == MacroType::BLOCK || m.type == MacroType::BLITZ);
             const bool cageBroken = wallHit && ourBall(state) && !wallHitKeepsCage(state, m);
+            // N21a: rána do zdi, která by teď (po předchozích ranách — každá se plánovala sama, review N21a nález 7) ubrala
+            //   roh, se jen vynechá; plán klece zůstává (dřív by ji zahodilo „rána rozbije klec“ a zbytek tahu hledání)
+            if (!broken && cageBroken && stillValid(state, m) && wallHitKeepsCage(state, m, /*cornersToo=*/false)) {
+                ++idx_;
+                continue;
+            }
             if (!broken && m.type == MacroType::BLITZ && stillValid(state, m) && !blitzRunStillOk(state, m)) {
                 ++idx_;                    // GFI bez přehozu / úhyb: jen tento blitz se nehraje, tah řadiče jde dál (30.10.)
                 continue;
