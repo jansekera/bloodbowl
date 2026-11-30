@@ -1341,6 +1341,16 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
 
     lastDecision_.macro = bestMacro;
     lastDecision_.source = source;
+    if (state.phase == GamePhase::PLAY) {   // měření příčin neúplné klece (TurnPlanRecord::decisions)
+        TurnPlanRecord& rec = currentTurnPlanRecord();
+        if (rec.decisionCount < TurnPlanRecord::kMaxDecisionNotes) {
+            rec.decisions[rec.decisionCount++] = {static_cast<int8_t>(bestMacro.playerId),
+                                                  static_cast<uint8_t>(bestMacro.type),
+                                                  static_cast<int8_t>(bestMacro.targetId), bestMacro.targetPos.x,
+                                                  bestMacro.targetPos.y, static_cast<uint8_t>(source),
+                                                  static_cast<uint8_t>(cage_->phase())};
+        }
+    }
     lastDecision_.children = (source == MacroDecisionInfo::Source::CAGE)
         ? std::vector<MacroChildVisitInfo>{} : search_.lastChildVisits();
     ++decisionCount_;

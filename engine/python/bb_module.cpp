@@ -323,6 +323,10 @@ PYBIND11_MODULE(bb_engine, m) {
                 t["carrier_tz"] = turn.carrierTz;
                 t["cage_phases"] = turn.cagePhases;         // bity 1 << CagePhase (NONE 1, PICKUP 2, CAGE 4, RELEASE 8)
                 t["carrier_threat"] = turn.carrierThreat;   // hrozba na nosiče na začátku tahu, −1 = N/A
+                py::list decs;   // [hráč, makro, cíl id, x, y, zdroj, fáze] — TurnPlanRecord::DecisionNote
+                for (const auto& n : turn.decisions)
+                    decs.append(py::make_tuple(n.playerId, n.macroType, n.targetId, n.x, n.y, n.source, n.cagePhase));
+                t["decisions"] = decs;
                 t["activated"] = turn.activatedCount;
                 t["eligible_at_start"] = turn.eligibleAtStart;
                 t["moved"] = turn.movedCount;
