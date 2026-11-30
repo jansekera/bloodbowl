@@ -110,6 +110,7 @@ struct CageAdvancePlan {
 
     double planValue = 0.0;      // leaf eval of the projected end state (diag)
     double blitzThreat = 0.0;    // P174: nejlepší soupeřův blitz/blok na nosiče po tomto plánu (0–1)
+    bool n22Stand = false;       // N22: klec stojí se 4 rohy místo kroku s méně rohy (plán neplatný ⇒ build() dostaví)
     bool riskAccepted = false;   // P232: krok vpřed nad 0,15 přijatý vědomě (do hranice / není horší než stát) —
                                  //   řadič ho nepřebije útěkem nosiče stranou (one_cage.cpp planSafe)
 
@@ -390,9 +391,21 @@ public:
                                int dy = 0, bool diceFreeReach = true,
                                const Position* target = nullptr) const;
 
+    // N22 (4 rohy na místě před krokem se 3) platí jen pro plán, kterým klec opravdu jde — ne pro hodnocení ran
+    //   „posune se po ráně klec?“ (uvolnění, proražení cesty): ty potíže se řeší napřed (uživatel 30.11.2026).
+    void setFourCornersFirst(bool on) { fourCornersFirst_ = on; }
+
 private:
+    bool n22On() const;
+    // N22 platí (jedna podmínka pro všechna tři místa, review 30.11.): zapnuto pro plán, kterým klec jde; fáze 2 (na nosiče
+    //   teď někdo dosáhne); čekání TD nestojí (teamHasTimeSlack: potřeba ≤ zbývá − 1); na místě dojdou 4 rohy bez GFI
+    //   a dostavba na místě je bezpečná (hrozba ≤ kSafeBlitzThreat — se špinavými rohy stání nepomůže). Spočte se jednou
+    //   za build() (n22Cache_).
+    bool n22Applies(const GameState& state, const Player& carrier, const std::vector<int>& reservedPlayerIds);
+    int n22Cache_ = -1;
     MCTSConfig config_;
     MacroMCTSSearch evaler_;  // leaf eval only (evaluateLeaf)
+    bool fourCornersFirst_ = false;
     double riskyLimit_ = 0.0;  // P232: > 0 = druhý průchod buildImpl, jen pole vpřed do této hrozby
     DiceRoller dice_;
 

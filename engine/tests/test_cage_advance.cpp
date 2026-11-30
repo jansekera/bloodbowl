@@ -915,6 +915,66 @@ TEST(CageAdvance, ThreeCornersAdvanceWhenNobodyReachesTheCarrierAndStayWhenSomeo
     }
 }
 
+// ⭐ N22 (uživatel 30.11.2026: „4 rohy mají přednost, pokud jdou provést“; i když by nosič po kroku se 3 rohy byl
+// v bezpečí). Táž klec jako výše: zadní roh už hrál, každý krok vpřed má jen tři rohy, na místě stojí čtyři. Soupeř
+// (MA 5) na (5,7) na nosiče teď dosáhne (fáze 2), po kroku vpřed už ne. S N22 klec stojí se čtyřmi rohy; pozitivní
+// kontrola: bez N22 jde dál se třemi. Bez soupeře (fáze 1) jde dál i s N22 (test výše).
+TEST(CageAdvance, N22InPhase2FourCornersAtHomeBeatAThreeCornerStepForward) {
+    GameState state = makeCageState();
+    state.getPlayer(3).position = {13, 8};
+    state.getPlayer(5).position = {11, 8};
+    state.getPlayer(5).hasMoved = true;
+    putPlayer(state, 13, TeamSide::AWAY, {5, 7}, 5);
+    CageAdvancePlanner planner(nullptr, cageConfig(), 42);
+    {   // hodnocení ran (plán bez příznaku „klec jde“) N22 nepoužívá — po ráně má klec smět vpřed
+        const CageAdvancePlan eval = planner.build(state);
+        ASSERT_TRUE(eval.valid);
+        EXPECT_GE(eval.step, 1) << "plán pro hodnocení ran: N22 neplatí";
+    }
+    planner.setFourCornersFirst(true);   // plán, kterým klec opravdu jde (CageController::advancePlan)
+    ASSERT_EQ(planner.tryAssign(state, state.getPlayer(1), 0, {}).filled, 4) << "předpoklad: na místě čtyři rohy";
+    ASSERT_GT(blitzThreat(state, state.getPlayer(1)), 0.0) << "předpoklad: soupeř na nosiče teď dosáhne";
+    {
+        const CageAdvancePlan plan = planner.build(state);
+        EXPECT_TRUE(plan.n22Stand) << "N22: stání se 4 rohy";
+        EXPECT_EQ(plan.step, 0) << "N22: krok se třemi rohy se nehraje";
+        EXPECT_LE(plan.blitzThreat, kSafeBlitzThreat) << "N22: stání jen s bezpečnou dostavbou";
+    }
+    {   // táž volba starou krokovou cestou (bez hledání čisté klece)
+        setCageFeaturesOff(kFeatCleanCageSearch);
+        const CageAdvancePlan plan = planner.build(state);
+        setCageFeaturesOff(0);
+        EXPECT_TRUE(plan.n22Stand) << "kroková cesta: N22 stání";
+        EXPECT_EQ(plan.step, 0);
+    }
+    setExtraFeaturesOff(kN22FourCornersFirst);
+    const CageAdvancePlan off = planner.build(state);
+    setExtraFeaturesOff(0);
+    ASSERT_TRUE(off.valid);
+    EXPECT_FALSE(off.n22Stand);
+    EXPECT_GE(off.step, 1) << "pozitivní kontrola: bez N22 jde dál se třemi rohy";
+}
+
+// N22 (review 30.11.2026): stání se 4 rohy jen s BEZPEČNOU dostavbou. Táž klec, ale vedle zadních rohů stojí silní soupeři
+//   (ST 5) — dostavba na místě má hrozbu nad 0,15 (špinavé rohy); krok vpřed od nich se N22 nebrání.
+TEST(CageAdvance, N22DoesNotStandWhenTheCageAtHomeIsDangerous) {
+    GameState state = makeCageState();
+    state.getPlayer(3).position = {13, 8};
+    state.getPlayer(5).position = {11, 8};
+    state.getPlayer(5).hasMoved = true;
+    putPlayer(state, 13, TeamSide::AWAY, {5, 7}, 5);
+    putPlayer(state, 14, TeamSide::AWAY, {10, 9}, 6).stats.strength = 5;
+    putPlayer(state, 15, TeamSide::AWAY, {10, 5}, 6).stats.strength = 5;
+    CageAdvancePlanner planner(nullptr, cageConfig(), 42);
+    planner.setFourCornersFirst(true);
+    ASSERT_EQ(planner.tryAssign(state, state.getPlayer(1), 0, {}).filled, 4) << "předpoklad: na místě čtyři rohy";
+    const CageAdvancePlan fill = planner.buildFillOnly(state, {});   // rohy už stojí ⇒ dostavba nic nedělá, hrozba z desky
+    const double stay = fill.valid ? fill.blitzThreat : blitzThreat(state, state.getPlayer(1));
+    ASSERT_GT(stay, kSafeBlitzThreat) << "předpoklad: dostavba na místě je nebezpečná";
+    const CageAdvancePlan plan = planner.build(state);
+    EXPECT_FALSE(plan.n22Stand) << "nebezpečná dostavba: N22 nestojí";
+}
+
 // P131 / P169 krok 7: klec se od kraje hřiště odtahuje — nosič na řádku 1 udělá krok šikmo ke
 // středu (řádek 2), ne rovně po řádku 1; a nosič na řádku 2 ke kraji nejde.
 TEST(CageAdvance, CageStepsAwayFromTheSideline) {

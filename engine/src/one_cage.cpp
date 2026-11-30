@@ -606,7 +606,7 @@ void CageController::planStart(const GameState& state) {
         // (M1): zdržování i porovnání se rozhodují z téže hrozby.
         double threat = blitzThreat(state, c);
         if (threat > kSafeBlitzThreat && rid >= 0) {
-            const CageAdvancePlan after = planner_.build(state, {}, /*evenInScoringRange=*/true, /*riskyForward=*/false);
+            const CageAdvancePlan after = advancePlan(state, /*evenInScoringRange=*/true, /*riskyForward=*/false);
             if (after.valid) threat = std::min(threat, after.blitzThreat);
         }
         // míč v bezpečí a je čas ⇒ nehraje se žádné TD přes spoluhráče — ani když příjemce pro
@@ -697,7 +697,7 @@ void CageController::planStart(const GameState& state) {
         const bool n20 = extraFeatureOn(kN20EscapeIsPhase3);
         double threat = blitzThreat(state, c);
         if (threat <= kSafeBlitzThreat) return false;
-        const CageAdvancePlan after = planner_.build(state, {}, /*evenInScoringRange=*/true, /*riskyForward=*/false);
+        const CageAdvancePlan after = advancePlan(state, /*evenInScoringRange=*/true, /*riskyForward=*/false);
         if (after.valid) threat = std::min(threat, after.blitzThreat);
         if (threat <= kSafeBlitzThreat) return false;
         // „Čas máme“ = klec do konce poločasu dojde, NEBO tým má časovou rezervu: cageMakesIt je false i tehdy, když klec
@@ -816,7 +816,7 @@ void CageController::planStart(const GameState& state) {
         double threat = blitzThreat(state, c);
         // levná kontrola napřed: bezpečný už teď a (čas, nebo zdržování) ⇒ nic dalšího se nepočítá
         if (threat <= kSafeBlitzThreat && (walksIn || teamHasTimeSlack(state, c))) return false;
-        const CageAdvancePlan cage = planner_.build(state, {}, /*evenInScoringRange=*/true, /*riskyForward=*/false);
+        const CageAdvancePlan cage = advancePlan(state, /*evenInScoringRange=*/true, /*riskyForward=*/false);
         if (cage.valid) threat = std::min(threat, cage.blitzThreat);
         const bool safe = threat <= kSafeBlitzThreat;
         if (safe && teamHasTimeSlack(state, c)) return false;  // bezpečná klec s časem — nic jiného
@@ -925,7 +925,7 @@ void CageController::planStart(const GameState& state) {
             // (odtlačené rohy). Rozhoduje hrozba PO našem tahu — když klec tento tah dostavíme
             // nebo s ní postoupíme do bezpečí, míč přežije a přes hody se neběží.
             if (scoreNow > 0.0 && scoreNow >= 1.0 - threat && freeToAct(c)) {
-                const CageAdvancePlan after = planner_.build(state, {}, /*evenInScoringRange=*/true);
+                const CageAdvancePlan after = advancePlan(state, /*evenInScoringRange=*/true);
                 if (after.valid) threat = std::min(threat, after.blitzThreat);
             }
             if (scoreNow > 0.0 && scoreNow >= 1.0 - threat) scoringRangeCage_ = false;
@@ -1348,7 +1348,7 @@ void CageController::planStart(const GameState& state) {
 // dostavba na místě jako dřív.
 CageAdvancePlan CageController::stallPlan(const GameState& state, const Player& carrier) {
     if (extraFeatureOn(kP217StallBanks)) {
-        CageAdvancePlan adv = planner_.build(state, {}, /*evenInScoringRange=*/true);
+        CageAdvancePlan adv = advancePlan(state, /*evenInScoringRange=*/true);
         if (adv.valid && adv.step > 0 && adv.carrierGfi == 0 &&
             adv.step < distToEndzone(carrier.position, carrier.teamSide) && adv.blitzThreat <= kSafeBlitzThreat) {
             if (std::getenv("BB_CAGE_DEBUG")) {
@@ -1608,7 +1608,7 @@ bool CageController::beforeEndTurn(const GameState& state, Macro& out) {
     // volal postup klece a nosič mohl popojít na pole s hrozbou do 0,15 (zdržuje se jen do 0,05).
     const bool stallingNow = stalling_ && team_ == state.activeTeam && turn_ == turn && half_ == state.half;
     if (freeToAct(carrier) && !released(state, carrier) && !stallingNow) {
-        plan = planner_.build(state, {}, /*evenInScoringRange=*/true);
+        plan = advancePlan(state, /*evenInScoringRange=*/true);
     } else if (stallingNow && freeToAct(carrier)) {
         plan = stallPlan(state, carrier);
     } else {
@@ -1662,12 +1662,21 @@ void CageController::planAfterPickup(const GameState& state) {
     if (plan.valid) queue_ = std::move(plan.macros);
 }
 
+// Plán, kterým klec opravdu jde (postup, dostavba, zdržování) a z něj hrozba po našem tahu (útěk, skórovat hned / klec):
+//   jen tady platí N22 (4 rohy na místě před krokem s méně rohy). Hodnocení ran („posune se po ráně klec?“) volá
+//   planner_.build bez N22 — potíže (uvolnění, proražení cesty) se řeší napřed (uživatel 30.11.2026).
+CageAdvancePlan CageController::advancePlan(const GameState& state, bool evenInScoringRange, bool riskyForward) {
+    struct Reset { CageAdvancePlanner& p; ~Reset() { p.setFourCornersFirst(false); } } reset{planner_};
+    planner_.setFourCornersFirst(true);
+    return planner_.build(state, {}, evenInScoringRange, riskyForward);
+}
+
 void CageController::planAdvance(const GameState& state) {
     stage_ = Stage::AFTER_ADVANCE;   // pak zaostalci (P154 c)
     if (!ourBall(state)) return;
     const Player& carrier = state.getPlayer(state.ball.carrierId);
     if (!freeToAct(carrier)) return;
-    CageAdvancePlan plan = planner_.build(state, {}, scoringRangeCage_);
+    CageAdvancePlan plan = advancePlan(state, scoringRangeCage_);
     if (std::getenv("BB_CAGE_DEBUG")) {
         std::fprintf(stderr, "[cage ctl] plán postupu: verdikt %d, platný %d, krok %d, rohy stojí %d, po tahu %d, maker %zu\n",
                      static_cast<int>(plan.verdict), plan.valid, plan.step, plan.builtCorners,
