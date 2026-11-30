@@ -44,6 +44,21 @@ struct TurnPlanRecord {
     // Fáze klece (uživatel 30.11.2026: „zkus to rozdělit a přidat do logu správnou fázi“): bit 1 << CagePhase za každé
     // rozhodnutí řadiče v tomto tahu (NONE 1, PICKUP 2, CAGE 4, RELEASE 8) — tah může mít víc fází (zvednutí → klec).
     uint8_t cagePhases = 0;
+    // Kdo v tahu o čem rozhodl (uživatel 30.11.2026: „roztřiď neúplné klece podle příčiny“): každé rozhodnutí kořene
+    // politiky v PLAY — hráč, makro, cíl, zdroj (MacroDecisionInfo::Source: 0 řadič klece, 1 hledání, 2 záchrana,
+    // 3 greedy, 4 nic, 5 útěk) a fáze klece. Jen měření: odliší „řadič roh neplánoval“ od „hledání hráče poslalo jinam“.
+    struct DecisionNote {
+        int8_t playerId = -1;
+        uint8_t macroType = 0;
+        int8_t targetId = -1;
+        int8_t x = -1;
+        int8_t y = -1;
+        uint8_t source = 0;
+        uint8_t cagePhase = 0;
+    };
+    static constexpr int kMaxDecisionNotes = 40;
+    DecisionNote decisions[kMaxDecisionNotes];
+    uint8_t decisionCount = 0;
 };
 
 // Thread-local slot for the turn currently being planned.
