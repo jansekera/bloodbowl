@@ -1558,3 +1558,56 @@ TEST(CageAdvance, AnEmptyCornerBehindAWallOfOpponentsIsNotAssigned) {
     auto a = planner.tryAssign(state, state.getPlayer(1), 0, {});
     EXPECT_EQ(slotOwner(a, {13, 8}), -1);
 }
+
+// ⭐ N22b (uživatel 30.11.2026: „pokud je klec bezpečná s 3 rohy a čtvrtý jde obsadit soupeře s malou AG, aby neblitzoval
+//   na klec — tak jsem pro“; práh „AG2 — to je pro něj už nouzová situace“). Táž klec jako N22 výše (každý krok vpřed má
+//   jen 3 rohy), za klecí soupeř (MA 7), který na nosiče dosáhne i po kroku; volný trpaslík #6 k němu dojde bez hodu.
+//   Soupeř s AG 2 ⇒ krok se 3 rohy (hrozba ≤ 0,15). Kontroly: AG 3, bez volného hráče, N22b vypnuto ⇒ N22 stání.
+TEST(CageAdvance, N22bThreeCornersWhenTheFourthMarksALowAgilityBlitzer) {
+    auto board = [](int ag, bool marker) {
+        GameState state = makeCageState();
+        state.getPlayer(3).position = {13, 8};
+        state.getPlayer(5).position = {11, 8};
+        state.getPlayer(5).hasMoved = true;
+        putPlayer(state, 13, TeamSide::AWAY, {7, 7}, 7).stats.agility = static_cast<int8_t>(ag);
+        if (marker) putPlayer(state, 6, TeamSide::HOME, {4, 4}, 4);
+        return state;
+    };
+    CageAdvancePlanner planner(nullptr, cageConfig(), 42);
+    planner.setFourCornersFirst(true);
+    {
+        const GameState state = board(2, true);
+        ASSERT_EQ(planner.tryAssign(state, state.getPlayer(1), 0, {}).filled, 4) << "předpoklad: na místě čtyři rohy";
+        ASSERT_GT(blitzThreat(state, state.getPlayer(1)), 0.0) << "předpoklad: fáze 2";
+        const CageAdvancePlan plan = planner.build(state);
+        ASSERT_TRUE(plan.valid);
+        EXPECT_TRUE(plan.n22bStep);
+        EXPECT_FALSE(plan.n22Stand);
+        EXPECT_GE(plan.step, 1) << "N22b: krok se třemi rohy";
+        EXPECT_EQ(plan.filledCorners - plan.gfiCorners, 3);
+        EXPECT_LE(plan.blitzThreat, kSafeBlitzThreat);
+        Position cp{-1, -1};
+        for (const Macro& m : plan.macros) if (m.playerId == 1) cp = m.targetPos;
+        const Player& o = state.getPlayer(13);
+        EXPECT_LE(o.position.distanceTo(cp) - 1, blitzReachOf(o)) << "předpoklad: soupeř na nosiče po kroku dosáhne";
+        const auto mark = std::find_if(plan.macros.begin(), plan.macros.end(), [](const Macro& m) { return m.playerId == 6; });
+        ASSERT_NE(mark, plan.macros.end()) << "N22b: označení soupeře je součástí plánu";
+        EXPECT_EQ(mark->targetPos.distanceTo(o.position), 1) << "4. hráč skončí vedle soupeře s AG 2";
+    }
+    // „nikdo na označení“ i tam, kam by dosáhl roh, který po kroku zůstává stát (review 30.11.: roh se jako volný nepočítá)
+    for (const auto& [ag, marker, ox, what] : {std::tuple{3, true, 7, "AG 3"}, std::tuple{2, false, 7, "nikdo na označení"},
+                                              std::tuple{2, false, 8, "jen roh, co zůstává"},
+                                              std::tuple{2, false, 9, "jen roh, co zůstává (9,7)"}}) {
+        GameState state = board(ag, marker);
+        state.getPlayer(13).position = {static_cast<int8_t>(ox), 7};
+        const CageAdvancePlan plan = planner.build(state);
+        EXPECT_TRUE(plan.n22Stand) << what << ": N22 stání";
+        EXPECT_FALSE(plan.n22bStep) << what;
+        EXPECT_EQ(plan.step, 0) << what;
+    }
+    setExtraFeaturesOff(kN22bLowAgMark);
+    const CageAdvancePlan off = planner.build(board(2, true));
+    setExtraFeaturesOff(0);
+    EXPECT_TRUE(off.n22Stand) << "pozitivní kontrola: bez N22b stání";
+    EXPECT_FALSE(off.n22bStep);
+}
