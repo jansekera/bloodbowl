@@ -4164,3 +4164,35 @@ TEST(OneCageClearPath, N1dHelperFirstThenTheBlitzOnTwoDice) {
     EXPECT_EQ(ta.macros[0].playerId, 6);
 }
 
+
+// ⭐ N22b na řadiči (review 30.11.2026: plánovač N22b povolil krok se 3 rohy, ale při postupu klece se planMarkers nevolá
+//   a volný hráč šel jako zaostalý jinam — soupeř zůstal neoznačený). Požadavek uživatele: „čtvrtý jde obsadit soupeře
+//   s malou AG, aby neblitzoval na klec“. Klec (12,7), zadní roh už hrál; soupeř AG 2 (MA 7) za klecí, volný #6.
+//   Po tahu: nosič vpřed, soupeř v zóně našeho hráče. Pozitivní kontrola: bez N22b klec stojí se 4 rohy.
+TEST(OneCageN22b, TheFourthPlayerReallyMarksTheLowAgilityBlitzer) {
+    auto board = []() {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        b.put(5, TeamSide::HOME, {11, 8}).hasMoved = true;
+        b.put(6, TeamSide::HOME, {4, 4});
+        b.put(12, TeamSide::AWAY, {24, 13});
+        b.put(13, TeamSide::AWAY, {7, 7}, 7).stats.agility = 2;
+        b.s.ball = BallState::carried({12, 7}, 1);
+        return b;
+    };
+    {
+        Board b = board();
+        CageController cc(nullptr, cfg(), 1);
+        playAll(cc, b);
+        EXPECT_GT(b.s.getPlayer(1).position.x, 12) << "N22b: klec jde vpřed se 3 rohy";
+        EXPECT_GT(countTacklezones(b.s, b.s.getPlayer(13).position, TeamSide::AWAY), 0) << "N22b: soupeř s AG 2 je označený";
+    }
+    ExtraOff off(kN22bLowAgMark);
+    Board b = board();
+    CageController cc(nullptr, cfg(), 1);
+    playAll(cc, b);
+    EXPECT_EQ(b.s.getPlayer(1).position, (Position{12, 7})) << "pozitivní kontrola: bez N22b N22 stání";
+}

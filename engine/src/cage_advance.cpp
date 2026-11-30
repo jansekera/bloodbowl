@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <cmath>
+#include <climits>
 
 namespace bb {
 
@@ -963,6 +964,62 @@ bool CageAdvancePlanner::n22Applies(const GameState& state, const Player& carrie
     return ok;
 }
 
+bool CageAdvancePlanner::n22bMarkers(const GameState& state, const Player& carrier, const CageAdvancePlan& step,
+                                     const std::vector<int>& reservedPlayerIds, std::vector<Macro>& marks) const {
+    marks.clear();
+    if (!extraFeatureOn(kN22bLowAgMark) || !step.valid || step.carrierGfi > 0 ||
+        step.filledCorners - step.gfiCorners != 3 || step.blitzThreat > kSafeBlitzThreat) return false;
+    // deska po kroku klece (jako hrozba plánu): soupeři, zóny i cesty markovačů se čtou až na ní (review 30.11.)
+    GameState after = state.clone();
+    Position cp = carrier.position;
+    for (const Macro& m : step.macros) {
+        Player& p = after.getPlayer(m.playerId);
+        p.position = m.targetPos;
+        p.hasMoved = true;
+        if (m.playerId == carrier.id) cp = m.targetPos;
+    }
+    const TeamSide side = carrier.teamSide;
+    std::vector<int> threats;                                             // dosáhnou na nosiče a nikdo je neoznačuje
+    bool highAg = false, any = false;
+    after.forEachOnPitch(opponent(side), [&](const Player& o) {
+        const int reach = blitzReachOf(o);
+        if (reach < 0 || o.position.distanceTo(cp) - 1 > reach) return;
+        any = true;
+        if (o.stats.agility > 2) highAg = true;                           // i označený: AG 3+ z zóny uhne
+        if (o.state != PlayerState::STANDING || countTacklezones(after, o.position, o.teamSide) == 0) threats.push_back(o.id);
+    });
+    if (highAg || !any) return false;
+    std::sort(threats.begin(), threats.end(), [&](int x, int y) {
+        return after.getPlayer(x).position.distanceTo(cp) < after.getPlayer(y).position.distanceTo(cp);
+    });
+    for (int oid : threats) {
+        const Position op = after.getPlayer(oid).position;
+        int bestId = -1;
+        Position bestSq{-1, -1};
+        std::pair<int, int> bestKey{INT_MAX, INT_MAX};
+        after.forEachOnPitch(side, [&](const Player& m) {
+            if (m.id == carrier.id || !m.canAct() || m.state != PlayerState::STANDING || m.hasMoved || m.hasActed ||
+                m.hasSkill(SkillName::WildAnimal) || m.position.distanceTo(cp) == 1 ||   // roh (i ten, co zůstává stát)
+                std::find(reservedPlayerIds.begin(), reservedPlayerIds.end(), m.id) != reservedPlayerIds.end()) return;
+            for (const Position& sq : op.getAdjacent()) {
+                if (!sq.isOnPitch() || sq.distanceTo(cp) <= 1 || after.getPlayerAtPosition(sq)) continue;
+                if (pathFailProb(after, m, sq, m.movementRemaining, Position{-1, -1}) != 0.0) continue;
+                const int steps = pathStepsToward(after, m, sq, m.movementRemaining, Position{-1, -1});
+                const std::pair<int, int> key{sq.distanceTo(cp), steps};   // jako planMarkers (P179): mezi soupeře a nosiče
+                if (steps >= 0 && key < bestKey) { bestKey = key; bestId = m.id; bestSq = sq; }
+            }
+        });
+        if (bestId < 0) { marks.clear(); return false; }
+        Macro mark{MacroType::REPOSITION, bestId, -1, bestSq};
+        mark.cageManaged = true;                                          // bez hodu, žádné GFI
+        marks.push_back(mark);
+        Player& mp = after.getPlayer(bestId);
+        mp.position = bestSq;
+        mp.hasMoved = true;
+    }
+    return true;
+}
+
 CageAdvancePlan CageAdvancePlanner::buildFillOnly(
         const GameState& state, const std::vector<int>& reservedPlayerIds) {
     CageAdvancePlan plan;
@@ -1188,6 +1245,7 @@ CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
     r.openCorners = static_cast<int8_t>(plan.openCorners);
     r.carrierGfi = static_cast<int8_t>(plan.carrierGfi);
     if (plan.n22Stand) r.n22Stand = 1;   // jen plán, kterým klec jde (hodnoticí volání N22 nevidí)
+    if (plan.n22bStep) r.n22bStep = 1;
     if (state.ball.isHeld && state.ball.carrierId > 0) {
         const Player& c = state.getPlayer(state.ball.carrierId);
         if (c.teamSide == state.activeTeam && c.isOnPitch()) {
@@ -1534,7 +1592,13 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         // P232 druhý průchod (build → riskyForward): jen pole vpřed do meze riskyLimit_, nic dalšího.
         if (riskyLimit_ > 0.0) return haveBest ? best : plan;
         // N22: bezpečné pole vpřed má méně než 4 rohy, ale na místě 4 stojí ⇒ klec stojí (build() ji dostaví na místě)
-        if (haveBest && fourFirst && best.filledCorners - best.gfiCorners < 4) {
+        std::vector<Macro> marks;
+        if (haveBest && fourFirst && best.filledCorners - best.gfiCorners < 4 &&
+            n22bMarkers(state, carrier, best, reservedPlayerIds, marks)) {
+            best.n22bStep = true;                          // N22b: krok se 3 rohy, 4. hráč označí soupeře s AG ≤ 2
+            best.macros.insert(best.macros.end(), marks.begin(), marks.end());
+        }
+        if (haveBest && fourFirst && best.filledCorners - best.gfiCorners < 4 && !best.n22bStep) {
             if (getenv("BB_CAGE_DEBUG"))
                 fprintf(stderr, "[cage] N22: vpřed jen %d rohy, na místě 4 — klec stojí\n", best.filledCorners - best.gfiCorners);
             CageAdvancePlan stand = plan;
@@ -1849,7 +1913,15 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         if (haveSafe && standing(bestSafe) >= 4) break;
     }
     const bool n22Stand = haveSafe && fourFirst && standing(bestSafe) < 4;
-    if (haveSafe && ((canWait && standing(bestSafe) < stayFilled) || n22Stand)) {
+    std::vector<Macro> marks;
+    // N22b se vztahuje jen na stání N22 — čekání starším pravidlem (canWait: krok s méně rohy, než stojí) přebít nesmí
+    const bool n22b = n22Stand && !(canWait && standing(bestSafe) < stayFilled) &&
+                      n22bMarkers(state, carrier, bestSafe, reservedPlayerIds, marks);
+    if (n22b) {
+        bestSafe.n22bStep = true;
+        bestSafe.macros.insert(bestSafe.macros.end(), marks.begin(), marks.end());
+    }
+    if (haveSafe && !n22b && ((canWait && standing(bestSafe) < stayFilled) || n22Stand)) {
         if (getenv("BB_CAGE_DEBUG")) {
             fprintf(stderr, "[cage] krok %d by měl %d rohy, na místě jich je %d — klec stojí\n",
                     bestSafe.step, standing(bestSafe), stayFilled);
