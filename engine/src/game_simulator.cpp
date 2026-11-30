@@ -889,6 +889,7 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
             const TurnPlanRecord& rec = currentTurnPlanRecord();
             if (!curLog.plan.written) curLog.plan = rec;
             curLog.cagePhases |= rec.cagePhases;   // fáze se v tahu mění (zvednutí → klec → výběh)
+            curLog.decisions.assign(rec.decisions, rec.decisions + rec.decisionCount);
             for (auto& ev : turnEvents) {
                 curLog.events.push_back(ev);
                 if (ev.type == GameEvent::Type::TURNOVER) curLog.turnover = true;
