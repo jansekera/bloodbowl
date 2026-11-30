@@ -2033,6 +2033,7 @@ TEST(OneCageMate, InTheLastTurnTheControllerOrdersTheSafestTouchdown) {
 // Tatáž pozice jako u TD předávkou: příjemce by skóroval, ale může i utéct ⇒ útěk.
 TEST(OneCageMate, EscapeToSafetyIsPreferredToAnEarlyHandOffTouchdown) {
     P217Off p217off;
+    ExtraOff n20off(kN20EscapeIsPhase3);   // hlídá samotné P213; s N20 se ve 4. kole (čas máme) neutíká (OneCageN20.*)
     Board b = mateBoard(4, {10, 7}, 5);
     CageController cc(nullptr, cfg(), 1);
     Macro m;
@@ -2092,6 +2093,106 @@ TEST(OneCageMate, AThreatenedCarrierHandsOffToATeammateWhoRunsOutOfReach) {
         const bool any = cc.next(b.s, m);
         setCageFeaturesOff(0);
         if (any) EXPECT_NE(m.type, MacroType::HAND_OFF_SCORE);
+    }
+}
+
+// ⭐ N20 (uživatel 30.11.2026: „útěk předávkou je u mne signalizace začátku fáze 3“; „varianta útěku dopředu je
+// hlavně pro případ, že nestíháme dojít s klecí — pokud … máme čas dojít s klecí a děláme něco jiného — je někde
+// problém“; útěk dozadu v útoku: „nechci skórovat a navíc nechci mít míč safe v kleci — to je něco hodně špatně“).
+// Nosič (8,7) MA 4, rychlý příjemce vedle (MA 9, Catch), silný soupeř (MA 6, ST 5) v dosahu nosiče.
+Board n20Board(int turn, int8_t oppX, bool withMates = false, int8_t cx = 8) {
+    Board b(turn);
+    if (withMates) {   // čtyři pomalí spoluhráči dvě pole od nosiče — klec má z čeho vzniknout (decideRelease)
+        int id = 2;
+        for (Position q : {Position{6, 4}, Position{6, 10}, Position{10, 4}, Position{10, 10}}) b.put(id++, TeamSide::HOME, q, 4);
+        // další silní soupeři s Block a Tackle: klec dojde, ale bezpečná není
+        b.put(14, TeamSide::AWAY, {10, 5}, 3, 6, {SkillName::Block, SkillName::Tackle});
+        b.put(15, TeamSide::AWAY, {10, 9}, 3, 6, {SkillName::Block, SkillName::Tackle});
+    }
+    b.put(1, TeamSide::HOME, {cx, 7}, 4);
+    b.put(6, TeamSide::HOME, {static_cast<int8_t>(cx + 1), 7}, 9, 3, {SkillName::Catch}).stats.agility = 4;
+    b.put(13, TeamSide::AWAY, {oppX, 7}, 6, 5);
+    b.s.ball = BallState::carried({cx, 7}, 1);
+    return b;
+}
+bool n20HandsOff(Board& b, Macro* out = nullptr, CagePhase* phase = nullptr) {
+    CageController cc(nullptr, cfg(), 1);
+    Macro m;
+    const bool any = cc.next(b.s, m);
+    if (out) *out = m;
+    if (phase) *phase = cc.phase();
+    return any && m.type == MacroType::HAND_OFF_SCORE;
+}
+
+// Ve 2. kole klec do konce poločasu dojde (čtyři spoluhráči), ale bezpečná není (dva silní pomalí soupeři s Block a
+// Tackle po stranách) ⇒ útěk předávkou se nehraje. Pozitivní kontrola: bez N20 týž stav útěk dopředu.
+TEST(OneCageN20, NoEscapeHandOffWhileTheCageStillArrivesInTime) {
+    Board b = n20Board(2, 6, true);
+    ASSERT_GT(blitzThreat(b.s, b.s.getPlayer(1)), kSafeBlitzThreat) << "předpoklad: nosiči hrozí rána";
+    EXPECT_FALSE(n20HandsOff(b)) << "klec stihne dojít ⇒ žádný útěk";
+    ExtraOff off(kN20EscapeIsPhase3);
+    Board b0 = n20Board(2, 6, true);
+    Macro m0;
+    EXPECT_TRUE(n20HandsOff(b0, &m0)) << "pozitivní kontrola: bez N20 útěk předávkou";
+    EXPECT_GT(m0.targetPos.x, 8) << "útěk vede dopředu — N20 ho tu zakazuje jen proto, že klec dojde";
+    // oddělení brány od rezervy 0,15: týž stav v 7. kole (klec nedojde, rezerva žádná) ⇒ s N20 útěk smí
+    setExtraFeaturesOff(off.saved);
+    Board b7 = n20Board(7, 6, true);
+    EXPECT_TRUE(n20HandsOff(b7)) << "v 7. kole se s N20 utíká — v 2. kole rozhodla brána času, ne rezerva";
+}
+
+// Review 30.11. nález 1: bez spoluhráčů klec v tomto tahu krok neudělá (cageMakesIt je false i ve 2. kole), ale čas
+// máme ⇒ útěk předávkou se nehraje. Pozitivní kontroly: ve 2. kole bez N20 útěk; týž stav v 7. kole s N20 útěk.
+// Nosič 13 polí před zónou (12,7), soupeř za ním (8,7); příjemce do zóny nedoběhne (TD předávkou ne).
+TEST(OneCageN20, NoEscapeHandOffWithTimeToSpareEvenWhenTheCageCannotStepNow) {
+    Board b = n20Board(2, 8, false, 12);
+    ASSERT_TRUE(teamHasTimeSlack(b.s, b.s.getPlayer(1))) << "předpoklad: čas máme";
+    EXPECT_FALSE(n20HandsOff(b)) << "čas máme ⇒ žádný útěk";
+    {
+        ExtraOff off(kN20EscapeIsPhase3);
+        Board b0 = n20Board(2, 8, false, 12);
+        EXPECT_TRUE(n20HandsOff(b0)) << "pozitivní kontrola: bez N20 útěk";
+    }
+    Board b7 = n20Board(7, 8, false, 12);
+    EXPECT_TRUE(n20HandsOff(b7)) << "pozitivní kontrola: v 7. kole s N20 útěk";
+}
+
+// V 7. kole klec nedojde. Soupeř PŘED nosičem (13,7): bezpečná pole jsou jen vzadu ⇒ s N20 se neutíká (dozadu ne);
+// pozitivní kontrola: bez N20 útěk dozadu. Soupeř ZA nosičem (4,7): útěk dopředu smí a řadič je pak ve fázi 3.
+TEST(OneCageN20, AnEscapeHandOffOnlyRunsForwardAndStartsPhase3) {
+    {
+        Board b = n20Board(7, 13);
+        ASSERT_GT(blitzThreat(b.s, b.s.getPlayer(1)), kSafeBlitzThreat) << "předpoklad: nosiči hrozí rána";
+        EXPECT_FALSE(n20HandsOff(b)) << "útěk dozadu se nehraje";
+        ExtraOff off(kN20EscapeIsPhase3);
+        Board b0 = n20Board(7, 13);
+        Macro m0;
+        ASSERT_TRUE(n20HandsOff(b0, &m0)) << "pozitivní kontrola: bez N20 útěk předávkou";
+        EXPECT_LT(m0.targetPos.x, 8) << "pozitivní kontrola: útěk vede dozadu";
+    }
+    {
+        Board b = n20Board(7, 4);
+        ASSERT_GT(blitzThreat(b.s, b.s.getPlayer(1)), kSafeBlitzThreat) << "předpoklad: nosiči hrozí rána";
+        CageController cc(nullptr, cfg(), 1);
+        Macro m;
+        ASSERT_TRUE(cc.next(b.s, m));
+        ASSERT_EQ(m.type, MacroType::HAND_OFF_SCORE) << "klec nedojde ⇒ útěk dopředu smí";
+        EXPECT_GT(m.targetPos.x, 8) << "dopředu";
+        // review 30.11. nálezy 2–3: fáze 3 až s míčem u příjemce — dokud míč drží nosič, vypuštěný není nikdo
+        EXPECT_NE(cc.phase(), CagePhase::RELEASE) << "předávka ještě neproběhla";
+        {   // předávka se nehrála (makro zahozeno / nevyšla): míč dál u nosiče ⇒ další rozhodnutí fázi 3 nezačne
+            Board failed = n20Board(7, 4);
+            CageController ccFailed(nullptr, cfg(), 1);
+            Macro mf;
+            ASSERT_TRUE(ccFailed.next(failed.s, mf));
+            ccFailed.next(failed.s, mf);
+            EXPECT_NE(ccFailed.phase(), CagePhase::RELEASE) << "míč u nosiče ⇒ fáze 3 nezačala";
+        }
+        play(b.s, m);                                       // šestky: předávka i chycení vyjdou
+        ASSERT_EQ(b.s.ball.carrierId, 6);
+        Macro m2;
+        cc.next(b.s, m2);
+        EXPECT_EQ(cc.phase(), CagePhase::RELEASE) << "útěk předávkou = fáze 3 (vypuštěn je příjemce)";
     }
 }
 
@@ -2551,7 +2652,7 @@ TEST(OneCageBestChance, ARunOutOfReachBeatsATouchdownThroughTwoRushes) {
 // soupeře vyrovnat“). Pozice z P213: TD předávkou teď i útěk s předávkou vycházejí stejně ⇒ útěk.
 // Staré pořadí P213 (útěk napřed) je vypnuté, aby rozhodlo jen P217; pozitivní kontrola: bez obou TD teď.
 TEST(OneCageBestChance, OnATieTheLaterTouchdownWins) {
-    auto first = [](unsigned extraOff) {
+    auto first = [](uint64_t extraOff) {
         setExtraFeaturesOff(extraOff);
         Board b = mateBoard(4, {10, 7}, 5);
         CageController cc(nullptr, cfg(), 1);
@@ -2562,8 +2663,9 @@ TEST(OneCageBestChance, OnATieTheLaterTouchdownWins) {
         EXPECT_EQ(m.type, MacroType::HAND_OFF_SCORE);
         return m.targetPos.x;
     };
-    EXPECT_NE(first(kP213EscapeFirst), 25) << "P217: shoda ⇒ útěk, ne TD teď";
-    EXPECT_EQ(first(kP213EscapeFirst | kP217BestChance), 25) << "pozitivní kontrola: bez P217 a starého pořadí TD teď";
+    // N20 vypnuto: test hlídá samotné pravidlo shody P217; s N20 se ve 4. kole (čas máme) neutíká vůbec (OneCageN20.*)
+    EXPECT_NE(first(kP213EscapeFirst | kN20EscapeIsPhase3), 25) << "P217: shoda ⇒ útěk, ne TD teď";
+    EXPECT_EQ(first(kP213EscapeFirst | kP217BestChance | kN20EscapeIsPhase3), 25) << "pozitivní kontrola: bez P217 a starého pořadí TD teď";
 }
 
 // ⭐ P230 záloha vzadu (uživatel 27.10.2026: „vzadu nechat zálohu, co může blitznout soupeře, když nám on sebere

@@ -691,13 +691,22 @@ void CageController::planStart(const GameState& state) {
     auto orderSafetyHandOff = [&](const Player& c, double* surviveOut = nullptr) -> bool {
         if (!cageFeatureOn(kFeatSafetyHandOff) || c.teamSide != state.activeTeam || !freeToAct(c)) return false;
         if (state.getTeamState(c.teamSide).handOffUsedThisTurn) return false;   // jedna předávka za tah
+        // N20: útěk předávkou = začátek fáze 3 — jen když klec do konce poločasu nedojde (uživatel 30.11.: „pokud
+        //   nastává situace, kdy máme čas dojít s klecí a děláme něco jiného — je někde problém“). Změřeno (ab13, trpaslíci,
+        //   128 her): 38 útěků předávkou mimo TD, 11 skončilo turnoverem, zbytek příjemce odběhl většinou DOZADU.
+        const bool n20 = extraFeatureOn(kN20EscapeIsPhase3);
         double threat = blitzThreat(state, c);
         if (threat <= kSafeBlitzThreat) return false;
         const CageAdvancePlan after = planner_.build(state, {}, /*evenInScoringRange=*/true, /*riskyForward=*/false);
         if (after.valid) threat = std::min(threat, after.blitzThreat);
         if (threat <= kSafeBlitzThreat) return false;
+        // „Čas máme“ = klec do konce poločasu dojde, NEBO tým má časovou rezervu: cageMakesIt je false i tehdy, když klec
+        //   v tomto tahu jen nemůže udělat krok (soupeř na poli, N9a, krajní řádek) — týž háček jako P187 u decideRelease
+        //   (review 30.11. nález 1). Po levných kontrolách hrozby (nález 5).
+        if (n20 && (teamHasTimeSlack(state, c) || decideRelease(state, c, planner_).cageMakesIt)) return false;
         const TeamSide side = c.teamSide;
-        double best = 1.0 - threat + 0.05;   // rezerva: předávka je hod, klec ne
+        // rezerva: předávka je hod, klec ne. N20 (varianta c): 0,15 — dosavadních 0,05 pustilo útěk, který v 29 % padl
+        double best = 1.0 - threat + (n20 ? kN20EscapeMargin : 0.05);
         Macro pick;
         bool found = false;
         state.forEachOnPitch(side, [&](const Player& m) {
@@ -741,6 +750,10 @@ void CageController::planStart(const GameState& state) {
                     if (!sq.isOnPitch() || (sq != m.position && state.getPlayerAtPosition(sq))) continue;
                     if (countTacklezones(state, sq, side, m.id) > 0) continue;
                     if (distToEndzone(sq, side) < 1) continue;   // pole v zóně = TD, ne útěk (16.10. večer)
+                    // N20: jen dopředu — útěk dozadu v útoku neskóruje ani nemá míč v kleci (uživatel 30.11.)
+                    //   Měřeno od bližšího z polí nosiče a předávky (via): ani doběh k příjemci nesmí míč vrátit (nález 6).
+                    if (n20 && distToEndzone(sq, side) >=
+                                   std::min(distToEndzone(c.position, side), distToEndzone(via, side))) continue;
                     cands.push_back({threatsTo(state, sq, side) * 100 + distToEndzone(sq, side), sq});
                 }
             std::sort(cands.begin(), cands.end(), [](const Sq& a, const Sq& b) { return a.key < b.key; });
@@ -778,6 +791,9 @@ void CageController::planStart(const GameState& state) {
         if (!found) return false;
         if (surviveOut) { *surviveOut = best; return true; }
         phase_ = CagePhase::CAGE;
+        // N20: útěk předávkou = fáze 3 — ale až když míč příjemce opravdu má (next() povýší); předávka i chycení jsou hody
+        //   a nevydařené (29 % v ab13) nesmí nechat příjemce ani nosiče „vypuštěné“ (review 30.11. nálezy 2–3)
+        if (n20) pendingRelease_ = pick.targetId;
         queue_ = {pick};
         stage_ = Stage::DONE;
         return true;
@@ -3482,6 +3498,15 @@ bool CageController::next(const GameState& state, Macro& out) {
         wallHits_.clear();
         pathCleared_ = false;      // N1: uvolnění cesty nejvýš jednou za tah
         laneBlitzDone_ = false;    // N2b: blitz do pruhu nejvýš jednou za tah
+        pendingRelease_ = -1;      // N20: útěk předávkou čeká na míč jen v tahu, kdy se hrál
+    }
+    // N20: míč po útěku předávkou opravdu u příjemce ⇒ fáze 3 do konce držení (released() podle id, poločasu, skóre)
+    if (pendingRelease_ > 0 && ourBall(state) && state.ball.carrierId == pendingRelease_) {
+        releasedCarrier_ = pendingRelease_;
+        releasedHalf_ = state.half;
+        releasedScore_ = state.homeTeam.score + state.awayTeam.score;
+        phase_ = CagePhase::RELEASE;
+        pendingRelease_ = -1;
     }
     // ⭐ P169 krok 9 (07.10.2026): MÍČ ZVEDLO HLEDÁNÍ ⇒ ROHY SE STAVÍ HNED POTOM. Když řadič na
     //   začátku tahu zvednutí nenabídl (míč v zóně soupeře, napřed rána) a míč pak zvedlo
