@@ -306,6 +306,7 @@ PYBIND11_MODULE(bb_engine, m) {
                     pd["filled_corners"] = pl.filledCorners;
                     pd["open_corners"] = pl.openCorners;
                     pd["carrier_gfi"] = pl.carrierGfi;
+                    pd["n22_stand"] = pl.n22Stand;
                     pd["exposure"] = pl.exposure;
                     t["plan"] = pd;
                 }
@@ -323,6 +324,7 @@ PYBIND11_MODULE(bb_engine, m) {
                 t["carrier_tz"] = turn.carrierTz;
                 t["cage_phases"] = turn.cagePhases;         // bity 1 << CagePhase (NONE 1, PICKUP 2, CAGE 4, RELEASE 8)
                 t["carrier_threat"] = turn.carrierThreat;   // hrozba na nosiče na začátku tahu, −1 = N/A
+                t["carrier_threat_opp"] = turn.carrierThreatOpp;   // soupeř na tahu: nebezpečí klece po tahu držitele
                 py::list decs;   // [hráč, makro, cíl id, x, y, zdroj, fáze] — TurnPlanRecord::DecisionNote
                 for (const auto& n : turn.decisions)
                     decs.append(py::make_tuple(n.playerId, n.macroType, n.targetId, n.x, n.y, n.source, n.cagePhase));

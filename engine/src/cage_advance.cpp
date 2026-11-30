@@ -944,6 +944,25 @@ CageAdvancePlanner::AssignmentResult CageAdvancePlanner::tryAssign(
 //
 // Deliberately dice-free and carrier-free: no GFI, no carrier move, so this
 // can never itself cause the turnover it exists to prevent.
+bool CageAdvancePlanner::n22On() const { return fourCornersFirst_ && extraFeatureOn(kN22FourCornersFirst); }
+
+bool CageAdvancePlanner::n22Applies(const GameState& state, const Player& carrier, const std::vector<int>& reservedPlayerIds) {
+    if (!n22On()) return false;
+    if (n22Cache_ >= 0) return n22Cache_ == 1;
+    bool ok = bb::blitzThreat(state, carrier) > 0.0;
+    if (ok) {
+        int need = 0;
+        teamHasTimeSlack(state, carrier, &need);
+        ok = need <= turnsLeftInclOf(state, carrier.teamSide) - 1;
+    }
+    if (ok) {
+        const AssignmentResult stay = tryAssign(state, carrier, 0, reservedPlayerIds);
+        ok = stay.filled - stay.gfi >= 4 && stayThreat(state, reservedPlayerIds) <= kSafeBlitzThreat;
+    }
+    n22Cache_ = ok ? 1 : 0;
+    return ok;
+}
+
 CageAdvancePlan CageAdvancePlanner::buildFillOnly(
         const GameState& state, const std::vector<int>& reservedPlayerIds) {
     CageAdvancePlan plan;
@@ -1023,6 +1042,17 @@ CageAdvancePlan CageAdvancePlanner::riskyForward(const GameState& state, CageAdv
     const bool dbg = getenv("BB_CAGE_DEBUG") != nullptr;
     const bool forward = plan.valid && plan.step >= 1 && progress(plan) >= 1;
     if (forward && plan.blitzThreat <= kSafeBlitzThreat) return plan;          // bezpečně vpřed
+    // N22: ve fázi 2 se vpřed s rizikem (ani stranou / zpět) s méně než 4 rohy nejde, když na místě bezpečně stojí 4
+    //   (uživatel 30.11.2026: „4 rohy mají přednost, pokud jdou provést“); build() dostaví klec na místě
+    if ((!plan.valid || plan.filledCorners - plan.gfiCorners < 4) && n22Applies(state, carrier, reservedPlayerIds)) {
+        if (dbg) fprintf(stderr, "[cage] N22: na místě 4 rohy, krok s méně rohy ne\n");
+        if (fillOut) stayThreat(state, reservedPlayerIds, fillOut);
+        CageAdvancePlan stand = plan;
+        stand.valid = false;
+        stand.verdict = CageAdvanceVerdict::NOT_APPLICABLE;
+        stand.n22Stand = true;
+        return stand;
+    }
     // N3 (uživatel 23.11.2026: „vpřed s rizikem se jde pouze, pokud je šance dát TD … nesmí nastat, že bychom řekli, že
     //   už nestihneme dát TD v poločase, kdy máme celých 8 kol“): když TD v poločase stihnout nejde (např. soupeř skóroval
     //   ve 4. kole a trpaslíci nevyrovnají), riziko se nepodstupuje — platí dosavadní bezpečný plán (P178/P187).
@@ -1130,6 +1160,7 @@ CageAdvancePlan CageAdvancePlanner::riskyForward(const GameState& state, CageAdv
 CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
                                           const std::vector<int>& reservedPlayerIds,
                                           bool evenInScoringRange, bool riskyForwardAllowed) {
+    n22Cache_ = -1;
     CageAdvancePlan plan = buildImpl(state, reservedPlayerIds, evenInScoringRange);
     CageAdvancePlan fillP232;                    // dostavba spočtená v P232 (stání), ať se nepočítá dvakrát
     if (riskyForwardAllowed && extraFeatureOn(kP232RiskyForward))
@@ -1137,6 +1168,7 @@ CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
     if (!plan.valid) {
         CageAdvancePlan fill = fillP232.valid ? std::move(fillP232) : buildFillOnly(state, reservedPlayerIds);
         if (fill.valid) {
+            fill.n22Stand = plan.n22Stand;
             fill.requiredPace = plan.requiredPace;
             fill.achievablePace = plan.achievablePace;
             fill.rawAchievableStep = plan.rawAchievableStep;
@@ -1155,6 +1187,7 @@ CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
     r.filledCorners = static_cast<int8_t>(plan.filledCorners);
     r.openCorners = static_cast<int8_t>(plan.openCorners);
     r.carrierGfi = static_cast<int8_t>(plan.carrierGfi);
+    if (plan.n22Stand) r.n22Stand = 1;   // jen plán, kterým klec jde (hodnoticí volání N22 nevidí)
     if (state.ball.isHeld && state.ball.carrierId > 0) {
         const Player& c = state.getPlayer(state.ball.carrierId);
         if (c.teamSide == state.activeTeam && c.isOnPitch()) {
@@ -1446,8 +1479,12 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         int bestProgress = -1;
         int tried = 0;
         // Zkouška kandidátů z předvýběru: seřadit a první čtyři projít draze (cesty, pořadí, hrozba).
+        // N22 (viz krokovou větev níž): ve fázi 2 napřed pole, kam dojdou všechny 4 rohy; nejdál vpřed až mezi nimi
+        bool fourFirst = n22Applies(state, carrier, reservedPlayerIds);   // pro ústup P187 se vypne (níž)
+        auto four = [](const Cand& c) { return c.a.filled - c.a.gfi >= 4; };
         auto tryRanked = [&]() {
             std::stable_sort(ranked.begin(), ranked.end(), [&](const Ranked& p, const Ranked& q) {
+                if (fourFirst && four(*p.c) != four(*q.c)) return four(*p.c);
                 // N3 (uživatel 23.11.2026: „i když není nouze postupovat co nejvíce kupředu a bankovat“): dřív se s časovou
                 //   rezervou bralo napřed nejbezpečnější pole — klec pak šla po 1–2 polích. Teď vždy nejdál vpřed.
                 return p.c->progress > q.c->progress;                  // nejdál vpřed; při shodě pořadí výš
@@ -1496,6 +1533,15 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         }
         // P232 druhý průchod (build → riskyForward): jen pole vpřed do meze riskyLimit_, nic dalšího.
         if (riskyLimit_ > 0.0) return haveBest ? best : plan;
+        // N22: bezpečné pole vpřed má méně než 4 rohy, ale na místě 4 stojí ⇒ klec stojí (build() ji dostaví na místě)
+        if (haveBest && fourFirst && best.filledCorners - best.gfiCorners < 4) {
+            if (getenv("BB_CAGE_DEBUG"))
+                fprintf(stderr, "[cage] N22: vpřed jen %d rohy, na místě 4 — klec stojí\n", best.filledCorners - best.gfiCorners);
+            CageAdvancePlan stand = plan;
+            stand.verdict = CageAdvanceVerdict::NOT_APPLICABLE;
+            stand.n22Stand = true;
+            return stand;
+        }
         if (haveBest) {
             if (getenv("BB_CAGE_DEBUG")) {
                 fprintf(stderr, "[cage] bezpečná klec: nosič (%d,%d) vpřed o %d, rohů %d, hrozba rány %.2f, kandidátů %zu\n",
@@ -1533,6 +1579,7 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
             });
             ranked.clear();
             for (size_t i = 0; i < back.size() && i < kScreenCap; ++i) screen(back[i]);
+            fourFirst = false;   // ústup P187: co nejmenší, N22 řazení se na něj nevztahuje (review 30.11.)
             tryRanked();
             if (haveBest && getenv("BB_CAGE_DEBUG")) {
                 fprintf(stderr, "[cage] klec se staví stranou / vzadu: nosič (%d,%d) o %d, hrozba rány %.2f\n",
@@ -1759,9 +1806,15 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
     bool haveSafe = false;
     CageAdvancePlan firstTry;
     bool haveFirst = false;
+    // ⭐ N22 (rozbor ab14 30.11.2026: plán se 4 rohy ⇒ klec po tahu celá v 95 %; plán se 3 rohy ⇒ neúplná v 32 %; uživatel:
+    //   „4 rohy mají přednost, pokud jdou provést — budou se hodit, že jsou blízko“, i když by nosič po kroku se 3 rohy byl
+    //   v bezpečí). Jen ve fázi 2 — na nosiče teď někdo dosáhne; bez hrozby (fáze 1) klec spěchá vpřed i se 3 rohy
+    //   (uživatel 08.10.: „nutné je rozlišit soupeř dosáhne / nedosáhne na nosiče“). Podmínky v n22Applies.
+    const bool fourFirst = n22Applies(state, carrier, reservedPlayerIds);
     for (int step = finalStep; step >= 1; --step) {
-        // pod požadované tempo kvůli rohům ne — leda by krok měl méně rohů, než kolik jich stojí
-        if (haveSafe && step < scheduleStep && standing(bestSafe) >= stayFilled) break;
+        // pod požadované tempo kvůli rohům ne — leda by krok měl méně rohů, než kolik jich stojí (N22: než čtyři)
+        if (haveSafe && step < scheduleStep && standing(bestSafe) >= stayFilled && !(fourFirst && standing(bestSafe) < 4))
+            break;
         for (int dy : dyOrder) {
             if (nearSideline(carrier.position.y + dy) &&
                 (!carrierAtSideline || dy == -towardMiddle)) continue;   // ke kraji ne
@@ -1795,13 +1848,15 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         }
         if (haveSafe && standing(bestSafe) >= 4) break;
     }
-    if (haveSafe && standing(bestSafe) < stayFilled && canWait) {
+    const bool n22Stand = haveSafe && fourFirst && standing(bestSafe) < 4;
+    if (haveSafe && ((canWait && standing(bestSafe) < stayFilled) || n22Stand)) {
         if (getenv("BB_CAGE_DEBUG")) {
             fprintf(stderr, "[cage] krok %d by měl %d rohy, na místě jich je %d — klec stojí\n",
                     bestSafe.step, standing(bestSafe), stayFilled);
         }
         CageAdvancePlan stand = plan;                  // neplatný ⇒ build() dostaví klec na místě
         stand.verdict = CageAdvanceVerdict::NOT_APPLICABLE;
+        stand.n22Stand = n22Stand;
         return stand;
     }
     if (haveSafe) {

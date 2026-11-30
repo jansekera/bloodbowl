@@ -224,6 +224,7 @@ private:
     void planStart(const GameState& state);
     void planAfterPickup(const GameState& state);
     void planAdvance(const GameState& state);
+    CageAdvancePlan advancePlan(const GameState& state, bool evenInScoringRange, bool riskyForward = true);   // N22 jen pro plán, kterým klec jde
     void planLaggards(const GameState& state);
     void planMarkers(const GameState& state);
     bool released(const GameState& state, const Player& carrier) const;
