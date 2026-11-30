@@ -266,6 +266,7 @@ double blitzThreat(const GameState& state, const Player& carrier, double stopAbo
 // Dřív mělo zdržování vlastní, přísnější mez 0,05 — čistá klec na dosah soupeře by se pak
 // nikdy nezdržovala.
 constexpr double kSafeBlitzThreat = 0.15;
+constexpr double kN20EscapeMargin = 0.15;   // N20: o kolik musí útěk předávkou přežít líp než klec (varianta c, 30.11.2026)
 // ⭐ HRANICE RIZIKA S MÍČEM PODLE ČASU (P232, uživatel 28.10.2026: „2 ano — podle času“; dřív P230 pevně 0,20 —
 //   „číslo hrany nemusí být přesně 0,2“). Tým s časovou rezervou (teamHasTimeSlack) jde jen do bezpečí
 //   (kSafeBlitzThreat), tým bez rezervy přijme hrozbu rány na nosiče až kRiskEdgeNoSlack — bez kroku TD nepadne.

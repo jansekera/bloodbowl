@@ -196,6 +196,7 @@ private:
     int releasedCarrier_ = -1;
     int releasedHalf_ = -1;
     int releasedScore_ = -1;
+    int pendingRelease_ = -1;   // N20: příjemce útěku předávkou — vypuštěn až s míčem v rukou (next())
 
     int adopted_ = 0;
 
