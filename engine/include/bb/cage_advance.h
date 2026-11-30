@@ -111,6 +111,7 @@ struct CageAdvancePlan {
     double planValue = 0.0;      // leaf eval of the projected end state (diag)
     double blitzThreat = 0.0;    // P174: nejlepší soupeřův blitz/blok na nosiče po tomto plánu (0–1)
     bool n22Stand = false;       // N22: klec stojí se 4 rohy místo kroku s méně rohy (plán neplatný ⇒ build() dostaví)
+    bool n22bStep = false;       // N22b: krok se 3 rohy místo stání N22 — 4. hráč označí soupeře s AG ≤ 2
     bool riskAccepted = false;   // P232: krok vpřed nad 0,15 přijatý vědomě (do hranice / není horší než stát) —
                                  //   řadič ho nepřebije útěkem nosiče stranou (one_cage.cpp planSafe)
 
@@ -403,6 +404,13 @@ private:
     //   za build() (n22Cache_).
     bool n22Applies(const GameState& state, const Player& carrier, const std::vector<int>& reservedPlayerIds);
     int n22Cache_ = -1;
+    // N22b (uživatel 30.11.2026: „klec bezpečná s 3 rohy a čtvrtý jde obsadit soupeře s malou AG“; práh AG ≤ 2): výjimka
+    //   ze stání N22 pro krok `step` se 3 rohy — bez GFI (rohy i nosič), hrozba po kroku ≤ kSafeBlitzThreat, aspoň jeden
+    //   soupeř na nosiče na novém poli dosáhne a VŠICHNI takoví mají AG ≤ 2 (i ti už označení). Kdo z nich po kroku není
+    //   v zóně našeho hráče, toho označí volný hráč (ne nosič, roh ani rezervovaný; dojde bez hodu) — `marks` = tyto tahy,
+    //   volající je přidá do plánu (řadič při postupu klece planMarkers nevolá). Bez soupeře v dosahu výjimka neplatí.
+    bool n22bMarkers(const GameState& state, const Player& carrier, const CageAdvancePlan& step,
+                     const std::vector<int>& reservedPlayerIds, std::vector<Macro>& marks) const;
     MCTSConfig config_;
     MacroMCTSSearch evaler_;  // leaf eval only (evaluateLeaf)
     bool fourCornersFirst_ = false;

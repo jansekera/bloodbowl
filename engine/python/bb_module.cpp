@@ -307,6 +307,7 @@ PYBIND11_MODULE(bb_engine, m) {
                     pd["open_corners"] = pl.openCorners;
                     pd["carrier_gfi"] = pl.carrierGfi;
                     pd["n22_stand"] = pl.n22Stand;
+                    pd["n22b_step"] = pl.n22bStep;
                     pd["exposure"] = pl.exposure;
                     t["plan"] = pd;
                 }
