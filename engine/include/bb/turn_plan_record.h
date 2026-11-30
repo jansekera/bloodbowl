@@ -37,6 +37,7 @@ struct TurnPlanRecord {
     int8_t filledCorners = 0;
     int8_t openCorners = 0;
     int8_t carrierGfi = 0;
+    uint8_t n22Stand = 0;        // N22: klec v tahu stála se 4 rohy místo kroku s méně rohy
     // Tackle-zone exposure of the chosen destination (carrier weighted double),
     // i.e. the quantity the 08-11 cage fix optimises. Lets a later run show
     // whether that fix actually moved anything.

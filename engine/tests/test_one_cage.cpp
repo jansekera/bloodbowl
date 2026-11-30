@@ -4027,6 +4027,9 @@ TEST(OneCageLaneBlitz, ACageCornerNeverPlaysTheLaneBlitz) {
 // sraženým by šel do 0,15. Pak N1 napřed bije i tak. Bez N1c ne (krok přijatý s rizikem bral N1 jako bezpečný).
 TEST(OneCageClearPath, N1cHitsEvenWhenTheRiskyStepWasAccepted) {
     P217Off p217;
+    // N22 vypnuto: s ním klec se 4 rohy na místě krok s rizikem vůbec nepřijme (stojí) a N1 bije i bez N1c — předpoklad
+    //   testu (krok přijatý s rizikem) platí jen bez N22
+    ExtraOff n22(kN22FourCornersFirst);
     auto board = []() {
         Board b = pathBoard(false);
         b.put(2, TeamSide::HOME, {11, 6}, 4, 4);
@@ -4055,12 +4058,18 @@ TEST(OneCageClearPath, N1cHitsEvenWhenTheRiskyStepWasAccepted) {
     };
     {
         Board off = board();
-        setExtraFeaturesOff(kP217BestChance | kN1OverRisk | kN2bLaneBlitzPlay);   // N2b by blitzl po postupu
+        setExtraFeaturesOff(kP217BestChance | kN22FourCornersFirst | kN1OverRisk | kN2bLaneBlitzPlay);   // N2b by blitzl po postupu
         const CageTurn t = cageTurn(off);
-        setExtraFeaturesOff(kP217BestChance);
+        setExtraFeaturesOff(kP217BestChance | kN22FourCornersFirst);
         EXPECT_FALSE(hitsAhead(t)) << "bez N1c řadič při přijatém riziku nebije";
     }
     EXPECT_TRUE(hitsAhead(cageTurn(b))) << "N1c: rána na soupeře, po níž je krok bezpečný";
+    {   // s N22 (výchozí stav): klec se 4 rohy na místě krok s rizikem nepřijme — potíž se ale řeší napřed: N1 bije taky
+        setExtraFeaturesOff(kP217BestChance);
+        Board on = board();
+        EXPECT_TRUE(hitsAhead(cageTurn(on))) << "s N22: rána na soupeře před klecí";
+        setExtraFeaturesOff(kP217BestChance | kN22FourCornersFirst);
+    }
 }
 
 // Masky po stranách (27.11.2026): A/B úprava jen pro jednu stranu. Bez setSideFeatures platí jedna maska; po něm

@@ -158,6 +158,8 @@ struct TurnLog {
     // (blitzThreat, −1 = nedržíme míč v našem kole) — fáze 1 „spěchá kupředu, dokud není hrozba blízko“ (uživatel 30.11.).
     uint8_t cagePhases = 0;
     float carrierThreat = -1.0f;
+    // Hrozba na nosiče, když je na tahu SOUPEŘ držitele (= nebezpečí klece po tahu držitele), −1 = N/A.
+    float carrierThreatOpp = -1.0f;
     std::vector<TurnPlanRecord::DecisionNote> decisions;   // rozhodnutí kořene politiky v tahu (TurnPlanRecord::decisions)
 
     // ⭐⭐⭐ KOLIK ZE SVÉHO KOLA JSME VŮBEC VYUŽILI (uživatel 27.08.).

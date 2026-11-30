@@ -747,6 +747,11 @@ static TurnLog captureTurnSnapshot(const GameState& state) {
         } else {
             turn.corridorResistance = -1;
             turn.corridorStrength = -1;
+            // Nebezpečí klece NA KONCI tahu držitele (uživatel 30.11.2026: „vždy zaznamenej nebezpečí klece — ať je vždy
+            //   poznat nejen počet rohů, ale i nebezpečí blitze na nosiče“): soupeř je na tahu ⇒ jeho nejlepší rána na nosiče
+            //   teď, s maskou strany NOSIČE (tak ji odhaduje její řadič). Čte se u záznamu následujícího po tahu držitele.
+            SideFeatureScope scope(car.teamSide);
+            turn.carrierThreatOpp = static_cast<float>(blitzThreat(state, car));
         }
     }
 
