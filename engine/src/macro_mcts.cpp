@@ -1157,6 +1157,12 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
     // P126: tah klece navrhuje CageController; jinak (a po odchylce) search().
     Macro bestMacro;
     bool fromStagedPlan = cage_->next(state, bestMacro);
+    // log fáze klece; mimo PLAY next() fázi nenuluje (zůstala by z minulého tahu) ⇒ jen v PLAY (review 30.11. nález 1)
+    auto notePhase = [&]() {
+        if (state.phase == GamePhase::PLAY)
+            currentTurnPlanRecord().cagePhases |= static_cast<uint8_t>(1u << static_cast<unsigned>(cage_->phase()));
+    };
+    notePhase();
     if (!fromStagedPlan) {
         if (cageFeatureOn(kFeatRootVeto)) {
             search_.setRootVeto([&](const Macro& m) { return cage_->forbidsCarrierMove(state, m); });
@@ -1189,6 +1195,7 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
     if (!fromStagedPlan && bestMacro.type == MacroType::END_TURN) {
         Macro cageMacro;
         if (cage_->beforeEndTurn(state, cageMacro)) {
+            notePhase();                                   // dostavba klece na konci tahu nastaví CAGE (nález 2)
             bestMacro = cageMacro;
             fromStagedPlan = true;
             source = MacroDecisionInfo::Source::CAGE;

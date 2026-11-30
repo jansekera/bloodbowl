@@ -153,6 +153,11 @@ struct TurnLog {
     int8_t cageAheadOccupied = -1;
     int8_t cageAheadOurs = -1;
     int8_t carrierTz = -1;
+    // Fáze klece v tomto tahu (bity TurnPlanRecord::cagePhases; 0 = žádné rozhodnutí řadiče se nezapsalo — tah hraný
+    // celý z dřívějšího plánu politiky, nebo řadič neběžel; bit NONE = řadič běžel, ale nic nenavrhl) a hrozba na nosiče na ZAČÁTKU tahu
+    // (blitzThreat, −1 = nedržíme míč v našem kole) — fáze 1 „spěchá kupředu, dokud není hrozba blízko“ (uživatel 30.11.).
+    uint8_t cagePhases = 0;
+    float carrierThreat = -1.0f;
 
     // ⭐⭐⭐ KOLIK ZE SVÉHO KOLA JSME VŮBEC VYUŽILI (uživatel 27.08.).
     //

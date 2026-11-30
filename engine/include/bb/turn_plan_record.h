@@ -41,6 +41,9 @@ struct TurnPlanRecord {
     // i.e. the quantity the 08-11 cage fix optimises. Lets a later run show
     // whether that fix actually moved anything.
     int8_t exposure = 0;
+    // Fáze klece (uživatel 30.11.2026: „zkus to rozdělit a přidat do logu správnou fázi“): bit 1 << CagePhase za každé
+    // rozhodnutí řadiče v tomto tahu (NONE 1, PICKUP 2, CAGE 4, RELEASE 8) — tah může mít víc fází (zvednutí → klec).
+    uint8_t cagePhases = 0;
 };
 
 // Thread-local slot for the turn currently being planned.

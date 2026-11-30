@@ -740,6 +740,10 @@ static TurnLog captureTurnSnapshot(const GameState& state) {
             turn.cageAheadOccupied = cg.aheadOccupied;
             turn.cageAheadOurs = cg.aheadOurs;
             turn.carrierTz = cg.carrierTz;
+            {   // hrozba s maskou AKTIVNÍ strany — jako ji vidí její řadič (A/B s OPP_FEATURES_OFF; review 30.11. nález 3)
+                SideFeatureScope scope(state.activeTeam);
+                turn.carrierThreat = static_cast<float>(blitzThreat(state, car));
+            }
         } else {
             turn.corridorResistance = -1;
             turn.corridorStrength = -1;
@@ -882,7 +886,9 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
             auto& curLog = logged.turnLogs.back();
             // The planner runs once per team-turn, inside the policy call
             // above; take the record the first time it appears.
-            if (!curLog.plan.written) curLog.plan = currentTurnPlanRecord();
+            const TurnPlanRecord& rec = currentTurnPlanRecord();
+            if (!curLog.plan.written) curLog.plan = rec;
+            curLog.cagePhases |= rec.cagePhases;   // fáze se v tahu mění (zvednutí → klec → výběh)
             for (auto& ev : turnEvents) {
                 curLog.events.push_back(ev);
                 if (ev.type == GameEvent::Type::TURNOVER) curLog.turnover = true;
