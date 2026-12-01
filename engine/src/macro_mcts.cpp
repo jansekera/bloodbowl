@@ -209,11 +209,23 @@ Macro MacroMCTSSearch::search(const GameState& state) {
 
     // Expand root
     expand(&root, state);
-    if (rootVeto_) {
+    {
         auto& ch = root.children;
-        ch.erase(std::remove_if(ch.begin(), ch.end(), [&](const MacroMCTSNode& c) {
-                     return c.macro.type != MacroType::END_TURN && rootVeto_(c.macro);
-                 }), ch.end());
+        if (rootVeto_) {
+            ch.erase(std::remove_if(ch.begin(), ch.end(), [&](const MacroMCTSNode& c) {
+                         return c.macro.type != MacroType::END_TURN && rootVeto_(c.macro);
+                     }), ch.end());
+        }
+        // N23 nad tím, co kořen po vetu smí hrát: ADVANCE nosiče přes 2+ úhyby ne, dokud jde rána na markujícího.
+        std::vector<Macro> playable;
+        playable.reserve(ch.size());
+        for (const auto& c : ch) playable.push_back(c.macro);
+        if (n23DropsCarrierAdvance(state, playable)) {
+            const int carrierId = state.ball.carrierId;
+            ch.erase(std::remove_if(ch.begin(), ch.end(), [&](const MacroMCTSNode& c) {
+                         return c.macro.type == MacroType::ADVANCE && c.macro.playerId == carrierId;
+                     }), ch.end());
+        }
         float sum = 0.0f;
         for (const auto& c : ch) sum += c.prior;
         if (sum > 0.0f) for (auto& c : ch) c.prior /= sum;
@@ -1321,6 +1333,12 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
         // Zbytek nabidky (makra s nula navstevami hledani je nema).
         for (const Macro& m : offered) {
             if (admissible(m) && !alreadyQueued(m)) candidates.push_back(m);
+        }
+        // N23 i v záchraně (review /simplify N23): ADVANCE nosiče přes 2+ úhyby ne, dokud jde rána na markujícího.
+        if (n23DropsCarrierAdvance(state, candidates)) {
+            candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [&](const Macro& m) {
+                                 return m.type == MacroType::ADVANCE && m.playerId == state.ball.carrierId;
+                             }), candidates.end());
         }
         for (const Macro& m : candidates) {
             GameState trial = state.clone();

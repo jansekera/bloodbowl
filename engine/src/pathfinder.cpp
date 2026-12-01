@@ -182,8 +182,7 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
     //   platí jen na první úhyb (move_handler.cpp, P77). S Dodge zároveň (v soupiskách nikdo) je ve vrstvě 1
     //   i přehoz Dodge brán jako utracený, i když ho Tackle na prvním úhybu zrušil — opatrně, přesnou cenu
     //   zvolené cesty počítá `chainFailProb`.
-    const bool btLayer = player.hasSkill(SkillName::BreakTackle) &&
-                         !player.breakTackleUsedThisTurn && player.stats.strength > player.stats.agility;
+    const bool btLayer = breakTackleApplies(player);
     Player spentBt = player;
     spentBt.breakTackleUsedThisTurn = true;
     bool done[kNodeCount];
@@ -525,10 +524,7 @@ static ApproachEnd replayBlitzApproach(const GameState& state, const Player& pla
         const bool dodge = countTacklezones(sim, w.position, w.teamSide) > 0;
         if (!onStep(sim, w, next, dodge)) return ApproachEnd::Stopped;
         // Spotřeba Break Tackle přesně jako move_handler.cpp (P77): první úhyb, kde Síla nahradí Obratnost.
-        if (dodge && w.hasSkill(SkillName::BreakTackle) && !w.breakTackleUsedThisTurn &&
-            w.stats.strength > w.stats.agility) {
-            w.breakTackleUsedThisTurn = true;
-        }
+        if (dodge) spendBreakTackleOnDodge(w);
         w.position = next;
         --w.movementRemaining;               // jako move_handler.cpp: při GFI do záporu (dřív se zastavilo na 0)
         ++steps;
@@ -739,10 +735,7 @@ static double chainFailProb(const GameState& state, const Player& player, const 
         //   brana je pole, ktere se OPOUSTI (`cur`), ne cilove (`np`).
         if (countTacklezones(state, cur, player.teamSide) > 0) {
             const int dodgeTarget = calculateDodgeTarget(state, walker, np, cur);
-            if (walker.hasSkill(SkillName::BreakTackle) && !walker.breakTackleUsedThisTurn &&
-                walker.stats.strength > walker.stats.agility) {
-                walker.breakTackleUsedThisTurn = true;
-            }
+            spendBreakTackleOnDodge(walker);
             const double pFail = (dodgeTarget - 1) / 6.0;
             if (!hasDodge) {
                 successProb *= (1.0 - pFail);

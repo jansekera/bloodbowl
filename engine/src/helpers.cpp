@@ -89,10 +89,7 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
     // Break Tackle, l. 7987-7990: "The player may use his Strength instead of
     // his Agility when making a Dodge roll ... This skill may only be used once
     // per turn." Limit hlida `breakTackleUsedThisTurn` (P77, 30.09.2026).
-    if (player.hasSkill(SkillName::BreakTackle) && !player.breakTackleUsedThisTurn &&
-        player.stats.strength > ag) {
-        ag = player.stats.strength;
-    }
+    if (breakTackleApplies(player)) ag = player.stats.strength;
 
     // Agility table (7 - AG) MINUS the flat +1 every dodge gets (rules
     // parity, 2026-08-10). CRP "DODGING MODIFIERS: Making a dodge roll +1
