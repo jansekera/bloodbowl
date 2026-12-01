@@ -1,6 +1,7 @@
 #include <random>
 #include <gtest/gtest.h>
 #include "bb/macro_actions.h"
+#include "bb/macro_mcts.h"     // N23: kořen hledání
 #include "bb/block_handler.h"   // SSOT 5.11.: defenderWouldWrestle
 #include "bb/game_state.h"
 #include "bb/game_simulator.h"
@@ -6514,4 +6515,114 @@ TEST(MacroActions, P253ATeamRerollReceiverCloserToTheEndzoneIsStillOffered) {
     p253Receiver(state, 3, {9, 9});
     EXPECT_TRUE(p253Offered(state, 2));
     EXPECT_TRUE(p253Offered(state, 3));
+}
+
+// ⭐ N23 (uživatel 1.12.2026: „1 ano“ k „hledání nesmí vést nosiče přes 2 a víc úhybů, dokud jde rána na toho, kdo ho
+//   drží v zóně“; „napřed dořešit potíže a pak posunout nosiče“). ab14 g0009 p2 k6: nosič ve třech zónách šel ADVANCE
+//   přes dva úhyby (druhý padl, míč ztracen), i když spoluhráč stál vedle markujícího. Požadavek: dokud je rána na
+//   soupeře vedle nosiče v nabídce, ADVANCE s 2+ úhyby v nabídce není; po ráně (hráč odehrál) se vrátí. Bez rány na
+//   markujícího (jen na jiného soupeře), s jedním úhybem, s ranou, kterou řadič zakazuje, a s vypnutým N23 zůstává.
+namespace {
+enum class N23Hitter { None, OnMarker, ElsewhereOnly, Blitzer };
+struct N23Board {
+    GameState s;
+    explicit N23Board(N23Hitter hitter, bool oneMarker = false) {
+        s = makeMinimalState();
+        s.homeTeam.blitzUsedThisTurn = hitter != N23Hitter::Blitzer;
+        s.homeTeam.turnNumber = 6;             // nosič musí spěchat (v 1. kole by ADVANCE stál na místě)
+        Player& car = s.getPlayer(1);
+        car.position = {10, 7}; car.stats = {5, 3, 2, 8}; car.movementRemaining = 5;
+        s.ball = BallState::carried({10, 7}, 1);
+        s.getPlayer(12).position = {11, 7};
+        if (!oneMarker) {
+            // tři v zónách vepředu + čtyři za nosičem: každé první pole je zase v zóně ⇒ objížďka s jedním úhybem není
+            for (auto [id, x, y] : {std::tuple{13, 11, 6}, std::tuple{14, 11, 8}, std::tuple{15, 10, 5},
+                                    std::tuple{16, 10, 9}, std::tuple{17, 8, 6}, std::tuple{18, 8, 8}})
+                putPlayer(s, id, {static_cast<int8_t>(x), static_cast<int8_t>(y)}, TeamSide::AWAY, PlayerState::STANDING);
+        }
+        auto mine = [&](int x, int y, int ma) {
+            putPlayer(s, 2, {static_cast<int8_t>(x), static_cast<int8_t>(y)}, TeamSide::HOME, PlayerState::STANDING);
+            s.getPlayer(2).stats = {ma, 5, 2, 9};   // ST5: 2 kostky i s asistencí soupeře
+            s.getPlayer(2).movementRemaining = ma;
+        };
+        if (hitter == N23Hitter::OnMarker) mine(10, 6, 4);
+        if (hitter == N23Hitter::ElsewhereOnly) mine(7, 5, 4);     // vedle jen #17 na (8,6) — 2 pole od nosiče
+        if (hitter == N23Hitter::Blitzer) mine(14, 2, 6);          // jen blitz, nikdo vedle soupeře
+    }
+    std::vector<Macro> offer() const { std::vector<Macro> m; getAvailableMacros(s, m); return m; }
+    bool hitOffered(const std::vector<Macro>& m, MacroType t, bool onMarker) const {
+        return std::any_of(m.begin(), m.end(), [&](const Macro& x) {
+            return x.type == t && x.targetId > 0 &&
+                   (s.getPlayer(x.targetId).position.distanceTo(s.getPlayer(1).position) == 1) == onMarker;
+        });
+    }
+    // Kořen hledání vyřadí ADVANCE nosiče (n23DropsCarrierAdvance nad tím, co kořen smí hrát)?
+    bool drops() const {
+        const auto m = offer();
+        EXPECT_TRUE(hasMacroType(m, MacroType::ADVANCE)) << "fixtura: ADVANCE musí být v nabídce";
+        return n23DropsCarrierAdvance(s, m);
+    }
+};
+}  // namespace
+
+TEST(MacroActions, N23NoTwoDodgeAdvanceWhileAHitOnTheMarkerIsOffered) {
+    N23Board b(N23Hitter::OnMarker);
+    ASSERT_TRUE(b.hitOffered(b.offer(), MacroType::BLOCK, /*onMarker=*/true)) << "fixtura: rána na markujícího v nabídce";
+    {
+        P227Off off(kN23HitBeforeDodges);
+        EXPECT_FALSE(b.drops()) << "pozitivní kontrola: bez N23 ADVANCE zůstává";
+    }
+    EXPECT_TRUE(b.drops()) << "N23: ADVANCE přes 2+ úhyby, dokud jde rána na markujícího";
+    b.s.getPlayer(2).hasActed = true;   // rána proběhla (hráč odehrál) — markující dál stojí
+    EXPECT_FALSE(b.drops()) << "po ráně se nosič smí pohnout („napřed dořešit potíže, pak posunout nosiče“)";
+    N23Board last(N23Hitter::OnMarker);
+    last.s.homeTeam.turnNumber = 8;
+    EXPECT_TRUE(last.drops()) << "i v posledním tahu: ADVANCE do zóny nedojde, dva úhyby nic nekoupí";
+}
+
+TEST(MacroActions, N23CountsABlitzOnTheMarkerToo) {
+    N23Board b(N23Hitter::Blitzer);
+    const auto m = b.offer();
+    ASSERT_TRUE(b.hitOffered(m, MacroType::BLITZ, /*onMarker=*/true)) << "fixtura: blitz na markujícího v nabídce";
+    ASSERT_FALSE(b.hitOffered(m, MacroType::BLOCK, true)) << "fixtura: bez BLOCK, ať rozhoduje blitz";
+    EXPECT_TRUE(b.drops());
+}
+
+TEST(MacroActions, N23KeepsTheAdvanceWithoutAHitOnTheMarkerWithOneDodgeOrWhenTheHitIsVetoed) {
+    EXPECT_FALSE(N23Board(N23Hitter::None).drops()) << "bez rány ADVANCE zůstává";
+    N23Board elsewhere(N23Hitter::ElsewhereOnly);
+    const auto m = elsewhere.offer();
+    ASSERT_TRUE(elsewhere.hitOffered(m, MacroType::BLOCK, /*onMarker=*/false)) << "fixtura: rána jen na jiného soupeře";
+    ASSERT_FALSE(elsewhere.hitOffered(m, MacroType::BLOCK, /*onMarker=*/true));
+    EXPECT_FALSE(elsewhere.drops()) << "rána na soupeře, který nosiče nedrží, N23 nespouští";
+    N23Board one(N23Hitter::OnMarker, /*oneMarker=*/true);
+    ASSERT_TRUE(one.hitOffered(one.offer(), MacroType::BLOCK, true));
+    EXPECT_FALSE(one.drops()) << "jeden úhyb ⇒ N23 neplatí";
+    // Rána, kterou kořen nesmí hrát (veto řadiče klece ji z `playable` vyřadilo), se nepočítá.
+    N23Board vetoed(N23Hitter::OnMarker);
+    auto playable = vetoed.offer();
+    playable.erase(std::remove_if(playable.begin(), playable.end(),
+                                  [](const Macro& x) { return x.type == MacroType::BLOCK; }), playable.end());
+    EXPECT_FALSE(n23DropsCarrierAdvance(vetoed.s, playable)) << "zakázanou ránu N23 nepočítá (jinak nosič nesmí nic)";
+}
+
+// N23 se uplatní tam, kde se volí: na kořeni hledání (MacroMCTSSearch::search) mezi dětmi kořene ADVANCE nosiče není.
+TEST(MacroActions, N23SearchRootDoesNotHoldTheCarrierAdvance) {
+    N23Board b(N23Hitter::OnMarker);
+    auto rootHasAdvance = [&]() {
+        MCTSConfig cfg;
+        cfg.maxIterations = 30;
+        cfg.timeBudgetMs = 5000;
+        MacroMCTSSearch search(nullptr, cfg, 42);
+        search.search(b.s);
+        const auto& ch = search.lastChildVisits();
+        return std::any_of(ch.begin(), ch.end(), [](const MacroChildVisitInfo& c) {
+            return c.macro.type == MacroType::ADVANCE && c.macro.playerId == 1;
+        });
+    };
+    {
+        P227Off off(kN23HitBeforeDodges);
+        ASSERT_TRUE(rootHasAdvance()) << "pozitivní kontrola: bez N23 je ADVANCE dítětem kořene";
+    }
+    EXPECT_FALSE(rootHasAdvance()) << "N23: kořen ADVANCE přes 2+ úhyby nedrží, dokud jde rána na markujícího";
 }

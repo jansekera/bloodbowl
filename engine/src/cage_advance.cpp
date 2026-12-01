@@ -1060,6 +1060,7 @@ CageAdvancePlan CageAdvancePlanner::buildFillOnly(
         GameState projected = state.clone();
         for (const Macro& m : plan.macros) projected.getPlayer(m.playerId).position = m.targetPos;
         plan.blitzThreat = bb::blitzThreat(projected, projected.getPlayer(carrier.id));
+        plan.blitzThreatKnown = true;
     }
     return plan;
 }
@@ -1246,6 +1247,8 @@ CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
     r.carrierGfi = static_cast<int8_t>(plan.carrierGfi);
     if (plan.n22Stand) r.n22Stand = 1;   // jen plán, kterým klec jde (hodnoticí volání N22 nevidí)
     if (plan.n22bStep) r.n22bStep = 1;
+    // build() běží v tahu víckrát ⇒ přepsat pokaždé (review N23: jinak zůstala hodnota z dřívějšího volání)
+    r.blitzThreat = plan.valid && plan.blitzThreatKnown ? static_cast<float>(plan.blitzThreat) : -1.0f;
     if (state.ball.isHeld && state.ball.carrierId > 0) {
         const Player& c = state.getPlayer(state.ball.carrierId);
         if (c.teamSide == state.activeTeam && c.isOnPitch()) {
@@ -1421,6 +1424,7 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
         plan.planValue = evaler_.evaluateLeaf(projected, mySide);
         if (projected.ball.isHeld && projected.ball.carrierId == carrier.id) {
             plan.blitzThreat = bb::blitzThreat(projected, projected.getPlayer(carrier.id));
+            plan.blitzThreatKnown = true;
         }
         plan.macros = std::move(macros);
         plan.verdict = CageAdvanceVerdict::PLAN_READY;

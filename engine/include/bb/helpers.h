@@ -18,6 +18,15 @@ inline bool blocksThisTurnForFree(const Player& p) {
     return p.state == PlayerState::STANDING || (p.state == PlayerState::PRONE && p.hasSkill(SkillName::JumpUp));
 }
 
+// P77 (SSOT 1.12.2026 — dřív 5 kopií v move_handler, pathfinder ×3, macro_actions ×2): Break Tackle „may only be used
+//   once per turn“ — platí na úhyb, jen dokud nebyl použit a Síla opravdu nahradí Obratnost (ST > AG); ten úhyb ho spotřebuje.
+inline bool breakTackleApplies(const Player& p) {
+    return p.hasSkill(SkillName::BreakTackle) && !p.breakTackleUsedThisTurn && p.stats.strength > p.stats.agility;
+}
+inline void spendBreakTackleOnDodge(Player& p) {
+    if (breakTackleApplies(p)) p.breakTackleUsedThisTurn = true;
+}
+
 inline void emitEvent(std::vector<GameEvent>* events, GameEvent evt) {
     if (events) events->push_back(evt);
 }
