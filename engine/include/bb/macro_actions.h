@@ -167,6 +167,7 @@ enum ExtraFeature : uint64_t {   // 5.11.2026: 64 bitů (32 už nestačilo)
     , kN21aHitKeepsCorners = 1ull << 59 // N21a (uživatel 30.11.2026: „povolit ránu, co ubere roh — jen když brání ohrožení nosiče“): rána řadiče (N1, P229, P233) nesmí ubrat rohy, které kolem nosiče ještě v tomto tahu dojdou bez hodu (odtlačený soupeř vedle našeho hráče = roh jen přes úhyb), leda by po ní hrozba na nosiče klesla
     , kN22FourCornersFirst = 1ull << 60 // N22 (uživatel 30.11.2026: „4 rohy mají přednost, pokud jdou provést — budou se hodit, že jsou blízko“; „nosič i klec jdou okolo sebe právě proto, aby nešli každý jinam“): ve fázi 2 (na nosiče teď někdo dosáhne) krok klece jen se 4 rohy; nemá-li je delší, kratší; nemá-li je žádný a na místě 4 stojí, klec stojí — leda čekání stojí TD (canWait)
     , kN22bLowAgMark = 1ull << 61      // N22b (uživatel 30.11.2026: „pokud je klec bezpečná s 3 rohy a čtvrtý jde obsadit soupeře s malou AG, aby neblitzoval na klec — tak jsem pro“; práh „AG2 — to je pro něj už nouzová situace“): výjimka z N22 — krok se 3 rohy smí, je-li po něm hrozba ≤ 0,15 a každý soupeř, který na nosiče dosáhne, má AG ≤ 2 a volný hráč ho bez hodu označí
+    , kN23HitBeforeDodges = 1ull << 62 // N23 (uživatel 1.12.2026: „1 ano“ k „hledání nesmí vést nosiče přes 2 a víc úhybů, dokud jde rána na toho, kdo ho drží v zóně“; ab14 g0009/g0000 — dva úhyby ⇒ turnover místo rány napřed): kořen hledání nehraje ADVANCE nosiče přes 2+ úhyby, dokud smí hrát BLOCK/BLITZ na soupeře vedle nosiče (platí i v 8. kole — ADVANCE do zóny nedojde)
     , kN1bWiderHit = 1ull << 42        // N1b (uživatel 25.11.2026): N1 smí ránu na 1 kostku s Block/Wrestle a blitz/1 kostku rohem klece jen se zálohou
     , kP253PassPricing = 1ull << 35    // P253: brána přihrávky cení s přehozy (Pass/Catch/týmový) a dává přednost nabídkám bez týmového přehozu; vypnuto = hod × chycení bez přehozů (dřív)
 };
@@ -322,6 +323,9 @@ struct MacroExpansionResult {
 // trap the arm was written to fix. Pass it explicitly.
 void getAvailableMacros(const GameState& state, std::vector<Macro>& out,
                         bool dauntlessInOffer = false);
+// N23: má kořen hledání vyřadit ADVANCE nosiče? `playable` = co kořen smí hrát (nabídka po vetu řadiče klece).
+// Pravda, když nosič stojí v zóně, mezi `playable` je BLOCK/BLITZ na soupeře vedle něj a chůze ADVANCE má 2+ úhyby.
+bool n23DropsCarrierAdvance(const GameState& state, const std::vector<Macro>& playable);
 
 // ⚠️ READ THE UNIT BEFORE QUOTING EITHER OF THESE (P25, 2026-08-17).
 //

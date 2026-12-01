@@ -110,6 +110,7 @@ struct CageAdvancePlan {
 
     double planValue = 0.0;      // leaf eval of the projected end state (diag)
     double blitzThreat = 0.0;    // P174: nejlepší soupeřův blitz/blok na nosiče po tomto plánu (0–1)
+    bool blitzThreatKnown = false;   // blitzThreat se pro tento plán opravdu spočetl (jinak 0,0 jen výchozí hodnota)
     bool n22Stand = false;       // N22: klec stojí se 4 rohy místo kroku s méně rohy (plán neplatný ⇒ build() dostaví)
     bool n22bStep = false;       // N22b: krok se 3 rohy místo stání N22 — 4. hráč označí soupeře s AG ≤ 2
     bool riskAccepted = false;   // P232: krok vpřed nad 0,15 přijatý vědomě (do hranice / není horší než stát) —

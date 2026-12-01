@@ -1298,10 +1298,7 @@ static double estimateApproachFailChance(const GameState& state, const Player& m
         if (countTacklezones(state, cur, mover.teamSide) > 0) {
             int dodgeTarget = calculateDodgeTarget(state, walker, next, cur);
             // review P77: Break Tackle jen na prvni uhyb, kde se Sila pouzije.
-            if (walker.hasSkill(SkillName::BreakTackle) && !walker.breakTackleUsedThisTurn &&
-                walker.stats.strength > walker.stats.agility) {
-                walker.breakTackleUsedThisTurn = true;
-            }
+            spendBreakTackleOnDodge(walker);
             double dodgeFail = std::clamp((dodgeTarget - 1) / 6.0, 0.0, 5.0 / 6.0);
             if (!hasDodge) {
                 failChance += dodgeFail * (1.0 - failChance);
@@ -3801,6 +3798,56 @@ static bool walkCanStart(const GameState& state, const Player& p, Position targe
     Action ignored;
     return nextWalkStep(state, mover, target, maxSteps, avoid, dodgeCap, ignored, /*count=*/false,
                         contact) == WalkStep::STEP;
+}
+
+// Má rozbalení ADVANCE aspoň 2 úhyby (táž chůze nextWalkStep k témuž cíli jako movePlayerToward v expandAdvance), když
+// všechny hody projdou? Úhyb = krok z pole v zóně soupeře. Pohyb, hasMoved a Break Tackle se spotřebují jako
+// v move_handler.cpp (replayBlitzApproach v pathfinder.cpp) — cesta se po každém kroku hledá znovu s tím, co zbývá
+// (review N23: bez toho brala GFI zdarma). LEAP rameno chodí jinudy ⇒ false (jako walkCanStart).
+static bool advanceHasTwoDodges(const GameState& state, const Player& carrier) {
+    const AdvanceTargetPlan plan = computeAdvanceTarget(state, carrier);
+    if (plan.steps <= 0 || leapWalkArm(carrier.teamSide)) return false;
+    GameState s = state.clone();
+    Player& mover = s.getPlayer(carrier.id);
+    mover.regainTacklezonesAtActionStart();
+    int dodges = 0;
+    for (int left = plan.steps + 2; left > 0 && dodges < 2; --left) {
+        Action a;
+        if (nextWalkStep(s, mover, plan.target, left, Position{-1, -1}, 0, a, /*count=*/false) != WalkStep::STEP) break;
+        if (a.target == mover.position) break;   // vstání na místě
+        if (countTacklezones(s, mover.position, mover.teamSide) > 0) {
+            ++dodges;
+            spendBreakTackleOnDodge(mover);
+        }
+        mover.position = a.target;
+        mover.hasMoved = true;
+        --mover.movementRemaining;
+    }
+    return dodges >= 2;
+}
+
+// ⭐ N23 (uživatel 1.12.2026: „1 ano“ k „hledání nesmí vést nosiče přes 2 a víc úhybů, dokud jde rána na toho, kdo ho
+//   drží v zóně“; doktrína „napřed dořešit potíže a pak posunout nosiče“). ab14 g0009 p2 k6 a g0000 p1 k7: nosič ve
+//   2–3 zónách šel ADVANCE přes dva úhyby, druhý padl ⇒ turnover, míč ztracen, i když rána na markujícího šla.
+//   Volá se na kořeni hledání nad tím, co kořen smí hrát (po vetu řadiče klece — zakázaná rána se tak nepočítá;
+//   review N23). Napřed levné podmínky, chůze nakonec. Platí i v posledním tahu poločasu: ADVANCE do zóny nedojde
+//   (nabízí se jen mimo dosah TD), dva úhyby tam nic nekoupí (uživatelovo „8. kolo“ se týkalo předávky na TD).
+//   Jen ADVANCE — SCORE (TD v tomto tahu) a ústup nosiče po vlastním blitzu (REPOSITION) N23 nemění.
+bool n23DropsCarrierAdvance(const GameState& state, const std::vector<Macro>& playable) {
+    if (!extraFeatureOn(kN23HitBeforeDodges) || !state.ball.isHeld || state.ball.carrierId <= 0) return false;
+    const Player& c = state.getPlayer(state.ball.carrierId);
+    if (c.teamSide != state.activeTeam || !c.isOnPitch()) return false;
+    const bool advance = std::any_of(playable.begin(), playable.end(), [&](const Macro& m) {
+        return m.type == MacroType::ADVANCE && m.playerId == c.id;
+    });
+    if (!advance || countTacklezones(state, c.position, c.teamSide) == 0) return false;
+    const bool hitOnMarker = std::any_of(playable.begin(), playable.end(), [&](const Macro& m) {
+        if ((m.type != MacroType::BLOCK && m.type != MacroType::BLITZ) || m.targetId <= 0) return false;
+        const Player& t = state.getPlayer(m.targetId);
+        return t.teamSide != c.teamSide && t.isOnPitch() && t.state == PlayerState::STANDING && !t.lostTacklezones &&
+               t.position.distanceTo(c.position) == 1;
+    });
+    return hitOnMarker && advanceHasTwoDodges(state, c);
 }
 
 static bool movePlayerToward(GameState& state, int playerId, Position target,

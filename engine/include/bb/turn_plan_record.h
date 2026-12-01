@@ -39,6 +39,9 @@ struct TurnPlanRecord {
     int8_t carrierGfi = 0;
     uint8_t n22Stand = 0;        // N22: klec v tahu stála se 4 rohy místo kroku s méně rohy
     uint8_t n22bStep = 0;        // N22b: krok se 3 rohy místo stání N22 (4. hráč označí soupeře s AG ≤ 2)
+    // Hrozba na nosiče po plánu, jak ji spočetl plánovač (CageAdvancePlan::blitzThreat) — porovnat se skutečnou
+    // `carrier_threat_opp` (ab15: 4 rohy, plán prošel, skutečná hrozba 0,3–0,5). −1 = plán neplatný.
+    float blitzThreat = -1.0f;
     // Tackle-zone exposure of the chosen destination (carrier weighted double),
     // i.e. the quantity the 08-11 cage fix optimises. Lets a later run show
     // whether that fix actually moved anything.
