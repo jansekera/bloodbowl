@@ -833,6 +833,37 @@ TEST(DevelopedRoster, Tv1500SkavenRatOgreAndOneFastGutterRunner) {
     EXPECT_EQ(countHomeSkill(state, SkillName::Pro), 1);
 }
 
+// Chaos TV1500 (uživatel 2.12.2026): jedenáctka 1 Minotaur, 4 Warrioři, 6 Beastmanů; Block na Minotaurovi, dva Guardi
+//   (protilehlé rohy), Tentacles jen na silném (Warrior), Jump Up na Warriorovi, Leap, 2× Wrestle, jeden Sure Hands +
+//   Two Heads; bez Pro; 3 přehozy po 60 tis. + lékárník.
+TEST(DevelopedRoster, Tv1500ChaosElevenAndSkills) {
+    const TeamRoster* r = getDevelopedRoster("chaos", 1500);
+    ASSERT_NE(r, nullptr);
+    EXPECT_STREQ(r->name, "Chaos (TV1500)");
+    EXPECT_EQ(r->rerollCost, 60);
+    EXPECT_TRUE(r->hasApothecary);
+    EXPECT_EQ(r->rerolls, 3);
+    int total = 0, mino = 0, warriors = 0, guard = 0, wrestle = 0, pro = 0;
+    for (int i = 1; i < r->positionalCount; ++i) {   // řádek 0 = výplň do jedenácti
+        const PlayerTemplate& t = r->positionals[i];
+        total += t.quantity;
+        auto has = [&](SkillName s) { return t.skills.has(s); };
+        if (t.stats.strength == 5) { mino += t.quantity; EXPECT_TRUE(has(SkillName::Block)) << "big guy s Block"; }
+        if (t.stats.strength == 4) warriors += t.quantity;
+        if (has(SkillName::Tentacles)) EXPECT_GE(t.stats.strength, 4) << "Tentacles jen na silném";
+        if (has(SkillName::JumpUp)) EXPECT_EQ(t.stats.strength, 4) << "Jump Up na Warriorovi";
+        guard += has(SkillName::Guard) * t.quantity;
+        wrestle += has(SkillName::Wrestle) * t.quantity;
+        pro += has(SkillName::Pro) * t.quantity;
+    }
+    EXPECT_EQ(total, 9) << "9 specialistů + 2 Beastmani z výplně = 11";
+    EXPECT_EQ(mino, 1);
+    EXPECT_EQ(warriors, 4);
+    EXPECT_EQ(guard, 2);
+    EXPECT_EQ(wrestle, 2);
+    EXPECT_EQ(pro, 0);
+}
+
 TEST(DevelopedRoster, Tv1500OrcCornersHaveStandFirm) {
     const TeamRoster* r = getDevelopedRoster("orc", 1500);
     ASSERT_NE(r, nullptr);
@@ -917,8 +948,9 @@ TEST(DevelopedRoster, Tv1200IsUntouchedByTheNewLevel) {
     EXPECT_STREQ(getDevelopedRoster("dwarf", 1200)->name, "Dwarf (TV1200)");
     EXPECT_STREQ(getDevelopedRoster("dwarf", 1500)->name, "Dwarf (TV1500)");
     EXPECT_STREQ(getDevelopedRoster("wood-elf", 1499)->name, "Wood Elf (TV1200)");
-    // rasa bez soupisky TV1500 propadne na základní, jako dosud u TV1200
-    EXPECT_EQ(getDevelopedRoster("chaos", 1500), getRosterByName("chaos"));
+    // rasa bez soupisky TV1500 propadne na základní, jako dosud u TV1200 (chaos má od 2.12.2026 vlastní TV1500 ⇒ Nurgle)
+    EXPECT_EQ(getDevelopedRoster("nurgle", 1500), getRosterByName("nurgle"));
+    EXPECT_EQ(getDevelopedRoster("chaos", 1200), getRosterByName("chaos")) << "chaos TV1200 dál základní";
 }
 
 TEST(DevelopedRoster, SkavenSureFeetGutterRunners) {

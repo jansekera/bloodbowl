@@ -975,8 +975,39 @@ const TeamRoster& getGoblinRoster1500() {
     return roster;
 }
 
+// Chaos Chosen TV1500 (uživatel 2.12.2026: „nachystej chaos tým s hodně block, claw, MB, Guard, nějakým wrestle, jedním
+//   surehands, něco break tackle a tentacles a jeden two heads a možná leap“ — „jestli stojí za to nahradit orky za chaos
+//   v našich základních testech“; úpravy: „na big guye je potřeba block, ještě jeden jump up na warriora, Leap je hodně
+//   edge ale mi se líbí — tentacles na Beasta určitě ne — spíš na silného — wrestle je málo“; „Pro vynechat“ — Pro není
+//   povinné ve všech týmech, goblini ho nemají též). Soupiska BB2016 ř. 8681-8689: Beastman 60 (GSM / AP), Chaos Warrior
+//   100 (GSM / AP), Minotaur 150 (SM / GAP), přehoz 60. Doktrína rohů: dva Warrioři s Guardem do protilehlých rohů.
+// Jedenáctka: Minotaur +Block (dvojice) 180 + Warrior +Block+Guard+MB 160 + Warrior +Block+Guard+Claw 160
+//   + Warrior +Block+Claw+Jump Up (dvojice) 170 + Warrior +Tentacles+Break Tackle 140 + Beastman +Sure Hands+Two Heads 100
+//   + Beastman +Leap (dvojice) 90 + 2× Beastman +Wrestle 160 + 2× Beastman 120 = 1280; + 3 přehozy 180 + lékárník 50 = **1510**.
+const TeamRoster& getChaosRoster1500() {
+    static const TeamRoster roster = {
+        "Chaos (TV1500)",
+        {
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 11, "Beastman"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Wrestle}), 2, "Beastman +Wrestle"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Leap}), 1, "Beastman +Leap"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads}), 1,
+                "Beastman +Sure Hands+Two Heads"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Tentacles, SkillName::BreakTackle}), 1, "Chaos Warrior +Tentacles+Break Tackle"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Claw, SkillName::JumpUp}), 1, "Chaos Warrior +Block+Claw+Jump Up"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::Claw}), 1, "Chaos Warrior +Block+Guard+Claw"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::MightyBlow}), 1,
+                "Chaos Warrior +Block+Guard+Mighty Blow"},
+            {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
+                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, "Minotaur +Block"},
+        },
+        9, 60, true
+    };
+    return roster;
+}
+
 const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
-    if (tv >= 1500) {   // P165: úroveň TV1500 pro pět měřených ras + goblini (P267, ověření pravidel); ostatní propadnou níž
+    if (tv >= 1500) {   // P165: úroveň TV1500 pro pět měřených ras + goblini (P267, ověření pravidel) + chaos (2.12.2026); ostatní propadnou níž
         std::string normalized;
         for (char c : toLower(name)) {
             if (c != ' ' && c != '_' && c != '-') normalized += c;
@@ -987,6 +1018,7 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
         if (normalized == "skaven") return &getSkavenRoster1500();
         if (normalized == "woodelf") return &getWoodElfRoster1500();
         if (normalized == "goblin") return &getGoblinRoster1500();   // P267
+        if (normalized == "chaos") return &getChaosRoster1500();     // uživatel 2.12.2026
     }
     if (tv >= 1200) {
         std::string lower = toLower(name);

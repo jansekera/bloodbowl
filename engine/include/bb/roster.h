@@ -34,6 +34,7 @@ const TeamRoster& getSkavenRoster();
 const TeamRoster& getDwarfRoster();
 const TeamRoster& getWoodElfRoster();
 const TeamRoster& getChaosRoster();
+const TeamRoster& getChaosRoster1500();   // uživatel 2.12.2026 (TV 1510)
 const TeamRoster& getUndeadRoster();
 const TeamRoster& getLizardmenRoster();
 const TeamRoster& getDarkElfRoster();
