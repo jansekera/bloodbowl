@@ -1559,6 +1559,85 @@ TEST(CageAdvance, AnEmptyCornerBehindAWallOfOpponentsIsNotAssigned) {
     EXPECT_EQ(slotOwner(a, {13, 8}), -1);
 }
 
+// ⭐ N22b po 2.12.2026 (uživatel „1 ano“: volní hráči označí NEJNEBEZPEČNĚJŠÍ soupeře, kolik stihnou — ne všechny; AG
+//   podmínka zůstává). Dva soupeři s AG 2 na nosiče dosáhnou, volný trpaslík je jen jeden ⇒ krok se 3 rohy a označí
+//   toho nebezpečnějšího (opponentHitThreat na desce po kroku). Dřív (všichni, nebo nic) ⇒ N22 stání.
+TEST(CageAdvance, N22bMarksTheMostDangerousWhenNotAllCanBeMarked) {
+    GameState state = makeCageState();
+    state.getPlayer(3).position = {13, 8};
+    state.getPlayer(5).position = {11, 8};
+    state.getPlayer(5).hasMoved = true;
+    // #13 ST 2 (na trpaslíka 1 kostka, volí obránce) ⇒ méně nebezpečný; stejně daleko jako #14 ⇒ podle vzdálenosti (a čísla)
+    //   by šel první on ⇒ test rozliší pořadí. Volný #6 dojde k oběma, označí jen jednoho (druhý pak nemá koho).
+    Player& weak = putPlayer(state, 13, TeamSide::AWAY, {7, 11}, 7);
+    weak.stats.agility = 2;
+    weak.stats.strength = 2;
+    putPlayer(state, 14, TeamSide::AWAY, {7, 7}, 7).stats.agility = 2;
+    putPlayer(state, 6, TeamSide::HOME, {5, 9}, 4);
+    CageAdvancePlanner planner(nullptr, cageConfig(), 42);
+    planner.setFourCornersFirst(true);
+    ASSERT_EQ(planner.tryAssign(state, state.getPlayer(1), 0, {}).filled, 4) << "předpoklad: na místě čtyři rohy";
+    const CageAdvancePlan plan = planner.build(state);
+    ASSERT_TRUE(plan.valid);
+    ASSERT_TRUE(plan.n22bStep) << "N22b: krok se 3 rohy i když druhého soupeře nikdo neoznačí";
+    EXPECT_FALSE(plan.n22Stand);
+    EXPECT_LE(plan.blitzThreat, kSafeBlitzThreat);
+    GameState after = state.clone();
+    for (const Macro& m : plan.macros) if (m.playerId != 6) after.getPlayer(m.playerId).position = m.targetPos;
+    const Player& c = after.getPlayer(1);
+    for (int id : {13, 14})
+        ASSERT_LE(after.getPlayer(id).position.distanceTo(c.position) - 1, blitzReachOf(after.getPlayer(id)))
+            << "předpoklad: soupeř " << id << " na nosiče po kroku dosáhne";
+    const double d13 = opponentHitThreat(after, c, 13), d14 = opponentHitThreat(after, c, 14);
+    ASSERT_GT(d14, d13) << "předpoklad: #14 nebezpečnější (podle vzdálenosti a čísla by šel první #13)";
+    ASSERT_EQ(after.getPlayer(13).position.distanceTo(c.position), after.getPlayer(14).position.distanceTo(c.position))
+        << "předpoklad: oba stejně daleko — rozhoduje jen nebezpečnost";
+    bool reaches13 = false;
+    for (const Position& sq : after.getPlayer(13).position.getAdjacent())
+        if (sq.isOnPitch() && !after.getPlayerAtPosition(sq) && sq.distanceTo(c.position) > 1 &&
+            pathFailProb(after, after.getPlayer(6), sq, 4, Position{-1, -1}) == 0.0) reaches13 = true;
+    ASSERT_TRUE(reaches13) << "předpoklad: #6 dojde bez hodu i k #13 — volba je skutečná";
+    const int worse = 14;
+    const auto mark = std::find_if(plan.macros.begin(), plan.macros.end(), [](const Macro& m) { return m.playerId == 6; });
+    ASSERT_NE(mark, plan.macros.end()) << "N22b: volný hráč označuje";
+    EXPECT_EQ(mark->targetPos.distanceTo(state.getPlayer(worse).position), 1) << "označen ten nebezpečnější (" << worse << ")";
+}
+
+// N24: rána jednoho soupeře je táž jako hrozba bez P228 — nejhorší z opponentHitThreat (každý na čisté kopii) =
+//   blitzThreat (všichni na JEDNÉ sdílené kopii). Ležící #13 hned vedle nosiče se při výpočtu staví; kdyby se do sdílené
+//   kopie nevrátil ležící, asistoval by #14 (navíc kostka) ⇒ hodnoty by se rozešly. Bez rohů klece (asistence nikdo
+//   nekryje zónou) a bez špinavých rohů (P228 = čistá hrozba).
+TEST(CageAdvance, N24OpponentDangerMaxEqualsThreat) {
+    GameState state = makeCageState();
+    for (int id : {2, 3, 4, 5}) state.getPlayer(id).position = {static_cast<int8_t>(2), static_cast<int8_t>(id * 2)};
+    const Player& c = state.getPlayer(1);
+    putPlayer(state, 13, TeamSide::AWAY, {c.position.x, static_cast<int8_t>(c.position.y - 1)}, 7).state = PlayerState::PRONE;
+    putPlayer(state, 14, TeamSide::AWAY, {static_cast<int8_t>(c.position.x + 2), c.position.y}, 6);
+    putPlayer(state, 15, TeamSide::AWAY, {static_cast<int8_t>(c.position.x + 6), static_cast<int8_t>(c.position.y + 3)}, 5);
+    // předpoklad: kdyby #13 stál, #14 by měl asistenci ⇒ víc
+    GameState standing = state.clone();
+    standing.getPlayer(13).state = PlayerState::STANDING;
+    ASSERT_GT(opponentHitThreat(standing, standing.getPlayer(1), 14), opponentHitThreat(state, c, 14))
+        << "předpoklad: stojící #13 by #14 pomohl";
+    double worst = 0.0;
+    int nonzero = 0;
+    state.forEachOnPitch(TeamSide::AWAY, [&](const Player& o) {
+        const double d = opponentHitThreat(state, c, o.id);
+        worst = std::max(worst, d);
+        nonzero += d > 0.0;
+    });
+    ASSERT_GE(nonzero, 2) << "předpoklad: aspoň dva soupeři na nosiče dosáhnou";
+    EXPECT_NEAR(worst, blitzThreat(state, c), 1e-12) << "sdílená kopie = čisté kopie (ležící se vrací)";
+    std::vector<int> ids{15, 14, 13};
+    sortByCarrierDanger(state, c, ids);
+    ASSERT_EQ(ids.size(), 3u);
+    for (size_t k = 1; k < ids.size(); ++k)
+        EXPECT_GE(opponentHitThreat(state, c, ids[k - 1]), opponentHitThreat(state, c, ids[k])) << "od nejnebezpečnějšího";
+    std::vector<int> harmful{15, 14, 13};
+    sortByCarrierDanger(state, c, harmful, /*dropHarmless=*/true);
+    for (int id : harmful) EXPECT_GT(opponentHitThreat(state, c, id), 0.0) << "dropHarmless nechá jen ty, kdo ránu dají";
+}
+
 // ⭐ N22b (uživatel 30.11.2026: „pokud je klec bezpečná s 3 rohy a čtvrtý jde obsadit soupeře s malou AG, aby neblitzoval
 //   na klec — tak jsem pro“; práh „AG2 — to je pro něj už nouzová situace“). Táž klec jako N22 výše (každý krok vpřed má
 //   jen 3 rohy), za klecí soupeř (MA 7), který na nosiče dosáhne i po kroku; volný trpaslík #6 k němu dojde bez hodu.
