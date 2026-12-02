@@ -4,6 +4,7 @@
 #include "bb/turn_plan_record.h"
 #include "bb/pathfinder.h"
 #include "bb/macro_actions.h"
+#include <optional>
 #include <algorithm>
 #include <functional>
 #include <map>
@@ -243,11 +244,10 @@ bool anyOpponentReaches(const GameState& state, TeamSide mySide, Position sq) {
 // Jedna rána na nosiče (blitz / blok) nejlepším soupeřem, který může jednat. `cannotAct` = soupeři,
 // kteří už v tomto tahu jednali (zablokovali roh) — ti na nosiče jít nemohou, ale stojí dál a
 // asistují. Bez P228 jediná hrozba.
-static double singleHitThreat(const GameState& state, const Player& carrier, double stopAbove,
-                              const std::vector<int>& cannotAct) {
-    if (!carrier.isOnPitch()) return 0.0;
-    const TeamSide side = carrier.teamSide;
-    GameState sim = state.clone();
+//   N24: rána jednoho soupeře `id` (nejlepší pole kolem nosiče) — hitByOpponent; singleHitThreat bere nejhoršího.
+//   `sim` = kopie `state`, soupeř se v ní dočasně staví na pole kolem nosiče a vrací zpět.
+static double hitByOpponent(GameState& sim, const GameState& state, const Player& carrier, int id,
+                            const std::vector<Position>& around, double stopAbove) {
     auto downChance = [](int dice) {
         if (dice >= 3) return 0.70;
         if (dice == 2) return 0.55;
@@ -257,89 +257,135 @@ static double singleHitThreat(const GameState& state, const Player& carrier, dou
     };
     const bool crowdOn = extraFeatureOn(kN4aCrowdThreat);
     const bool standFirm = carrier.hasSkill(SkillName::StandFirm);
-    std::vector<Position> around;
-    for (const Position& a : carrier.position.getAdjacent()) if (a.isOnPitch()) around.push_back(a);
     double worst = 0.0;
-    std::vector<int> oppIds;
-    state.forEachOnPitch(opponent(side), [&](const Player& o) {
-        if (o.state == PlayerState::STANDING || o.state == PlayerState::PRONE) oppIds.push_back(o.id);
-    });
-    for (int id : oppIds) {
-        if (std::find(cannotAct.begin(), cannotAct.end(), id) != cannotAct.end()) continue;
-        Player& o = sim.getPlayer(id);
-        const bool wasProne = o.state == PlayerState::PRONE;
-        const int reach = blitzReachOf(o);
-        if (reach < 0) continue;
-        const int ma = reach - 1;
-        const Position home = o.position;
-        if (home.distanceTo(carrier.position) - 1 > reach) continue;
-        o.state = PlayerState::STANDING;
-        o.movementRemaining = static_cast<int8_t>(ma);
-        o.hasMoved = false;
-        o.hasActed = false;
-        for (const Position& a : around) {
-            double arrive;
-            if (a == home) {
-                arrive = 1.0;
-            } else {
-                if (sim.getPlayerAtPosition(a) || home.distanceTo(a) > reach) continue;
-                const double fail = pathFailProb(sim, o, a, reach, Position{-1, -1});
-                if (fail < 0.0) continue;                              // nedojde
-                arrive = 1.0 - fail;
-            }
-            o.position = a;
-            const int dice = blockDiceCount(sim, o, sim.getPlayer(carrier.id));
-            double hit = downChance(dice);
-            // N4a: odtlačení do davu = míč pryč. Dav není volba útočníka, je POVINNÝ: nosič „must be pushed off the pitch
-            // if there are no eligible empty squares on the pitch“ (ř. 650-651), a to i když je pole odtlačení obsazené
-            // (řetěz platí jen tehdy, jsou-li VŠECHNA pole obsazená hráči, ř. 641-644, a žádné není mimo hřiště).
-            // Juggernaut v blitzu (ř. 8190-8195): soupeři nesmí použít Fend, Stand Firm ani Wrestle a Both Down smí
-            // útočník vzít jako Pushed ⇒ Stand Firm nosiče nepomůže. Block nosiče Juggernaut neruší, ale Both Down
-            // může brát jako Pushed ⇒ u kraje odsun do davu i přes Block; mimo dav Block platí (uživatel 28.11.).
-            const bool blitz = a != home;
-            const bool jugg = blitz && o.hasSkill(SkillName::Juggernaut);
-            if (crowdOn && !(standFirm && !jugg)) {
-                Position three[3];
-                const int onPitch = getPushbackSquares(a, carrier.position, three);
-                if (onPitch < 3) {
-                    bool anyEmpty = false;
-                    for (int i = 0; i < onPitch; ++i) {
-                        const Player* q = state.getPlayerAtPosition(three[i]);
-                        if (!q || q->id == o.id) { anyEmpty = true; break; }   // útočníkovo domovské pole se uvolní
-                    }
-                    // Side Step (ř. 8470-8480): nosič volí pole odsunu sám a smí na kterékoli sousední, takže dav obejde —
-                    // ale jen když má vedle sebe aspoň jedno prázdné pole NA HŘIŠTI („may not use this skill if there are
-                    // no open squares on the pitch adjacent to this player“). Pole rány `a` je obsazené útočníkem,
-                    // jeho domovské pole je uvolněné (jen když útočník na `a` nestojí od začátku). Bez volného pole
-                    // platí běžný odsun ⇒ dav jako bez Side Step. Grab a Side Step se navzájem ruší (ř. 8151-8153,
-                    // block_handler.cpp:750) ⇒ útočník s Grabem Side Step nosiče vypíná.
-                    if (!anyEmpty && carrier.state == PlayerState::STANDING && carrier.hasSkill(SkillName::SideStep) &&
-                        !o.hasSkill(SkillName::Grab)) {
-                        for (const Position& q : around) {
-                            if (q == a) continue;
-                            const Player* qp = state.getPlayerAtPosition(q);
-                            if (!qp || qp->id == o.id) { anyEmpty = true; break; }
-                        }
-                    }
-                    if (!anyEmpty) {
-                        // Block nosiče zachrání jen před Both Down; Wrestle útočníka ho přebije (oba na zem); Juggernaut Block
-                        // neruší, jen Both Down smí vzít jako Pushed ⇒ tady (do davu) Block nepomůže.
-                        const bool blockHolds = carrier.hasSkill(SkillName::Block) && !o.hasSkill(SkillName::Wrestle) && !jugg;
-                        const double s = blockHolds ? 4.0 / 6.0 : 5.0 / 6.0;   // Pushed + Stumbles + Down (+ Both Down bez účinného Block)
-                        const int n = std::max(1, std::abs(dice));
-                        const double crowd = dice > 0 ? 1.0 - std::pow(1.0 - s, n) : std::pow(s, n);
-                        hit = std::max(hit, crowd);
+    Player& o = sim.getPlayer(id);
+    const PlayerState was = o.state;
+    const int reach = blitzReachOf(o);
+    if (reach < 0) return 0.0;
+    const int ma = reach - 1;
+    const Position home = o.position;
+    if (home.distanceTo(carrier.position) - 1 > reach) return 0.0;
+    const int8_t maWas = o.movementRemaining;
+    const bool movedWas = o.hasMoved, actedWas = o.hasActed;
+    auto restore = [&] { o.position = home; o.state = was; o.movementRemaining = maWas; o.hasMoved = movedWas; o.hasActed = actedWas; };
+    o.state = PlayerState::STANDING;
+    o.movementRemaining = static_cast<int8_t>(ma);
+    o.hasMoved = false;
+    o.hasActed = false;
+    for (const Position& a : around) {
+        double arrive;
+        if (a == home) {
+            arrive = 1.0;
+        } else {
+            if (sim.getPlayerAtPosition(a) || home.distanceTo(a) > reach) continue;
+            const double fail = pathFailProb(sim, o, a, reach, Position{-1, -1});
+            if (fail < 0.0) continue;                              // nedojde
+            arrive = 1.0 - fail;
+        }
+        o.position = a;
+        const int dice = blockDiceCount(sim, o, sim.getPlayer(carrier.id));
+        double hit = downChance(dice);
+        // N4a: odtlačení do davu = míč pryč. Dav není volba útočníka, je POVINNÝ: nosič „must be pushed off the pitch
+        // if there are no eligible empty squares on the pitch“ (ř. 650-651), a to i když je pole odtlačení obsazené
+        // (řetěz platí jen tehdy, jsou-li VŠECHNA pole obsazená hráči, ř. 641-644, a žádné není mimo hřiště).
+        // Juggernaut v blitzu (ř. 8190-8195): soupeři nesmí použít Fend, Stand Firm ani Wrestle a Both Down smí
+        // útočník vzít jako Pushed ⇒ Stand Firm nosiče nepomůže. Block nosiče Juggernaut neruší, ale Both Down
+        // může brát jako Pushed ⇒ u kraje odsun do davu i přes Block; mimo dav Block platí (uživatel 28.11.).
+        const bool blitz = a != home;
+        const bool jugg = blitz && o.hasSkill(SkillName::Juggernaut);
+        if (crowdOn && !(standFirm && !jugg)) {
+            Position three[3];
+            const int onPitch = getPushbackSquares(a, carrier.position, three);
+            if (onPitch < 3) {
+                bool anyEmpty = false;
+                for (int i = 0; i < onPitch; ++i) {
+                    const Player* q = state.getPlayerAtPosition(three[i]);
+                    if (!q || q->id == o.id) { anyEmpty = true; break; }   // útočníkovo domovské pole se uvolní
+                }
+                // Side Step (ř. 8470-8480): nosič volí pole odsunu sám a smí na kterékoli sousední, takže dav obejde —
+                // ale jen když má vedle sebe aspoň jedno prázdné pole NA HŘIŠTI („may not use this skill if there are
+                // no open squares on the pitch adjacent to this player“). Pole rány `a` je obsazené útočníkem,
+                // jeho domovské pole je uvolněné (jen když útočník na `a` nestojí od začátku). Bez volného pole
+                // platí běžný odsun ⇒ dav jako bez Side Step. Grab a Side Step se navzájem ruší (ř. 8151-8153,
+                // block_handler.cpp:750) ⇒ útočník s Grabem Side Step nosiče vypíná.
+                if (!anyEmpty && carrier.state == PlayerState::STANDING && carrier.hasSkill(SkillName::SideStep) &&
+                    !o.hasSkill(SkillName::Grab)) {
+                    for (const Position& q : around) {
+                        if (q == a) continue;
+                        const Player* qp = state.getPlayerAtPosition(q);
+                        if (!qp || qp->id == o.id) { anyEmpty = true; break; }
                     }
                 }
+                if (!anyEmpty) {
+                    // Block nosiče zachrání jen před Both Down; Wrestle útočníka ho přebije (oba na zem); Juggernaut Block
+                    // neruší, jen Both Down smí vzít jako Pushed ⇒ tady (do davu) Block nepomůže.
+                    const bool blockHolds = carrier.hasSkill(SkillName::Block) && !o.hasSkill(SkillName::Wrestle) && !jugg;
+                    const double s = blockHolds ? 4.0 / 6.0 : 5.0 / 6.0;   // Pushed + Stumbles + Down (+ Both Down bez účinného Block)
+                    const int n = std::max(1, std::abs(dice));
+                    const double crowd = dice > 0 ? 1.0 - std::pow(1.0 - s, n) : std::pow(s, n);
+                    hit = std::max(hit, crowd);
+                }
             }
-            const double p = arrive * hit;
-            o.position = home;
-            if (p > worst) worst = p;
-            if (worst > stopAbove) return worst;
         }
-        if (wasProne) o.state = PlayerState::PRONE;                   // ležící zónu nemá — vrátit pro další
+        const double p = arrive * hit;
+        o.position = home;
+        if (p > worst) worst = p;
+        if (worst > stopAbove) break;
+    }
+    restore();                                                    // soupeř zpět do stavu před výpočtem (sim sdílí singleHitThreat)
+    return worst;
+}
+
+static std::vector<Position> squaresAround(const Player& carrier) {
+    std::vector<Position> around;
+    for (const Position& a : carrier.position.getAdjacent()) if (a.isOnPitch()) around.push_back(a);
+    return around;
+}
+
+static double singleHitThreat(const GameState& state, const Player& carrier, double stopAbove,
+                              const std::vector<int>& cannotAct) {
+    if (!carrier.isOnPitch()) return 0.0;
+    GameState sim = state.clone();
+    const std::vector<Position> around = squaresAround(carrier);
+    std::vector<int> oppIds;
+    state.forEachOnPitch(opponent(carrier.teamSide), [&](const Player& o) {
+        if (o.state == PlayerState::STANDING || o.state == PlayerState::PRONE) oppIds.push_back(o.id);
+    });
+    double worst = 0.0;
+    for (int id : oppIds) {
+        if (std::find(cannotAct.begin(), cannotAct.end(), id) != cannotAct.end()) continue;
+        worst = std::max(worst, hitByOpponent(sim, state, carrier, id, around, stopAbove));
+        if (worst > stopAbove) return worst;
     }
     return worst;
+}
+
+double opponentHitThreat(const GameState& state, const Player& carrier, int oppId) {
+    if (!carrier.isOnPitch()) return 0.0;
+    GameState sim = state.clone();
+    return hitByOpponent(sim, state, carrier, oppId, squaresAround(carrier), 2.0);
+}
+
+void sortByCarrierDanger(const GameState& state, const Player& carrier, std::vector<int>& oppIds, bool dropHarmless) {
+    const bool byDanger = extraFeatureOn(kN24MarkOnAdvance);           // vypnuto = dosavadní řazení podle vzdálenosti
+    struct Key { double danger; int dist; int id; };
+    std::vector<Key> keys;
+    keys.reserve(oppIds.size());
+    const bool needDanger = (byDanger && oppIds.size() > 1) || dropHarmless;
+    std::optional<GameState> sim;
+    if (needDanger && carrier.isOnPitch()) sim.emplace(state.clone());   // jedna kopie pro všechny (hitByOpponent vrací)
+    const std::vector<Position> around = squaresAround(carrier);
+    for (int id : oppIds) {
+        const double d = sim ? hitByOpponent(*sim, state, carrier, id, around, 2.0) : 0.0;
+        if (dropHarmless && d <= 0.0) continue;                          // ránu na nosiče dát nemůže
+        keys.push_back({byDanger ? d : 0.0, static_cast<int>(state.getPlayer(id).position.distanceTo(carrier.position)), id});
+    }
+    std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) {
+        if (a.danger != b.danger) return a.danger > b.danger;
+        return a.dist != b.dist ? a.dist < b.dist : a.id < b.id;
+    });
+    oppIds.clear();
+    for (const Key& k : keys) oppIds.push_back(k.id);
 }
 
 // P228: výsledek bloku soupeře `att` na našeho hráče `corner`: odstraněn a soupeřův tah pokračuje
@@ -967,8 +1013,14 @@ bool CageAdvancePlanner::n22Applies(const GameState& state, const Player& carrie
 bool CageAdvancePlanner::n22bMarkers(const GameState& state, const Player& carrier, const CageAdvancePlan& step,
                                      const std::vector<int>& reservedPlayerIds, std::vector<Macro>& marks) const {
     marks.clear();
+    const bool dbg = getenv("BB_CAGE_DEBUG") != nullptr;
     if (!extraFeatureOn(kN22bLowAgMark) || !step.valid || step.carrierGfi > 0 ||
-        step.filledCorners - step.gfiCorners != 3 || step.blitzThreat > kSafeBlitzThreat) return false;
+        step.filledCorners - step.gfiCorners != 3 || step.blitzThreat > kSafeBlitzThreat) {
+        if (dbg && extraFeatureOn(kN22bLowAgMark))
+            fprintf(stderr, "[cage] N22b ne: krok platný=%d GFI nosiče %d rohů %d (GFI %d) hrozba %.2f\n", (int)step.valid,
+                    step.carrierGfi, step.filledCorners, step.gfiCorners, step.blitzThreat);
+        return false;
+    }
     // deska po kroku klece (jako hrozba plánu): soupeři, zóny i cesty markovačů se čtou až na ní (review 30.11.)
     GameState after = state.clone();
     Position cp = carrier.position;
@@ -988,12 +1040,19 @@ bool CageAdvancePlanner::n22bMarkers(const GameState& state, const Player& carri
         if (o.stats.agility > 2) highAg = true;                           // i označený: AG 3+ z zóny uhne
         if (o.state != PlayerState::STANDING || countTacklezones(after, o.position, o.teamSide) == 0) threats.push_back(o.id);
     });
-    if (highAg || !any) return false;
-    std::sort(threats.begin(), threats.end(), [&](int x, int y) {
-        return after.getPlayer(x).position.distanceTo(cp) < after.getPlayer(y).position.distanceTo(cp);
-    });
+    if (highAg || !any) {
+        if (dbg) fprintf(stderr, "[cage] N22b ne: %s\n", highAg ? "v dosahu soupeř AG 3+" : "v dosahu nikdo");
+        return false;
+    }
+    // Uživatel 2.12.2026 („1 ano“): volní hráči označí NEJNEBEZPEČNĚJŠÍ soupeře, kolik stihnou — ne všechny (dřív se
+    //   chtěli označit všichni v dosahu, 7–10 proti Khemri ⇒ N22b nenastalo nikdy, ab17). Soupeř, kterého nikdo bez hodu
+    //   neoznačí, se přeskočí; aspoň jeden označený musí být (jinak by to byl obyčejný krok se 3 rohy, který N22 nepouští).
+    sortByCarrierDanger(after, after.getPlayer(carrier.id), threats, /*dropHarmless=*/true);   // kdo ránu dát nemůže, neoznačuje se
+    int skipped = 0;
     for (int oid : threats) {
-        const Position op = after.getPlayer(oid).position;
+        const Player& o = after.getPlayer(oid);
+        if (o.state == PlayerState::STANDING && countTacklezones(after, o.position, o.teamSide) > 0) continue;  // už ho kryje dřívější
+        const Position op = o.position;
         int bestId = -1;
         Position bestSq{-1, -1};
         std::pair<int, int> bestKey{INT_MAX, INT_MAX};
@@ -1009,7 +1068,7 @@ bool CageAdvancePlanner::n22bMarkers(const GameState& state, const Player& carri
                 if (steps >= 0 && key < bestKey) { bestKey = key; bestId = m.id; bestSq = sq; }
             }
         });
-        if (bestId < 0) { marks.clear(); return false; }
+        if (bestId < 0) { ++skipped; continue; }
         Macro mark{MacroType::REPOSITION, bestId, -1, bestSq};
         mark.cageManaged = true;                                          // bez hodu, žádné GFI
         marks.push_back(mark);
@@ -1017,6 +1076,11 @@ bool CageAdvancePlanner::n22bMarkers(const GameState& state, const Player& carri
         mp.position = bestSq;
         mp.hasMoved = true;
     }
+    if (!threats.empty() && marks.empty()) {
+        if (dbg) fprintf(stderr, "[cage] N22b ne: z %zu soupeřů v dosahu nikoho nejde bez hodu označit\n", threats.size());
+        return false;
+    }
+    if (dbg) fprintf(stderr, "[cage] N22b ANO: označeno %zu z %zu (bez označení %d)\n", marks.size(), threats.size(), skipped);
     return true;
 }
 

@@ -260,6 +260,11 @@ int turnsLeftInclOf(const GameState& state, TeamSide side);
 //   `stopAbove`: jakmile hrozba překročí tuto mez, výpočet končí (pro předvýběr polí, kde stačí
 //   vědět „je nad mezí“) — plná hodnota se pak nevrací.
 double blitzThreat(const GameState& state, const Player& carrier, double stopAbove = 2.0);
+// N24: rána na nosiče jedním soupeřem `oppId` (šance, že ho příští tah srazí; týž výpočet jako blitzThreat bez P228)
+double opponentHitThreat(const GameState& state, const Player& carrier, int oppId);
+// N24: soupeře seřadit od nejnebezpečnějšího (opponentHitThreat), při shodě bližší k nosiči (pak číslo); N24 vypnuto =
+//   vzdálenost. `dropHarmless`: soupeř, který ránu na nosiče dát nemůže (nebezpečnost 0), se ze seznamu vyřadí.
+void sortByCarrierDanger(const GameState& state, const Player& carrier, std::vector<int>& oppIds, bool dropHarmless = false);
 
 // ⭐ JEDNO MĚŘÍTKO BEZPEČÍ NOSIČE (sjednoceno 08.10.2026, review P181 nález 4): všude se rozhoduje
 //   podle blitzThreat. Meze na jednom místě:
