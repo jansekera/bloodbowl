@@ -50,6 +50,9 @@ HOME_RACE = os.environ.get("HOME_RACE", "dwarf")
 W = "weights_best.json"
 POLICY_PATH = "weights_policy.json"
 TV, VF_BLEND, MCTS = 1200, 0.0, 100
+# TV (2.12.2026): úroveň sestav z prostředí — výchozí 1200 (ab14–ab18 a starší data); 1500 = sestavy P165 podle
+#   doktríny rohů (+ goblini, chaos). Uživatel 2.12.: chaos proti orkům ⇒ obě strany TV1500.
+TV = int(os.environ.get("TV", TV))
 WORKERS = int(os.environ.get("WORKERS", "10"))
 
 # Parametrizace přes prostředí, aby existovala JEDNA implementace sběru místo
