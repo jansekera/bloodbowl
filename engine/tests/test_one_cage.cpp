@@ -4165,6 +4165,59 @@ TEST(OneCageClearPath, N1dHelperFirstThenTheBlitzOnTwoDice) {
 }
 
 
+// ⭐ N24 (uživatel 2.12.2026: „3 ano vždy“ — volní hráči označí nejnebezpečnější soupeře v každém tahu klece).
+//   Táž klec jako N22b níže, ale soupeři s AG 3 (N22b nesmí) ⇒ klec stojí (N22). Dva soupeři na nosiče dosáhnou, stejně
+//   daleko: #14 (MA 7) a slabší #13 (ST 2 — na trpaslíka 1 kostka; podle vzdálenosti a čísla by šel první). Volní tři:
+//   dvě zálohy vzadu (P230, mají přednost — „když někdo zbyde“, N10) a jeden markovač ⇒ označí nebezpečnějšího #14. Nikdo z volných na pole vedle nosiče; zálohy markovači
+//   nejsou. Pozitivní kontrola: bez N24 zůstanou oba volní.
+TEST(OneCageN24, FreePlayerMarksTheMostDangerousOpponentInTheCageTurn) {
+    auto board = []() {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        b.put(5, TeamSide::HOME, {11, 8}).hasMoved = true;
+        b.put(6, TeamSide::HOME, {4, 4});
+        b.put(7, TeamSide::HOME, {4, 11});
+        b.put(8, TeamSide::HOME, {5, 8});
+        b.put(12, TeamSide::AWAY, {24, 13});
+        b.put(14, TeamSide::AWAY, {7, 7}, 7).stats.agility = 3;
+        Player& weak = b.put(13, TeamSide::AWAY, {7, 9}, 7, 2);
+        weak.stats.agility = 3;
+        b.s.ball = BallState::carried({12, 7}, 1);
+        return b;
+    };
+    {
+        Board b0 = board();
+        const Player& c0 = b0.s.getPlayer(1);
+        ASSERT_GT(opponentHitThreat(b0.s, c0, 14), opponentHitThreat(b0.s, c0, 13)) << "předpoklad: #14 nebezpečnější";
+        ASSERT_GT(opponentHitThreat(b0.s, c0, 13), 0.0) << "předpoklad: i #13 ránu dá";
+        ASSERT_EQ(b0.s.getPlayer(13).position.distanceTo(c0.position), b0.s.getPlayer(14).position.distanceTo(c0.position))
+            << "předpoklad: stejně daleko — rozhoduje nebezpečnost";
+        for (int id : {13, 14})
+            ASSERT_EQ(countTacklezones(b0.s, b0.s.getPlayer(id).position, TeamSide::AWAY), 0) << "předpoklad: " << id << " volný";
+        Board b = board();
+        CageController cc(nullptr, cfg(), 1);
+        playAll(cc, b);
+        EXPECT_EQ(b.s.getPlayer(1).position, (Position{12, 7})) << "předpoklad: klec stojí (N22)";
+        EXPECT_GT(countTacklezones(b.s, b.s.getPlayer(14).position, TeamSide::AWAY), 0) << "N24: nebezpečnější #14 označený";
+        EXPECT_EQ(countTacklezones(b.s, b.s.getPlayer(13).position, TeamSide::AWAY), 0) << "markovač jen jeden ⇒ #13 volný";
+        int marking = 0;
+        for (int id : {6, 7, 8}) {
+            const Player& p = b.s.getPlayer(id);
+            EXPECT_GT(p.position.distanceTo(b.s.getPlayer(1).position), 1) << "volný hráč " << id << " ne vedle nosiče";
+            marking += p.position.distanceTo(b.s.getPlayer(14).position) == 1;
+        }
+        EXPECT_EQ(marking, 1) << "značí jeden, dva zůstanou zálohou vzadu (P230)";
+    }
+    ExtraOff off(kN24MarkOnAdvance);
+    Board b = board();
+    CageController cc(nullptr, cfg(), 1);
+    playAll(cc, b);
+    EXPECT_EQ(countTacklezones(b.s, b.s.getPlayer(14).position, TeamSide::AWAY), 0) << "pozitivní kontrola: bez N24 volný";
+}
+
 // ⭐ N22b na řadiči (review 30.11.2026: plánovač N22b povolil krok se 3 rohy, ale při postupu klece se planMarkers nevolá
 //   a volný hráč šel jako zaostalý jinam — soupeř zůstal neoznačený). Požadavek uživatele: „čtvrtý jde obsadit soupeře
 //   s malou AG, aby neblitzoval na klec“. Klec (12,7), zadní roh už hrál; soupeř AG 2 (MA 7) za klecí, volný #6.

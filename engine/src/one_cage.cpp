@@ -3091,6 +3091,88 @@ static std::vector<Macro> planBackups(const GameState& state, const Player& carr
     return out;
 }
 
+// Markovači (P179 výběh, N24 postup klece): soupeři, kteří příští tah dojdou k nosiči a ještě nikým markovaní nejsou,
+//   dostanou souseda — volného hráče `mayMark`, bez hodu, nejlépe na pole mezi soupeřem a nosičem.
+//   `byDanger`: pořadí od nejnebezpečnějšího (sortByCarrierDanger; N24 vypnuto = vzdálenost), jinak podle vzdálenosti.
+//   `cage` (N24 při postupu klece): na pole vedle nosiče nikdo (klec = rohy a prázdno); soupeř, který ránu na nosiče
+//   dát nemůže (nebezpečnost 0), se nemarkuje; deska se po každém
+//   markovači posune (cesty dalších a „už markovaný“ se čtou na ní); markovač, který by zvedl hrozbu na nosiče, se
+//   nebere (týž práh jako P232 — dropThreatRaisingMoves) a zkusí se další. Bez `cage` dosavadní P179 (výběh).
+//   `blocked` = pole slíbená jiným (záloha, připravený).
+static std::vector<Macro> markThreats(const GameState& board, const Player& carrier,
+                                      const std::function<bool(const Player&)>& mayMark, bool byDanger, bool cage,
+                                      const std::vector<Position>& blocked = {}) {
+    const TeamSide side = carrier.teamSide;
+    const Position cp = carrier.position;
+    GameState b = board.clone();
+    std::vector<int> threats;
+    // jen stojící: ležícího u nosiče / u rohu řeší N9b/N9c (Guardy kolem, faul) — volné hráče jim N24 nebere (make check 2.12.)
+    b.forEachOnPitch(opponent(side), [&](const Player& o) {
+        if (o.state != PlayerState::STANDING) return;
+        if (countTacklezones(b, o.position, o.teamSide) > 0) return;  // už markovaný
+        if (o.position.distanceTo(cp) - 1 > blitzReachOf(o)) return;
+        threats.push_back(o.id);
+    });
+    if (byDanger) {
+        sortByCarrierDanger(b, b.getPlayer(carrier.id), threats, /*dropHarmless=*/cage);
+    } else {
+        std::sort(threats.begin(), threats.end(), [&](int a, int c) {
+            return b.getPlayer(a).position.distanceTo(cp) < b.getPlayer(c).position.distanceTo(cp);
+        });
+    }
+    const bool vet = cage && extraFeatureOn(kP232KeepThreat);
+    const double base = vet ? blitzThreat(b, b.getPlayer(carrier.id)) : 0.0;
+    std::vector<Macro> out;
+    std::vector<int> usedMarkers;
+    std::vector<Position> usedSquares = blocked;
+    const bool toward = cageFeatureOn(kFeatMarkerToward);
+    for (int oid : threats) {
+        const Player& o = b.getPlayer(oid);
+        if (cage && countTacklezones(b, o.position, o.teamSide) > 0) continue;  // pokryl ho dřívější markovač
+        // ⭐ P179 (uživatel 08.10.2026: „vypustíme nosiče dopředu a zkusíme dát souseda všem
+        //   protihráčům, co by na něj dosáhli — nejlépe ve směru k nosiči, ať zavazí co nejvíce“).
+        //   Napřed pole NEJBLÍŽ NOSIČI (mezi soupeřem a nosičem), při shodě to, kam je to nejblíž.
+        struct Cand { std::pair<int, int> key; int id; Position sq; };
+        std::vector<Cand> cands;
+        b.forEachOnPitch(side, [&](const Player& m) {
+            if (m.id == carrier.id || !mayMark(m)) return;
+            if (std::find(usedMarkers.begin(), usedMarkers.end(), m.id) != usedMarkers.end()) return;
+            for (const Position& sq : o.position.getAdjacent()) {
+                if (!sq.isOnPitch() || b.getPlayerAtPosition(sq)) continue;
+                if (cage && sq.distanceTo(cp) <= 1) continue;
+                if (std::find(usedSquares.begin(), usedSquares.end(), sq) != usedSquares.end()) continue;
+                if (pathFailProb(b, m, sq, m.movementRemaining, Position{-1, -1}) != 0.0) continue;
+                const int steps = pathStepsToward(b, m, sq, m.movementRemaining, Position{-1, -1});
+                if (steps >= 0) cands.push_back({{toward ? sq.distanceTo(cp) : 0, steps}, m.id, sq});
+            }
+        });
+        // první s nejmenším klíčem (jako dřív: při shodě ten, koho forEachOnPitch potkal dřív)
+        std::stable_sort(cands.begin(), cands.end(), [](const Cand& x, const Cand& y) { return x.key < y.key; });
+        for (const Cand& c : cands) {
+            if (vet) {
+                Player& mp = b.getPlayer(c.id);
+                const Position home = mp.position;
+                mp.position = c.sq;
+                const double t = blitzThreat(b, b.getPlayer(carrier.id), base + 0.02);
+                mp.position = home;
+                if (t > base + 0.01) continue;                        // P232: hrozba by vzrostla ⇒ jiný markovač / pole
+            }
+            Macro mark{MacroType::REPOSITION, c.id, -1, c.sq};
+            mark.cageManaged = true;   // markování je bez hodu, žádné GFI navrch
+            out.push_back(mark);
+            usedMarkers.push_back(c.id);
+            usedSquares.push_back(c.sq);
+            if (cage) {
+                Player& mp = b.getPlayer(c.id);
+                mp.position = c.sq;
+                mp.hasMoved = true;
+            }
+            break;
+        }
+    }
+    return out;
+}
+
 // ⭐ P154 (c) (uživatel 07.10.2026: „držet zbytek týmu u klece — respektive PŘED klecí — ať se
 //   nosič může přesunout dopředu do nové klece — pak co nejdříve dořešit pohyb zaostalců co
 //   nejvíce dopředu“). Po tahu klece: kdo stojí volně a zůstal víc než pole za nosičem, jde bez
@@ -3233,8 +3315,33 @@ void CageController::planLaggards(const GameState& state) {
         backupMoves = planBackups(state, carrier, busy, taken, backups_);
     }
     const size_t laggardsFrom = queue_.size();
+    // ⭐ N24 (uživatel 2.12.2026: „3 ano vždy“ — při každém postupu klece, i ve fázi 3, volní hráči označí soupeře,
+    //   „co mají nejvyšší možnost sebrat nám míč“; N10 29.11.: „markovač má přednost před zaostalcem, který by šel vpřed
+    //   za klecí“, „když někdo zbyde“). Pořadí: rohy (plán klece) → připravený (P180) → záloha vzadu (P230) → markovači
+    //   od nejnebezpečnějšího soupeře → zbytek jde za klecí. Markovač není roh ani na pole vedle nosiče (klec = rohy a
+    //   prázdno), jde bez hodu; P232 ho hlídá už při výběru (markThreats) a znovu níže spolu se zaostalci.
+    std::vector<int> markers;
+    if (extraFeatureOn(kN24MarkOnAdvance)) {
+        std::vector<int> used;
+        GameState board = boardAfterQueue(state, carrier.id, used);
+        // zálohy už na svých polích: jejich přesun může přijít i před markovače (přeřazení níže) — cesty markovačů kolem nich
+        for (const Macro& bm : backupMoves) board.getPlayer(bm.playerId).position = bm.targetPos;
+        auto listedId = [](const std::vector<int>& v, int id) { return std::find(v.begin(), v.end(), id) != v.end(); };
+        const std::vector<Macro> marks = markThreats(board, board.getPlayer(carrier.id), [&](const Player& m) {
+            return m.position.distanceTo(cp) > 1 && !listedId(used, m.id) && !listedId(readyMates_, m.id) &&
+                   !listedId(backups_, m.id) && !listedId(neededForCorners, m.id) && !listedId(threatHeld_, m.id) &&
+                   cageMayMove(m);
+        }, /*byDanger=*/true, /*cage=*/true, taken);
+        for (const Macro& m : marks) {
+            queue_.push_back(m);
+            taken.push_back(m.targetPos);
+            markers.push_back(m.playerId);
+        }
+        if (!marks.empty() && std::getenv("BB_CAGE_DEBUG"))
+            std::fprintf(stderr, "[cage ctl] N24 %zu markovačů\n", marks.size());
+    }
     state.forEachOnPitch(side, [&](const Player& p) {
-        if (p.id == carrier.id || !cageMayMove(p) ||
+        if (p.id == carrier.id || !cageMayMove(p) || std::find(markers.begin(), markers.end(), p.id) != markers.end() ||
             std::find(readyMates_.begin(), readyMates_.end(), p.id) != readyMates_.end() ||
             std::find(backups_.begin(), backups_.end(), p.id) != backups_.end()) return;
         const Position best = laggardSquare(state, p, cp, taken);
@@ -3277,57 +3384,12 @@ void CageController::planMarkers(const GameState& state) {
     stage_ = Stage::DONE;
     if (!ourBall(state)) return;
     const Player& carrier = state.getPlayer(state.ball.carrierId);
-    const TeamSide side = carrier.teamSide;
-    const Position cp = carrier.position;
-
-    // Soupeři, kteří příští tah dojdou k nosiči a ještě nikým markovaní nejsou.
-    std::vector<const Player*> threats;
-    state.forEachOnPitch(opponent(side), [&](const Player& o) {
-        if (o.state != PlayerState::STANDING) return;
-        if (countTacklezones(state, o.position, o.teamSide) > 0) return;  // už markovaný
-        if (o.position.distanceTo(cp) - 1 > blitzReachOf(o)) return;
-        threats.push_back(&state.getPlayer(o.id));
-    });
-    std::sort(threats.begin(), threats.end(), [&](const Player* a, const Player* b) {
-        return a->position.distanceTo(cp) < b->position.distanceTo(cp);
-    });
-
-    std::vector<int> usedMarkers;
-    std::vector<Position> usedSquares;
-    for (const Player* o : threats) {
-        int bestId = -1;
-        Position bestSq{-1, -1};
-        // ⭐ P179 (uživatel 08.10.2026: „vypustíme nosiče dopředu a zkusíme dát souseda všem
-        //   protihráčům, co by na něj dosáhli — nejlépe ve směru k nosiči, ať zavazí co nejvíce“).
-        //   Dosud se bralo pole u soupeře, kam je to nejblíž — třeba i za jeho zády, kde mu v cestě
-        //   k nosiči nic nestálo. Teď napřed pole NEJBLÍŽ NOSIČI (mezi soupeřem a nosičem), při
-        //   shodě to, kam je to nejblíž.
-        const bool toward = cageFeatureOn(kFeatMarkerToward);
-        std::pair<int, int> bestKey{INT_MAX, INT_MAX};
-        state.forEachOnPitch(side, [&](const Player& m) {
-            if (m.id == carrier.id || !cageMayMove(m)) return;
-            if (std::find(usedMarkers.begin(), usedMarkers.end(), m.id) != usedMarkers.end()) return;
-            for (const Position& sq : o->position.getAdjacent()) {
-                if (!sq.isOnPitch() || state.getPlayerAtPosition(sq)) continue;
-                if (std::find(usedSquares.begin(), usedSquares.end(), sq) != usedSquares.end()) continue;
-                if (pathFailProb(state, m, sq, m.movementRemaining, Position{-1, -1}) != 0.0) continue;
-                const int steps = pathStepsToward(state, m, sq, m.movementRemaining, Position{-1, -1});
-                const std::pair<int, int> key{toward ? sq.distanceTo(cp) : 0, steps};
-                if (steps >= 0 && key < bestKey) {
-                    bestKey = key;
-                    bestId = m.id;
-                    bestSq = sq;
-                }
-            }
-        });
-        if (bestId < 0) continue;
-        Macro mark{MacroType::REPOSITION, bestId, -1, bestSq};
-        mark.cageManaged = true;   // markování je bez hodu, žádné GFI navrch
-        queue_.push_back(mark);
-        usedMarkers.push_back(bestId);
-        usedSquares.push_back(bestSq);
-    }
+    // výběh: s N24 jen pořadí od nejnebezpečnějšího; pravidla klece (ne vedle nosiče…) tu neplatí — klec už není
+    const std::vector<Macro> marks = markThreats(state, carrier, [](const Player& m) { return cageMayMove(m); },
+                                                 extraFeatureOn(kN24MarkOnAdvance), /*cage=*/false);
+    queue_.insert(queue_.end(), marks.begin(), marks.end());
 }
+
 
 // N9b/N9c společné: nejbližší volné pole vedle ležícího na `tp`, kam hráč na desce `b` dojde bez hodu (mimo `taken`);
 //   0 = už stojí vedle, −1 = nikam. Pole vedle nosiče (`cp`) ne: klec jsou jen rohy a prázdno (uživatel 27.11.: „klec vždy
@@ -3659,7 +3721,7 @@ bool CageController::next(const GameState& state, Macro& out) {
                     laneBlitzDone_ = true;
                     if (planLaneBlitz(state)) break;
                 }
-                planLaggards(state);
+                planLaggards(state);            // …včetně markovačů N24 (před zaostalci, kteří jen jdou za klecí)
                 planCornerProneGuards(state);   // N9c: Guardy u ležícího vedle rohu (před faulem N9b — faul je poslední)
                 planProneFoul(state);   // N9b: až po zaostalcích (klec)…
                 break;

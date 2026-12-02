@@ -843,16 +843,30 @@ Board wallAhead(int cx, int wallX, int8_t st, int k, int turn = 2) {
 }  // namespace
 
 // Bez časové rezervy, bezpečné pole vpřed není, krok vpřed s hrozbou do 0,30 ano ⇒ klec jde vpřed.
+//   Hrozba po tahu se měří bez N24 (dva hráči vzadu by jinak označili zeď a hrozbu po tahu stáhli pod 0,15 — make check
+//   2.12.2026); s N24 klec jde vpřed taky a hrozba po tahu není vyšší (markovači ji jen snižují).
 TEST(RiskyForward, NoSlackTheCageStepsForwardDespiteRisk) {
+    double tOff = -1.0;
+    {
+        const uint64_t saved = extraFeaturesOff();
+        setExtraFeaturesOff(saved | kN24MarkOnAdvance);
+        struct Restore { uint64_t m; ~Restore() { setExtraFeaturesOff(m); } } restore{saved};
+        Board b = wallAhead(8, 11, 3, 3);
+        ASSERT_EQ(riskEdge(b.s, b.s.getPlayer(1)), kRiskEdgeNoSlack);
+        CageController cc(nullptr, cfg(), 1);
+        playAll(cc, b);
+        const Player& c = b.s.getPlayer(1);
+        EXPECT_GT(c.position.x, 8) << "vpřed";
+        tOff = blitzThreat(b.s, c);
+        EXPECT_GT(tOff, kSafeBlitzThreat) << "předpoklad: bezpečně vpřed nešlo";
+        EXPECT_LE(tOff, kRiskEdgeNoSlack);
+    }
     Board b = wallAhead(8, 11, 3, 3);
-    ASSERT_EQ(riskEdge(b.s, b.s.getPlayer(1)), kRiskEdgeNoSlack);
     CageController cc(nullptr, cfg(), 1);
     playAll(cc, b);
     const Player& c = b.s.getPlayer(1);
-    EXPECT_GT(c.position.x, 8) << "vpřed";
-    const double t = blitzThreat(b.s, c);
-    EXPECT_GT(t, kSafeBlitzThreat) << "předpoklad: bezpečně vpřed nešlo";
-    EXPECT_LE(t, kRiskEdgeNoSlack);
+    EXPECT_GT(c.position.x, 8) << "N24: vpřed taky";
+    EXPECT_LT(blitzThreat(b.s, c), tOff) << "N24: markovači hrozbu po tahu snížili";
 }
 
 // N3 (uživatel 23.11.2026): krok vpřed s hrozbou 0,49 (nad hranicí i nad stáním 0,02) se dřív nehrál a klec stála.
