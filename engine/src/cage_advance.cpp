@@ -1099,6 +1099,9 @@ CageAdvancePlan CageAdvancePlanner::riskyForward(const GameState& state, CageAdv
     };
     const bool dbg = getenv("BB_CAGE_DEBUG") != nullptr;
     const bool forward = plan.valid && plan.step >= 1 && progress(plan) >= 1;
+    if (dbg && forward && !plan.blitzThreatKnown)
+        fprintf(stderr, "[cage] P232 POZOR: krok vpřed s NESPOČTENOU hrozbou (výchozí %.2f) — verdikt %d, krok %d, rohů %d\n",
+                plan.blitzThreat, static_cast<int>(plan.verdict), plan.step, plan.filledCorners);
     if (forward && plan.blitzThreat <= kSafeBlitzThreat) return plan;          // bezpečně vpřed
     // N22: ve fázi 2 se vpřed s rizikem (ani stranou / zpět) s méně než 4 rohy nejde, když na místě bezpečně stojí 4
     //   (uživatel 30.11.2026: „4 rohy mají přednost, pokud jdou provést“); build() dostaví klec na místě
@@ -1234,6 +1237,10 @@ CageAdvancePlan CageAdvancePlanner::build(const GameState& state,
             plan = std::move(fill);
         }
     }
+    if (getenv("BB_CAGE_DEBUG"))
+        fprintf(stderr, "[cage] build: risky=%d platný=%d verdikt %d krok %d rohů %d hrozba %s%.2f\n", (int)riskyForwardAllowed,
+                (int)plan.valid, static_cast<int>(plan.verdict), plan.step, plan.filledCorners,
+                plan.blitzThreatKnown ? "" : "NEZNÁMÁ ", plan.blitzThreat);
     TurnPlanRecord& r = currentTurnPlanRecord();
     r.written = true;
     r.verdict = static_cast<uint8_t>(plan.verdict);
