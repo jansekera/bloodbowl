@@ -105,7 +105,7 @@
                     {% if player.status.value == 'active' %}
                     <form method="POST" action="/teams/{{ team.id }}/players/{{ player.id }}/fire"
                           class="inline-form"
-                          onsubmit="return confirm('Fire {{ player.name }}?')">
+                          onsubmit="return confirm('Fire {{ player.name|e('js') }}?')">
                         <button type="submit" class="btn btn--danger btn--tiny">Fire</button>
                     </form>
                     {% endif %}
