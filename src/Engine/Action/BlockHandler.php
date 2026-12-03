@@ -1292,7 +1292,9 @@ final class BlockHandler implements ActionHandlerInterface
             //   `rules_bb2016.txt` r. 8291-8297: "Mighty Blow cannot be used
             //   with the Stab or Chainsaw skills." Tohle je prave ta cesta.
             $mightyBlow = 0;
-            $hasClaw = $attacker->hasSkill(SkillName::Claw);
+            // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — Claw se tu uplatnil; Stab je „instead of throwing a
+            //   block“ s „unmodified Armour roll (except for Stakes)“ (r. 8494-8496), Claw jen „during a block“ (r. 8018-8022).
+            $hasClaw = false;
             $hasStakes = $attacker->hasSkill(SkillName::Stakes);
             $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
             $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
@@ -1459,7 +1461,10 @@ final class BlockHandler implements ActionHandlerInterface
         // ⛔ OPRAVA 14.09.2026: Mighty Blow se se Stab a Chainsaw pouzit nesmi
         //   (`rules_bb2016.txt` r. 8291-8297).
         $mightyBlow = 0;
-        $hasClaw = $attacker->hasSkill(SkillName::Claw);
+        // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — tady se Claw uplatnil. Claw jen „when an opponent is
+        //   Knocked Down by this player during a block“ (r. 8018-8022); Stab je „instead of throwing a block“ s
+        //   „unmodified Armour roll (except for Stakes)“ (r. 8494-8496) => Claw ne.
+        $hasClaw = false;
         $hasStakes = $attacker->hasSkill(SkillName::Stakes);
         $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
         $injResult = $this->injuryResolver->resolve($defender, $this->dice, 0, 0, $hasClaw, $hasStakes, $hasNurglesRot, (bool) $mightyBlow, chainsawHolderBonus: false);
@@ -1538,7 +1543,10 @@ final class BlockHandler implements ActionHandlerInterface
         // ⛔ OPRAVA 14.09.2026: Mighty Blow se se Stab a Chainsaw pouzit nesmi
         //   (`rules_bb2016.txt` r. 8291-8297).
         $mightyBlow = 0;
-        $hasClaw = $attacker->hasSkill(SkillName::Claw);
+        // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — tady se Claw uplatnil. Pila útočí „instead of making a
+        //   block“ (r. 7997-7999) a obránce padá až po proraženém brnění (r. 8002-8004); Claw jen „during a block“
+        //   (r. 8018-8022) => Claw ne.
+        $hasClaw = false;
         $hasStakes = $attacker->hasSkill(SkillName::Stakes);
         $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
         $injResult = $this->injuryResolver->resolve($defender, $this->dice, InjuryResolver::CHAINSAW_ARMOUR_BONUS, 0, $hasClaw, $hasStakes, $hasNurglesRot, (bool) $mightyBlow, chainsawHolderBonus: false);

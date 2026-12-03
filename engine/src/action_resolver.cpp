@@ -265,10 +265,12 @@ static ActionResult resolveActionInner(GameState& state, const Action& action,
         // for the turn") a Really Stupid blokují správně -- výjimku má JEN
         // Take Root. Bez toho vstane Treeman s p = 5/6 x 1/2 = 41,7 % místo
         // 50 %, a je to jediné tělo pod 3 MA v pěti TV1200 sestavách.
+        // OPRAVENO 3.12.2026 (měsíční review M6, parita s PHP) — tady bylo navíc `action.target == p.position`:
+        //   ležící, který ohlásil MOVE na jiné pole a zakořenil, akci ztratil a zůstal ležet. Ř. 8583-8584 vstání
+        //   dovolují bez ohledu na cíl; zakořeněný pak stojí na místě (MA 0, case MOVE níže).
         const bool standUpAttempt =
             (action.type == ActionType::MOVE &&
-             p.state == PlayerState::PRONE &&
-             action.target == p.position);
+             p.state == PlayerState::PRONE);
         // ⭐ A JEN JEDNOU ZA AKTIVACI (oprava 21.08.). BB2016 l. 8573:
         // "Immediately after declaring an ACTION". Vícepolový pohyb je u nás
         // N akcí MOVE, takže se házelo N-krát -- Ogre a Treeman rolovali
@@ -341,8 +343,9 @@ static ActionResult resolveActionInner(GameState& state, const Action& action,
                 ActionResult standResult = resolveStandUp(state, action.playerId, dice, events);
                 if (!standResult.success) return standResult;
 
-                // If target is player's own position, this was just a stand-up
-                if (action.target == player.position) {
+                // If target is player's own position, this was just a stand-up. Zakořeněný (Take Root při ohlášení)
+                //   jen vstane a zůstane — MA 0 a „may not Go For It“ (ř. 8575-8578), review 3.12.2026 M6.
+                if (action.target == player.position || state.getPlayer(action.playerId).rooted) {
                     return ActionResult::ok();
                 }
             }

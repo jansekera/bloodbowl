@@ -362,4 +362,68 @@ final class ChainsawTest extends TestCase
         $pily = array_filter($result->getEvents(), fn($e) => $e->getType() === 'chainsaw');
         $this->assertCount(1, $pily);
     }
+
+    /**
+     * Review 3.12.2026 (parita, rozhodnuto uživatelem): Claw jen „when an opponent is Knocked Down by this player
+     * DURING A BLOCK“ (`rules_bb2016.txt` ř. 8018-8022). Pila útočí „instead of making a block“ (ř. 7997-7999) a obránce
+     * padá až PO proraženém brnění (ř. 8002-8004) ⇒ Claw se nepoužije. Hod 3+2 = 5, +3 pila = 8 proti AV10: s Claw
+     * by prorazilo (8+), bez něj drží. Dřív PHP Claw uplatnilo (C++ správně).
+     */
+    public function testClawDoesNotApplyToChainsaw(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::Chainsaw, SkillName::Claw], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 10, id: 2)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([2, 3, 2])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        $this->assertContains('chainsaw', $types);
+        $this->assertNotContains('injury_roll', $types);
+        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+    }
+
+    /**
+     * Týž nález pro Stab: „stabbing attack instead of throwing a block … Make an unmodified Armour roll (except for
+     * Stakes)“ (ř. 8494-8496) ⇒ Claw ne. Hod 4+4 = 8 proti AV10: s Claw by prorazilo, bez něj drží.
+     */
+    public function testClawDoesNotApplyToStab(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::Stab, SkillName::Claw], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 10, id: 2)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([4, 4])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        $this->assertContains('stab', $types);
+        $this->assertNotContains('injury_roll', $types);
+        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+    }
+
+    /** Týž nález ve třetí kopii Stab (Multiple Block, BlockHandler): Claw ne. Oba cíle AV10, hody 4+4 = 8 drží. */
+    public function testClawDoesNotApplyToStabInMultipleBlock(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::MultipleBlock, SkillName::Stab, SkillName::Claw], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 10, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, armour: 10, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([4, 4, 4, 4])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        $this->assertNotContains('injury_roll', $types);
+        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(3)->getState());
+    }
 }
