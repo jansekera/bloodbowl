@@ -41,4 +41,29 @@ final class FollowUpCatchesTheBallTest extends TestCase
         $this->assertFalse(!$ball->isHeld() && $ball->getPosition()?->equals($p), 'útočník nestojí na ležícím míči');
         $this->assertTrue($ball->isHeld() && $ball->getCarrierId() === 1, 'follow-up chytá (ř. 609-610)');
     }
+
+    /**
+     * Měsíční review 3.12.2026 (M9): chytání míče po follow-upu je chytání odraženého míče — vlastní hráč ve vlastním
+     * kole smí na nepovedené chytání použít týmový přehoz (ř. 929-933, 1263: „players may use the Catch or Pro skill
+     * to try to re-roll the catch roll“). Dřív `resolveCatch` bez přehozu (obcházelo `tymovyPrehozPoRuce`).
+     * Hody: 3 = Pushed, odraz 7 ⇒ uvolněné pole, chytání 1 (nevyjde), týmový přehoz 6 ⇒ chytí.
+     */
+    public function testTheFollowingAttackerMayUseATeamRerollOnTheCatch(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, agility: 3, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 7, 6, id: 3)
+            ->addPlayer(TeamSide::AWAY, 7, 8, id: 4)
+            ->build()
+            ->withBall(BallState::onGround(new Position(7, 7)));
+        $rerollsBefore = $state->getTeamState(TeamSide::HOME)->getRerolls();
+        $this->assertGreaterThan(0, $rerollsBefore, 'fixtura: tým má přehoz');
+
+        $r = (new ActionResolver(new FixedDiceRoller([3, 7, 1, 6, 6, 6, 6])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+        $s = $r->getNewState();
+        $this->assertTrue($s->getBall()->isHeld() && $s->getBall()->getCarrierId() === 1, 'na chytání po follow-upu se nepoužil týmový přehoz');
+        $this->assertSame($rerollsBefore - 1, $s->getTeamState(TeamSide::HOME)->getRerolls());
+    }
 }
