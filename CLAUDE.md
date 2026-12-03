@@ -16,6 +16,7 @@ Po zelené: **commit + push bez ptaní**.
 | po dávce oprav (~5–10 commitů) | `/code-review` + `/simplify`; refaktor ⇒ stejné zápasy se stejným semínkem před/po; pravidlová oprava ⇒ řádek „převést do druhého enginu“ |
 | **každý pátek** (uživatel 7.11.: „přesuň pondělní bezpečnostní kontroly taky na pátek“) | `php composer.phar audit` + `npm audit --omit=dev` · gitleaks (`gitleaks git .` celá historie) + Semgrep (`semgrep --config p/default --metrics=off src public frontend/src config.php`) — oba napřed na sondě s vloženou vadou (pozitivní kontrola); nástroje nejsou v repu (gitleaks binárka z GitHub release s kontrolou SHA-256, Semgrep `pip install --target`) |
 | **každý pátek** (uživatel 2.11.: „změň na pátek“) | **audit parity PHP × C++** (`evidence/fable_brief_rules_parity_20260821.md`) |
+| **každý pátek** (uživatel 3.12.: „2 ano“) | **`make check-all`** = `make check` + Python testy + **e2e** (`check-e2e`: PHP server + `e2e_human_vs_ai_smoke.mjs`) — vytíží stroj, ne během A/B běhů ani před schůzkou |
 | v noci, volná kapacita | mutační testy (po P104) |
 | měsíčně / větší změna webu | security review (jako P98), aktualizace závislostí |
 | ⛔ ne pravidelně | měření síly AI jako „regresní test“ — jen párově na konkrétní otázku |
