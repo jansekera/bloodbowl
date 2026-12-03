@@ -115,11 +115,15 @@ TEST(P310PilingOn, OnlyOneReroll_ArmourThenStunnedNotAskedAgain) {
 }
 
 // Bez týmového přehozu, nebo když už byl v tahu použit, se Piling On použít nedá — kouče se ani neptá.
+// OPRAVENO 3.12.2026 (měsíční review H3): odpověď NONE ve frontě by otázku na Piling On tiše zodpověděla „ne“ a test
+//   prošel i s otázkou (mutace bez canUseReroll() v pilingOnAllowed přežila). Teď je fronta prázdná: každá otázka kouči
+//   vyhodí CoachChoicePending a EXPECT_NO_THROW spadne; sražení obránce hlídá, že situace pro Piling On opravdu nastala.
 TEST(P310PilingOn, NoTeamRerollLeft_NotOffered) {
     GameState gs = pair(0);
     FixedDiceRoller dice({2, 1, 1});
-    CoachChoiceScope scope(TeamSide::HOME, {CoachAnswer::NONE});   // kostky bloku nepřehazovat
+    CoachChoiceScope scope(TeamSide::HOME, {});
     EXPECT_NO_THROW(block(gs, dice));
+    EXPECT_NE(gs.getPlayer(12).state, PlayerState::STANDING);
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
 }
 
@@ -127,8 +131,9 @@ TEST(P310PilingOn, RerollUsedThisTurn_NotOffered) {
     GameState gs = pair(2);
     gs.homeTeam.rerollUsedThisTurn = true;
     FixedDiceRoller dice({2, 1, 1});
-    CoachChoiceScope scope(TeamSide::HOME, {CoachAnswer::NONE});   // kostky bloku nepřehazovat
+    CoachChoiceScope scope(TeamSide::HOME, {});   // review H3: prázdná fronta — jakákoli otázka = výjimka
     EXPECT_NO_THROW(block(gs, dice));
+    EXPECT_NE(gs.getPlayer(12).state, PlayerState::STANDING);
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
 }
 

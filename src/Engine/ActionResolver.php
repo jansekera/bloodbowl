@@ -178,12 +178,10 @@ final class ActionResolver
 
         $team = match ($type) {
             ActionType::BLITZ => $team->withBlitzUsed(),
-            // ⛔ PHP23: `BOMB_THROW` sdili pass slot -- `BombThrowHandler` ho
-            //   odecita pres `withPassUsed()` -- ale TADY chybel, takze Big Guy,
-            //   ktery propadne na DEKLAROVANEM bomb throwu, tym o pass slot
-            //   nepripravil. Tataz trida jako `PHP15`, jen o akci vedle.
+            // OPRAVENO 3.12.2026 (měsíční review M7) -- tady byl i `BOMB_THROW` (PHP23 „sdílí pass slot“, zastaralé:
+            //   `BombThrowHandler` pass od E10 25.09. nebere). Ř. 7949-7951: bomba „does not use the team's Pass
+            //   Action for the turn“ ⇒ propadlý Big Guy na bombě pass nebere (default). Parita s C++ action_resolver.cpp:35-45.
             ActionType::PASS,
-            ActionType::BOMB_THROW,
             ActionType::THROW_TEAM_MATE => $team->withPassUsed(),
             ActionType::HAND_OFF => $team->withHandOffUsed(),
             ActionType::FOUL => $team->withFoulUsed(),

@@ -139,12 +139,11 @@ final class BigGuyWastesTeamActionTest extends TestCase
         $this->assertFalse($team->isFoulUsedThisTurn(), 'MOVE nesmí brát foul');
     }
 
-    public function testFailedBoneHeadBombThrowCostsTheTeamItsPass(): void
+    public function testFailedBoneHeadBombThrowDoesNotCostTheTeamItsPass(): void
     {
-        // ⛔ PHP23: `BOMB_THROW` sdílí pass slot (`BombThrowHandler` ho odečítá
-        //    přes `withPassUsed()`), ale v `consumeDeclaredTeamAction` chyběl.
-        //    Big Guy, který propadne na DEKLAROVANÉM bomb throwu, tedy tým
-        //    o pass slot nepřipravil. Táž třída jako PHP15, jen o akci vedle.
+        // OPRAVENO 3.12.2026 (měsíční review M7): test dřív tvrdil opak (PHP23 — „bomba sdílí pass slot“), psaný podle
+        //   kódu. Pravidla ř. 7949-7951: Bombardier hází bombu „instead of taking any other Action … This does not use
+        //   the team's Pass Action for the turn“. `BombThrowHandler` i C++ pass neberou; propadlý Big Guy ho brát nesmí.
         $state = (new GameStateBuilder())
             ->addPlayer(
                 TeamSide::HOME,
@@ -171,9 +170,9 @@ final class BigGuyWastesTeamActionTest extends TestCase
             ['playerId' => 1, 'targetX' => 10, 'targetY' => 7],
         );
 
-        $this->assertTrue(
+        $this->assertFalse(
             $result->getNewState()->getTeamState(TeamSide::HOME)->isPassUsedThisTurn(),
-            'Big Guy propadl na deklarovaném bomb throwu a tým o pass slot nepřišel',
+            'propadlý bomb throw vzal týmu Pass akci (ř. 7949-7951: bomba ji nepoužívá)',
         );
     }
 }
