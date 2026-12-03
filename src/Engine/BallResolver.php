@@ -619,10 +619,12 @@ final class BallResolver
     }
 
     /**
-     * Internal: catch attempt from bounce (no modifier, recurse on failure).
+     * Chytání odraženého míče (bez modifikátoru; Pro i týmový přehoz podle `tymovyPrehozPoRuce`; nepovedené = další
+     * odraz). Veřejné od 3.12.2026 (měsíční review M9): míč, který se při odtlačení odrazí na pole, kam útočník
+     * následuje, je týž případ — `BlockHandler` dřív volal `resolveCatch` bez týmového přehozu.
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    private function resolveCatchFromBounce(GameState $state, MatchPlayerDTO $catcher, int $depth, ?TeamSide $kickoffReceiving): array
+    public function resolveCatchFromBounce(GameState $state, MatchPlayerDTO $catcher, int $depth = 0, ?TeamSide $kickoffReceiving = null): array
     {
         $pos = $catcher->getPosition();
         if ($pos === null) {

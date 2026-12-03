@@ -1288,23 +1288,7 @@ final class BlockHandler implements ActionHandlerInterface
         // Stab: bypass block dice
         if ($attacker->hasSkill(SkillName::Stab)) {
             $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
-            // ⛔ OPRAVA 14.09.2026: MIGHTY BLOW SE SE STAB A CHAINSAW POUZIT NESMI.
-            //   `rules_bb2016.txt` r. 8291-8297: "Mighty Blow cannot be used
-            //   with the Stab or Chainsaw skills." Tohle je prave ta cesta.
-            $mightyBlow = 0;
-            // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — Claw se tu uplatnil; Stab je „instead of throwing a
-            //   block“ s „unmodified Armour roll (except for Stakes)“ (r. 8494-8496), Claw jen „during a block“ (r. 8018-8022).
-            $hasClaw = false;
-            $hasStakes = $attacker->hasSkill(SkillName::Stakes);
-            $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
-            $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
-            $injResult = $this->injuryResolver->resolve($defender, $this->dice, 0, 0, $hasClaw, $hasStakes, $hasNurglesRot, (bool) $mightyBlow, chainsawHolderBonus: false);
-            $defender = $injResult['player'];
-            $state = $state->withPlayer($defender);
-            $events = array_merge($events, $injResult['events']);
-            if ($wasBallCarrier && $defender->getState() !== PlayerState::STANDING) {
-                [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
-            }
+            [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
             return [$state, $events, false, null];
         }
 
@@ -1444,6 +1428,58 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
+     * Zásah místo bloku (Stab, pila): brnění a zranění oběti bez kostek bloku, bez odtlačení a bez turnoveru; padlý
+     * nosič pustí míč. JEDNO místo pro modifikátory (měsíční review 3.12.2026, uživatel: „proč to není na jednom
+     * místě?“ — dřív tři kopie: Stab, Stab v Multiple Block, pila; Mighty Blow 14.09. i Claw 3.12. se opravovaly na
+     * každé zvlášť):
+     *   - Mighty Blow ne (`rules_bb2016.txt` r. 8291-8297: „cannot be used with the Stab or Chainsaw skills“),
+     *   - Claw ne (jen „during a block“, r. 8018-8022; Stab/pila jsou „instead of a block“, r. 7997-7999, 8494-8496),
+     *   - Stakes a Nurgle's Rot ano; pila +3 přes `$armourBonus` (r. 8001-8002); bonus za pilu OBĚTI ne
+     *     (Stab „unmodified Armour roll“, r. 8495-8496).
+     *
+     * @param list<GameEvent> $events
+     * @return array{0: GameState, 1: list<GameEvent>}
+     */
+    private function zasahMistoBloku(
+        GameState $state,
+        MatchPlayerDTO $attacker,
+        MatchPlayerDTO $defender,
+        int $armourBonus,
+        array $events,
+    ): array {
+        $defenderPos = $defender->getPosition();
+        $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
+        $injResult = $this->injuryResolver->resolve(
+            $defender,
+            $this->dice,
+            $armourBonus,
+            0,
+            false,
+            $attacker->hasSkill(SkillName::Stakes),
+            $attacker->hasSkill(SkillName::NurglesRot),
+            false,
+            chainsawHolderBonus: false,
+        );
+        $defender = $injResult['player'];
+        $state = $state->withPlayer($defender);
+        $events = array_merge($events, $injResult['events']);
+
+        // Padlý nosič pustí míč; odstraněný ze hřiště (KO, zranění) ho pustí na svém původním poli
+        if ($wasBallCarrier && $defender->getState() !== PlayerState::STANDING && $defenderPos !== null) {
+            if ($defender->getPosition() === null) {
+                $state = $state->withBall(BallState::onGround($defenderPos));
+                $bounceResult = $this->ballResolver->resolveBounce($state, $defenderPos);
+                $state = $bounceResult['state'];
+                $events = array_merge($events, $bounceResult['events']);
+            } else {
+                [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
+            }
+        }
+
+        return [$state, $events];
+    }
+
+    /**
      * Resolve Stab: armor roll (no block dice, no pushback, never turnover).
      *
      * @param list<GameEvent> $events
@@ -1455,35 +1491,7 @@ final class BlockHandler implements ActionHandlerInterface
         array $events,
     ): ActionResult {
         $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
-
-        $defenderPos = $defender->getPosition();
-        $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
-        // ⛔ OPRAVA 14.09.2026: Mighty Blow se se Stab a Chainsaw pouzit nesmi
-        //   (`rules_bb2016.txt` r. 8291-8297).
-        $mightyBlow = 0;
-        // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — tady se Claw uplatnil. Claw jen „when an opponent is
-        //   Knocked Down by this player during a block“ (r. 8018-8022); Stab je „instead of throwing a block“ s
-        //   „unmodified Armour roll (except for Stakes)“ (r. 8494-8496) => Claw ne.
-        $hasClaw = false;
-        $hasStakes = $attacker->hasSkill(SkillName::Stakes);
-        $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
-        $injResult = $this->injuryResolver->resolve($defender, $this->dice, 0, 0, $hasClaw, $hasStakes, $hasNurglesRot, (bool) $mightyBlow, chainsawHolderBonus: false);
-        $defender = $injResult['player'];
-        $state = $state->withPlayer($defender);
-        $events = array_merge($events, $injResult['events']);
-
-        // Drop ball if defender was carrying and got knocked down/out
-        if ($wasBallCarrier && $defender->getState() !== PlayerState::STANDING && $defenderPos !== null) {
-            // If defender removed from pitch (KO/injured), ball drops at their original position
-            if ($defender->getPosition() === null) {
-                $state = $state->withBall(BallState::onGround($defenderPos));
-                $bounceResult = $this->ballResolver->resolveBounce($state, $defenderPos);
-                $state = $bounceResult['state'];
-                $events = array_merge($events, $bounceResult['events']);
-            } else {
-                [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
-            }
-        }
+        [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
 
         // Mark attacker as acted
         $state = $state->withPlayer(
@@ -1537,34 +1545,8 @@ final class BlockHandler implements ActionHandlerInterface
             return ActionResult::success($state, $events);
         }
 
-        // Normal chainsaw attack on defender: armor roll (2D6)
-        $defenderPos = $defender->getPosition();
-        $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
-        // ⛔ OPRAVA 14.09.2026: Mighty Blow se se Stab a Chainsaw pouzit nesmi
-        //   (`rules_bb2016.txt` r. 8291-8297).
-        $mightyBlow = 0;
-        // OPRAVENO 3.12.2026 (měsíční review, parita s C++) — tady se Claw uplatnil. Pila útočí „instead of making a
-        //   block“ (r. 7997-7999) a obránce padá až po proraženém brnění (r. 8002-8004); Claw jen „during a block“
-        //   (r. 8018-8022) => Claw ne.
-        $hasClaw = false;
-        $hasStakes = $attacker->hasSkill(SkillName::Stakes);
-        $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
-        $injResult = $this->injuryResolver->resolve($defender, $this->dice, InjuryResolver::CHAINSAW_ARMOUR_BONUS, 0, $hasClaw, $hasStakes, $hasNurglesRot, (bool) $mightyBlow, chainsawHolderBonus: false);
-        $defender = $injResult['player'];
-        $state = $state->withPlayer($defender);
-        $events = array_merge($events, $injResult['events']);
-
-        // Drop ball if defender was carrying and got knocked down/out
-        if ($wasBallCarrier && $defender->getState() !== PlayerState::STANDING && $defenderPos !== null) {
-            if ($defender->getPosition() === null) {
-                $state = $state->withBall(BallState::onGround($defenderPos));
-                $bounceResult = $this->ballResolver->resolveBounce($state, $defenderPos);
-                $state = $bounceResult['state'];
-                $events = array_merge($events, $bounceResult['events']);
-            } else {
-                [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
-            }
-        }
+        // Normal chainsaw attack on defender: armor roll (2D6) +3 (ř. 8001-8002)
+        [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, InjuryResolver::CHAINSAW_ARMOUR_BONUS, $events);
 
         // Mark attacker as acted
         $freshAttacker = $state->getPlayer($attacker->getId());
@@ -1764,7 +1746,9 @@ final class BlockHandler implements ActionHandlerInterface
                 //   C++ od 13.10., P194/6). Mic se odrazil na uvolnene pole behem odtlaceni -- hodem,
                 //   ktery podle `rules_bb2016.txt` r. 609-610 prisel az PO rozhodnuti o follow-upu,
                 //   takze utocnik tam uz stal a mic CHYTA. Driv na lezici mic jen vstoupil.
-                $chyceni = $this->ballResolver->resolveCatch($currentState, $attacker);
+                // OPRAVENO 3.12.2026 (měsíční review M9) -- tady bylo `resolveCatch` bez týmového přehozu; je to chytání
+                //   odraženého míče (ř. 929-933, 1263) ⇒ táž cesta jako každý odraz (SSOT `tymovyPrehozPoRuce`).
+                $chyceni = $this->ballResolver->resolveCatchFromBounce($currentState, $attacker);
                 $currentState = $chyceni['state'];
                 $events = array_merge($events, $chyceni['events']);
                 $attacker = $currentState->getPlayer($attacker->getId()) ?? $attacker;

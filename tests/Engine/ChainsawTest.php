@@ -426,4 +426,31 @@ final class ChainsawTest extends TestCase
         $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
         $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(3)->getState());
     }
+
+    /**
+     * Review 3.12.2026 (sjednocení „zásahu místo bloku“): Stab v Multiple Block, který nosiče pošle ze hřiště (KO),
+     * pustí míč na jeho původním poli a míč odskočí (ř. 1701-1706). Hlídka sjednocené cesty (prošla i před
+     * sjednocením — `handleBallOnPlayerDown` hráče mimo hřiště zvládá; ověřeno záměnou souboru 3.12.).
+     * Hody: brnění cíle 2: 6+6 = 12 > AV8; zranění 5+4 = 9 ⇒ KO; odskok D8; brnění cíle 3: 1+1 drží.
+     */
+    public function testStabInMultipleBlockKnockingOutTheCarrierDropsTheBall(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::MultipleBlock, SkillName::Stab], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 8, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, armour: 8, id: 3)
+            ->withBallCarried(2)
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([6, 6, 5, 4, 2, 1, 1, 1, 1])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        $s = $result->getNewState();
+        $this->assertNull($s->requirePlayer(2)->getPosition(), 'fixtura: cíl 2 měl jít ze hřiště');
+        $this->assertNotSame(2, $s->getBall()->getCarrierId(), 'míč zůstal hráči mimo hřiště');
+        $pos = $s->getBall()->getPosition();
+        $this->assertNotNull($pos);
+        $this->assertSame(1, max(abs($pos->getX() - 6), abs($pos->getY() - 5)), 'míč neodskočil z pole nosiče');
+    }
 }
