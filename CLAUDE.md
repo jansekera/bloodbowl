@@ -13,10 +13,11 @@ Po zelené: **commit + push bez ptaní**.
 | kdy | co |
 |---|---|
 | před každým commitem | `make check` |
-| po dávce oprav (~5–10 commitů) | `/code-review` + `/simplify`; refaktor ⇒ stejné zápasy se stejným semínkem před/po; pravidlová oprava ⇒ řádek „převést do druhého enginu“ |
+| po dávce oprav (~5–10 commitů) | `/code-review` + `/simplify` (nebo `bb-review-lead` s recenzenty podle technologií); refaktor ⇒ stejné zápasy se stejným semínkem před/po; pravidlová oprava ⇒ řádek „převést do druhého enginu“ |
 | **každý pátek** (uživatel 7.11.: „přesuň pondělní bezpečnostní kontroly taky na pátek“) | `php composer.phar audit` + `npm audit --omit=dev` · gitleaks (`gitleaks git .` celá historie) + Semgrep (`semgrep --config p/default --metrics=off src public frontend/src config.php`) — oba napřed na sondě s vloženou vadou (pozitivní kontrola); nástroje nejsou v repu (gitleaks binárka z GitHub release s kontrolou SHA-256, Semgrep `pip install --target`) |
-| **každý pátek** (uživatel 2.11.: „změň na pátek“) | **audit parity PHP × C++** (`evidence/fable_brief_rules_parity_20260821.md`) |
+| **každý pátek** (uživatel 2.11.: „změň na pátek“; 3.12.: „u pravidel nečekám větší průšvihy“ ⇒ jen při změně) | **audit parity PHP × C++** (`evidence/fable_brief_rules_parity_20260821.md`) — **jen když za týden přibyl commit `PRAVIDLA`** (`git log --since=<poslední audit> --grep=PRAVIDLA`); bez nich zapsat „bez změn pravidel, přeskočeno“; měsíčně ho projde obšírná kontrola za změny měsíce |
 | **každý pátek** (uživatel 3.12.: „2 ano“) | **`make check-all`** = `make check` + Python testy + **e2e** (`check-e2e`: PHP server + `e2e_human_vs_ai_smoke.mjs`) — vytíží stroj, ne během A/B běhů ani před schůzkou |
+| **první pátek v měsíci** (uživatel 3.12.: „2 ano“ — týdně levné, obšírné měsíčně) | **obšírná kontrola**: review změn za měsíc týmem `bb-review-lead` (recenzenti podle technologií v `.claude/agents/bb-*-reviewer.md`), mutační testy na změněných modulech, security review webu, srovnání se zásadami Brasty, úklid nepoužívaných bitů funkcí a knihy úkolů; po velké změně (nová vrstva, velký refaktor) hned, nečekat na měsíc |
 | v noci, volná kapacita | mutační testy (po P104) |
 | měsíčně / větší změna webu | security review (jako P98), aktualizace závislostí |
 | ⛔ ne pravidelně | měření síly AI jako „regresní test“ — jen párově na konkrétní otázku |
