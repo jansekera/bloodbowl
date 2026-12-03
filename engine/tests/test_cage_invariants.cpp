@@ -1554,23 +1554,26 @@ TEST(N9NoProneByCarrier, N9bOnlyAGuardIsFreeSoTheGuardFouls) {
 // nosič (10,7) s MA 0 v kleci, soupeř #12 leží na (12,7) — vedle obou předních rohů, ne vedle nosiče; každý krok klece
 // (jen GFI) by skončil vedle něj (N9a) ⇒ klec stojí. Volný Guard #7 na (16,9) jde na pole vedle ležícího, volný hráč #6
 // bez Guard na (16,7) ne (N9c posílá jen Guardy). Bez faulu (ten je jen u nosiče, N9b).
+// `filler`: další volný hráč #9 na (15,7). `carrierMa`/`carrierLeft`: MA nosiče a zbytek pohybu v tomto tahu — MA 4 se
+// zbytkem 0: tento tah klec stojí (jako s MA 0), příští tah postoupit může (s MA 0 ne: postup o pole by chtěl GFI).
 namespace {
-struct N9cOut { bool guardNext; bool sixMoved; bool fouled; int corners; };
-N9cOut n9cTurn(bool on, PlayerState lying = PlayerState::PRONE, int ma = 5) {
+struct N9cOut { bool guardNext; bool sixMoved; bool fouled; int corners; Position carrier; };
+N9cOut n9cTurn(bool on, PlayerState lying = PlayerState::PRONE, int ma = 5, bool filler = true, int carrierMa = 0, int carrierLeft = 0) {
     ExtraMask mask(on ? 0 : uint64_t{kN9cCornerProneGuards});
     Board b(6);
-    b.put(1, TeamSide::HOME, {10, 7}, 0);
+    b.put(1, TeamSide::HOME, {10, 7}, static_cast<int8_t>(carrierMa)).movementRemaining = static_cast<int8_t>(carrierLeft);
     cageAround(b, 10, 4);
     b.s.ball = BallState::carried({10, 7}, 1);
     b.put(6, TeamSide::HOME, {16, 7}, 4);
     b.put(7, TeamSide::HOME, {16, 9}, 4, 3, {SkillName::Guard});
+    if (filler) b.put(9, TeamSide::HOME, {15, 7}, 4);
     b.put(12, TeamSide::AWAY, {12, 7}, ma, 3).state = lying;
     b.put(13, TeamSide::AWAY, {14, 3}, 6, 3);
     b.put(8, TeamSide::HOME, {14, 2}, 4);
     CageController cc(nullptr, cfg(), 1);
     std::vector<Macro> macros;
     playAll(cc, b, &macros);
-    N9cOut o{false, false, false, 0};
+    N9cOut o{false, false, false, 0, b.s.getPlayer(1).position};
     o.guardNext = b.s.getPlayer(7).position.distanceTo({12, 7}) == 1;
     for (const Macro& m : macros) {
         if (m.playerId == 6) o.sixMoved = true;
@@ -1591,6 +1594,28 @@ TEST(N9NoProneByCarrier, N9cGuardsAroundAProneOpponentByTheCorner) {
     EXPECT_EQ(on.corners, 4) << "rohy stojí";
     EXPECT_FALSE(n9cTurn(true, PlayerState::STUNNED).guardNext) << "omráčený příští tah nevstane ⇒ Guardy nejdou";
     EXPECT_FALSE(n9cTurn(true, PlayerState::PRONE, 1).guardNext) << "MA 1: vstává na hod (blitzReachOf −1) ⇒ Guardy nejdou";
+}
+
+// N9c a rohy příštího tahu (uživatel 2.12.2026: „jsme ve fázi klece - všichni potřební jdou na klec … ostatní úkoly po
+// pohybu klece“): nosič má MA 4, tento tah zbytek pohybu 0 — klec stojí, příští tah postoupí na (11,7). Bez #9 doplní přední rohy postupu
+// (12,6)/(12,8) jen #6 a Guard #7. Guard vedle ležícího #12 (ten příští tah vstane) by stál v jeho zóně a roh bez úhybu
+// nedoplní ⇒ Guard zůstane. Pozitivní kontroly: s #9 Guard jde; s nosičem MA 0 (postup jen přes GFI) Guard jde i bez #9.
+TEST(N9NoProneByCarrier, N9cAGuardNeededForANextTurnCornerStays) {
+    ASSERT_TRUE(n9cTurn(true, PlayerState::PRONE, 5, /*filler=*/true, /*carrierMa=*/4).guardNext)
+        << "pozitivní kontrola: s dalším volným hráčem Guard k ležícímu jde";
+    ASSERT_TRUE(n9cTurn(true, PlayerState::PRONE, 5, /*filler=*/false).guardNext)
+        << "pozitivní kontrola: nosič MA 0 příští tah nepostoupí ⇒ rohy vpřed se nepočítají";
+    const N9cOut o = n9cTurn(true, PlayerState::PRONE, 5, /*filler=*/false, /*carrierMa=*/4);
+    EXPECT_FALSE(o.guardNext) << "Guard potřebný na roh příštího tahu k ležícímu nejde";
+    EXPECT_EQ(o.corners, 4) << "rohy stojí";
+}
+
+// Výběh (review 2.12.2026 č. 1): nosič s MA 1 vyběhne z klece (výběh) — klec není, rohy příštího tahu se nehlídají
+// („jsme ve fázi klece“ platí jen po postupu klece) ⇒ Guard #7 jde k ležícímu #12 i bez #9.
+TEST(N9NoProneByCarrier, N9cInTheRunOutTheCornerRuleDoesNotApply) {
+    const N9cOut o = n9cTurn(true, PlayerState::PRONE, 5, /*filler=*/false, /*carrierMa=*/1, /*carrierLeft=*/1);
+    ASSERT_NE(o.carrier, (Position{10, 7})) << "předpoklad: nosič vyběhl z klece";
+    EXPECT_TRUE(o.guardNext) << "ve výběhu Guard k ležícímu jde";
 }
 
 // N9c × N9b (review 30.11. nález 1): ležící u nosiče (#12) i u rohu (#16), volný je jen Guard #7 ⇒ Guard patří
