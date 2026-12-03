@@ -4218,6 +4218,112 @@ TEST(OneCageN24, FreePlayerMarksTheMostDangerousOpponentInTheCageTurn) {
     EXPECT_EQ(countTacklezones(b.s, b.s.getPlayer(14).position, TeamSide::AWAY), 0) << "pozitivní kontrola: bez N24 volný";
 }
 
+// ⭐ N24 rezerva rohů (uživatel 2.12.2026: „1 ano“ k „N24 smí označovat jen hráči, kteří nebudou potřeba na rohy klece
+//   v příštím tahu“; ab18: markovač zůstal v zóně soupeře a příští tah roh nedoplnil). Přímo na výběru markovačů
+//   (markThreats — jím jde každý markovač N24). Nosič (12,7), rohy #2 #3 #4, roh (11,8) prázdný. Soupeř #13 dosáhne na
+//   nosiče; nejlíp ho označí #9 (7,10), a ten jediný příští tah doplní prázdný roh (MA 4: 4 pole). Označit ho může i #11
+//   (2,13), který na roh nedojde ⇒ markuje #11 („smí jen nepotřební“, ne „nesmí nikdo“). #8 v rohu hřiště nedojde
+//   nikam. #10 stojí v zóně soupeře #16 — bez úhybu roh nedoplní. #7 (11,14) tento tah nejde (není volný zaostalý) ⇒
+//   roh za 6 polí příští tah nedoběhne a #9 nenahradí (review 2.12., nález 1: dřív dostal zbytek pohybu navíc).
+//   Požadavek se čte na začátku PŘÍŠTÍHO tahu: kolik rohů klec obsadí bez hodu (cornersWithinReach, naši s plným
+//   pohybem) — po markovačích ne méně než před nimi. Pozitivní kontrola: roh (11,8) obsazený ⇒ #13 označí #9.
+//   Že #9 vyloučí rezerva (ne P232): bez rezervy v markThreats test padá (mutace 2.12.2026 — #9 markuje).
+TEST(OneCageN24, MarkerNeededForNextTurnCornerStaysFree) {
+    auto board = [](bool cornerEmpty) {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        if (!cornerEmpty) b.put(5, TeamSide::HOME, {11, 8});
+        b.put(7, TeamSide::HOME, {11, 14});
+        b.put(8, TeamSide::HOME, {0, 0});
+        b.put(9, TeamSide::HOME, {7, 10});
+        b.put(11, TeamSide::HOME, {2, 13});
+        b.put(10, TeamSide::HOME, {9, 7});
+        b.put(16, TeamSide::AWAY, {8, 6}).stats.agility = 3;
+        b.put(13, TeamSide::AWAY, {6, 12}, 7).stats.agility = 3;
+        b.s.ball = BallState::carried({12, 7}, 1);
+        return b;
+    };
+    // požadavek: rohy, které klec příští tah obsadí bez hodu — stojí-li (12,7), i postoupí-li o pole (13,7); kdo stojí
+    //   v zóně soupeře, roh bez úhybu nedoplní (bere se jako ležící)
+    auto nextTurnCorners = [](const GameState& s) {
+        GameState g = s.clone();
+        for (int id : {2, 3, 4, 5, 7, 8, 9, 10, 11}) {
+            if (!g.getPlayer(id).isOnPitch()) continue;
+            Player& p = g.getPlayer(id);
+            if (countTacklezones(g, p.position, TeamSide::HOME, p.id) > 0) p.state = PlayerState::PRONE;
+            p.hasMoved = false;
+            p.hasActed = false;
+            p.movementRemaining = p.stats.movement;
+        }
+        return std::make_pair(cornersWithinReach(g, g.getPlayer(1), {12, 7}), cornersWithinReach(g, g.getPlayer(1), {13, 7}));
+    };
+    const std::function<bool(const Player&)> mayMark = [](const Player& m) {
+        return m.id >= 8 && m.state == PlayerState::STANDING && !m.hasMoved && !m.hasActed;   // #7 ne: tento tah nejde
+    };
+    auto after = [](const GameState& s, const std::vector<Macro>& marks) {
+        GameState g = s.clone();
+        for (const Macro& m : marks) g.getPlayer(m.playerId).position = m.targetPos;
+        return g;
+    };
+    {
+        Board b = board(/*cornerEmpty=*/false);
+        const std::vector<Macro> marks = markThreats(b.s, b.s.getPlayer(1), mayMark, true, /*cage=*/true);
+        ASSERT_EQ(marks.size(), 1u) << "pozitivní kontrola: se 4 rohy #13 označí";
+        EXPECT_EQ(marks[0].playerId, 9);
+    }
+    Board b = board(/*cornerEmpty=*/true);
+    ASSERT_GT(opponentHitThreat(b.s, b.s.getPlayer(1), 13), 0.0) << "předpoklad: #13 ránu na nosiče dá";
+    ASSERT_GT(countTacklezones(b.s, b.s.getPlayer(10).position, TeamSide::HOME, 10), 0) << "předpoklad: #10 v zóně";
+    const auto before = nextTurnCorners(b.s);
+    ASSERT_EQ(before.first, 4) << "předpoklad: příští tah #9 prázdný roh doplní";
+    const std::vector<Macro> marks = markThreats(b.s, b.s.getPlayer(1), mayMark, true, /*cage=*/true);
+    const auto now = nextTurnCorners(after(b.s, marks));
+    EXPECT_GE(now.first, before.first) << "N24: markovač neubere roh klece, která příští tah stojí";
+    EXPECT_GE(now.second, before.second) << "N24: ani klece, která příští tah postoupí o pole";
+    EXPECT_TRUE(std::none_of(marks.begin(), marks.end(), [](const Macro& m) { return m.playerId == 9; }));
+    EXPECT_TRUE(std::any_of(marks.begin(), marks.end(), [](const Macro& m) { return m.playerId == 11; }))
+        << "nepotřebný na roh markuje dál";
+}
+
+// N24 rezerva rohů — klec, která příští tah POSTOUPÍ (review 2.12.2026 č. 4): rohy o pole vpřed se počítají, jen když
+//   nosič postoupí bez hodu. Nosič (12,7) se 4 rohy; roh #4 (13,6) stojí v zóně soupeře #20 (14,5) ⇒ příští tah nikam
+//   bez úhybu. Postoupí-li klec na (13,7), roh (14,6) doplní jen #9 (17,6) ⇒ #9 soupeře #13 (19,10) neoznačí. Pozitivní
+//   kontroly: nosič v zóně stojícího soupeře (11,7) — postup chce úhyb; na (13,7) leží omráčený soupeř — pole vpřed
+//   zabrané ⇒ rohy vpřed se nepočítají a #9 označí. Náš stojící hráč na (13,7) postup nezastaví (uhne) ⇒ #9 dál ne.
+TEST(OneCageN24, MarkerNeededForAnAdvanceCornerStaysFree) {
+    enum class Ahead { FREE, CARRIER_MARKED, STUNNED_AHEAD, OWN_AHEAD };
+    auto marks = [](Ahead v) {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        b.put(5, TeamSide::HOME, {11, 8});
+        b.put(9, TeamSide::HOME, {17, 6});
+        b.put(20, TeamSide::AWAY, {14, 5});
+        b.put(13, TeamSide::AWAY, {19, 10}, 7).stats.agility = 3;
+        if (v == Ahead::CARRIER_MARKED) b.put(21, TeamSide::AWAY, {11, 7});
+        if (v == Ahead::STUNNED_AHEAD) b.put(21, TeamSide::AWAY, {13, 7}).state = PlayerState::STUNNED;
+        if (v == Ahead::OWN_AHEAD) b.put(6, TeamSide::HOME, {13, 7}, 0);   // náš stojící (MA 0: roh nedoplní) — uhne
+        b.s.ball = BallState::carried({12, 7}, 1);
+        EXPECT_GT(opponentHitThreat(b.s, b.s.getPlayer(1), 13), 0.0) << "předpoklad: #13 ránu na nosiče dá";
+        const std::function<bool(const Player&)> mayMark = [](const Player& m) {
+            return m.id >= 8 && m.state == PlayerState::STANDING && !m.hasMoved && !m.hasActed;
+        };
+        return markThreats(b.s, b.s.getPlayer(1), mayMark, true, /*cage=*/true);
+    };
+    const auto byNine = [](const std::vector<Macro>& v) {
+        return std::any_of(v.begin(), v.end(), [](const Macro& m) { return m.playerId == 9; });
+    };
+    EXPECT_TRUE(byNine(marks(Ahead::CARRIER_MARKED))) << "pozitivní kontrola: nosič v zóně — postup chce úhyb";
+    EXPECT_TRUE(byNine(marks(Ahead::STUNNED_AHEAD))) << "pozitivní kontrola: pole vpřed zabrané omráčeným";
+    EXPECT_FALSE(byNine(marks(Ahead::FREE))) << "#9 je potřebný na roh klece o pole vpřed";
+    EXPECT_FALSE(byNine(marks(Ahead::OWN_AHEAD))) << "náš stojící hráč na poli vpřed postup nezastaví";
+}
+
 // ⭐ N22b na řadiči (review 30.11.2026: plánovač N22b povolil krok se 3 rohy, ale při postupu klece se planMarkers nevolá
 //   a volný hráč šel jako zaostalý jinam — soupeř zůstal neoznačený). Požadavek uživatele: „čtvrtý jde obsadit soupeře
 //   s malou AG, aby neblitzoval na klec“. Klec (12,7), zadní roh už hrál; soupeř AG 2 (MA 7) za klecí, volný #6.

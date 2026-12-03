@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <optional>
 
 #include "bb/cage_advance.h"
@@ -46,6 +47,10 @@ Position farthestSafeForward(const GameState& state, const Player& carrier, int 
 // Kolik ze čtyř polí rohů kolem `sq` ještě v tomto tahu obsadí různí spoluhráči: stojí tam,
 // nebo jsou volní (nehráli, nestojí v zóně soupeře) a na pole dosáhnou pohybem bez GFI.
 int cornersWithinReach(const GameState& state, const Player& carrier, Position sq);
+// Markovači (P179 výběh, N24 postup klece) — popis u definice v one_cage.cpp. Veřejné kvůli testu rezervy rohů (N24).
+std::vector<Macro> markThreats(const GameState& board, const Player& carrier,
+                               const std::function<bool(const Player&)>& mayMark, bool byDanger, bool cage,
+                               const std::vector<Position>& blocked = {});
 // Rána řadiče u klece smí odtlačit jen od klece (P229/P233) a s N21a nesmí ubrat rohy, které v tomto tahu dojdou, leda
 // brání ohrožení nosiče. Jediné místo, kudy jdou všechny rány řadiče (N1, P229, P233, N2b). `preventsThreat` = rána
 // N1, která krok klece dělá bezpečným (ověřuje plánem po ráně) ⇒ N21a ji nekontroluje. Volat mimo CoachChoiceScope.
@@ -169,8 +174,8 @@ private:
     // N2b: po postupu klece (před zaostalci) blitz na soupeře v pruhu klece — zahraje řadič, ne hledání. True = blitz ve frontě.
     bool planLaneBlitz(const GameState& state);
     // N9b: na konci tahu řadiče ležící (ne omráčený) soupeř vedle nosiče ⇒ Guardy kolem něj, pak faul (fronta)
-    void planProneFoul(const GameState& state);
-    void planCornerProneGuards(const GameState& state);   // N9c
+    void planProneFoul(const GameState& state, bool cagePhase);   // cagePhase: rohy příštího tahu mají přednost
+    void planCornerProneGuards(const GameState& state, bool cagePhase);   // N9c
     GameState boardAfterQueue(const GameState& state, int carrierId, std::vector<int>& used) const;   // N9b/N9c
     bool freeForProne(const Player& p, const Player& carrier, const std::vector<int>& used) const;    // N9b/N9c
     bool laneBlitzDone_ = false;    // nejvýš 1× za tah
