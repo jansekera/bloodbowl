@@ -573,3 +573,13 @@ Uživatel: *„při příležitosti shodit míč je potřeba mít zároveň nach
 Kniha **P248**.
 
 ⭐ **Doplněno 5.11. (uživatel):** *„pokud by se mělo zvedat s vysokým rizikem, je lepší míč obestoupit a případně pushnout blockem někoho na balon — klidně i našeho přes chainpush — když máme okolo převahu“*. Pravidla ř. 640-641: *„A square containing only the ball is considered empty and a player pushed to it will cause the ball to bounce.“* ⇒ míč obestoupený našimi stojícími hráči se po odrazu dostane nejspíš na pole našeho hráče, který ho zkusí chytit — a nepovedené chycení odrazu **není turnover** (na rozdíl od nepovedeného zvednutí). Rozbor 5.11.: vyražený míč zvedneme jen v ~40 %, turnover 15× na úhybu cestou a 6× při zvednutí ⇒ při vysokém riziku zvednutí nejdřív obestoupit (zóny kolem míče naše, soupeř ho v příštím tahu těžko sebere) a odrazem přes blok (i řetězový push vlastního hráče) dostat míč k našim.
+
+## A19. MLÁCENÍ JAKO STRATEGIE — TRPASLÍCI PROTI KŘEHKÝM *(uživatel 3.12.2026)*
+
+Uživatel: *„mlácení soupeře jako strategii — např. s trpaslíky proti skavenům — máme kde? v celotahu?“* Dosud jen rozházené: Q28 (srazit → faulnout → odstranit), kniha **P19** (hodnota cíle vzácnost × role, řetěz s faulem), **P30** (cena odstranění Gutter Runnera / Black Orka), **P60** (za rozvrhem: držet míč a mlátit — 25.08. změřeno, že ta větev v chování NEEXISTUJE) a doktrína 20.11. (P39): *„proti skavenům bychom měli více mlátit a postupovat dopředu naopak více“*. Zranění dnes přetrvávají přes drivy (balík G; ⛔ záznam 07.08. „nepřetrvávají“ je překonaný) ⇒ mlácení má hodnotu do konce zápasu. V řadiči klece jsou rány jen jako prostředek postupu (P229/P233 zeď, N2 blitz do pruhu, N9b faul u nosiče), ne jako cíl.
+
+| co má hráč rozeznat | ✅ co jde měřit **DNES** | ⏰ co se změří **až to bude umět** |
+|---|---|---|
+| volní hráči po pohybu klece bijí křehké soupeře (AV 7, bez Block/Dodge, klíčová role) 2+ kostkami, když to klec nestojí roh ani nezvedne hrozbu na nosiče; proti skavenům/elfům víc než proti orkům | rány/tah volných trpaslíků podle soupeře; sražení a CAS soupeře na drive; počet stojících soupeřů na začátku jejich tahů v čase | stojících soupeřů o X méně v druhé půli × TD/poločas obou stran; jeho TD z rychlých (Gutter Runner) po odstranění |
+
+Pořadí podle doktríny klece (uživatel 2.12.): napřed klec (všichni potřební na rohy), blitz na uvolnění před, **mlácení volnými až po pohybu klece** — jako N9b/N24 „ostatní úkoly po pohybu klece“.
