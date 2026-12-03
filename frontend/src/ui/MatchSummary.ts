@@ -38,7 +38,8 @@ export class MatchSummary {
                 ? data.awayTeamName
                 : null;
 
-        const resultText = winner ? `${winner} wins!` : 'Draw!';
+        // OPRAVENO 3.12.2026 (review, týž princip jako H1) — vítěz (jméno týmu) šel do innerHTML bez escapování
+        const resultText = winner ? `${escapeHtml(winner)} wins!` : 'Draw!';
 
         this.overlay.innerHTML = `
             <div class="match-summary">

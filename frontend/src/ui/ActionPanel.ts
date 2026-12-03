@@ -1,4 +1,5 @@
 import type { GameState } from '../api/types';
+import { escapeHtml } from './escapeHtml';
 
 export type ActionCallback = (action: string) => void;
 
@@ -42,14 +43,16 @@ export class ActionPanel {
         if (phase === 'game_over') {
             const homeScore = state.homeTeam.score;
             const awayScore = state.awayTeam.score;
-            const winner = homeScore > awayScore ? state.homeTeam.name
-                : awayScore > homeScore ? state.awayTeam.name : null;
-            html += `<span class="action-panel__score">${state.homeTeam.name} ${homeScore} - ${awayScore} ${state.awayTeam.name}</span>`;
+            // OPRAVENO 3.12.2026 (review H1) — jméno týmu (vstup uživatele) šlo do innerHTML bez escapování: uložené XSS
+            const home = escapeHtml(state.homeTeam.name);
+            const away = escapeHtml(state.awayTeam.name);
+            const winner = homeScore > awayScore ? home : awayScore > homeScore ? away : null;
+            html += `<span class="action-panel__score">${home} ${homeScore} - ${awayScore} ${away}</span>`;
             html += `<span class="action-panel__winner">${winner ? `${winner} wins!` : 'Draw!'}</span>`;
         } else {
             html += `<span class="action-panel__turn">Turn ${teamState.turnNumber}/8</span>`;
             html += `<span class="action-panel__rerolls">Rerolls: ${teamState.rerolls}</span>`;
-            html += `<span class="action-panel__team">${teamState.name}'s turn</span>`;
+            html += `<span class="action-panel__team">${escapeHtml(teamState.name)}'s turn</span>`;
         }
         html += `</div>`;
 

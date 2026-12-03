@@ -114,3 +114,16 @@ describe('ReplayControls', () => {
         expect(container.innerHTML).toContain('1×');
     });
 });
+
+/** Review 3.12.2026 (M11): popis události nese jméno hráče (vstup uživatele) — do innerHTML jen escapovaný. */
+describe('ReplayControls escapes event descriptions', () => {
+    it('does not inject markup from a player name', () => {
+        const container = createMockContainer();
+        const controls = new ReplayControls(container);
+        controls.setEvents([createEvent('kickoff', '<img src=x onerror=alert(1)> catches the ball')]);
+        controls.next();
+        controls.render();
+        expect(container.innerHTML).not.toContain('<img');
+        expect(container.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt; catches the ball');
+    });
+});
