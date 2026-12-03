@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { buildSummaryData } from './MatchSummary';
+import { describe, it, expect, vi } from 'vitest';
+import { buildSummaryData, MatchSummary } from './MatchSummary';
 import type { GameState } from '../api/types';
 
 function makeGameState(homeScore: number, awayScore: number): GameState {
@@ -62,5 +62,20 @@ describe('buildSummaryData', () => {
         expect(data.homeTouchdowns).toEqual([]);
         expect(data.awayTouchdowns).toEqual([]);
         expect(data.mvp).toBeNull();
+    });
+});
+
+/** Review 3.12.2026 (LOW, týž princip jako H1): vítěz = jméno týmu (vstup uživatele) do innerHTML jen escapovaný. */
+describe('MatchSummary escapes the winner name', () => {
+    it('does not inject markup from a team name', () => {
+        const overlay = { className: '', style: { display: '' }, innerHTML: '', addEventListener: vi.fn(), querySelector: () => null, querySelectorAll: () => [] };
+        vi.stubGlobal('document', { createElement: () => overlay });
+        const summary = new MatchSummary({ appendChild: vi.fn() } as unknown as HTMLElement);
+        const data = buildSummaryData(makeGameState(2, 0));
+        data.homeTeamName = '<img src=x onerror=alert(1)>';
+        summary.show(data);
+        vi.unstubAllGlobals();
+        expect(overlay.innerHTML).not.toContain('<img');
+        expect(overlay.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt; wins!');
     });
 });

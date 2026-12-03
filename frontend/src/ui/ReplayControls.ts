@@ -1,3 +1,4 @@
+import { escapeHtml } from './escapeHtml';
 import type { GameEvent } from '../api/types';
 
 export type ReplayCallback = (action: 'prev' | 'next' | 'play' | 'pause' | 'speed') => void;
@@ -110,7 +111,7 @@ export class ReplayControls {
                 <button class="btn btn--small" data-replay="speed" title="Change speed">${this.speed}×</button>
                 <span class="replay-controls__counter">Event ${current} / ${total}</span>
             </div>
-            ${desc ? `<div class="replay-controls__desc">${desc}</div>` : ''}
+            ${desc ? `<div class="replay-controls__desc">${escapeHtml(desc)}</div>` : ''}
         `;
 
         this.container.querySelectorAll('[data-replay]').forEach(btn => {

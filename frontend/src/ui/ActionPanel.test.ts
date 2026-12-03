@@ -54,3 +54,26 @@ describe('ActionPanel bomb button', () => {
         expect(c.innerHTML).toMatch(/data-action="toggle_bomb">/);
     });
 });
+
+/**
+ * Review 3.12.2026 (H1): jméno týmu je vstup uživatele a šlo do innerHTML bez escapování — uložené XSS na veřejné
+ * stránce zápasu. Každé místo, kde se jméno zobrazí (konec zápasu: skóre i vítěz; tah: čí je tah).
+ */
+describe('ActionPanel escapes team names', () => {
+    const evil = '<img src=x onerror=alert(1)>';
+    function named(phase: string, homeScore: number): GameState {
+        const s = state([player(1, 'home', [])]);
+        (s as { phase: string }).phase = phase;
+        s.homeTeam.name = evil;
+        s.awayTeam.name = 'Away';
+        s.homeTeam.score = homeScore;
+        return s;
+    }
+    it.each([['game_over', 2], ['game_over', 0], ['play', 0]])('phase %s (home score %i)', (phase, score) => {
+        const c = mockContainer();
+        const panel = new ActionPanel(c as unknown as HTMLElement, vi.fn());
+        panel.update(named(phase as string, score as number), true);
+        expect(c.innerHTML).not.toContain('<img');
+        expect(c.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    });
+});
