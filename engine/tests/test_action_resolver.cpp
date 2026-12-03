@@ -595,6 +595,28 @@ TEST(ActionResolver, RootedWhileProneFailsToStandAndStaysRootedIntoTheNextTurn) 
     EXPECT_TRUE(gs.getPlayer(1).rooted);
 }
 
+// Měsíční review 3.12.2026 (M6, rozhodnuto uživatelem — parita s PHP `BigGuyCheckResolver` + `MoveHandler`):
+// ležící Treeman ohlásí MOVE na JINÉ pole a zakoření. ř. 8583-8584 „(he can still roll to stand up if he is Prone)“
+// ⇒ vstane hodem 4+ a zůstane na svém poli (MA 0, „may not Go For It“, ř. 8575-8578). Dřív C++ pustil vstání jen
+// u MOVE na vlastní pole a tady akci zahodil — Treeman zůstal ležet.
+TEST(ActionResolver, RootedWhileProneDeclaringAMoveElsewhereStillStandsUpInPlace) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME, /*ma=*/2);
+    gs.getPlayer(1).state = PlayerState::PRONE;
+    gs.getPlayer(1).skills.add(SkillName::TakeRoot);
+
+    Action action{ActionType::MOVE, 1, -1, {11, 7}};
+    FixedDiceRoller dice({1, 4});   // 1 = zakoření · 4 = vstání na 4+ vyjde
+    auto result = resolveAction(gs, action, dice, nullptr);
+
+    EXPECT_FALSE(result.turnover);
+    EXPECT_TRUE(gs.getPlayer(1).rooted);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING) << "zakořeněný vleže nevstal (ř. 8583-8584)";
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{10, 7})) << "zakořeněný se pohnul (MA 0, ř. 8575-8578)";
+}
+
 // P315 (port z PHP P86, 19.11.2026): ř. 8582-8584 „if a player fails his Take Root roll as part of a Blitz Action
 // he may not block that turn (he can still roll to stand up if he is Prone)“. Dřív C++ ležícímu v BLITZ po
 // neúspěchu akci zahodil bez vstání (vstání pouštěl jen u MOVE na vlastní pole). PHP `vstatZakorenenyBezRany`:
