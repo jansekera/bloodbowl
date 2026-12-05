@@ -1,0 +1,2599 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta FAUL_VYHOZENI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta HAIL_MARY_VOLNO nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta KOSTKA_TURNOVER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta KOSTKA_TURNOVER_S_BLOCKEM nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta NOUZE_PRAH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta TTM_MIN_ZISK nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 7
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/AI/CoachHeuristics.php
+
+		-
+			message: '#^Konstanta NUM_FEATURES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/FeatureExtractor.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 9
+			path: src/AI/FeatureExtractor.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 9
+			path: src/AI/FeatureExtractor.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/AI/GameLogger.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 3
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 8
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Parameter \#1 \$x of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Parameter \#2 \$y of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 3
+			path: src/AI/GreedyAICoach.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 7 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 7
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Cannot access offset ''value_weights'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 4
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta ADVANCE_DAMP_WITH_CAGE nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta ASSIST_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta BLOCK_DICE_VALUE nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_APPROACH_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_CORNER_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_DIRTY_HARD_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_GFI_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_GFI_REACH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_HOLD_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_MIN_CORNERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CAGE_OUTRUN_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CARRIER_CLEAN_CORNER_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CARRIER_NEXT_TO_ENEMY_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CATCH_FAIL_WEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CENA_TURNOVERU nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta CENA_TURNOVERU_MIC nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta P240_GUARD_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta PICKUP_FAIL_WEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta PICKUP_SPECIALIST_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta PICKUP_UNCONTESTED_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta RISK_FREE_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta RISK_REFUSE_BELOW nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta RISK_REFUSE_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Konstanta RISK_REFUSE_PENALTY_CARRIER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 18
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''floatval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Parameter \#1 \$x of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 7
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Parameter \#2 \$y of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 7
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 15
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Property App\\AI\\LearningAICoach\:\:\$W1 \(list\<list\<float\>\>\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Property App\\AI\\LearningAICoach\:\:\$W2 \(list\<list\<float\>\>\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Property App\\AI\\LearningAICoach\:\:\$b1 \(list\<float\>\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Property App\\AI\\LearningAICoach\:\:\$b2 \(list\<float\>\) does not accept mixed\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/AI/LearningAICoach.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Container/Container.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Container/Container.php
+
+		-
+			message: '#^Property App\\Container\\Container\:\:\$instances \(array\<string, object\>\) does not accept array\<string, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Container/Container.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Container/ServiceProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Controller/MatchApiController.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Controller/MatchApiController.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Controller/MatchPageController.php
+
+		-
+			message: '#^Parameter \#1 \$email of method App\\Service\\AuthService\:\:login\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Parameter \#1 \$name of method App\\Service\\AuthService\:\:register\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Parameter \#2 \$email of method App\\Service\\AuthService\:\:register\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Parameter \#2 \$password of method App\\Service\\AuthService\:\:login\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Parameter \#3 \$password of method App\\Service\\AuthService\:\:register\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 3
+			path: src/Controller/PageController.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Controller/TeamApiController.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Controller/TeamApiController.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Controller/TeamPageController.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Controller/TeamPageController.php
+
+		-
+			message: '#^Cannot access offset ''x'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/BallState.php
+
+		-
+			message: '#^Cannot access offset ''y'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/BallState.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/DTO/BallState.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/DTO/GameEvent.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 5
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 3
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\BallState\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\MatchPlayerDTO\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingApothecaryDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBlockDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBlockDieDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBombRethrowDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingDivingCatchDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingGrabDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingJuggernautDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingPilingOnDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingRefereeDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingRerollDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingSideStepDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingStandFirmDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingWrestleDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\TeamStateDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/DTO/GameState.php
+
+		-
+			message: '#^Cannot access offset ''agility'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot access offset ''armour'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot access offset ''movement'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot access offset ''strength'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot access offset ''x'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot access offset ''y'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 10
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 4
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\SkillName given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Parameter \$learnedSkills of class App\\DTO\\MatchPlayerDTO constructor expects list\<string\>, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Parameter \$raceName of class App\\DTO\\MatchPlayerDTO constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/DTO/MatchPlayerDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 4
+			path: src/DTO/PendingApothecaryDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/DTO/PendingApothecaryDTO.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingApothecaryDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/PendingBlockDTO.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\BlockDiceFace given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingBlockDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/PendingBlockDieDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/DTO/PendingBlockDieDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingBlockDieDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/DTO/PendingBombRethrowDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/DTO/PendingBombRethrowDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingBombRethrowDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: src/DTO/PendingDivingCatchDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingDivingCatchDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 7
+			path: src/DTO/PendingGrabDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/DTO/PendingGrabDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingGrabDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/PendingJuggernautDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingJuggernautDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/PendingPilingOnDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingPilingOnDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/DTO/PendingRefereeDTO.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingRefereeDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingRefereeDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: src/DTO/PendingRerollDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/DTO/PendingRerollDTO.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 3
+			path: src/DTO/PendingRerollDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingRerollDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/DTO/PendingSideStepDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingSideStepDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 9
+			path: src/DTO/PendingStandFirmDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/DTO/PendingStandFirmDTO.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/DTO/PendingStandFirmDTO.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/DTO/PendingStandFirmDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingStandFirmDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/PendingWrestleDTO.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/PendingWrestleDTO.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/DTO/ReplayAnswers.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayAnswers.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayAnswers.php
+
+		-
+			message: '#^Parameter \#1 \$divingCatch of class App\\DTO\\ReplayAnswers constructor expects list\<bool\>, list\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayAnswers.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/DTO/ReplayContext.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayContext.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayContext.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayContext.php
+
+		-
+			message: '#^Parameter \#2 \$params of class App\\DTO\\ReplayContext constructor expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/DTO/ReplayContext.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 6
+			path: src/DTO/TeamStateDTO.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/DTO/TeamStateDTO.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/DTO/TeamStateDTO.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/Database.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Engine/Action/BallAndChainHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 9
+			path: src/Engine/Action/BallAndChainHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 6
+			path: src/Engine/Action/BallAndChainHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Engine/Action/BlitzHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 4
+			path: src/Engine/Action/BlitzHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/Engine/Action/BlitzHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 6
+			path: src/Engine/Action/BlockHandler.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Engine/Action/BlockHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 81
+			path: src/Engine/Action/BlockHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 30
+			path: src/Engine/Action/BlockHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Engine/Action/BombThrowHandler.php
+
+		-
+			message: '#^Konstanta MAX_PRESKOKU nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/Action/BombThrowHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 11
+			path: src/Engine/Action/BombThrowHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/Action/BombThrowHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Engine/Action/FoulHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 4
+			path: src/Engine/Action/FoulHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/Action/FoulHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Engine/Action/HandOffHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/Engine/Action/HandOffHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/Action/HandOffHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Engine/Action/HypnoticGazeHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Engine/Action/HypnoticGazeHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/Action/HypnoticGazeHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Engine/Action/MoveHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 27
+			path: src/Engine/Action/MoveHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 8
+			path: src/Engine/Action/MoveHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Engine/Action/SetupHandler.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Engine/Action/SetupHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/Engine/Action/SetupHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/Action/SetupHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 4
+			path: src/Engine/Action/ThrowTeamMateHandler.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 14
+			path: src/Engine/Action/ThrowTeamMateHandler.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 11
+			path: src/Engine/Action/ThrowTeamMateHandler.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 13
+			path: src/Engine/ActionResolver.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: src/Engine/ActionResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 15
+			path: src/Engine/ActionResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/ActionResolver.php
+
+		-
+			message: '#^Konstanta MAX_BOUNCES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/BallResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 14
+			path: src/Engine/BallResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 13
+			path: src/Engine/BallResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 8
+			path: src/Engine/BigGuyCheckResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 8
+			path: src/Engine/BigGuyCheckResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 6
+			path: src/Engine/BombTarget.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 3
+			path: src/Engine/BombTarget.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 8
+			path: src/Engine/Coach.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 4
+			path: src/Engine/GameFlowResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/GameFlowResolver.php
+
+		-
+			message: '#^Konstanta CHAINSAW_ARMOUR_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/InjuryResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 8
+			path: src/Engine/InjuryResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 11
+			path: src/Engine/InjuryResolver.php
+
+		-
+			message: '#^Konstanta RYCHLY_TYM_MA nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/KickoffResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 9
+			path: src/Engine/KickoffResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Engine/KickoffResolver.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Engine/PassResolver.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 21
+			path: src/Engine/PassResolver.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 15
+			path: src/Engine/PassResolver.php
+
+		-
+			message: '#^Konstanta CIL_VSTANI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/Pathfinder.php
+
+		-
+			message: '#^Konstanta GFI_SQUARES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/Pathfinder.php
+
+		-
+			message: '#^Konstanta SPRINT_GFI_SQUARES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/Pathfinder.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 6
+			path: src/Engine/Pathfinder.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 6
+			path: src/Engine/Pathfinder.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/Engine/PilingOn.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/PilingOn.php
+
+		-
+			message: '#^Konstanta CANCELLED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/RefereeCall.php
+
+		-
+			message: '#^Konstanta RESERVES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/RefereeCall.php
+
+		-
+			message: '#^Konstanta SENT_OFF nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/RefereeCall.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 5
+			path: src/Engine/RefereeCall.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/RefereeCall.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 33
+			path: src/Engine/RulesEngine.php
+
+		-
+			message: '#^Konstanta MAX_PLAYERS_ON_PITCH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/RulesEngine.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 107
+			path: src/Engine/RulesEngine.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 21
+			path: src/Engine/RulesEngine.php
+
+		-
+			message: '#^Konstanta DIRECTION_OFFSETS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Engine/ScatterCalculator.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Engine/ScatterCalculator.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 4
+			path: src/Engine/StrengthCalculator.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/StrengthCalculator.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 12
+			path: src/Engine/TacklezoneCalculator.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 5
+			path: src/Engine/TacklezoneCalculator.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 9
+			path: src/Engine/ThrowReroll.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/Engine/ThrowReroll.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 3
+			path: src/Engine/ThrowTarget.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Engine/ThrowTarget.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Entity/Coach.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Entity/Coach.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 10
+			path: src/Entity/Player.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Entity/Player.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 8
+			path: src/Entity/PositionalTemplate.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/Entity/PositionalTemplate.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 2
+			path: src/Entity/Race.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Entity/Race.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Entity/Skill.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/Entity/Skill.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 8
+			path: src/Entity/Team.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 6
+			path: src/Entity/Team.php
+
+		-
+			message: '#^Konstanta RULER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Enum/PassRange.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Http/ErrorResponse.php
+
+		-
+			message: '#^Konstanta MAX_DB_INTEGER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Http/RouteIds.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Coach given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/CoachRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\Coach\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Repository/CoachRepository.php
+
+		-
+			message: '#^Cannot access offset ''description'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Repository/MatchEventRepository.php
+
+		-
+			message: '#^Cannot access offset ''event_data'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Repository/MatchEventRepository.php
+
+		-
+			message: '#^Cannot access offset ''event_type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Repository/MatchEventRepository.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/Repository/MatchEventRepository.php
+
+		-
+			message: '#^Method App\\Repository\\MatchEventRepository\:\:findByMatchId\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/MatchEventRepository.php
+
+		-
+			message: '#^Method App\\Repository\\MatchPlayerRepository\:\:findByMatchId\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/MatchPlayerRepository.php
+
+		-
+			message: '#^Method App\\Repository\\MatchRepository\:\:findByCoachId\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/MatchRepository.php
+
+		-
+			message: '#^Method App\\Repository\\MatchRepository\:\:findById\(\) should return array\<string, mixed\>\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Repository/MatchRepository.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Repository/PlayerRepository.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Repository/PlayerRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/PlayerRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Skill given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/PlayerRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\Player\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Repository/PlayerRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\PositionalTemplate given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/RaceRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Race given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/RaceRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\PositionalTemplate\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/RaceRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\Race\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/RaceRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Skill given\.$#'
+			identifier: argument.type
+			count: 4
+			path: src/Repository/SkillRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\Skill\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Repository/SkillRepository.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Repository/TeamRepository.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Team given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Repository/TeamRepository.php
+
+		-
+			message: '#^Parameter \#1 \$row of static method App\\Entity\\Team\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Repository/TeamRepository.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Service/AITurnService.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Service/AITurnService.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Service/AuthService.php
+
+		-
+			message: '#^Konstanta SESSION_KEY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Service/AuthService.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Service/AuthService.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Service/AuthService.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/Service/GameOrchestrator.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: src/Service/GameOrchestrator.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 5
+			path: src/Service/MatchService.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Service/MatchService.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Service/MatchService.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 3
+			path: src/Service/SPPService.php
+
+		-
+			message: '#^Konstanta LEVEL_THRESHOLDS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Service/SPPService.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 4
+			path: src/Service/SPPService.php
+
+		-
+			message: '#^Konstanta STARTING_TREASURY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Service/TeamService.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 3
+			path: src/Service/TeamService.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Service/TeamService.php
+
+		-
+			message: '#^Konstanta APOTHECARY_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Konstanta ASSISTANT_COACH_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Konstanta CHEERLEADER_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Konstanta MAX_PLAYERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Konstanta MIN_PLAYERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/Validation/RosterValidator.php
+
+		-
+			message: '#^Konstanta PITCH_HEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/ValueObject/Position.php
+
+		-
+			message: '#^Konstanta PITCH_WIDTH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: src/ValueObject/Position.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: src/ValueObject/Position.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: src/ValueObject/Position.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: src/ValueObject/Treasury.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/AI/AIIntegrationTest.php
+
+		-
+			message: '#^Cannot access offset ''params'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/BlitzDiceThresholdTest.php
+
+		-
+			message: '#^Cannot access offset ''targetId'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/BlitzDiceThresholdTest.php
+
+		-
+			message: '#^Method App\\Tests\\AI\\BlitzDiceThresholdTest\:\:cilBlitzu\(\) should return array\<string, int\|null\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/AI/BlitzDiceThresholdTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 6 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/AI/BlockWithAssistsTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 7 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/AI/BlockWithAssistsTest.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/AI/BlockWithAssistsTest.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/AI/BlockWithAssistsTest.php
+
+		-
+			message: '#^Binary operation "\+" between mixed and \-1\|1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 10 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 3
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 12 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 5 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 7 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 4
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Cannot access offset ''score'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Parameter \#4 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Parameter \#5 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/AI/CageFormationTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 2
+			path: tests/AI/CagePlaybookTest.php
+
+		-
+			message: '#^Cannot access offset ''away_score'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Cannot access offset ''features'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Cannot access offset ''home_score'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Cannot access offset ''perspective'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Cannot access offset ''winner'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/AI/GameLoggerTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/AI/HailMaryAiTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/AI/HailMaryAiTest.php
+
+		-
+			message: '#^Part \$decision\[''params''\]\[''targetId''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/AI/LearningAICoachTest.php
+
+		-
+			message: '#^Part \$decision\[''params''\]\[''x''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/AI/LearningAICoachTest.php
+
+		-
+			message: '#^Part \$decision\[''params''\]\[''y''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/AI/LearningAICoachTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: tests/AI/LearningAICoachTest.php
+
+		-
+			message: '#^Binary operation "\." between ''fixtura je vadná\:…'' and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/AI/LearningCoachDoesNotForfeitTheTurnTest.php
+
+		-
+			message: '#^Cannot access offset ''score'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/LearningCoachDoesNotForfeitTheTurnTest.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: tests/AI/LearningCoachDoesNotForfeitTheTurnTest.php
+
+		-
+			message: '#^Cannot access offset ''targetId'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/P240GuardTargetTest.php
+
+		-
+			message: '#^Method App\\Tests\\AI\\P240GuardTargetTest\:\:cil\(\) should return int\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/AI/P240GuardTargetTest.php
+
+		-
+			message: '#^Method App\\Tests\\AI\\P240GuardTargetTest\:\:navrh\(\) should return array\<string, mixed\>\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/AI/P240GuardTargetTest.php
+
+		-
+			message: '#^Cannot access offset ''params'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/AI/P241DoubleGfiTest.php
+
+		-
+			message: '#^Cannot access offset ''x'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/P241DoubleGfiTest.php
+
+		-
+			message: '#^Cannot access offset ''y'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/P241DoubleGfiTest.php
+
+		-
+			message: '#^Method App\\Tests\\AI\\P241DoubleGfiTest\:\:tahNosice\(\) should return array\{x\: int, y\: int\}\|null but returns array\{x\: mixed, y\: mixed\}\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/AI/P241DoubleGfiTest.php
+
+		-
+			message: '#^Cannot access offset ''action'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/ThrowTeamMateAiTest.php
+
+		-
+			message: '#^Cannot access offset ''params'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/ThrowTeamMateAiTest.php
+
+		-
+			message: '#^Cannot access offset ''targetId'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/AI/ThrowTeamMateAiTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/AI/ThrowTeamMateAiTest.php
+
+		-
+			message: '#^Konstanta ALLOWED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Architecture/LayerDependenciesTest.php
+
+		-
+			message: '#^Konstanta SRC nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Architecture/LayerDependenciesTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/Architecture/LayerDependenciesTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Architecture/LayerDependenciesTest.php
+
+		-
+			message: '#^Cannot call method getPositionalName\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Cannot call method getSkills\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of function in_array expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Part \$basePlayer\-\>getPositionalName\(\) \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/CLI/DevelopedRostersTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: tests/CLI/Tv1500RostersTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Cannot access offset ''positionals'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Part \$race\[''name''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/Controller/ApiControllerTest.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: tests/DTO/PendingRerollRollTypeTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/DTO/StavProKlientaTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/DTO/StavProKlientaTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/ApothecaryTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/BallAndChainGrabTest.php
+
+		-
+			message: '#^Parameter \#2 \$string of method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Engine/BlitzSurfingTest.php
+
+		-
+			message: '#^Cannot access offset ''faces'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Engine/BlockDieObranceKoucTest.php
+
+		-
+			message: '#^Cannot access offset ''perspective'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Engine/BlockDieObranceKoucTest.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Engine/BlockDieObranceKoucTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/BlockDieObranceKoucTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 2
+			path: tests/Engine/BombThrowTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/BombaKamHoditTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Engine/BreakTackleRulesTest.php
+
+		-
+			message: '#^Konstanta HODY_PRIHRAVKY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/DivingCatchKandidatiTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/DivingCatchKandidatiTest.php
+
+		-
+			message: '#^Konstanta HODY_PRIHRAVKY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/DivingCatchKoucTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/DivingCatchKoucTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/FallSquareAndInjuryOnFailedMoveTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/Engine/FanFavouriteTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/Engine/FollowUpCatchesTheBallTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/FollowUpPredHodyTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/Engine/KnockDownDuringMoveTest.php
+
+		-
+			message: '#^Method App\\Tests\\Engine\\PassFumbleRulesTest\:\:prvniVysledekHodu\(\) should return string\|null but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Engine/PassFumbleRulesTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/PassFumbleRulesTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/PilingOnTest.php
+
+		-
+			message: '#^Cannot call method getAgility\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method getArmour\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method getMovement\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method getPositionalName\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 7
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method getStats\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method getStrength\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Cannot call method hasSkill\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 13
+			path: tests/Engine/RaceRosterTest.php
+
+		-
+			message: '#^Konstanta ROLL_BETWEEN nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/ReallyStupidSupportTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/RefereeCallTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/RefereeQuestionTest.php
+
+		-
+			message: '#^Konstanta CIL_X nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/RiskWeightedPathTest.php
+
+		-
+			message: '#^Konstanta CIL_Y nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/RiskWeightedPathTest.php
+
+		-
+			message: '#^Konstanta POLE_ODTLACENI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
+			identifier: bb.untypedConstant
+			count: 1
+			path: tests/Engine/SideStepAnyAdjacentSquareTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/StandFirmFrenzyPastTest.php
+
+		-
+			message: '#^Binary operation "\." between mixed and ''\>'' results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Engine/StandFirmKoucTest.php
+
+		-
+			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Engine/StandFirmKoucTest.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: tests/Engine/StandFirmKoucTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Engine/StandFirmKoucTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingStandFirmDTO\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/StandFirmKoucTest.php
+
+		-
+			message: '#^Parameter \#1 \$state of method App\\Engine\\RulesEngine\:\:getAvailableActions\(\) expects App\\DTO\\GameState, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/StandPatTest.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: tests/Engine/StunnedTurnsFaceUpTest.php
+
+		-
+			message: '#^Cannot access offset ''stunnedThisTurn'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Engine/StunnedTurnsFaceUpTest.php
+
+		-
+			message: '#^Cannot access offset mixed on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Engine/StunnedTurnsFaceUpTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/StunnedTurnsFaceUpTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/Engine/ThrowRerollCoachTest.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Engine/ThrowRerollCoachTest.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/Engine/ThrowRerollCoachTest.php
+
+		-
+			message: '#^Cannot call method getState\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Engine/WeatherTest.php
+
+		-
+			message: '#^Cannot call method isOutNextSetup\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Engine/WeatherTest.php
+
+		-
+			message: '#^Cannot call method requirePlayer\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: tests/Engine/WeatherTest.php
+
+		-
+			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
+			identifier: bb.booleanNot
+			count: 1
+			path: tests/bootstrap_worktree.php
+
+		-
+			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
+			identifier: bb.implicitBoolean
+			count: 1
+			path: tests/bootstrap_worktree.php

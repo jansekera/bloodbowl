@@ -1,5 +1,9 @@
+includes:
+    - phpstan-baseline.neon
+
 parameters:
-    level: 8
+    # max (uživatel 5.12.2026: „PHPStan na nejvyšší level“); staré nálezy v phpstan-baseline.neon — opravovat postupně, baseline jen ubývá
+    level: max
     # Testy natahuji funkce soupisek z cli/ pres require_once -- PHPStan je musi znat.
     bootstrapFiles:
         - cli/race_rosters.php
@@ -10,3 +14,11 @@ parameters:
         - tests
     parallel:
         maximumNumberOfProcesses: 4
+    excludePaths:
+        - tests/PHPStan/Rules/data/*
+
+# Vlastní pravidla podle zásad Brasty (uživatel 5.12.2026: „doplň vše podle Brasty“); testy v tests/PHPStan/Rules
+rules:
+    - App\Tests\PHPStan\Rules\RequireExplicitBooleanComparisonRule
+    - App\Tests\PHPStan\Rules\DisallowBooleanNotOperatorRule
+    - App\Tests\PHPStan\Rules\RequireTypedConstantsRule
