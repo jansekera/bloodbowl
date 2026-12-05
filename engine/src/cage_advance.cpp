@@ -224,10 +224,10 @@ double forwardRiskEdge(const GameState& state, const Player& carrier) {
 int blitzReachOf(const Player& o) {
     if (o.state != PlayerState::STANDING && o.state != PlayerState::PRONE) return -1;
     int ma = o.stats.movement;
-    if (o.state == PlayerState::PRONE && !o.hasSkill(SkillName::JumpUp)) {
-        if (ma < 3) return -1;                                         // vstávání na hod: nepočítá se
-        ma -= 3;
-    }
+    // OPRAVENO 4.12.2026 (uživatel: „změň to podle php“) — tady bylo `if (ma < 3) return -1` (vstávání na hod se
+    //   nepočítalo). Ř. 690-695: s MA < 3 vstane na 4+ a „may not move further squares unless he Goes For It“ ⇒
+    //   nejhorší odpověď počítá vstání a 2 GFI. Parita s PHP `LearningAICoach::dosahSoupere`.
+    if (o.state == PlayerState::PRONE && !o.hasSkill(SkillName::JumpUp)) ma = std::max(0, ma - 3);
     return ma + 2 - 1;                                                 // jedno pole stojí rána
 }
 
