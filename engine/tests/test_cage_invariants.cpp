@@ -1593,7 +1593,9 @@ TEST(N9NoProneByCarrier, N9cGuardsAroundAProneOpponentByTheCorner) {
     EXPECT_FALSE(on.fouled) << "u rohu bez faulu";
     EXPECT_EQ(on.corners, 4) << "rohy stojí";
     EXPECT_FALSE(n9cTurn(true, PlayerState::STUNNED).guardNext) << "omráčený příští tah nevstane ⇒ Guardy nejdou";
-    EXPECT_FALSE(n9cTurn(true, PlayerState::PRONE, 1).guardNext) << "MA 1: vstává na hod (blitzReachOf −1) ⇒ Guardy nejdou";
+    // 4.12.2026 (uživatel: blitzReachOf podle PHP): ležící MA 1 vstane na 4+ a smí 2× GFI (ř. 690-695) ⇒ dosáhne,
+    //   Guardy jdou. Dřív tady stálo opačné tvrzení (blitzReachOf −1 — vstávání na hod se nepočítalo).
+    EXPECT_TRUE(n9cTurn(true, PlayerState::PRONE, 1).guardNext) << "MA 1: vstane 4+ a dojde přes GFI ⇒ Guardy jdou";
 }
 
 // N9c a rohy příštího tahu (uživatel 2.12.2026: „jsme ve fázi klece - všichni potřební jdou na klec … ostatní úkoly po
