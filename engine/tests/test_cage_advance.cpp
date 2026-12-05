@@ -1690,3 +1690,22 @@ TEST(CageAdvance, N22bThreeCornersWhenTheFourthMarksALowAgilityBlitzer) {
     EXPECT_TRUE(off.n22Stand) << "pozitivní kontrola: bez N22b stání";
     EXPECT_FALSE(off.n22bStep);
 }
+
+// Uživatel 4.12.2026 („ano změň to podle php a pak přeměř“): ležící hráč s MA < 3 bez Jump Up v příštím tahu vstane na
+// 4+ a „may not move further squares unless he Goes For It“ (rules_bb2016.txt ř. 690-695) ⇒ nejhorší odpověď se čte:
+// dosah k sousednímu poli = 0 pohybu + 2 GFI − 1 pole za ránu = 1. Dřív −1 (nepočítal se vůbec); PHP
+// `LearningAICoach::dosahSoupere` ho počítá (max(0, MA − 3) + 2). Ostatní případy beze změny.
+TEST(CageAdvance, BlitzReachOfAProneSlowPlayerCountsHisGoForIts) {
+    Player p;
+    p.state = PlayerState::PRONE;
+    p.stats = {2, 5, 1, 10};
+    EXPECT_EQ(blitzReachOf(p), 1) << "ležící MA 2: vstane 4+ a 2× GFI (ř. 690-695)";
+    p.stats.movement = 1;
+    EXPECT_EQ(blitzReachOf(p), 1);
+    p.stats.movement = 4;
+    EXPECT_EQ(blitzReachOf(p), 2) << "ležící MA 4: 1 pole + 2 GFI − 1";
+    p.state = PlayerState::STANDING;
+    EXPECT_EQ(blitzReachOf(p), 5);
+    p.state = PlayerState::STUNNED;
+    EXPECT_EQ(blitzReachOf(p), -1);
+}
