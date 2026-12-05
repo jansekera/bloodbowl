@@ -194,3 +194,11 @@ Hry/s a čas tahu MCTS s mezí (−20 % = spadne) v `check-all`.
 | R50 ◐ | C++: žádné `std::getenv` mimo diagnostiku (`BB_CAGE_DEBUG`) a jedno místo čtení — skrytý vstup do AI | nízká |
 | R51 ◐ | žádné `TODO`/`FIXME` bez čísla úkolu z knihy | nízká |
 | R52 ◐ | `*.bak_*` mimo strom (dnes desítky v `engine/src`) — přesun do `Zalohy/` místo repa, kontrola v `check` (NIC NEMAZAT — jen přesunout) | nízká |
+
+## R10 — změřeno 5. 12. 2026 (první část)
+
+Zvláštní build (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`, Release, `bb_engine bb_tests mcts_cli`, 2,5 min): **203 různých varování** (gtest sám 0).
+- podle místa: **src + include 86**, testy 117; nejvíc `src/feature_extractor.cpp` 55 (převody), `tests/test_block_handler.cpp` 21
+- podle druhu: `-Wconversion` 104, `unused-but-set-variable` 27, `dangling-else` 22 (vše v testech — `EXPECT` v `if` bez závorek), `unused-variable` 18, `unused-parameter` 18, `narrowing` 6, `unused-function` 4, `shadow` 3, `parentheses` 1
+- v produkčním kódu prohlédnuto: `position.h:26` `isInWideZone` — závorky chybí, ale logika správná (`&&` váže silněji) ⇒ jen doplnit; `block_handler.cpp:1139` `attOldPos` nastavená a nepoužitá (mrtvá); `game_simulator.cpp:115` `placeTeam` nepoužitá funkce; `cage_advance.cpp:108/1758` `my`, `macro_actions.cpp:2662` `ezX`/`dx` nepoužité; 3× stínění (`plan`, `adj`, `opp`); `mcts.cpp:277` nepoužité parametry
+- ⇒ **počet je malý — místo baseline navrhuji vyčistit vše a zapnout přepínače natrvalo s `-Werror`** (druhá část: po souborech, `make check` + zlaté přehrávání T9 kvůli převodům v `feature_extractor`)
