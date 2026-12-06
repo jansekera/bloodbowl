@@ -7,11 +7,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 // ============================================================================
@@ -32,7 +33,7 @@ TEST(GazeHandler, TargetIsAnAgilityRollNotAFlatTwo) {
     placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
 
     FixedDiceRoller dice({3});   // 3 < 4 => neuspech (pri stare mechanice cil 3 => uspech)
-    auto result = resolveHypnoticGaze(gs, 1, 12, dice, nullptr);
+    resolveHypnoticGaze(gs, 1, 12, dice, nullptr);
     EXPECT_FALSE(gs.getPlayer(12).lostTacklezones);
 
     GameState gs2;

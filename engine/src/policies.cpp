@@ -168,7 +168,7 @@ Action learningPolicy(const GameState& state, DiceRollerBase& dice,
 
     // Epsilon-greedy: with probability epsilon, use greedy heuristic
     // (not random — greedy knows how to score, giving positive reward signals)
-    float rand = (dice.rollD6() - 1) * 36.0f + (dice.rollD6() - 1) * 6.0f + (dice.rollD6() - 1);
+    float rand = static_cast<float>(dice.rollD6() - 1) * 36.0f + static_cast<float>(dice.rollD6() - 1) * 6.0f + static_cast<float>(dice.rollD6() - 1);
     rand /= 216.0f; // range [0, 1)
 
     if (rand < epsilon) {
@@ -239,7 +239,7 @@ Action MCTSPolicy::operator()(const GameState& state) {
                 for (int i = 0; i < k; ++i) {
                     PolicyDecision::ActionVisit av;
                     extractActionFeatures(state, sorted[i].action, av.actionFeatures);
-                    av.visitFraction = static_cast<float>(sorted[i].visits) / totalVisits;
+                    av.visitFraction = static_cast<float>(sorted[i].visits) / static_cast<float>(totalVisits);
                     decision.visits.push_back(av);
                 }
 

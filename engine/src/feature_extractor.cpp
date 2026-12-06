@@ -225,7 +225,7 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     int scoreDiff = myTeam.score - oppTeam.score;
     float scoreAdvWithBall = 0.0f;
     if (scoreDiff >= 0 && iHaveBall) {
-        scoreAdvWithBall = clampf((scoreDiff + 1) / 4.0f, 0.0f, 1.0f);
+        scoreAdvWithBall = clampf(static_cast<float>(scoreDiff + 1) / 4.0f, 0.0f, 1.0f);
     }
 
     // Carrier near endzone
@@ -235,7 +235,7 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     // Active when: have ball, not trailing, turns remaining > 2
     float stallIncentive = 0.0f;
     if (iHaveBall && scoreAdvWithBall >= 0.0f && turnsRemaining > 2) {
-        stallIncentive = (turnsRemaining / 8.0f);  // higher when more turns remain
+        stallIncentive = (static_cast<float>(turnsRemaining) / 8.0f);  // higher when more turns remain
         if (scoreAdvWithBall > 0.0f) {
             stallIncentive *= 1.5f;  // stronger incentive when leading
         }
@@ -279,7 +279,7 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     float cageOverloadRisk = 0.0f;
     if (iHaveBall && carrierPos.isOnPitch()) {
         int adjFriendly = cageCount; // already computed above
-        cageOverloadRisk = clampf((adjFriendly - 4) / 4.0f, 0.0f, 1.0f);
+        cageOverloadRisk = clampf(static_cast<float>(adjFriendly - 4) / 4.0f, 0.0f, 1.0f);
     }
 
     // [58] opp_cage_diagonal_quality: opponent's carrier diagonal cage
@@ -441,27 +441,25 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
             int d = chebyshev(oppStandingPlayers[j].pos, ballPos);
             if (d < oppClosest) oppClosest = d;
         }
-        looseBallProx = clampf((oppClosest - myClosest + 5) / 10.0f, 0.0f, 1.0f);
+        looseBallProx = clampf(static_cast<float>(oppClosest - myClosest + 5) / 10.0f, 0.0f, 1.0f);
         // [70] field position of the scoring chance (0 = ball on my target endzone)
-        looseBallDistToTd = clampf(distanceToEndzone(ballPos.x, perspective) / 25.0f, 0.0f, 1.0f);
+        looseBallDistToTd = clampf(static_cast<float>(distanceToEndzone(ballPos.x, perspective)) / 25.0f, 0.0f, 1.0f);
         // [71] absolute reach: 0 = my player is on the ball, 1 = far (>=8 squares)
-        if (myClosest < 99) myNearestToBall = clampf(myClosest / 8.0f, 0.0f, 1.0f);
+        if (myClosest < 99) myNearestToBall = clampf(static_cast<float>(myClosest) / 8.0f, 0.0f, 1.0f);
         // [72] clean pickup: 1 = no opponent tackle zones on the ball square
         int tzOnBall = 0;
         for (int j = 0; j < oppStandingIdx; j++) {
             if (chebyshev(oppStandingPlayers[j].pos, ballPos) == 1) tzOnBall++;
         }
-        pickupClear = clampf(1.0f - tzOnBall / 3.0f, 0.0f, 1.0f);
+        pickupClear = clampf(1.0f - static_cast<float>(tzOnBall) / 3.0f, 0.0f, 1.0f);
     }
 
     // [68] deep_safety_count: my players behind the furthest-forward opponent
     // "Behind" = closer to my endzone than the deepest opponent penetration
     int deepSafeties = 0;
     if (oppStandingIdx > 0) {
-        // Find the opponent closest to my endzone
-        int deepestOppX = -1; // in normalized coords (higher = closer to my endzone... no)
-        // Actually: find the opponent with minimum distanceToEndzone(opp.x, perspective)
-        // That's the one deepest into my territory
+        // Find the opponent with minimum distanceToEndzone(opp.x, perspective) --
+        // the one deepest into my territory
         int minOppDistToMyEZ = 99;
         for (int j = 0; j < oppStandingIdx; j++) {
             // Distance from opponent to MY endzone (i.e. where I defend)
@@ -499,39 +497,39 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     // [0] score_diff
     out[0] = clampf(static_cast<float>(myTeam.score - oppTeam.score) / 6.0f, -1.0f, 1.0f);
     // [1] my_score
-    out[1] = std::min(myTeam.score / 4.0f, 1.0f);
+    out[1] = std::min(static_cast<float>(myTeam.score) / 4.0f, 1.0f);
     // [2] opp_score
-    out[2] = std::min(oppTeam.score / 4.0f, 1.0f);
+    out[2] = std::min(static_cast<float>(oppTeam.score) / 4.0f, 1.0f);
     // [3] turn_progress
-    out[3] = std::min((myTeam.turnNumber + (state.half - 1) * 8) / 16.0f, 1.0f);
+    out[3] = std::min(static_cast<float>(myTeam.turnNumber + (state.half - 1) * 8) / 16.0f, 1.0f);
     // [4-5] standing
-    out[4] = myStanding / 11.0f;
-    out[5] = oppStanding / 11.0f;
+    out[4] = static_cast<float>(myStanding) / 11.0f;
+    out[5] = static_cast<float>(oppStanding) / 11.0f;
     // [6-7] KO
-    out[6] = myKO / 11.0f;
-    out[7] = oppKO / 11.0f;
+    out[6] = static_cast<float>(myKO) / 11.0f;
+    out[7] = static_cast<float>(oppKO) / 11.0f;
     // [8-9] injured
-    out[8] = myInjured / 11.0f;
-    out[9] = oppInjured / 11.0f;
+    out[8] = static_cast<float>(myInjured) / 11.0f;
+    out[9] = static_cast<float>(oppInjured) / 11.0f;
     // [10-11] rerolls
-    out[10] = std::min(myTeam.rerolls / 4.0f, 1.0f);
-    out[11] = std::min(oppTeam.rerolls / 4.0f, 1.0f);
+    out[10] = std::min(static_cast<float>(myTeam.rerolls) / 4.0f, 1.0f);
+    out[11] = std::min(static_cast<float>(oppTeam.rerolls) / 4.0f, 1.0f);
     // [12-14] ball possession
     out[12] = iHaveBall ? 1.0f : 0.0f;
     out[13] = oppHasBall ? 1.0f : 0.0f;
     out[14] = ballOnGround ? 1.0f : 0.0f;
     // [15] carrier dist to TD
-    out[15] = iHaveBall ? (carrierDistToTD / 26.0f) : 0.5f;
+    out[15] = iHaveBall ? (static_cast<float>(carrierDistToTD) / 26.0f) : 0.5f;
     // [16] ball in my half
     out[16] = ballInMyHalf ? 1.0f : 0.0f;
     // [17-18] avg x position
-    out[17] = myStanding > 0 ? (myXSum / myStanding) / 26.0f : 0.5f;
-    out[18] = oppStanding > 0 ? (oppXSum / oppStanding) / 26.0f : 0.5f;
+    out[17] = myStanding > 0 ? (myXSum / static_cast<float>(myStanding)) / 26.0f : 0.5f;
+    out[18] = oppStanding > 0 ? (oppXSum / static_cast<float>(oppStanding)) / 26.0f : 0.5f;
     // [19-20] avg strength
-    out[19] = myStanding > 0 ? (mySTSum / myStanding) / 5.0f : 0.0f;
-    out[20] = oppStanding > 0 ? (oppSTSum / oppStanding) / 5.0f : 0.0f;
+    out[19] = myStanding > 0 ? (mySTSum / static_cast<float>(myStanding)) / 5.0f : 0.0f;
+    out[20] = oppStanding > 0 ? (oppSTSum / static_cast<float>(oppStanding)) / 5.0f : 0.0f;
     // [21] cage count
-    out[21] = std::min(cageCount / 4.0f, 1.0f);
+    out[21] = std::min(static_cast<float>(cageCount) / 4.0f, 1.0f);
     // [22] is receiving
     out[22] = isReceiving ? 1.0f : 0.0f;
     // [23] is my turn
@@ -546,10 +544,10 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     // [29] bias
     out[29] = 1.0f;
     // [30-31] sideline fraction
-    out[30] = myStanding > 0 ? static_cast<float>(mySideline) / myStanding : 0.0f;
-    out[31] = oppStanding > 0 ? static_cast<float>(oppSideline) / oppStanding : 0.0f;
+    out[30] = myStanding > 0 ? static_cast<float>(mySideline) / static_cast<float>(myStanding) : 0.0f;
+    out[31] = oppStanding > 0 ? static_cast<float>(oppSideline) / static_cast<float>(oppStanding) : 0.0f;
     // [32] turns remaining
-    out[32] = turnsRemaining / 8.0f;
+    out[32] = static_cast<float>(turnsRemaining) / 8.0f;
     // [33] score advantage with ball
     out[33] = scoreAdvWithBall;
     // [34] carrier near endzone
@@ -557,69 +555,69 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     // [35] stall incentive
     out[35] = stallIncentive;
     // [36-37] avg armour
-    out[36] = myStanding > 0 ? (myAVSum / myStanding) / 10.0f : 0.0f;
-    out[37] = oppStanding > 0 ? (oppAVSum / oppStanding) / 10.0f : 0.0f;
+    out[36] = myStanding > 0 ? (myAVSum / static_cast<float>(myStanding)) / 10.0f : 0.0f;
+    out[37] = oppStanding > 0 ? (oppAVSum / static_cast<float>(oppStanding)) / 10.0f : 0.0f;
     // [38-39] avg agility
-    out[38] = myStanding > 0 ? (myAGSum / myStanding) / 5.0f : 0.0f;
-    out[39] = oppStanding > 0 ? (oppAGSum / oppStanding) / 5.0f : 0.0f;
+    out[38] = myStanding > 0 ? (myAGSum / static_cast<float>(myStanding)) / 5.0f : 0.0f;
+    out[39] = oppStanding > 0 ? (oppAGSum / static_cast<float>(oppStanding)) / 5.0f : 0.0f;
     // [40] carrier TZ count
-    out[40] = iHaveBall ? std::min(carrierTZCount / 4.0f, 1.0f) : 0.0f;
+    out[40] = iHaveBall ? std::min(static_cast<float>(carrierTZCount) / 4.0f, 1.0f) : 0.0f;
     // [41] scoring threat
     out[41] = scoringThreat ? 1.0f : 0.0f;
     // [42] opp scoring threat
     out[42] = oppScoringThreat ? 1.0f : 0.0f;
     // [43-44] engaged fraction
-    out[43] = myStanding > 0 ? static_cast<float>(myEngaged) / myStanding : 0.0f;
-    out[44] = oppStanding > 0 ? static_cast<float>(oppEngaged) / oppStanding : 0.0f;
+    out[43] = myStanding > 0 ? static_cast<float>(myEngaged) / static_cast<float>(myStanding) : 0.0f;
+    out[44] = oppStanding > 0 ? static_cast<float>(oppEngaged) / static_cast<float>(oppStanding) : 0.0f;
     // [45-46] prone/stunned
-    out[45] = myProneStunned / 11.0f;
-    out[46] = oppProneStunned / 11.0f;
+    out[45] = static_cast<float>(myProneStunned) / 11.0f;
+    out[46] = static_cast<float>(oppProneStunned) / 11.0f;
     // [47] free players
-    out[47] = (myStanding - myEngaged) / 11.0f;
+    out[47] = static_cast<float>(myStanding - myEngaged) / 11.0f;
     // [48-49] block skill fraction
-    out[48] = myStanding > 0 ? static_cast<float>(myBlock) / myStanding : 0.0f;
-    out[49] = oppStanding > 0 ? static_cast<float>(oppBlock) / oppStanding : 0.0f;
+    out[48] = myStanding > 0 ? static_cast<float>(myBlock) / static_cast<float>(myStanding) : 0.0f;
+    out[49] = oppStanding > 0 ? static_cast<float>(oppBlock) / static_cast<float>(oppStanding) : 0.0f;
     // [50-51] dodge skill fraction
-    out[50] = myStanding > 0 ? static_cast<float>(myDodge) / myStanding : 0.0f;
-    out[51] = oppStanding > 0 ? static_cast<float>(oppDodge) / oppStanding : 0.0f;
+    out[50] = myStanding > 0 ? static_cast<float>(myDodge) / static_cast<float>(myStanding) : 0.0f;
+    out[51] = oppStanding > 0 ? static_cast<float>(oppDodge) / static_cast<float>(oppStanding) : 0.0f;
     // [52] guard fraction
-    out[52] = myStanding > 0 ? static_cast<float>(myGuard) / myStanding : 0.0f;
+    out[52] = myStanding > 0 ? static_cast<float>(myGuard) / static_cast<float>(myStanding) : 0.0f;
     // [53] mighty blow fraction
-    out[53] = myStanding > 0 ? static_cast<float>(myMightyBlow) / myStanding : 0.0f;
+    out[53] = myStanding > 0 ? static_cast<float>(myMightyBlow) / static_cast<float>(myStanding) : 0.0f;
     // [54] claw fraction
-    out[54] = myStanding > 0 ? static_cast<float>(myClaw) / myStanding : 0.0f;
+    out[54] = myStanding > 0 ? static_cast<float>(myClaw) / static_cast<float>(myStanding) : 0.0f;
     // [55] regen fraction
-    out[55] = myTotal > 0 ? static_cast<float>(myRegen) / myTotal : 0.0f;
+    out[55] = myTotal > 0 ? static_cast<float>(myRegen) / static_cast<float>(myTotal) : 0.0f;
 
     // === NEW strategic pattern features [56-69] ===
     // [56] cage_diagonal_quality
-    out[56] = cageDiagonal / 4.0f;
+    out[56] = static_cast<float>(cageDiagonal) / 4.0f;
     // [57] cage_overload_risk
     out[57] = cageOverloadRisk;
     // [58] opp_cage_diagonal_quality
-    out[58] = oppCageDiagonal / 4.0f;
+    out[58] = static_cast<float>(oppCageDiagonal) / 4.0f;
     // [59] carrier_can_score (MA+2GFI >= dist)
     out[59] = carrierCanScore ? 1.0f : 0.0f;
     // [60] pass_scoring_threat (normalized by 3 = good count)
-    out[60] = std::min(passThreats / 3.0f, 1.0f);
+    out[60] = std::min(static_cast<float>(passThreats) / 3.0f, 1.0f);
     // [61] frenzy_trap_risk (frenzy players in danger / total frenzy, or 0)
-    out[61] = myFrenzyCount > 0 ? static_cast<float>(frenzyTraps) / myFrenzyCount : 0.0f;
+    out[61] = myFrenzyCount > 0 ? static_cast<float>(frenzyTraps) / static_cast<float>(myFrenzyCount) : 0.0f;
     // [62] screen_between_ball (defenders between opp carrier and my endzone /5)
-    out[62] = oppHasBall ? std::min(screenCount / 5.0f, 1.0f) : 0.0f;
+    out[62] = oppHasBall ? std::min(static_cast<float>(screenCount) / 5.0f, 1.0f) : 0.0f;
     // [63] carrier_blitzable (binary — very bad if true)
     out[63] = (iHaveBall && carrierBlitzable) ? 1.0f : 0.0f;
     // [64] surfable_opponents (crowd-surf targets /3)
-    out[64] = std::min(surfableOpps / 3.0f, 1.0f);
+    out[64] = std::min(static_cast<float>(surfableOpps) / 3.0f, 1.0f);
     // [65] favorable_blocks (/my_standing)
-    out[65] = myStanding > 0 ? std::min(static_cast<float>(favorableBlocks) / myStanding, 1.0f) : 0.0f;
+    out[65] = myStanding > 0 ? std::min(static_cast<float>(favorableBlocks) / static_cast<float>(myStanding), 1.0f) : 0.0f;
     // [66] one_turn_td_vulnerability (binary)
     out[66] = oneTurnTDVuln ? 1.0f : 0.0f;
     // [67] loose_ball_proximity (1.0 = I'm much closer)
     out[67] = looseBallProx;
     // [68] deep_safety_count (/3 = ideal)
-    out[68] = std::min(deepSafeties / 3.0f, 1.0f);
+    out[68] = std::min(static_cast<float>(deepSafeties) / 3.0f, 1.0f);
     // [69] isolation_count (/my_standing, higher = worse)
-    out[69] = myStanding > 0 ? static_cast<float>(isolatedCount) / myStanding : 0.0f;
+    out[69] = myStanding > 0 ? static_cast<float>(isolatedCount) / static_cast<float>(myStanding) : 0.0f;
     // fix #3: loose-ball field-position features (representability of the scoring opportunity)
     out[70] = looseBallDistToTd;  // loose ball's distance to the endzone I attack (0.5 if held/off-pitch)
     out[71] = myNearestToBall;    // absolute distance of my closest standing player to the ball

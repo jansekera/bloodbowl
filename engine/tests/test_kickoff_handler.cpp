@@ -62,7 +62,6 @@ TEST(KickoffHandler, CheeringFansWinnerGetsReroll) {
 }
 
 TEST(KickoffHandler, ChangingWeatherChanges) {
-    auto gs = makeKickoffState();
     std::vector<GameEvent> events;
 
     // Run many kickoffs and check at least one weather change event
@@ -224,7 +223,7 @@ TEST(KickoffHandler, KickoffKeepsMatchWeatherUnlessChangingWeather) {
     for (uint64_t seed = 1; seed <= 200; ++seed) {
         auto gs = makeKickoffState();
         gs.weather = Weather::BLIZZARD;
-        DiceRoller dice(seed);
+        DiceRoller dice(static_cast<uint32_t>(seed));
         std::vector<GameEvent> events;
         resolveKickoff(gs, dice, &events);
         bool changing = false;
@@ -1373,7 +1372,7 @@ TEST(KickoffTable, ThrowARockCanHitAPlayerBeyondTheSixth) {
     resolveKickoff(gs, dice, nullptr);
     EXPECT_FALSE(gs.getPlayer(away[7]).isOnPitch()) << "osmý hráč zasažen a zraněn";
     for (int i = 0; i < 11; i++)
-        if (i != 7) EXPECT_TRUE(gs.getPlayer(away[i]).isOnPitch()) << "hráč " << i << " zasažen být neměl";
+        if (i != 7) { EXPECT_TRUE(gs.getPlayer(away[i]).isOnPitch()) << "hráč " << i << " zasažen být neměl"; }
 }
 
 // Hlídka (09.10.2026). ř. 1347-1349: „only players on the pitch are eligible“ — způsobilý je každý

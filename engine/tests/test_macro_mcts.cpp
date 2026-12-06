@@ -529,7 +529,7 @@ TEST(MacroMCTS, RepositionFloorNoOpAtSmallNodes) {
     ASSERT_GE(blitzPrior, 0.0f);
     // At n<=12, raw uniform 1/n >= 0.0833 > 0.08, so the new floor never
     // binds -- priors must be identical to the pre-patch code (no-op).
-    EXPECT_NEAR(repoPrior / blitzPrior, (1.0f / n) / 0.20f, 1e-4f);
+    EXPECT_NEAR(repoPrior / blitzPrior, (1.0f / static_cast<float>(n)) / 0.20f, 1e-4f);
 }
 
 TEST(MacroMCTS, OffensivePriorsUntouchedByDefensiveRebalance) {

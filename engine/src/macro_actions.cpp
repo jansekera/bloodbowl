@@ -2659,8 +2659,6 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
         int gfi = carrier->rooted ? 0
                 : maxGfiSquares(*carrier);
         int maxReach = carrier->movementRemaining + gfi;
-        int ezX = endzoneX(mySide);
-        int dx = forwardDx(mySide);
 
         // Carrier can't directly score (SCORE not available) or would need to go through enemies
         if (dist > 0 && dist <= maxReach) {
@@ -3247,8 +3245,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 if (cageCount >= 2) {
                     Position bestCorner = oppCarrierPtr->position;
                     int minFriendlyTZ = 999;
-                    auto adj = oppCarrierPtr->position.getAdjacent();
-                    for (auto& apos : adj) {
+                    for (auto& apos : oppCarrierPtr->position.getAdjacent()) {
                         if (!apos.isOnPitch()) continue;
                         if (state.getPlayerAtPosition(apos)) continue;
                         int friendlyTZ = countTacklezones(state, apos, opponent(mySide));
@@ -5245,7 +5242,7 @@ void extractMacroFeatures(const GameState& state, const Macro& macro, float* out
         if (p.isOnPitch()) {
             int dist = distToEndzone(p.position, mySide);
             int ma = p.movementRemaining + maxGfiSquares(p);
-            out[10] = std::min(1.0f, static_cast<float>(ma) / std::max(dist, 1));
+            out[10] = std::min(1.0f, static_cast<float>(ma) / static_cast<float>(std::max(dist, 1)));
         }
     }
 
@@ -5258,7 +5255,7 @@ void extractMacroFeatures(const GameState& state, const Macro& macro, float* out
         if (att.isOnPitch() && def.isOnPitch()) {
             bool isBlitz = (macro.type == MacroType::BLITZ);
             int dice = getBlockDiceCount(state, att, def, isBlitz, false);
-            out[11] = dice / 3.0f;
+            out[11] = static_cast<float>(dice) / 3.0f;
         }
     } else if (macro.type == MacroType::BLITZ && macro.targetId > 0 && macro.playerId <= 0) {
         // Blitz with unspecified blitzer — estimate based on target
@@ -5294,7 +5291,7 @@ void extractMacroFeatures(const GameState& state, const Macro& macro, float* out
                     // OPRAVENO 26.10.2026 — bylo `dist - MA` i se záporným MA (po GFI), takže GFI vycházelo o
                     // jedno navíc za každou už použitou; při MA ≤ 0 je každé další pole právě jedna GFI.
                     int gfis = std::max(0, dist - std::max(0, static_cast<int>(p.movementRemaining)));
-                    out[13] = gfis * 0.17f; // ~1/6 per GFI
+                    out[13] = static_cast<float>(gfis) * 0.17f; // ~1/6 per GFI
                 }
             }
             break;
@@ -5334,7 +5331,7 @@ void extractMacroFeatures(const GameState& state, const Macro& macro, float* out
         const Player& p = state.getPlayer(macro.playerId);
         if (p.isOnPitch()) {
             int steps = std::max(1, p.movementRemaining / 2);
-            out[14] = std::min(1.0f, steps / 6.0f);
+            out[14] = std::min(1.0f, static_cast<float>(steps) / 6.0f);
         }
     } else if (macro.type == MacroType::REPOSITION) {
         out[14] = 0.3f;

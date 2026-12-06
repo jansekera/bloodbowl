@@ -25,7 +25,7 @@ Player& put(GameState& gs, TeamSide side, int n, Position pos, int ma = 6, int s
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st), static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
     return p;
 }
 
@@ -132,7 +132,7 @@ GameState fans(int oolGani) {
     auto gs = emptyState();
     put(gs, TeamSide::HOME, 0, {5, 5});
     put(gs, TeamSide::AWAY, 0, {20, 7});
-    for (int i = 0; i < oolGani; ++i) put(gs, TeamSide::HOME, 1 + i, {5, 7 + i}).skills.add(SkillName::FanFavourite);
+    for (int i = 0; i < oolGani; ++i) put(gs, TeamSide::HOME, 1 + i, {5, static_cast<int8_t>(7 + i)}).skills.add(SkillName::FanFavourite);
     return gs;
 }
 }  // namespace

@@ -105,7 +105,6 @@ TempoSnapshot tempoSnapshot(const GameState& state, const Player& carrier,
     TempoSnapshot t;
     const int ezX = (mySide == TeamSide::HOME) ? 25 : 0;
     const int dist = std::abs(carrier.position.x - ezX);
-    const TeamState& my = state.getTeamState(mySide);
     const int turnsLeft = turnsLeftInclOf(state, mySide);
     const int usable = std::max(1, turnsLeft - CageAdvancePlanner::RESERVE_TURNS);
 
@@ -1350,11 +1349,11 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
 
     TeamSide mySide = carrier.teamSide;
     int dx = forwardDx(mySide);
-    auto legsAreSafe = [&](CageAdvancePlan& plan, int step, const AssignmentResult& assign) -> bool {
-        plan.step = step;
-        plan.filledCorners = assign.filled;
-        plan.openCorners = assign.open;
-        plan.gfiCorners = assign.gfi;
+    auto legsAreSafe = [&](CageAdvancePlan& candPlan, int step, const AssignmentResult& assign) -> bool {
+        candPlan.step = step;
+        candPlan.filledCorners = assign.filled;
+        candPlan.openCorners = assign.open;
+        candPlan.gfiCorners = assign.gfi;
 
         // --- Macros. Base order: front movers, back movers, carrier last
         // (risk-last -- the screen forms before the carrier commits, and a GFI
@@ -1371,9 +1370,9 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
             macros.push_back(m);
             macroGfi.push_back(sa.needsGfi);
         }
-        if (plan.step > 0) {   // cage-fill (step 0) never moves the carrier
+        if (candPlan.step > 0) {   // cage-fill (step 0) never moves the carrier
             Macro cm{MacroType::REPOSITION, carrier.id, -1, assign.newCarrierPos};
-            cm.gfiAllowance = plan.carrierGfi;
+            cm.gfiAllowance = candPlan.carrierGfi;
             cm.cageManaged = true;
             macros.push_back(cm);
             macroGfi.push_back(false);
@@ -1436,13 +1435,13 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
                             pr.pto, ceiling, pr.meanActions,
                             m.targetPos.x, m.targetPos.y);
                 }
-                plan.verdict = CageAdvanceVerdict::DICEY;
-                plan.diceyLegIdx = static_cast<int>(i);
-                plan.diceyPto = pr.pto;
-                plan.diceyCeil = ceiling;
-                plan.diceyMeanActs = pr.meanActions;
-                plan.diagMacros = macros;
-                plan.diagMacroCornerGfi.assign(macroGfi.begin(), macroGfi.end());
+                candPlan.verdict = CageAdvanceVerdict::DICEY;
+                candPlan.diceyLegIdx = static_cast<int>(i);
+                candPlan.diceyPto = pr.pto;
+                candPlan.diceyCeil = ceiling;
+                candPlan.diceyMeanActs = pr.meanActions;
+                candPlan.diagMacros = macros;
+                candPlan.diagMacroCornerGfi.assign(macroGfi.begin(), macroGfi.end());
                 return false;
             }
             // Execute on the projection. The macro is probed within its risk
@@ -1480,26 +1479,26 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
                             moved.position.y, (int)r.turnover, (int)dbg.phase,
                             r.actions.size());
                 }
-                plan.verdict = CageAdvanceVerdict::DICEY;
-                plan.diceyLegIdx = static_cast<int>(i);
-                plan.diceyPto = pr.pto;
-                plan.diceyCeil = ceiling;
-                plan.diceyMeanActs = pr.meanActions;
-                plan.diceyExecFail = true;
-                plan.diagMacros = macros;
-                plan.diagMacroCornerGfi.assign(macroGfi.begin(), macroGfi.end());
+                candPlan.verdict = CageAdvanceVerdict::DICEY;
+                candPlan.diceyLegIdx = static_cast<int>(i);
+                candPlan.diceyPto = pr.pto;
+                candPlan.diceyCeil = ceiling;
+                candPlan.diceyMeanActs = pr.meanActions;
+                candPlan.diceyExecFail = true;
+                candPlan.diagMacros = macros;
+                candPlan.diagMacroCornerGfi.assign(macroGfi.begin(), macroGfi.end());
                 return false;
             }
         }
 
-        plan.planValue = evaler_.evaluateLeaf(projected, mySide);
+        candPlan.planValue = evaler_.evaluateLeaf(projected, mySide);
         if (projected.ball.isHeld && projected.ball.carrierId == carrier.id) {
-            plan.blitzThreat = bb::blitzThreat(projected, projected.getPlayer(carrier.id));
-            plan.blitzThreatKnown = true;
+            candPlan.blitzThreat = bb::blitzThreat(projected, projected.getPlayer(carrier.id));
+            candPlan.blitzThreatKnown = true;
         }
-        plan.macros = std::move(macros);
-        plan.verdict = CageAdvanceVerdict::PLAN_READY;
-        plan.valid = true;
+        candPlan.macros = std::move(macros);
+        candPlan.verdict = CageAdvanceVerdict::PLAN_READY;
+        candPlan.valid = true;
         return true;
     };
 
@@ -1755,7 +1754,6 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
 
     // --- Tempo: computed, never a constant (constraint 1). Same
     // turnsLeft = 9 - turnNumber schedule simulate()'s idealDist pacing uses.
-    const TeamState& my = state.getTeamState(mySide);
     int dist = distToEndzone(carrier.position, mySide);
     int turnsLeft = turnsLeftInclOf(state, mySide);
     // DIAG/EXPERIMENT (2026-08-06 tempo doctrine A/B, config_.cageGrind,

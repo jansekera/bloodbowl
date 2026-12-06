@@ -45,6 +45,11 @@ add_library(bb_engine SHARED
     src/one_cage.cpp
     src/board_snapshot.cpp
 )
+
+# R10 (6.12.2026, evidence/pravidla_a_postupy_20261205.md): varování překladače jsou chyby —
+# engine, CLI, Python modul i testy (gtest samotný ne: jeho cíle jsou mimo).
+set(BB_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
+target_compile_options(bb_engine PRIVATE ${BB_WARNINGS} -Werror)
 target_include_directories(bb_engine PUBLIC include third_party)
 
 # Google Test
@@ -103,6 +108,7 @@ add_executable(bb_tests
     tests/test_policies.cpp
 )
 target_link_libraries(bb_tests PRIVATE bb_engine GTest::gtest_main)
+target_compile_options(bb_tests PRIVATE ${BB_WARNINGS} -Werror)
 
 include(GoogleTest)
 gtest_discover_tests(bb_tests)
@@ -110,12 +116,14 @@ gtest_discover_tests(bb_tests)
 # MCTS CLI
 add_executable(mcts_cli cli/mcts_cli.cpp)
 target_link_libraries(mcts_cli PRIVATE bb_engine)
+target_compile_options(mcts_cli PRIVATE ${BB_WARNINGS} -Werror)
 
 # Python bindings (pybind11)
 find_package(pybind11 QUIET)
 if(pybind11_FOUND)
     pybind11_add_module(bb_engine_py python/bb_module.cpp)
     target_link_libraries(bb_engine_py PRIVATE bb_engine)
+    target_compile_options(bb_engine_py PRIVATE ${BB_WARNINGS} -Werror)
     set_target_properties(bb_engine_py PROPERTIES OUTPUT_NAME bb_engine)
     message(STATUS "pybind11 found - building Python module")
 else()

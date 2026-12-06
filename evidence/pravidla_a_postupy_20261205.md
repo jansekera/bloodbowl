@@ -202,3 +202,16 @@ Zvláštní build (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`, Release, `b
 - podle druhu: `-Wconversion` 104, `unused-but-set-variable` 27, `dangling-else` 22 (vše v testech — `EXPECT` v `if` bez závorek), `unused-variable` 18, `unused-parameter` 18, `narrowing` 6, `unused-function` 4, `shadow` 3, `parentheses` 1
 - v produkčním kódu prohlédnuto: `position.h:26` `isInWideZone` — závorky chybí, ale logika správná (`&&` váže silněji) ⇒ jen doplnit; `block_handler.cpp:1139` `attOldPos` nastavená a nepoužitá (mrtvá); `game_simulator.cpp:115` `placeTeam` nepoužitá funkce; `cage_advance.cpp:108/1758` `my`, `macro_actions.cpp:2662` `ezX`/`dx` nepoužité; 3× stínění (`plan`, `adj`, `opp`); `mcts.cpp:277` nepoužité parametry
 - ⇒ **počet je malý — místo baseline navrhuji vyčistit vše a zapnout přepínače natrvalo s `-Werror`** (druhá část: po souborech, `make check` + zlaté přehrávání T9 kvůli převodům v `feature_extractor`)
+
+## R10 — druhá část 6. 12. 2026: zdroj enginu čistý, `-Werror` zapnuto
+
+- **src + include + `mcts_cli` + `bb_engine_py`: 0 varování**, v `CMakeLists.txt` `BB_WARNINGS` + `-Werror` na `bb_engine`, `mcts_cli`, `bb_engine_py` (pozitivní kontrola: sonda s nepoužitou proměnnou překlad zastaví).
+- Co se změnilo (chování beze změny): převody int→float explicitně `static_cast<float>` (táž hodnota; celočíselná dělení ponechána, kde byla); závorky v `isInWideZone`; pryč mrtvé `attOldPos`, `placeTeam`, `my` ×2, `ezX`/`dx`, `deepestOppX`; nepoužité parametry `MCTSSearch::backpropagate` odstraněny; stínění přejmenováno (`candPlan`, `adjOpp`, `mac` v `bb_module.cpp` — ten první měření nekrylo).
+- Ověření: greedy 3×20 her (semínka 1–3) před/po **shodné**; 8 her macro-MCTS přes `diag_replay … collect` (TV1500 orc + wood-elf, SEED_BASE 20261206, zmrazené 125eed7d × nové) **8/8 bitově shodných** (měřidlo rozdíl umí: každá hra má jiný otisk; v ab21 se při změně enginu hry rozešly).
+- **Testy: 117 → 0 varování**, `BB_WARNINGS` + `-Werror` i na `bb_tests`. Co se při tom našlo a opravilo:
+  - prázdný RAII `ProneArmOn` (zbytek vypínače M13 odebraného 02.09.) ve 12 testech — pryč (žádné fallbacky);
+  - **`placePlayer(…, TeamSide side, …)` ve 14 souborech stranu tiše ignoroval** (strana se bere z id) — test, který omylem pošle hráče 12 jako HOME, by testoval něco jiného, než píše; teď `EXPECT_EQ(p.teamSide, side)`; ⚠️ 16 kopií téhož pomocníka = nález DRY ⇒ společný `tests/test_support.h` (kniha P344);
+  - nepoužité `result` (22×), `gs`, `action`, funkce `actionIsAvailable` ×2, `plannerConfig`, parametr `cageConfig(enable)`;
+  - 22× `if (…) EXPECT_…;` bez závorek (`dangling-else` — makra gtest mají vlastní `else`) ⇒ závorky;
+  - převody `int` → `int8_t`/`float` explicitně.
+- ⇒ **R10 hotovo.** Nové varování = rozbitý build (gcc/clang novější verze může přidat nová — opravit, ne vypnout).

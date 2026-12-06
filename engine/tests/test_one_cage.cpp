@@ -123,8 +123,9 @@ TEST(OneCageStart, NobodyStandsDeeperThanTheBallHandlerAtReceive) {
         bool rosterHasSureHands = false;
         for (int t = 0; t < r->positionalCount; ++t)
             rosterHasSureHands |= r->positionals[t].skills.has(SkillName::SureHands);
-        if (rosterHasSureHands)   // wood-elf Sure Hands nemá: hlouběji jde nejobratnější
+        if (rosterHasSureHands) {   // wood-elf Sure Hands nemá: hlouběji jde nejobratnější
             EXPECT_TRUE(deep->hasSkill(SkillName::SureHands)) << name << ": " << deep->positionName;
+        }
     }
 }
 
@@ -441,7 +442,7 @@ TEST(OneCageScoringRange, CarrierWhoWalksInWithoutDiceIsLeftToTheSearchWhenThrea
     ASSERT_GT(blitzThreat(b.s, b.s.getPlayer(1)), 0.05);
     CageController cc(nullptr, cfg(), 1);
     Macro m;
-    if (cc.next(b.s, m)) EXPECT_NE(m.playerId, 1) << "řadič nosiče nedrží — smí jen rány na soupeře u něj";
+    if (cc.next(b.s, m)) { EXPECT_NE(m.playerId, 1) << "řadič nosiče nedrží — smí jen rány na soupeře u něj"; }
     EXPECT_FALSE(cc.forbidsCarrierMove(b.s, Macro{MacroType::SCORE, 1, -1, {-1, -1}})) << "skórovat smí";
 }
 
@@ -2092,7 +2093,7 @@ TEST(OneCageMate, AThreatenedCarrierHandsOffToATeammateWhoRunsOutOfReach) {
         Macro m;
         const bool any = cc.next(b.s, m);
         setCageFeaturesOff(0);
-        if (any) EXPECT_NE(m.type, MacroType::HAND_OFF_SCORE);
+        if (any) { EXPECT_NE(m.type, MacroType::HAND_OFF_SCORE); }
     }
 }
 
@@ -2562,7 +2563,7 @@ TEST(OneCageMate, TheEscapeMayUseGoingForItOnlyWhenNoRollFreeSafeSquareExists) {
     auto board = [](int ma, int8_t oppX = 4) {
         Board b(2);
         b.put(1, TeamSide::HOME, {8, 7}, 4);
-        b.put(6, TeamSide::HOME, {9, 7}, ma, 3, {SkillName::Catch}).stats.agility = 4;
+        b.put(6, TeamSide::HOME, {9, 7}, static_cast<int8_t>(ma), 3, {SkillName::Catch}).stats.agility = 4;
         b.put(13, TeamSide::AWAY, {oppX, 7}, 6, 5);
         b.s.ball = BallState::carried({8, 7}, 1);
         return b;
@@ -2602,7 +2603,7 @@ TEST(OneCageMate, TheEscapeMayUseGoingForItOnlyWhenNoRollFreeSafeSquareExists) {
         Macro m;
         const bool any = cc.next(b.s, m);
         setExtraFeaturesOff(0);
-        if (any) EXPECT_NE(m.type, MacroType::HAND_OFF_SCORE);
+        if (any) { EXPECT_NE(m.type, MacroType::HAND_OFF_SCORE); }
     }
     {
         Board b = board(6);
@@ -2895,7 +2896,7 @@ TEST(OneCageWallClear, BlitzOnTheEndThenTheCornerBlocksInwardsAllOnTwoDiceOurs) 
     // předpoklad: bez pomoci nejde rána na dvě kostky naše nikde (proto dřív posun po řadách)
     for (int att : {4, 5}) for (int def = 13; def <= 17; ++def) {
         const Player& a = b.s.getPlayer(att);
-        if (a.position.distanceTo(b.s.getPlayer(def).position) == 1) ASSERT_LT(blockDiceCount(b.s, a, b.s.getPlayer(def)), 2);
+        if (a.position.distanceTo(b.s.getPlayer(def).position) == 1) { ASSERT_LT(blockDiceCount(b.s, a, b.s.getPlayer(def)), 2); }
     }
     const std::vector<Hit> hits = wallClearTurn(b);
     ASSERT_GE(hits.size(), 2u);
@@ -3023,14 +3024,14 @@ TEST(OneCageWallClear, AHitWhoseAssistDidNotArriveIsNotPlayedEvenWithBlock) {
                 GameState s = b.s.clone();
                 s.getPlayer(m.playerId).position = m.viaPos;
                 const int dice = blockDiceCount(s, s.getPlayer(m.playerId), s.getPlayer(m.targetId));
-                if (off) EXPECT_GE(dice, 2) << "bez N6: blitz hráče " << m.playerId;
+                if (off) { EXPECT_GE(dice, 2) << "bez N6: blitz hráče " << m.playerId; }
                 if (dice == 1 && m.playerId == 6) ++oneDie;   // blitz do zdi hráčem 6 s Block (ne blitz do pruhu N2b jiným)
-                if (dice == 1) EXPECT_TRUE(s.getPlayer(m.playerId).hasSkill(SkillName::Block));
+                if (dice == 1) { EXPECT_TRUE(s.getPlayer(m.playerId).hasSkill(SkillName::Block)); }
             }
             play(b.s, m);
         }
         ASSERT_TRUE(skipped);
-        if (!off) EXPECT_GT(oneDie, 0) << "N6: blitz hráče 6 s Block na 1 kostku do zdi se zahraje";
+        if (!off) { EXPECT_GT(oneDie, 0) << "N6: blitz hráče 6 s Block na 1 kostku do zdi se zahraje"; }
     }
 }
 
@@ -3247,7 +3248,7 @@ int expectHitsKeepTheCage(Board& b) {
         for (const auto& [id, pos] : near)
             EXPECT_EQ(b.s.getPlayer(id).position, pos) << "rána " << m.playerId << "→" << m.targetId << " pohnula hráčem " << id;
         const Player& t = b.s.getPlayer(m.targetId);
-        if (t.isOnPitch()) EXPECT_GT(t.position.distanceTo(cp), 1) << "rána " << m.playerId << "→" << m.targetId << " dostala soupeře k nosiči";
+        if (t.isOnPitch()) { EXPECT_GT(t.position.distanceTo(cp), 1) << "rána " << m.playerId << "→" << m.targetId << " dostala soupeře k nosiči"; }
     }
     return wallHits;
 }
@@ -3280,8 +3281,9 @@ TEST(OneCageWallClear, AHitFromBehindDoesNotPushAnOpponentNextToTheCarrier) {
     b.put(6, TeamSide::HOME, {15, 7}, 4, 5);
     for (int id : {15, 16}) b.s.getPlayer(id).stats.strength = 4;   // rohy na zeď nemají 2 kostky ⇒ zbývá rána zezadu
     for (int att : {4, 5}) for (int def : {15, 16})
-        if (b.s.getPlayer(att).position.distanceTo(b.s.getPlayer(def).position) == 1)
+        if (b.s.getPlayer(att).position.distanceTo(b.s.getPlayer(def).position) == 1) {
             ASSERT_LT(blockDiceCount(b.s, b.s.getPlayer(att), b.s.getPlayer(def)), 2) << "předpoklad: roh " << att << " nebije";
+        }
     {
         bool surf = false;
         const GameState sim = previewPushBack(b.s, 6, 15, {15, 7}, false, surf);
@@ -3484,7 +3486,7 @@ TEST(OneCageWallClear, NoMoreWallHitsOnceTheCarrierIsMarked) {
             while (cc.next(b.s, m)) {
                 const bool wallHit = (m.type == MacroType::BLOCK || m.type == MacroType::BLITZ) && m.targetId >= 13 && m.targetId <= 17;
                 if (wallHit) ++wallHits;
-                if (marked) EXPECT_FALSE(wallHit) << "rána do zdi hráčem " << m.playerId << " na " << m.targetId << " (vypnuto " << off << ")";
+                if (marked) { EXPECT_FALSE(wallHit) << "rána do zdi hráčem " << m.playerId << " na " << m.targetId << " (vypnuto " << off << ")"; }
                 play(b.s, m);
                 if (m.type == MacroType::BLITZ && !marked) {
                     EXPECT_EQ(b.s.getPlayerAtPosition({11, 7}), nullptr) << "předpoklad: pole za nosičem volné";

@@ -123,7 +123,7 @@ TEST(MCTS, SearchWithValueFunction) {
     config.maxIterations = 200;
 
     MCTSSearch search(&vf, config, 42);
-    Action action = search.search(state);
+    search.search(state);
 
     EXPECT_GT(search.lastIterations(), 0);
 }

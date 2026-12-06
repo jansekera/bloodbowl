@@ -16,7 +16,7 @@ static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 static GameState makePassSetup() {

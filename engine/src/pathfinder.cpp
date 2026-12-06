@@ -976,7 +976,7 @@ bool canReachAdjacentTo(const GameState& state, const Player& player,
             if (newCost > maxRange) continue;
 
             visited[nIdx] = true;
-            costAt[nIdx] = newCost;
+            costAt[nIdx] = static_cast<int8_t>(newCost);
             queue[qTail++] = {np.x, np.y, static_cast<int8_t>(newCost), false};
         }
     }
