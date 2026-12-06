@@ -1,23 +1,13 @@
 #include <optional>
 #include <gtest/gtest.h>
+#include "test_support.h"
 #include "bb/pass_handler.h"
 #include "bb/ball_handler.h"
 #include "bb/helpers.h"
 #include "bb/rules_engine.h"
 
 using namespace bb;
-
-static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
-                         int ma = 6, int st = 3, int ag = 3, int av = 8) {
-    Player& p = gs.getPlayer(id);
-    p.id = id;
-    p.teamSide = side;
-    p.state = PlayerState::STANDING;
-    p.position = pos;
-    p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
-               static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = static_cast<int8_t>(ma);
-}
+using bb::test::placePlayer;
 
 static GameState makePassSetup() {
     GameState gs;
@@ -198,7 +188,7 @@ TEST(PassHandler, BlizzardLongPassIsRefusedBeforeTheBallIsReleased) {
     gs.weather = Weather::BLIZZARD;
     placePlayer(gs, 1, {3, 7}, TeamSide::HOME);
     gs.getPlayer(1).skills.add(SkillName::HailMaryPass);
-    placePlayer(gs, 10, {8, 7}, TeamSide::AWAY);     // na dráze hodu — dřív by házel na zachycení
+    placePlayer(gs, 20, {8, 7}, TeamSide::AWAY);     // na dráze hodu — dřív by házel na zachycení
     gs.ball = BallState::carried({3, 7}, 1);
 
     FixedDiceRoller dice({});                       // žádná kostka se nesmí hodit
