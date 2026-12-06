@@ -13,6 +13,7 @@ using namespace bb;
 
 static void place(GameState& gs, int id, Position pos, TeamSide side) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {6, 3, 3, 8};

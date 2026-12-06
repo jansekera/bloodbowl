@@ -12,11 +12,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 // ============================================================================
@@ -62,7 +63,7 @@ TEST(BallAndChainHandler, P72TurnsAwayFromOwnPlayersEvenProneOnes) {
     makeBnC(gs, 1, {10, 7}, 1, 7);
     placePlayer(gs, 12, {20, 7}, TeamSide::AWAY);
     for (int id : {2, 3, 4}) {
-        placePlayer(gs, id, {11, 6 + (id - 2)}, TeamSide::HOME);
+        placePlayer(gs, id, {11, static_cast<int8_t>(6 + (id - 2))}, TeamSide::HOME);
         gs.getPlayer(id).state = PlayerState::PRONE;
     }
     FixedDiceRoller dice({3});
@@ -181,8 +182,9 @@ TEST(BallAndChainHandler, NeverEntersASquareStillOccupied) {
     resolveBallAndChain(gs, 1, dice, nullptr);
     for (int a : {1, 12, 13})
         for (int b : {1, 12, 13})
-            if (a < b && gs.getPlayer(a).isOnPitch() && gs.getPlayer(b).isOnPitch())
+            if (a < b && gs.getPlayer(a).isOnPitch() && gs.getPlayer(b).isOnPitch()) {
                 EXPECT_NE(gs.getPlayer(a).position, gs.getPlayer(b).position) << a << " a " << b;
+            }
 }
 
 TEST(BallAndChainHandler, NoHandsBounce) {

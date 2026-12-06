@@ -64,7 +64,7 @@ void extractActionFeatures(const GameState& state, const Action& action, float* 
             if (action.type == ActionType::MOVE && action.target.isOnPitch()) {
                 dist = std::abs(action.target.x - endzoneX);
             }
-            out[10] = dist / 26.0f;
+            out[10] = static_cast<float>(dist) / 26.0f;
         }
 
         // [11] block_dice / 3 (positive = attacker chooses, negative = defender)
@@ -111,7 +111,7 @@ void extractActionFeatures(const GameState& state, const Action& action, float* 
             int moveDist = player.position.distanceTo(action.target);
             int remaining = player.movementRemaining;
             int gfi = std::max(0, moveDist - remaining);
-            out[13] = std::min(gfi, 3) / 3.0f;
+            out[13] = static_cast<float>(std::min(gfi, 3)) / 3.0f;
         }
 
         // [14] target_is_prone (for fouls)
@@ -127,7 +127,7 @@ void extractActionFeatures(const GameState& state, const Action& action, float* 
         // they generalize across HOME/AWAY: progress = 0 own endzone, 1 opponent endzone.
         auto progress = [&](int x) {
             int p = (player.teamSide == TeamSide::HOME) ? x : (25 - x);
-            return std::clamp(p / 25.0f, 0.0f, 1.0f);
+            return std::clamp(static_cast<float>(p) / 25.0f, 0.0f, 1.0f);
         };
 
         // Effective target square: move target if on pitch, else defender position (block/blitz/foul).
@@ -155,14 +155,14 @@ void extractActionFeatures(const GameState& state, const Action& action, float* 
                 // [19] forward delta (signed: + toward opponent endzone)
                 out[19] = progress(eff.x) - progress(player.position.x);
                 // [20] lateral delta
-                out[20] = (eff.y - player.position.y) / 14.0f;
+                out[20] = static_cast<float>(eff.y - player.position.y) / 14.0f;
                 // [21] move distance (Chebyshev) normalized
-                out[21] = std::min(player.position.distanceTo(eff), 14) / 14.0f;
+                out[21] = static_cast<float>(std::min(player.position.distanceTo(eff), 14)) / 14.0f;
             }
         }
 
         // [22] acting player identity within team (distinguishes same-typed moves by different players)
-        out[22] = ((action.playerId - 1) % 11) / 10.0f;
+        out[22] = static_cast<float>((action.playerId - 1) % 11) / 10.0f;
     }
 }
 

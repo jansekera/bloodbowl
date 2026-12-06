@@ -501,7 +501,7 @@ void MacroMCTSSearch::expand(MacroMCTSNode* node, const GameState& state) {
     int n = static_cast<int>(macros.size());
 
     // Compute priors: blend policy network with heuristic priors
-    std::vector<float> priors(n, 1.0f / std::max(n, 1));
+    std::vector<float> priors(n, 1.0f / static_cast<float>(std::max(n, 1)));
 
     // A) Compute policy network priors (if available)
     std::vector<float> policyPriors;
@@ -996,13 +996,12 @@ double MacroMCTSSearch::simulate(const GameState& state, TeamSide perspective) {
         int bashExposure = 0;
         state.forEachOnPitch(perspective, [&](const Player& p) {
             if (p.state != PlayerState::STANDING) return;
-            auto adj = p.position.getAdjacent();
-            for (auto& apos : adj) {
+            for (auto& apos : p.position.getAdjacent()) {
                 if (!apos.isOnPitch()) continue;
-                const Player* opp = state.getPlayerAtPosition(apos);
-                if (opp && opp->teamSide != perspective &&
-                    opp->state == PlayerState::STANDING &&
-                    opp->stats.strength >= 4) {
+                const Player* adjOpp = state.getPlayerAtPosition(apos);
+                if (adjOpp && adjOpp->teamSide != perspective &&
+                    adjOpp->state == PlayerState::STANDING &&
+                    adjOpp->stats.strength >= 4) {
                     bashExposure++;
                     break; // count once per our player
                 }
@@ -1243,7 +1242,7 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
                 for (int i = 0; i < k; ++i) {
                     PolicyDecision::ActionVisit av;
                     extractMacroFeatures(state, sorted[i].macro, av.actionFeatures);
-                    av.visitFraction = static_cast<float>(sorted[i].visits) / totalVisits;
+                    av.visitFraction = static_cast<float>(sorted[i].visits) / static_cast<float>(totalVisits);
                     decision.visits.push_back(av);
                 }
                 decisions_.push_back(std::move(decision));

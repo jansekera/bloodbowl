@@ -55,7 +55,7 @@ GameState makeCageState() {
     return state;
 }
 
-MCTSConfig cageConfig(bool enable = true) {
+MCTSConfig cageConfig() {
     MCTSConfig cfg;
     cfg.maxIterations = 60;
     cfg.timeBudgetMs = 0;
@@ -65,18 +65,6 @@ MCTSConfig cageConfig(bool enable = true) {
 bool hasMacroFor(const CageAdvancePlan& plan, int playerId) {
     return std::any_of(plan.macros.begin(), plan.macros.end(),
                        [&](const Macro& m) { return m.playerId == playerId; });
-}
-
-bool actionIsAvailable(const GameState& state, const Action& a) {
-    std::vector<Action> available;
-    getAvailableActions(state, available);
-    for (auto& av : available) {
-        if (av.type == a.type && av.playerId == a.playerId &&
-            av.targetId == a.targetId && av.target == a.target) {
-            return true;
-        }
-    }
-    return false;
 }
 
 } // anonymous namespace

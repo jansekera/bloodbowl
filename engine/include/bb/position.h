@@ -23,7 +23,7 @@ struct Position {
     }
 
     bool isInWideZone() const {
-        return y >= 0 && y < 4 || y >= 11 && y < PITCH_HEIGHT;
+        return (y >= 0 && y < 4) || (y >= 11 && y < PITCH_HEIGHT);
     }
 
     // Chebyshev distance

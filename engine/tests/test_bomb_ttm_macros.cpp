@@ -19,6 +19,7 @@ using namespace bb;
 static void place(GameState& gs, int id, Position pos, TeamSide side, std::initializer_list<SkillName> skills = {},
                   PlayerStats st = {6, 3, 3, 8}) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = st;

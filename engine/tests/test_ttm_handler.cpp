@@ -9,11 +9,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 // ============================================================================
@@ -70,7 +71,7 @@ TEST(TTMHandler, TheThrowerSubtractsOneFromTheRoll) {
     // passTarget = 7-3 -1(QP) +1 = 4. Hod 3 => NEPROJDE (bez postihu by 3 >= 3
     // proslo). Neni to fumble (fumble je jen prirozena 1), takze se scatteruje.
     FixedDiceRoller dice({3, 3, 3, 3, 5});
-    auto result = resolveThrowTeamMate(gs, 1, 2, {13, 7}, dice, nullptr);
+    resolveThrowTeamMate(gs, 1, 2, {13, 7}, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(2).position, (Position{16, 7}));
 }
 

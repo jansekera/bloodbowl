@@ -107,8 +107,7 @@ private:
     MCTSNode* select(MCTSNode* root);
     void expand(MCTSNode* node, const GameState& state);
     double simulate(const GameState& state, TeamSide perspective);
-    void backpropagate(MCTSNode* node, double value, TeamSide searchingSide,
-                       const GameState& rootState);
+    void backpropagate(MCTSNode* node, double value);
     double rollout(GameState state, TeamSide perspective, int depth);
 
     // Replay actions from root to node on a cloned state

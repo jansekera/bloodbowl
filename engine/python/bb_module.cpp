@@ -812,14 +812,14 @@ PYBIND11_MODULE(bb_engine, m) {
         static_assert(sizeof(macroNames) / sizeof(macroNames[0]) == static_cast<size_t>(bb::MacroType::MACRO_COUNT),
                       "macroNames musí krýt celý výčet MacroType");
         static const char* sourceNames[] = {"cage", "search", "rescue", "greedy_fallback", "no_actions", "escape"};
-        auto macroDict = [](const bb::Macro& m) {
+        auto macroDict = [](const bb::Macro& mac) {
             py::dict d;
-            d["type"] = macroNames[static_cast<size_t>(m.type)];
-            d["player"] = m.playerId;
-            d["target"] = m.targetId;
-            d["target_pos"] = py::make_tuple(m.targetPos.x, m.targetPos.y);
-            d["gfi_allowance"] = m.gfiAllowance;
-            d["declare_blitz"] = m.declareBlitz;   // P156
+            d["type"] = macroNames[static_cast<size_t>(mac.type)];
+            d["player"] = mac.playerId;
+            d["target"] = mac.targetId;
+            d["target_pos"] = py::make_tuple(mac.targetPos.x, mac.targetPos.y);
+            d["gfi_allowance"] = mac.gfiAllowance;
+            d["declare_blitz"] = mac.declareBlitz;   // P156
             return d;
         };
         int decisionsSeen = 0;
