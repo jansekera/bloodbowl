@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "test_support.h"
 #include "bb/block_handler.h"
 #include "bb/helpers.h"
 #include "bb/macro_actions.h"   // M1/N10 arm
@@ -7,17 +8,7 @@
 #include "bb/coach_choice.h"   // P225: kouč dál dostává otázku Stand Firm
 
 using namespace bb;
-
-static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
-                         int ma = 6, int st = 3, int ag = 3, int av = 8) {
-    Player& p = gs.getPlayer(id);
-    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
-    p.state = PlayerState::STANDING;
-    p.position = pos;
-    p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
-               static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = static_cast<int8_t>(ma);
-}
+using bb::test::placePlayer;
 
 TEST(BlockHandler, TwoDiceAdvantage) {
     GameState gs;

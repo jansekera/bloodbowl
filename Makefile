@@ -5,7 +5,7 @@
 
 JOBS ?= 6
 
-.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e
+.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan
 
 check: check-lint check-php check-front check-cpp check-smoke
 	@echo "== check: vše zelené"
@@ -28,6 +28,13 @@ check-lint:
 check-cpp:
 	$(MAKE) -C engine/build -j$(JOBS) bb_tests mcts_cli bb_engine_py
 	engine/build/bb_tests --gtest_brief=1
+
+# R11 (6.12.2026): ASan + UBSan nad C++ testy ve zvláštním buildu engine/build-asan (vytíží stroj, ~ jako check-cpp
+#   bez optimalizace; ne během A/B běhů). Spouští se ručně v pátek / měsíčně, není součástí `check`.
+check-asan:
+	cmake -S engine -B engine/build-asan -DCMAKE_BUILD_TYPE=Debug -DBB_SANITIZE=ON -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=ON
+	$(MAKE) -C engine/build-asan -j$(JOBS) bb_tests
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1 engine/build-asan/bb_tests --gtest_brief=1
 
 # Kouř enginu: 6 celých her greedy × greedy (~2,5 s). Chytí pád nebo zacyklení (timeout 120 s), které unit testy nevidí.
 # Pevné semínko ⇒ stejný běh pokaždé; výsledek her se nekontroluje (pravidlová oprava se neměří zlepšením).

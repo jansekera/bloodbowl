@@ -9,6 +9,8 @@
 
 # C++ engine build
 /engine/build/
+# R11 6.12.: ASan + UBSan build (make check-asan)
+/engine/build-asan/
 
 # Python
 __pycache__/

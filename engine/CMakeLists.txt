@@ -52,6 +52,15 @@ set(BB_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 target_compile_options(bb_engine PRIVATE ${BB_WARNINGS} -Werror)
 target_include_directories(bb_engine PUBLIC include third_party)
 
+# R11 (6.12.2026, evidence/pravidla_a_postupy_20261205.md): ASan + UBSan ve zvláštním buildu (engine/build-asan,
+#   `make check-asan`, pátek/měsíčně). Běžný build beze změny. UBSan nález = pád testu (-fno-sanitize-recover).
+option(BB_SANITIZE "ASan + UBSan pro bb_engine a bb_tests" OFF)
+if(BB_SANITIZE)
+    set(BB_SAN_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_compile_options(bb_engine PUBLIC ${BB_SAN_FLAGS})
+    target_link_options(bb_engine PUBLIC ${BB_SAN_FLAGS})
+endif()
+
 # Google Test
 include(FetchContent)
 FetchContent_Declare(
