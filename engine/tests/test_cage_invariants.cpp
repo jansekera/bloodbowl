@@ -124,10 +124,10 @@ std::string playTurnAndCheck(Board b, std::vector<Macro>* ms = nullptr) {
 
 // Čtyři rohy kolem (x, 7) s pohybem `ma`.
 void cageAround(Board& b, int x, int ma, int firstId = 2) {
-    b.put(firstId, TeamSide::HOME, {static_cast<int8_t>(x - 1), 6}, ma);
-    b.put(firstId + 1, TeamSide::HOME, {static_cast<int8_t>(x - 1), 8}, ma);
-    b.put(firstId + 2, TeamSide::HOME, {static_cast<int8_t>(x + 1), 6}, ma);
-    b.put(firstId + 3, TeamSide::HOME, {static_cast<int8_t>(x + 1), 8}, ma);
+    b.put(firstId, TeamSide::HOME, {static_cast<int8_t>(x - 1), 6}, static_cast<int8_t>(ma));
+    b.put(firstId + 1, TeamSide::HOME, {static_cast<int8_t>(x - 1), 8}, static_cast<int8_t>(ma));
+    b.put(firstId + 2, TeamSide::HOME, {static_cast<int8_t>(x + 1), 6}, static_cast<int8_t>(ma));
+    b.put(firstId + 3, TeamSide::HOME, {static_cast<int8_t>(x + 1), 8}, static_cast<int8_t>(ma));
 }
 
 }  // namespace
@@ -1567,7 +1567,7 @@ N9cOut n9cTurn(bool on, PlayerState lying = PlayerState::PRONE, int ma = 5, bool
     b.put(6, TeamSide::HOME, {16, 7}, 4);
     b.put(7, TeamSide::HOME, {16, 9}, 4, 3, {SkillName::Guard});
     if (filler) b.put(9, TeamSide::HOME, {15, 7}, 4);
-    b.put(12, TeamSide::AWAY, {12, 7}, ma, 3).state = lying;
+    b.put(12, TeamSide::AWAY, {12, 7}, static_cast<int8_t>(ma), 3).state = lying;
     b.put(13, TeamSide::AWAY, {14, 3}, 6, 3);
     b.put(8, TeamSide::HOME, {14, 2}, 4);
     CageController cc(nullptr, cfg(), 1);

@@ -112,57 +112,6 @@ constexpr FormationPos AWAY_DEEP_RECEIVER_FORMATION[11] = {
     {5, 7},
 };
 
-void placeTeam(GameState& state, TeamSide side, const TeamRoster& roster,
-               const FormationPos formation[11]) {
-    int baseId = GameState::baseIdFor(side);
-    int baseLOS = (side == TeamSide::HOME) ? 12 : 13;
-    int idx = 0;
-
-    // Fill 11 player slots from roster positionals
-    int templateIdx = 0;
-    int templateUsed = 0;
-
-    for (int i = 0; i < 11 && templateIdx < roster.positionalCount; ++i) {
-        Player& p = state.getPlayer(baseId + i);
-        p.id = baseId + i;
-        p.teamSide = side;
-        p.state = PlayerState::STANDING;
-        p.position = {
-            static_cast<int8_t>(baseLOS + formation[i].dx),
-            formation[i].y
-        };
-        p.stats = roster.positionals[templateIdx].stats;
-        p.skills = roster.positionals[templateIdx].skills;
-        p.positionName = roster.positionals[templateIdx].name;
-        p.movementRemaining = p.stats.movement;
-        p.hasMoved = false;
-        p.hasActed = false;
-        p.usedBlitz = false;
-        p.blitzBlockThrown = false;
-        p.lostTacklezones = false;
-        p.bigGuyStupefied = false;      // M3: "or the drive ends" 
-        p.bloodlustHungry = false;      // P71: hlad konci s drivem
-        p.proUsedThisTurn = false;
-
-        templateUsed++;
-        if (templateUsed >= roster.positionals[templateIdx].quantity ||
-            templateUsed >= (templateIdx == 0 ? 11 : roster.positionals[templateIdx].quantity)) {
-            // Move to next positional once we've used enough of current type
-            // For the first type (lineman), fill remaining slots
-            templateIdx++;
-            templateUsed = 0;
-        }
-    }
-
-    // Set team state
-    TeamState& ts = state.getTeamState(side);
-    ts.side = side;
-    ts.rerolls = roster.rerolls;  // P287: ze soupisky (dřív napevno 3)
-    ts.bribes = roster.bribes;
-    ts.hasApothecary = roster.hasApothecary;
-    ts.apothecaryUsed = false;
-}
-
 // Build a squad: assign identity to every slot, then put the eleven
 // available starters on the pitch. Package G, layer 2 (2026-08-10): slots
 // 0..10 keep exactly the identities they had before substitutes existed, so

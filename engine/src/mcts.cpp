@@ -149,7 +149,7 @@ Action MCTSSearch::search(const GameState& state) {
         double value = simulate(sim, searchingSide);
 
         // 4. Backpropagate
-        backpropagate(node, value, searchingSide, state);
+        backpropagate(node, value);
 
         iterations++;
     }
@@ -202,7 +202,7 @@ void MCTSSearch::expand(MCTSNode* node, const GameState& state) {
     int n = static_cast<int>(actions.size());
 
     // Compute priors from policy network first (needed for progressive widening)
-    std::vector<float> priors(n, 1.0f / std::max(n, 1));  // default uniform
+    std::vector<float> priors(n, 1.0f / static_cast<float>(std::max(n, 1)));  // default uniform
     if (config_.policy && n > 0) {
         float stateFeats[NUM_FEATURES];
         extractFeatures(state, state.activeTeam, stateFeats);
@@ -273,9 +273,7 @@ double MCTSSearch::simulate(const GameState& state, TeamSide perspective) {
     return std::clamp(value, -1.0, 1.0);
 }
 
-void MCTSSearch::backpropagate(MCTSNode* node, double value,
-                                TeamSide searchingSide,
-                                const GameState& rootState) {
+void MCTSSearch::backpropagate(MCTSNode* node, double value) {
     // Walk up to root, updating each node
     // Value is always from searchingSide's perspective
     while (node) {

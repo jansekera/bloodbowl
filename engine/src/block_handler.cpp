@@ -1136,7 +1136,6 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
                           bool frenzyDisabled) {
     Player& att = state.getPlayer(params.attackerId);
     Player& def = state.getPlayer(params.targetId);
-    Position attOldPos = att.position;
     Position defOldPos = def.position;
 
     // Q3: zaucotvat POKUS jeste nez se cokoli hodi. Frenzy druhy blok se

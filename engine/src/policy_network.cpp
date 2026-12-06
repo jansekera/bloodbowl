@@ -92,7 +92,7 @@ void PolicyNetwork::computePriors(const float* stateFeatures, const float* actio
         }
     } else {
         // Fallback: uniform
-        float uniform = 1.0f / numActions;
+        float uniform = 1.0f / static_cast<float>(numActions);
         for (int i = 0; i < numActions; ++i) {
             outPriors[i] = uniform;
         }

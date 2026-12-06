@@ -11,11 +11,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 TEST(BlockHandler, TwoDiceAdvantage) {
@@ -136,7 +137,7 @@ TEST(BlockHandler, TackleNegatesDodgeOnDS) {
     // Armor: 3+3=6 ≤ 8
     FixedDiceRoller dice({5, 3, 3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
 }
 
@@ -147,7 +148,7 @@ TEST(BlockHandler, PushbackBasic) {
     // Roll PUSHED (D6=3). Pushed east → (12,7)
     FixedDiceRoller dice({3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).position, (Position{12, 7}));
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STANDING);
     // Attacker follows up
@@ -217,7 +218,7 @@ TEST(BlockHandler, ChainPushOntoLooseBallBounces) {
     // it scatters (D8=3 -> East -> (14,7)).
     FixedDiceRoller dice({3, 3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(13).position, (Position{13, 7}));
     EXPECT_FALSE(gs.ball.isHeld);
     EXPECT_EQ(gs.ball.position, (Position{14, 7}));
@@ -276,7 +277,7 @@ TEST(BlockHandler, KnockdownBounceCanLandOnFollowedUpAttacker) {
     // stands. AG3 target 4, roll 5 -> catch succeeds.
     FixedDiceRoller dice({6, 3, 3, 7, 5});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(1).position, (Position{11, 7}));
     EXPECT_TRUE(gs.ball.isHeld);
     EXPECT_EQ(gs.ball.carrierId, 1);
@@ -304,7 +305,7 @@ TEST(BlockHandler, StandFirmPrevents) {
     // Roll PUSHED. StandFirm blocks push
     FixedDiceRoller dice({3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).position, (Position{11, 7})); // didn't move
 }
 
@@ -317,7 +318,7 @@ TEST(BlockHandler, JuggernautIgnoresStandFirmOnBlitz) {
     // Roll PUSHED on blitz. Juggernaut ignores StandFirm
     FixedDiceRoller dice({3});
     BlockParams params{1, 12, true, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_NE(gs.getPlayer(12).position, (Position{11, 7})); // pushed
 }
 
@@ -334,7 +335,7 @@ TEST(BlockHandler, MightyBlowAndClaw) {
     // case is that Claw and Mighty Blow still compose on the armour roll.
     FixedDiceRoller dice({6, 4, 3, 3, 3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STUNNED);
 }
 
@@ -416,7 +417,7 @@ TEST(BlockHandler, DauntlessSuccess) {
     // Then block die: DD. Armor: 3+3=6 ≤ 9
     FixedDiceRoller dice({4, 6, 3, 3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
 }
 
@@ -574,7 +575,7 @@ TEST(BlockHandler, StripBall) {
     // Ball bounces from (12,7): D8=3 → (13,7)
     FixedDiceRoller dice({3, 3});
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_FALSE(gs.ball.isHeld);
 }
 
@@ -590,7 +591,7 @@ TEST(BlockHandler, StripBallNegatedBySureHands) {
     FixedDiceRoller dice({3, 3});
     BlockParams params{1, 12, false, false};
     std::vector<GameEvent> events;
-    auto result = resolveBlock(gs, params, dice, &events);
+    resolveBlock(gs, params, dice, &events);
     EXPECT_TRUE(gs.ball.isHeld);
     EXPECT_EQ(gs.ball.carrierId, 12);
     bool sawSureHands = false;
@@ -756,7 +757,7 @@ TEST(BlockHandler, MultipleBlockBothResolve) {
     // Block 2: same
     // Roll: DD, DD → armor: 3+3=6
     FixedDiceRoller dice({6, 6, 3, 3, 6, 6, 3, 3});
-    auto result = resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
+    resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
     // Both defenders hit
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
     EXPECT_EQ(gs.getPlayer(13).state, PlayerState::PRONE);
@@ -797,7 +798,7 @@ TEST(BlockHandler, MultipleBlockNoFollowUp) {
     // Block 1: 1 die att (6 vs 6 with assist). DD → push+knockdown. Armor: 3+3
     // Block 2: after def1 pushed away, no assist. 6 vs 5 → 2 dice att. DD,DD. Armor: 3+3
     FixedDiceRoller dice({6, 3, 3, 6, 6, 3, 3});
-    auto result = resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
+    resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
     // Attacker should NOT have followed up
     EXPECT_EQ(gs.getPlayer(1).position, attOrigPos);
 }
@@ -831,7 +832,7 @@ TEST(BlockHandler, MultipleBlockFAFailSkipsBlock) {
     // Block 1: FA check → roll 1 → skip block 1
     // Block 2: ST6 vs ST5 = 1 die att. DD → knockdown. Armor: 3+3
     FixedDiceRoller dice({1, 6, 3, 3});
-    auto result = resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
+    resolveMultipleBlock(gs, 1, 12, 13, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STANDING); // Skipped
     EXPECT_EQ(gs.getPlayer(13).state, PlayerState::PRONE); // Hit
 }
@@ -1234,7 +1235,7 @@ TEST(BlockHandler, AttackerWithBlockKeepsBlockAgainstANonBlockOpponent) {
     gs.getPlayer(1).skills.add(SkillName::Wrestle);
     FixedDiceRoller dice({2, 3, 3, 4, 4});   // BD + hod na zbroj souperě
     BlockParams params{1, 12, false, false};
-    auto result = resolveBlock(gs, params, dice, nullptr);
+    resolveBlock(gs, params, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
 }
@@ -1589,7 +1590,7 @@ TEST(BlockHandler, P68ProneStandFirmDoesNotJamTheChain) {
     placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 6, 5, 3, 8);
     placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
     for (int id : {13, 14, 15}) {
-        placePlayer(gs, id, {12, 7 + (id - 14)}, TeamSide::AWAY);
+        placePlayer(gs, id, {12, static_cast<int8_t>(7 + (id - 14))}, TeamSide::AWAY);
         gs.getPlayer(id).skills.add(SkillName::StandFirm);
         gs.getPlayer(id).state = PlayerState::PRONE;
     }
@@ -1612,7 +1613,7 @@ TEST(BlockHandler, P68ProneRootedPlayerStillHoldsGround) {
     placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 6, 5, 3, 8);
     placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
     for (int id : {13, 14, 15}) {
-        placePlayer(gs, id, {12, 7 + (id - 14)}, TeamSide::AWAY);
+        placePlayer(gs, id, {12, static_cast<int8_t>(7 + (id - 14))}, TeamSide::AWAY);
         gs.getPlayer(id).state = PlayerState::PRONE;
         gs.getPlayer(id).rooted = true;
     }
@@ -2332,8 +2333,9 @@ TEST(BlockHandler, BlitzAllowsOnlyOneBlock) {
             if (a.type == ActionType::MOVE && a.playerId == 1) canStillMove = true;
         }
         // Druhá polovina pravidla (ř. 347-350, M1/N10): po bloku smí v blitzu dál BĚŽET.
-        if (state.getPlayer(1).movementRemaining > 0)
+        if (state.getPlayer(1).movementRemaining > 0) {
             EXPECT_TRUE(canStillMove) << "semínko " << seed << ": po bloku v blitzu už nesmí ani chodit";
+        }
     }
     ASSERT_GE(checked, 1) << "pozitivní kontrola: situace „po blitzu stojí vedle soupeře“ musí nastat";
 }

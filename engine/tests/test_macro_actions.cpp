@@ -348,7 +348,7 @@ TEST(MacroActions, PickupSecondPickerGatedByScoreGap) {
 
     ASSERT_EQ(countMacroType(macros, MacroType::PICKUP), 1);
     for (auto& m : macros) {
-        if (m.type == MacroType::PICKUP) EXPECT_EQ(m.playerId, 1);
+        if (m.type == MacroType::PICKUP) { EXPECT_EQ(m.playerId, 1); }
     }
 }
 
@@ -763,9 +763,10 @@ TEST(MacroActions, EscapeNeverMovesAwayFromALooseBall) {
     // míč na straně soupeře (vedle něj): obvyklý útěk dozadu do dvou sloupců by od míče vzdálil
     state.ball = BallState::onGround({static_cast<int8_t>(gr.x + 1), static_cast<int8_t>(gr.y + 1)});
     Macro esc;
-    if (endOfTurnEscape(state, esc))
+    if (endOfTurnEscape(state, esc)) {
         EXPECT_LE(esc.targetPos.distanceTo(state.ball.position), gr.distanceTo(state.ball.position))
             << "od volného míče se neutíká";
+    }
 }
 
 // V obraně (míč má soupeř) do dvou sloupců: čelo soupeře x=11, naše zóna x=0 ⇒ přední řada x=9
@@ -2918,7 +2919,7 @@ GameState makeSprintScoringState(int ma, int dist, bool sprint) {
     Player& p1 = state.getPlayer(1);
     p1.position = {static_cast<int8_t>(25 - dist), 7};
     p1.stats = {static_cast<int8_t>(ma), 2, 4, 7};
-    p1.movementRemaining = ma;
+    p1.movementRemaining = static_cast<int8_t>(ma);
     if (sprint) p1.skills.add(SkillName::Sprint);
     state.ball = BallState::carried(p1.position, 1);
     return state;
@@ -2992,7 +2993,7 @@ GameState makeProneNearBallState(int ma, int dist) {
     Player& p1 = state.getPlayer(1);
     p1.position = {10, 7};
     p1.stats = {static_cast<int8_t>(ma), 3, 3, 8};
-    p1.movementRemaining = ma;
+    p1.movementRemaining = static_cast<int8_t>(ma);
     p1.state = PlayerState::PRONE;
     state.ball = BallState::onGround({static_cast<int8_t>(10 + dist), 7});
     return state;
@@ -3465,7 +3466,7 @@ GameState makeProneNextToEnemyState(int ma, bool boxedIn) {
         Player& p = s.getPlayer(id);
         p.id = id; p.teamSide = side; p.state = st; p.position = pos;
         p.stats = {static_cast<int8_t>(mv), 3, 3, 8};
-        p.movementRemaining = mv;
+        p.movementRemaining = static_cast<int8_t>(mv);
     };
     mk(1, TeamSide::HOME, {10, 7}, PlayerState::PRONE, ma);
     mk(12, TeamSide::AWAY, {11, 7}, PlayerState::STANDING, 6);
@@ -3571,8 +3572,9 @@ TEST(Q3Pricing, ArmOffRestoresExactlyTheOldSingleOffer) {
     getAvailableMacros(s, ms);
     EXPECT_EQ(countRepositionFor(ms, 1), 1);
     for (auto& m : ms)
-        if (m.type == MacroType::REPOSITION && m.playerId == 1)
+        if (m.type == MacroType::REPOSITION && m.playerId == 1) {
             EXPECT_EQ(m.targetPos, (Position{10, 7}));
+        }
 }
 
 TEST(Q3Pricing, ArmDropsStayNextToAMightyBlowHitterWhenEscapeIsCheaper) {
@@ -3587,8 +3589,9 @@ TEST(Q3Pricing, ArmDropsStayNextToAMightyBlowHitterWhenEscapeIsCheaper) {
     // zůstává jen útěk
     EXPECT_EQ(countRepositionFor(ms, 1), 1);
     for (auto& m : ms)
-        if (m.type == MacroType::REPOSITION && m.playerId == 1)
+        if (m.type == MacroType::REPOSITION && m.playerId == 1) {
             EXPECT_NE(m.targetPos, (Position{10, 7})) << "zůstala dražší větev";
+        }
     EXPECT_GE(takeStandUpPricingRepicksInSearch(), 1) << "čítač netikl";
 }
 
@@ -3999,7 +4002,7 @@ GameState makeCarrierRetreatState(int mates, int carrierAg) {
     Player& c = state.getPlayer(1);
     c.id = 1; c.teamSide = TeamSide::HOME; c.state = PlayerState::STANDING;
     c.position = {10, 7};
-    c.stats = {6, 3, static_cast<uint8_t>(carrierAg), 8};
+    c.stats = {6, 3, static_cast<int8_t>(carrierAg), 8};
     c.movementRemaining = 5;      // uz neco ubehl k blitzu
     c.hasMoved = true;            // blitzoval
     c.usedBlitz = true;           // ⭐ marker M1/N10: aktivace zustala otevrena
@@ -6542,8 +6545,8 @@ struct N23Board {
         }
         auto mine = [&](int x, int y, int ma) {
             putPlayer(s, 2, {static_cast<int8_t>(x), static_cast<int8_t>(y)}, TeamSide::HOME, PlayerState::STANDING);
-            s.getPlayer(2).stats = {ma, 5, 2, 9};   // ST5: 2 kostky i s asistencí soupeře
-            s.getPlayer(2).movementRemaining = ma;
+            s.getPlayer(2).stats = {static_cast<int8_t>(ma), 5, 2, 9};   // ST5: 2 kostky i s asistencí soupeře
+            s.getPlayer(2).movementRemaining = static_cast<int8_t>(ma);
         };
         if (hitter == N23Hitter::OnMarker) mine(10, 6, 4);
         if (hitter == N23Hitter::ElsewhereOnly) mine(7, 5, 4);     // vedle jen #17 na (8,6) — 2 pole od nosiče

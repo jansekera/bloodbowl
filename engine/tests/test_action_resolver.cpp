@@ -9,11 +9,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 TEST(ActionResolver, DispatchMove) {
@@ -144,7 +145,7 @@ TEST(ActionResolver, HalfOverDetected) {
     // End turn → away turn 9 → half over
     Action action{ActionType::END_TURN, -1, -1, {-1, -1}};
     FixedDiceRoller dice({});
-    auto result = executeAction(gs, action, dice, nullptr);
+    executeAction(gs, action, dice, nullptr);
     EXPECT_EQ(gs.phase, GamePhase::HALF_TIME);
 }
 
@@ -158,7 +159,7 @@ TEST(ActionResolver, GameOverSecondHalf) {
 
     Action action{ActionType::END_TURN, -1, -1, {-1, -1}};
     FixedDiceRoller dice({});
-    auto result = executeAction(gs, action, dice, nullptr);
+    executeAction(gs, action, dice, nullptr);
     EXPECT_EQ(gs.phase, GamePhase::GAME_OVER);
 }
 

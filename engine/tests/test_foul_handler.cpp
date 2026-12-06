@@ -9,11 +9,12 @@ using namespace bb;
 static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
                          int ma = 6, int st = 3, int ag = 3, int av = 8) {
     Player& p = gs.getPlayer(id);
+    EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = ma;
+    p.movementRemaining = static_cast<int8_t>(ma);
 }
 
 TEST(FoulHandler, BasicFoulArmourNotBroken) {
@@ -38,7 +39,7 @@ TEST(FoulHandler, FoulBreaksArmour) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // Armor: 5+4=9 > 8, broken. Injury: 3+3=6 → stunned
     FixedDiceRoller dice({5, 4, 3, 4});  // 3,4 (ne 3,3): dublet na ZRANĚNÍ nově vylučuje, BB2016 l. 1878
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STUNNED);
 }
 
@@ -50,7 +51,7 @@ TEST(FoulHandler, DirtyPlayerBonus) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // Armor: 4+4+1(DP)=9 > 8, broken. Injury: 3+3=6 → stunned
     FixedDiceRoller dice({4, 4, 3, 4, 3});   // + protest Argue the call 3 = nic (P287)  // 3,4 (ne 3,3): dublet na ZRANĚNÍ nově vylučuje, BB2016 l. 1878
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STUNNED);
 }
 
@@ -61,7 +62,7 @@ TEST(FoulHandler, DoublesEjection) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // Armor: 3+3=6 (doubles!), not broken. Fouler ejected.
     FixedDiceRoller dice({3, 3, 3});   // + protest Argue the call 3 = nic (P287)
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::EJECTED);
 }
 
@@ -73,7 +74,7 @@ TEST(FoulHandler, SneakyGitPreventsEjection) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // Armor: 3+3=6 (doubles), not broken. SneakyGit prevents ejection.
     FixedDiceRoller dice({3, 3});
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_NE(gs.getPlayer(1).state, PlayerState::EJECTED);
 }
 
@@ -85,7 +86,7 @@ TEST(FoulHandler, FoulAssists) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // +1 assist. Armor: 4+3+1=8 ≤ 8, not broken (need > AV)
     FixedDiceRoller dice({4, 3});
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
 }
 
@@ -472,6 +473,6 @@ TEST(FoulHandler, SneakyGitEjectedOnInjuryDoubles) {
     gs.getPlayer(12).state = PlayerState::PRONE;
     // brnění 6+4 = 10 > 8, zranění 3+3 = 6 (dublet) omráčen, protest 3 = nic
     FixedDiceRoller dice({6, 4, 3, 3, 3});
-    auto result = resolveFoul(gs, 1, 12, dice, nullptr);
+    resolveFoul(gs, 1, 12, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::EJECTED);
 }

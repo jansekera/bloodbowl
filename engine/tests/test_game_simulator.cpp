@@ -850,8 +850,8 @@ TEST(DevelopedRoster, Tv1500ChaosElevenAndSkills) {
         auto has = [&](SkillName s) { return t.skills.has(s); };
         if (t.stats.strength == 5) { mino += t.quantity; EXPECT_TRUE(has(SkillName::Block)) << "big guy s Block"; }
         if (t.stats.strength == 4) warriors += t.quantity;
-        if (has(SkillName::Tentacles)) EXPECT_GE(t.stats.strength, 4) << "Tentacles jen na silném";
-        if (has(SkillName::JumpUp)) EXPECT_EQ(t.stats.strength, 4) << "Jump Up na Warriorovi";
+        if (has(SkillName::Tentacles)) { EXPECT_GE(t.stats.strength, 4) << "Tentacles jen na silném"; }
+        if (has(SkillName::JumpUp)) { EXPECT_EQ(t.stats.strength, 4) << "Jump Up na Warriorovi"; }
         guard += has(SkillName::Guard) * t.quantity;
         wrestle += has(SkillName::Wrestle) * t.quantity;
         pro += has(SkillName::Pro) * t.quantity;
@@ -910,7 +910,7 @@ TEST(DevelopedRoster, Tv1500HumanHunterHasWrestleAndTwoBlitzersHaveTackle) {
             EXPECT_TRUE(p.hasSkill(SkillName::Tackle));
             EXPECT_FALSE(p.hasSkill(SkillName::StandFirm));
         }
-        if (p.hasSkill(SkillName::StandFirm)) EXPECT_TRUE(p.hasSkill(SkillName::Guard));
+        if (p.hasSkill(SkillName::StandFirm)) { EXPECT_TRUE(p.hasSkill(SkillName::Guard)); }
     });
 }
 
@@ -927,7 +927,7 @@ TEST(DevelopedRoster, Tv1500GoblinFieldsTheSecretWeaponsAndTwoStars) {
         ++onPitch;
         if (p.hasSkill(SkillName::Loner) && !p.hasSkill(SkillName::AlwaysHungry)) ++stars;   // Ripper, Scrappa
         if (p.hasSkill(SkillName::AlwaysHungry)) ++trolls;
-        if (p.hasSkill(SkillName::Bombardier)) EXPECT_TRUE(p.hasSkill(SkillName::HailMaryPass)) << "Bomma +HMP (P263/P266)";
+        if (p.hasSkill(SkillName::Bombardier)) { EXPECT_TRUE(p.hasSkill(SkillName::HailMaryPass)) << "Bomma +HMP (P263/P266)"; }
     });
     EXPECT_EQ(onPitch, 11);
     EXPECT_EQ(stars, 2);

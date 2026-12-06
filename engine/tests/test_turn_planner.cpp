@@ -56,25 +56,6 @@ GameState makeLooseBallState(int pickerAgility = 4) {
     return state;
 }
 
-MCTSConfig plannerConfig(bool enablePlanner = true) {
-    MCTSConfig cfg;
-    cfg.maxIterations = 60;
-    cfg.timeBudgetMs = 0;
-    return cfg;
-}
-
-bool actionIsAvailable(const GameState& state, const Action& a) {
-    std::vector<Action> available;
-    getAvailableActions(state, available);
-    for (auto& av : available) {
-        if (av.type == a.type && av.playerId == a.playerId &&
-            av.targetId == a.targetId && av.target == a.target) {
-            return true;
-        }
-    }
-    return false;
-}
-
 } // anonymous namespace
 
 // =============================================================
