@@ -215,3 +215,9 @@ Zvláštní build (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`, Release, `b
   - 22× `if (…) EXPECT_…;` bez závorek (`dangling-else` — makra gtest mají vlastní `else`) ⇒ závorky;
   - převody `int` → `int8_t`/`float` explicitně.
 - ⇒ **R10 hotovo.** Nové varování = rozbitý build (gcc/clang novější verze může přidat nová — opravit, ne vypnout).
+
+## R11 — připraveno 6. 12. 2026 (první běh po ab22)
+
+- `engine/CMakeLists.txt`: `option(BB_SANITIZE … OFF)`; zapnutý přidá `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer` na `bb_engine` (PUBLIC ⇒ i `bb_tests`). Běžný build beze změny.
+- `make check-asan`: konfigurace `engine/build-asan` (Debug, bez Python modulu), build `bb_tests`, běh s `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1`. Mimo `make check` — vytíží stroj, ručně v pátek / měsíčně.
+- ⏳ Zatím nespuštěno (6. 12. běží ab22). Pozitivní kontrola při prvním běhu: sonda s vloženou vadou (čtení za konec pole, přetečení `int`), že ji build chytí.

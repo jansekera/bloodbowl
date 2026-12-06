@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "test_support.h"
 #include "bb/big_guy_handler.h"
 #include "bb/move_handler.h"
 #include "bb/action_resolver.h"
@@ -7,18 +8,7 @@
 #include <vector>
 
 using namespace bb;
-
-static void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
-                         int ma = 6, int st = 3, int ag = 3, int av = 8) {
-    Player& p = gs.getPlayer(id);
-    p.id = id;
-    p.teamSide = side;
-    p.state = PlayerState::STANDING;
-    p.position = pos;
-    p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
-               static_cast<int8_t>(ag), static_cast<int8_t>(av)};
-    p.movementRemaining = static_cast<int8_t>(ma);
-}
+using bb::test::placePlayer;
 
 static GameState makeGameState() {
     GameState gs;
@@ -733,7 +723,7 @@ TEST(RulesEngine, ARootedPlayerIsNotOfferedAnythingThatMovesHim) {
 // Blitz na sousedniho soupere: kdyby kontrola prosla, byl by to jen blok.
 static void placeBlitzPair(GameState& gs) {
     placePlayer(gs, 1, {10, 7}, TeamSide::HOME);
-    placePlayer(gs, 2, {11, 7}, TeamSide::AWAY);
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
 }
 
 TEST(BigGuyHandler, M2BoneHeadFailOnBlitzStillCostsTheTeamItsBlitz) {
@@ -741,7 +731,7 @@ TEST(BigGuyHandler, M2BoneHeadFailOnBlitzStillCostsTheTeamItsBlitz) {
     placeBlitzPair(gs);
     gs.getPlayer(1).skills.add(SkillName::BoneHead);
 
-    Action action{ActionType::BLITZ, 1, 2, {11, 7}};
+    Action action{ActionType::BLITZ, 1, 12, {11, 7}};
     FixedDiceRoller dice({1});          // Bone-head fail
     auto result = resolveAction(gs, action, dice, nullptr);
 
@@ -756,7 +746,7 @@ TEST(BigGuyHandler, M2ReallyStupidFailOnBlitzStillCostsTheTeamItsBlitz) {
     placeBlitzPair(gs);
     gs.getPlayer(1).skills.add(SkillName::ReallyStupid);
 
-    Action action{ActionType::BLITZ, 1, 2, {11, 7}};
+    Action action{ActionType::BLITZ, 1, 12, {11, 7}};
     FixedDiceRoller dice({1});          // bez asistence cil 4+, 1 propada
     auto result = resolveAction(gs, action, dice, nullptr);
 
@@ -769,7 +759,7 @@ TEST(BigGuyHandler, M2WildAnimalFailOnBlitzStillCostsTheTeamItsBlitz) {
     placeBlitzPair(gs);
     gs.getPlayer(1).skills.add(SkillName::WildAnimal);
 
-    Action action{ActionType::BLITZ, 1, 2, {11, 7}};
+    Action action{ActionType::BLITZ, 1, 12, {11, 7}};
     FixedDiceRoller dice({1});          // pri blitzu cil 2+, prirozena 1 propada
     auto result = resolveAction(gs, action, dice, nullptr);
 
@@ -783,7 +773,7 @@ TEST(BigGuyHandler, M2TakeRootFailOnBlitzAlsoCostsTheTeamItsBlitz) {
     placeBlitzPair(gs);
     gs.getPlayer(1).skills.add(SkillName::TakeRoot);
 
-    Action action{ActionType::BLITZ, 1, 2, {11, 7}};
+    Action action{ActionType::BLITZ, 1, 12, {11, 7}};
     FixedDiceRoller dice({1});          // Take Root fail => zakoreni, MA 0
     auto result = resolveAction(gs, action, dice, nullptr);
 
@@ -797,11 +787,11 @@ TEST(BigGuyHandler, M2TakeRootFailOnBlitzAlsoCostsTheTeamItsBlitz) {
 TEST(BigGuyHandler, M2BoneHeadFailOnFoulStillCostsTheTeamItsFoul) {
     auto gs = makeGameState();
     placePlayer(gs, 1, {10, 7}, TeamSide::HOME);
-    placePlayer(gs, 2, {11, 7}, TeamSide::AWAY);
-    gs.getPlayer(2).state = PlayerState::PRONE;
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+    gs.getPlayer(12).state = PlayerState::PRONE;
     gs.getPlayer(1).skills.add(SkillName::BoneHead);
 
-    Action action{ActionType::FOUL, 1, 2, {11, 7}};
+    Action action{ActionType::FOUL, 1, 12, {11, 7}};
     FixedDiceRoller dice({1});
     auto result = resolveAction(gs, action, dice, nullptr);
 
