@@ -4326,6 +4326,39 @@ TEST(OneCageN24, MarkerNeededForAnAdvanceCornerStaysFree) {
     EXPECT_FALSE(byNine(marks(Ahead::OWN_AHEAD))) << "náš stojící hráč na poli vpřed postup nezastaví";
 }
 
+// ⭐ P342 — N24 projekce = plán = realizace (uživatel 5.12.2026: „N24 je bonus — projekci slaď s tím, co se děje pak — ať
+//   dojdou i do plánu i do realizace — žádný složitý výpočet“; „1 ano“). Markovač se vybírá s projekcí, ve které zaostalci
+//   ještě dojdou (zbytek pohybu); P232 pak některého zaostalce podrží a roh příštího tahu chybí. Po P232 se proto JEDNOU
+//   přečte skutečná deska po tahu (už nikdo nejde): obsadí-li klec příští tah víc rohů, když poslední markovač půjde jako
+//   zaostalý, markovač se stáhne. Deska po tahu: nosič (12,7), rohy #2 #3 #4, roh (11,8) prázdný. Markovač #9 stojí u
+//   soupeře #13 — v jeho zóně roh bez úhybu nedoplní. Jako zaostalý by stál na (9,9) a roh příští tah doplní.
+//   #10 (3,8) podržený P232 — na roh nedojde (MA 4, 8 polí). Pozitivní kontroly: roh doplní i jiný (#6) ⇒ markovač zůstane;
+//   pole zaostalce, odkud roh nedojde ⇒ stažení nic nepřinese ⇒ zůstane.
+TEST(OneCageN24, MarkerWhoseCornerIsMissingAfterP232GoesAsLaggard) {
+    auto after = [](bool otherCovers) {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        b.put(9, TeamSide::HOME, {7, 11}).hasMoved = true;     // markovač po přesunu
+        b.put(10, TeamSide::HOME, {3, 8});                      // podržený P232
+        if (otherCovers) b.put(6, TeamSide::HOME, {9, 10});
+        b.put(13, TeamSide::AWAY, {6, 12}, 7).stats.agility = 3;
+        b.s.ball = BallState::carried({12, 7}, 1);
+        return b;
+    };
+    {
+        Board b = after(false);
+        ASSERT_GT(countTacklezones(b.s, b.s.getPlayer(9).position, TeamSide::HOME, 9), 0) << "předpoklad: #9 v zóně #13";
+        ASSERT_EQ(b.s.getPlayerAtPosition({11, 8}), nullptr) << "předpoklad: roh (11,8) prázdný";
+        EXPECT_TRUE(markerCostsCorners(b.s, 1, 9, {9, 9})) << "jako zaostalý by roh příští tah doplnil ⇒ stáhnout";
+        EXPECT_FALSE(markerCostsCorners(b.s, 1, 9, {1, 1})) << "pozitivní kontrola: odtud roh nedojde ⇒ nic se nezíská";
+    }
+    Board b = after(true);
+    EXPECT_FALSE(markerCostsCorners(b.s, 1, 9, {9, 9})) << "pozitivní kontrola: roh doplní #6 ⇒ markovač zůstane";
+}
+
 // ⭐ N22b na řadiči (review 30.11.2026: plánovač N22b povolil krok se 3 rohy, ale při postupu klece se planMarkers nevolá
 //   a volný hráč šel jako zaostalý jinam — soupeř zůstal neoznačený). Požadavek uživatele: „čtvrtý jde obsadit soupeře
 //   s malou AG, aby neblitzoval na klec“. Klec (12,7), zadní roh už hrál; soupeř AG 2 (MA 7) za klecí, volný #6.
