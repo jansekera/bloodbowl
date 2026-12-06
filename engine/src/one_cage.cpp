@@ -3272,6 +3272,19 @@ std::vector<Macro> markThreats(const GameState& board, const Player& carrier,
     return out;
 }
 
+// ⭐ P342 (uživatel 5.12.2026: „N24 je bonus — projekci slaď s tím, co se děje pak — ať dojdou i do plánu i do realizace
+//   — žádný složitý výpočet“; „1 ano“). markThreats vybírá s projekcí, ve které zaostalci ještě dojdou (zbytek pohybu,
+//   `mayMark`); P232 pak některého podrží a roh příštího tahu chybí. Proto po P232 jednou: skutečná deska po tahu, už
+//   nikdo nejde (kNoneMoves) — markovač na svém poli × markovač na poli zaostalce. Ubere-li markovač rohy (stojící klec
+//   nebo postup o pole, fewerCorners), stáhne se (planLaggards).
+bool markerCostsCorners(const GameState& after, int carrierId, int markerId, Position laggardSq) {
+    const Position cp = after.getPlayer(carrierId).position;
+    GameState asLaggard = after.clone();
+    asLaggard.getPlayer(markerId).position = laggardSq;
+    return fewerCorners(nextTurnCorners(after, carrierId, cp, kNoneMoves),
+                        nextTurnCorners(asLaggard, carrierId, cp, kNoneMoves));
+}
+
 // ⭐ P154 (c) (uživatel 07.10.2026: „držet zbytek týmu u klece — respektive PŘED klecí — ať se
 //   nosič může přesunout dopředu do nové klece — pak co nejdříve dořešit pohyb zaostalců co
 //   nejvíce dopředu“). Po tahu klece: kdo stojí volně a zůstal víc než pole za nosičem, jde bez
@@ -3473,6 +3486,45 @@ void CageController::planLaggards(const GameState& state) {
         dropThreatRaisingMoves(state, queue_, ownFrom, backups_, threatHeld_);
         for (size_t k = before; k < threatHeld_.size(); ++k)    // vyřazený připravený hráč už připravený není
             readyMates_.erase(std::remove(readyMates_.begin(), readyMates_.end(), threatHeld_[k]), readyMates_.end());
+    }
+    // ⭐ P342: projekce markovačů = realizace — po P232 jednou skutečná deska (i roh přes GFI na svém poli, jak ho plán
+    //   počítá); poslední markovač, bez kterého klec příští tah obsadí víc rohů, se stáhne a jde jako zaostalý (P232
+    //   hlídá i jeho přesun). Jen jeden, jednou — žádné další kolo (uživatel: „žádný složitý výpočet“).
+    if (!markers.empty()) {
+        long at = -1;
+        for (size_t i = queue_.size(); i-- > ownFrom;) {
+            const Macro& q = queue_[i];
+            if (q.type == MacroType::REPOSITION && std::find(markers.begin(), markers.end(), q.playerId) != markers.end()) {
+                at = static_cast<long>(i);
+                break;
+            }
+        }
+        if (at >= 0) {
+            const Macro mk = queue_[static_cast<size_t>(at)];
+            const Player& mp = state.getPlayer(mk.playerId);
+            std::vector<Position> others;
+            for (const Position& t : taken)
+                if (t != mk.targetPos) others.push_back(t);
+            const Position lag = laggardSquare(state, mp, cp, others);
+            std::vector<int> used;
+            GameState after = boardAfterQueue(state, carrier.id, used);
+            for (const Macro& d : deferredGfi_) after.getPlayer(d.playerId).position = d.targetPos;
+            if (markerCostsCorners(after, carrier.id, mk.playerId, lag)) {
+                queue_.erase(queue_.begin() + at);
+                if (lag != mp.position) {
+                    std::vector<int> used2;
+                    const GameState rest = boardAfterQueue(state, carrier.id, used2);
+                    Macro m{MacroType::REPOSITION, mk.playerId, -1, lag};
+                    m.cageManaged = true;
+                    std::vector<Macro> one{m};
+                    dropThreatRaisingMoves(rest, one, 0, backups_, threatHeld_);
+                    queue_.insert(queue_.end(), one.begin(), one.end());
+                }
+                if (std::getenv("BB_CAGE_DEBUG"))
+                    std::fprintf(stderr, "[cage ctl] P342 markovač %d stažen: jako zaostalý (%d,%d) klec příští tah víc rohů\n",
+                                 mk.playerId, lag.x, lag.y);
+            }
+        }
     }
     // P230: roh přes GFI až úplně na konec tahu — nepovede-li se, nepřijdeme o nic dalšího (review 27.10.)
     queue_.insert(queue_.end(), deferredGfi_.begin(), deferredGfi_.end());

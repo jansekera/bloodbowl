@@ -51,6 +51,9 @@ int cornersWithinReach(const GameState& state, const Player& carrier, Position s
 std::vector<Macro> markThreats(const GameState& board, const Player& carrier,
                                const std::function<bool(const Player&)>& mayMark, bool byDanger, bool cage,
                                const std::vector<Position>& blocked = {});
+// P342 (N24 projekce = realizace): obsadí klec příští tah na desce `after` (po tahu, už nikdo nejde) víc rohů, když
+//   markovač `markerId` bude místo svého pole stát na `laggardSq` (jako zaostalý)? Popis u definice v one_cage.cpp.
+bool markerCostsCorners(const GameState& after, int carrierId, int markerId, Position laggardSq);
 // Rána řadiče u klece smí odtlačit jen od klece (P229/P233) a s N21a nesmí ubrat rohy, které v tomto tahu dojdou, leda
 // brání ohrožení nosiče. Jediné místo, kudy jdou všechny rány řadiče (N1, P229, P233, N2b). `preventsThreat` = rána
 // N1, která krok klece dělá bezpečným (ověřuje plánem po ráně) ⇒ N21a ji nekontroluje. Volat mimo CoachChoiceScope.
