@@ -1150,6 +1150,57 @@ TEST(OneCageLaggards, FreePlayerLeftBehindMovesForwardWithoutContact) {
     EXPECT_LE(lag.position.x, b.s.getPlayer(1).position.x + 3) << "nejvýš tři sloupce před nosiče";
 }
 
+// Doktrína „nestát na kraji hřiště“ (uživatel 03.10.2026, P131: „nestoupat na kraj hřiště“ — na krajní řadě stačí
+// Pushed a hráč je v davu) platí i pro zaostalce. Nález 7.12. (sonda P342: zaostalec šel na (20,0)). Klec u horního
+// kraje (nosič (12,2)); zaostalec MA4 z (6,0); soupeř (9,2) zavírá zónou řady 1–3 ve sloupci 10 a cestu
+// k (10,4) — dál vpřed bez hodu a bez kontaktu je jen krajní (10,0).
+namespace {
+// Vrací cíle přesunů zaostalce 6 a jeho konečnou pozici.
+std::vector<Position> sidelineLaggardTargets(bool oppFrenzy, Position* finalPos, bool boxed = false) {
+    struct Off { Off() { setExtraFeaturesOff(kP230Backup); } ~Off() { setExtraFeaturesOff(0); } } off;   // jediný zaostalec by zůstal zálohou
+    Board b(1);
+    b.put(1, TeamSide::HOME, {12, 2});
+    b.put(2, TeamSide::HOME, {11, 1});
+    b.put(3, TeamSide::HOME, {11, 3});
+    b.put(4, TeamSide::HOME, {13, 1});
+    b.put(5, TeamSide::HOME, {13, 3});
+    b.put(6, TeamSide::HOME, {6, 0});                             // zaostalec na kraji
+    b.put(14, TeamSide::AWAY, {9, 2});
+    if (oppFrenzy) b.s.getPlayer(14).skills.add(SkillName::Frenzy);
+    if (boxed) {   // ležící soupeři (bez zón) zaberou pole řad 2–4 ⇒ vpřed bez hodu zbude jen (7,1) a krajní řada 0
+        const Position prone[] = {{7, 2}, {7, 3}, {7, 4}, {8, 4}};
+        int id = 15;
+        for (const Position& q : prone) { b.put(id, TeamSide::AWAY, q); b.s.getPlayer(id++).state = PlayerState::PRONE; }
+    }
+    b.s.ball = BallState::carried({12, 2}, 1);
+    CageController cc(nullptr, cfg(), 1);
+    std::vector<Macro> ms;
+    playAll(cc, b, &ms);
+    std::vector<Position> out;
+    for (const Macro& m : ms)
+        if (m.type == MacroType::REPOSITION && m.playerId == 6) out.push_back(m.targetPos);
+    *finalPos = b.s.getPlayer(6).position;
+    return out;
+}
+}  // namespace
+
+TEST(OneCageLaggards, LaggardDoesNotStepOntoTheSideline) {
+    Position fin;
+    for (const Position& t : sidelineLaggardTargets(false, &fin))
+        EXPECT_TRUE(t.y != 0 && t.y != 14) << "zaostalec poslán na krajní řadu (" << int(t.x) << "," << int(t.y) << ")";
+}
+
+// Proti Frenzy ani o řadu vedle kraje (táž doktrína): druhý blok ho z řady 1 dotlačí do davu. Deska, kde vpřed
+// zbývá jen řada 1: bez Frenzy tam zaostalec jde (kontrola, že deska obě pravidla rozliší), s Frenzy ne.
+TEST(OneCageLaggards, AgainstFrenzyTheLaggardKeepsTwoRowsFromTheSideline) {
+    Position fin;
+    const std::vector<Position> plain = sidelineLaggardTargets(false, &fin, true);
+    ASSERT_FALSE(plain.empty()) << "předpoklad: bez Frenzy zaostalec jde";
+    ASSERT_EQ(plain.back().y, 1) << "předpoklad: bez Frenzy jde na řadu 1";
+    for (const Position& t : sidelineLaggardTargets(true, &fin, true))
+        EXPECT_TRUE(t.y >= 2 && t.y <= 12) << "proti Frenzy zaostalec u kraje (" << int(t.x) << "," << int(t.y) << ")";
+}
+
 // P211b (uživatel 15.10.2026: „Rat Ogre nemá být roh klece — a jako zaostalý se zkusí pohnout až
 // poté, co se provede blitz — jen pokud blitz není spuštěn, může pro pohyb využít akci blitz“).
 // Pravidla ř. 8666-8669: Wild Animal hází po ohlášení každé akce, +2 jen u Block/Blitz.

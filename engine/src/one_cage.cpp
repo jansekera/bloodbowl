@@ -2946,12 +2946,20 @@ static Position laggardSquare(const GameState& state, const Player& p, Position 
     if ((cp.x - p.position.x) * dx <= 1) return p.position;               // není zaostalec
     if (countTacklezones(state, p.position, side, p.id) > 0) return p.position;   // vázaný: řeší rány
     const int budget = p.movementRemaining;
+    // OPRAVENO 7. 12. 2026 — zaostalec směl na krajní řadu (sonda P342: (20,0)). Doktrína P131 (uživatel 03.10.:
+    //   „nestoupat na kraj hřiště - a když mám frenzy tak ne ani o jedno vedle“): na řadě 0/14 stačí Pushed a hráč
+    //   je v davu; soupeř s Frenzy dotlačí druhým blokem i z řady 1/13.
+    bool oppFrenzy = false;
+    state.forEachOnPitch(side == TeamSide::HOME ? TeamSide::AWAY : TeamSide::HOME,
+                         [&](const Player& o) { oppFrenzy = oppFrenzy || o.hasSkill(SkillName::Frenzy); });
+    const int edgeRows = oppFrenzy ? 2 : 1;                            // kolik řad od kraje je zakázaných
     Position best = p.position;
     long bestKey = LONG_MAX;
     for (int x = 0; x < 26; ++x) {
         if ((x - p.position.x) * dx <= 0) continue;                    // jen dopředu
         if ((x - cp.x) * dx > 3) continue;                             // nejvýš 3 sloupce před nosiče
         for (int y = 0; y < 15; ++y) {
+            if (cageFeatureOn(kFeatSideline) && (y < edgeRows || y > 14 - edgeRows)) continue;
             const Position sq{static_cast<int8_t>(x), static_cast<int8_t>(y)};
             if (sq.distanceTo(p.position) > budget) continue;
             if (state.getPlayerAtPosition(sq)) continue;
