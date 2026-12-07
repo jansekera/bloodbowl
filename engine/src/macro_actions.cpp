@@ -5185,6 +5185,11 @@ MacroExpansionResult greedyExpandMacro(GameState& state, const Macro& macro,
     // s nosicem) koncí, jakmile hrac nema zony -- tim hlidaji NEUSPECH kontroly
     // big guye behem makra. Hrac, kteremu zony chybi uz z minula, by se k hodu
     // jinak nikdy nedostal.
+    // OPRAVENO 7. 12. 2026 (R11, ASan stack-buffer-overflow v riskWeightedDijkstra) — dřív se makro rozbalilo
+    //   i pro hráče mimo hřiště: `replayToNode` přehrává větev hledání s novými kostkami a dřívější makro větve
+    //   mohlo hráče vyřadit (KO, zranění, dav); hledání cesty pak startovalo z (-1,-1) a zapisovalo mimo pole.
+    //   Hráč mimo hřiště akci nemá (dřív to hlídal jen SCORE).
+    if (macro.playerId > 0 && !state.getPlayer(macro.playerId).position.isOnPitch()) return {};
     if (macro.playerId > 0) state.getPlayer(macro.playerId).regainTacklezonesAtActionStart();
     switch (macro.type) {
         case MacroType::SCORE:       return expandScore(state, macro, dice);

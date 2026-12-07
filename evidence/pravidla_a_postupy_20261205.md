@@ -216,8 +216,13 @@ Zvláštní build (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`, Release, `b
   - převody `int` → `int8_t`/`float` explicitně.
 - ⇒ **R10 hotovo.** Nové varování = rozbitý build (gcc/clang novější verze může přidat nová — opravit, ne vypnout).
 
-## R11 — připraveno 6. 12. 2026 (první běh po ab22)
+## R11 — ✅ zavedeno 7. 12. 2026
 
 - `engine/CMakeLists.txt`: `option(BB_SANITIZE … OFF)`; zapnutý přidá `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer` na `bb_engine` (PUBLIC ⇒ i `bb_tests`). Běžný build beze změny.
 - `make check-asan`: konfigurace `engine/build-asan` (Debug, bez Python modulu), build `bb_tests`, běh s `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1`. Mimo `make check` — vytíží stroj, ručně v pátek / měsíčně.
-- ⏳ Zatím nespuštěno (6. 12. běží ab22). Pozitivní kontrola při prvním běhu: sonda s vloženou vadou (čtení za konec pole, přetečení `int`), že ji build chytí.
+- ✅ Pozitivní kontrola 7. 12.: sonda `scratchpad/r11/probe.cpp` (čtení za konec pole, přetečení `int`) — obojí chyceno; `ldd bb_tests` ukazuje libasan + libubsan.
+- **Nálezy 7. 12. (3 skutečné vady):**
+  1. UBSan: `1 << (roll+1)` v `int` přeteče při stropu 30 polí — `test_kickoff_handler.cpp`, `test_bomb_handler.cpp` ⇒ maska bez znaménka.
+  2. ASan heap-use-after-free: `find()` v `test_bomb_ttm_macros.cpp` vracel ukazatel do dočasného vektoru ⇒ `std::optional<Macro>` (kopie). Týž princip: `najdi`/`passEvent`/`firstEvent` v `test_coach_choice`, `test_pass_handler`, `test_move_handler` dostaly smazané přetížení pro `&&` (překlad dočasný vektor odmítne — ověřeno sondou).
+  3. **ASan stack-buffer-overflow v enginu** (`pathfinder.cpp:194`, `key[gridIdx(-1,-1)]`): otevřená smyčka `replayToNode` v makro-MCTS přehrávala makro hráče, kterého větev mezitím srazila z hřiště ⇒ hledání cesty startovalo z (-1,-1) a psalo mimo pole na zásobníku — i v běžných měřicích bězích, tiše. Oprava: `greedyExpandMacro` vrací prázdno pro hráče mimo hřiště; test `MacroActions.MacroOfAPlayerOffThePitchDoesNothing` (pod ASan bez opravy padá).
+- Spouštět ručně v pátek / měsíčně: `make check-asan` ≈ 62 min i s přestavbou (7. 12.: `-O1 -g` a 6 gtest shardů paralelně, logy `engine/build-asan/shard_N.log`; s `-O0` v jednom procesu by běžel přes 10 h — běžná sada trvá 34 min, viz P346). Detekce padlého shardu ověřena sondou (smyčka s jedním neúspěšným procesem ⇒ „NÁLEZ“, exit 1).
