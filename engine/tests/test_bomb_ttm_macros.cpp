@@ -1,3 +1,4 @@
+#include <optional>
 #include <gtest/gtest.h>
 #include "bb/rules_engine.h"
 #include "bb/macro_actions.h"
@@ -43,10 +44,12 @@ static std::vector<Macro> macros(const GameState& gs) {
     return ms;
 }
 
-static const Macro* find(const std::vector<Macro>& ms, MacroType t, int playerId) {
+// R11 7.12.2026 (ASan heap-use-after-free): dřív vracelo ukazatel do vektoru — `find(macros(gs), …)` pak ukazovalo
+//   do dočasného vektoru zničeného na konci řádku a test četl uvolněnou paměť. Kopie místo ukazatele.
+static std::optional<Macro> find(const std::vector<Macro>& ms, MacroType t, int playerId) {
     for (const auto& m : ms)
-        if (m.type == t && m.playerId == playerId) return &m;
-    return nullptr;
+        if (m.type == t && m.playerId == playerId) return m;
+    return std::nullopt;
 }
 
 // ───────────── BOMB ─────────────
@@ -62,8 +65,8 @@ static GameState bombState() {
 
 TEST(BombTtmMacros, P268BombMacroOfferedAtAnOpponent) {
     const auto ms = macros(bombState());
-    const Macro* m = find(ms, MacroType::BOMB, 1);
-    ASSERT_NE(m, nullptr);
+    const std::optional<Macro> m = find(ms, MacroType::BOMB, 1);
+    ASSERT_TRUE(m.has_value());
     // cíl u shluku 12+13: oba v dosahu výbuchu (review M2: stojící v cílovém poli by bombu spíš chytil, takže se
     // míří i na prázdné pole vedle)
     EXPECT_LE(m->targetPos.distanceTo(Position{10, 7}), 1);
@@ -74,19 +77,19 @@ TEST(BombTtmMacros, P268NoBombWhereOurPlayerWouldBeHit) {
     GameState gs = bombState();
     gs.getPlayer(13).position = {20, 1};
     place(gs, 2, {11, 7}, TeamSide::HOME);   // náš vedle jediného cíle
-    EXPECT_EQ(find(macros(gs), MacroType::BOMB, 1), nullptr);
+    EXPECT_FALSE(find(macros(gs), MacroType::BOMB, 1).has_value());
 }
 
 TEST(BombTtmMacros, P268NoBombAfterTheBombardierMoved) {
     GameState gs = bombState();
     gs.getPlayer(1).hasMoved = true;           // ř. 7953-7955: nesmí se pohnout před hodem
-    EXPECT_EQ(find(macros(gs), MacroType::BOMB, 1), nullptr);
+    EXPECT_FALSE(find(macros(gs), MacroType::BOMB, 1).has_value());
 }
 
 TEST(BombTtmMacros, P268BombMacroExpandsToABombThrow) {
     GameState gs = bombState();
-    const Macro* m = find(macros(gs), MacroType::BOMB, 1);
-    ASSERT_NE(m, nullptr);
+    const std::optional<Macro> m = find(macros(gs), MacroType::BOMB, 1);
+    ASSERT_TRUE(m.has_value());
     const Macro mc = *m;
     FixedDiceRoller dice(std::vector<int>(40, 6));   // přesný hod, sousedé 4+ zasaženi, zbroj neprorazí? 6+6 > 8
     auto r = greedyExpandMacro(gs, mc, dice);
@@ -110,8 +113,8 @@ static GameState ttmState() {
 
 TEST(BombTtmMacros, P268TtmMacroThrowsTheCarrierForward) {
     const auto ms = macros(ttmState());
-    const Macro* m = find(ms, MacroType::THROW_TEAM_MATE, 1);
-    ASSERT_NE(m, nullptr);
+    const std::optional<Macro> m = find(ms, MacroType::THROW_TEAM_MATE, 1);
+    ASSERT_TRUE(m.has_value());
     EXPECT_EQ(m->targetId, 2);
     // aspoň 4 sloupce vpřed (3 rozptyly; po přistání goblin smí táhnout dál), v dosahu rychlá/krátká
     EXPECT_GE(m->targetPos.x, 6 + 4);
@@ -123,16 +126,16 @@ TEST(BombTtmMacros, P268TtmMacroThrowsTheCarrierForward) {
 TEST(BombTtmMacros, P268NoTtmWithoutRightStuffOrAfterThePassAction) {
     GameState gs = ttmState();
     gs.getPlayer(2).skills = SkillSet{};
-    EXPECT_EQ(find(macros(gs), MacroType::THROW_TEAM_MATE, 1), nullptr);
+    EXPECT_FALSE(find(macros(gs), MacroType::THROW_TEAM_MATE, 1).has_value());
     GameState gs2 = ttmState();
     gs2.homeTeam.passUsedThisTurn = true;         // TTM je přihrávková akce týmu
-    EXPECT_EQ(find(macros(gs2), MacroType::THROW_TEAM_MATE, 1), nullptr);
+    EXPECT_FALSE(find(macros(gs2), MacroType::THROW_TEAM_MATE, 1).has_value());
 }
 
 TEST(BombTtmMacros, P268TtmMacroExpandsToAThrow) {
     GameState gs = ttmState();
-    const Macro* m = find(macros(gs), MacroType::THROW_TEAM_MATE, 1);
-    ASSERT_NE(m, nullptr);
+    const std::optional<Macro> m = find(macros(gs), MacroType::THROW_TEAM_MATE, 1);
+    ASSERT_TRUE(m.has_value());
     const Macro mc = *m;
     FixedDiceRoller dice(std::vector<int>(40, 6));
     auto r = greedyExpandMacro(gs, mc, dice);

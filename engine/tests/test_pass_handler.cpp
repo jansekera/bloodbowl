@@ -846,6 +846,8 @@ TEST(PassHandler, P89ThrowInCaughtByTheOpponentIsStillATurnover) {
 // P275 (audit goblinů 10.11.2026): Stunty „must subtract 1 from the roll when they pass“ (rules_bb2016.txt
 // ř. 8533-8534). Dřív se Stunty při hodu nečetl ⇒ goblin házel jako AG3 bez postihu. Rychlá z (5,7) na (8,7):
 // bez Stunty cíl 7-3-1 = 3, se Stunty 4 ⇒ hod 3 je nepřesná; hod 2 s −1 = 1 ⇒ fumble (ř. 1742-1744).
+// R11 7.12.: ukazatel do vektoru — nad dočasným vektorem by visel (viz test_bomb_ttm_macros) ⇒ překlad odmítne.
+static const GameEvent* passEvent(std::vector<GameEvent>&&) = delete;
 static const GameEvent* passEvent(const std::vector<GameEvent>& ev) {
     for (const auto& e : ev)
         if (e.type == GameEvent::Type::PASS) return &e;

@@ -5085,6 +5085,25 @@ TEST(MacroActions, FoulIsOfferedOnlyAsTheLastActivationOfTheTurn) {
 //   z náhodných her, i UPROSTŘED aktivace (hráč se pohnul a ještě nedohrál), se každé nabízené makro
 //   musí dát rozbalit aspoň na jednu akci. Neprázdnost plánu nezávisí na kostkách: akce se do plánu
 //   zapíše dřív, než se hodí (executeAndRecord).
+// R11 7.12.2026 (ASan stack-buffer-overflow v riskWeightedDijkstra): hledání při `replayToNode` přehrává větev
+//   naslepo s novými kostkami — dřívější makro větve může hráče vyřadit ze hřiště (KO, zranění, dav) a jeho
+//   pozdější makro se pak rozbalovalo z pole (-1,-1): hledání cesty zapisovalo mimo pole na zásobníku. Hráč
+//   mimo hřiště akci nemá — žádné makro (ne jen SCORE, viz KO test výš) ho nesmí rozehrát.
+TEST(MacroActions, MacroOfAPlayerOffThePitchDoesNothing) {
+    for (MacroType t : {MacroType::REPOSITION, MacroType::ADVANCE, MacroType::BLOCK, MacroType::BLITZ,
+                        MacroType::PICKUP, MacroType::FOUL, MacroType::PASS_ACTION}) {
+        GameState state = makeMinimalState();
+        Player& p = state.getPlayer(1);
+        p.state = PlayerState::KO;
+        p.position = {-1, -1};
+        const Macro m{t, 1, 12, {12, 7}};
+        FixedDiceRoller dice(std::vector<int>(40, 6));
+        const auto result = greedyExpandMacro(state, m, dice);
+        EXPECT_TRUE(result.actions.empty()) << "makro typu " << static_cast<int>(t) << " rozehrálo hráče mimo hřiště";
+        EXPECT_EQ(state.getPlayer(1).position, (Position{-1, -1})) << "typ " << static_cast<int>(t);
+    }
+}
+
 TEST(MacroActions, EveryOfferedMacroExpandsToAnAction) {
     static const char* names[] = {"SCORE", "ADVANCE", "CAGE", "BLITZ", "BLOCK", "PICKUP", "PASS_ACTION",
                                   "FOUL", "REPOSITION", "END_TURN", "BLITZ_AND_SCORE", "HAND_OFF_SCORE",

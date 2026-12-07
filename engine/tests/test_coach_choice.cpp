@@ -929,6 +929,8 @@ TEST(CoachChoiceApothecary, OtherSide_StaysAutomatic) {
 
 // ───────────── P201 (2), (4), (9), (11): výpis živé partie ─────────────
 // Nové řádky výpisu jen v živé partii (coachModeOn), jako REROLL -- proudy událostí měření se nemění.
+// R11 7.12.: ukazatel do vektoru — nad dočasným vektorem by visel (viz test_bomb_ttm_macros) ⇒ překlad odmítne.
+static const GameEvent* najdi(std::vector<GameEvent>&&, GameEvent::Type) = delete;
 static const GameEvent* najdi(const std::vector<GameEvent>& ev, GameEvent::Type t) {
     for (const auto& e : ev) if (e.type == t) return &e;
     return nullptr;
