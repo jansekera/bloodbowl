@@ -551,7 +551,8 @@ TEST(CoachChoiceBomb, P272HumanCatcherIsAskedWhereToThrow) {
         EXPECT_EQ(p.playerId, 12);
         EXPECT_EQ(p.target, 1007);
         EXPECT_GT(p.roll, 1);
-        EXPECT_EQ(p.options, (1 << (p.roll + 1)) - 1);
+        // R11 7.12. (UBSan): všechny odpovědi 0..roll; maska bez znaménka — v int je při stropu 30 polí 1 << 31 přetečení
+        EXPECT_EQ(p.options, static_cast<int>((1u << (p.roll + 1)) - 1u));
     }
 }
 

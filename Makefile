@@ -29,12 +29,22 @@ check-cpp:
 	$(MAKE) -C engine/build -j$(JOBS) bb_tests mcts_cli bb_engine_py
 	engine/build/bb_tests --gtest_brief=1
 
-# R11 (6.12.2026): ASan + UBSan nad C++ testy ve zvláštním buildu engine/build-asan (vytíží stroj, ~ jako check-cpp
-#   bez optimalizace; ne během A/B běhů). Spouští se ručně v pátek / měsíčně, není součástí `check`.
+# R11 (6.12.2026): ASan + UBSan nad C++ testy ve zvláštním buildu engine/build-asan (vytíží stroj; ne během A/B běhů).
+#   Spouští se ručně v pátek / měsíčně, není součástí `check`.
+#   7.12.: -O1 -g místo -O0 (doporučení ASan; Debug bez NDEBUG ⇒ asserty zůstávají) a $(JOBS) gtest shardů paralelně —
+#   s -O0 v jednom procesu by sada (běžně 34 min) běžela přes 10 h. Log každého shardu: engine/build-asan/shard_N.log.
 check-asan:
-	cmake -S engine -B engine/build-asan -DCMAKE_BUILD_TYPE=Debug -DBB_SANITIZE=ON -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=ON
+	cmake -S engine -B engine/build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g" -DBB_SANITIZE=ON -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=ON
 	$(MAKE) -C engine/build-asan -j$(JOBS) bb_tests
-	ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1 engine/build-asan/bb_tests --gtest_brief=1
+	@fail=0; pids=""; \
+	for i in $$(seq 0 $$(($(JOBS)-1))); do \
+	  GTEST_TOTAL_SHARDS=$(JOBS) GTEST_SHARD_INDEX=$$i ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1 \
+	    engine/build-asan/bb_tests --gtest_brief=1 > engine/build-asan/shard_$$i.log 2>&1 & pids="$$pids $$!"; \
+	done; \
+	for p in $$pids; do wait $$p || fail=1; done; \
+	grep -hE "PASSED|FAILED|runtime error|ERROR: (Address|Leak)Sanitizer" engine/build-asan/shard_*.log; \
+	if [ $$fail -ne 0 ]; then echo "== check-asan: NÁLEZ (viz engine/build-asan/shard_*.log)"; exit 1; fi; \
+	echo "== check-asan: vše zelené"
 
 # Kouř enginu: 6 celých her greedy × greedy (~2,5 s). Chytí pád nebo zacyklení (timeout 120 s), které unit testy nevidí.
 # Pevné semínko ⇒ stejný běh pokaždé; výsledek her se nekontroluje (pravidlová oprava se neměří zlepšením).

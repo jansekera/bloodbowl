@@ -280,6 +280,8 @@ TEST(MoveHandler, SureFeetRerollsOnlyOneGfiPerTurn) {
 // padlo, se nedalo dohledat. `die1` = kostka, která platí; u přehozu skillem
 // nese SKILL_USED nový hod (`die1`) i původní (`die2`).
 // ---------------------------------------------------------------------------
+// R11 7.12.: ukazatel do vektoru — nad dočasným vektorem by visel (viz test_bomb_ttm_macros) ⇒ překlad odmítne.
+static const GameEvent* firstEvent(std::vector<GameEvent>&&, GameEvent::Type) = delete;
 static const GameEvent* firstEvent(const std::vector<GameEvent>& evs, GameEvent::Type t) {
     for (const auto& e : evs) if (e.type == t) return &e;
     return nullptr;
