@@ -6,6 +6,7 @@ namespace App\Tests\Engine;
 
 use App\DTO\GameState;
 use App\Engine\BombTarget;
+use App\Engine\ThrowTarget;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -146,11 +147,105 @@ final class BombTargetTest extends TestCase
     public function testACaughtBombMustBeThrownAndGoesFarthestFromOwnPlayers(): void
     {
         // jen naši hráči: každé pole bez našich má cenu 0 ⇒ při shodě nejdál od našich
-        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::HOME, 6, 7]]);
+        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::HOME, 1, 1]]);
         $v = BombTarget::vyber($s, $s->requirePlayer(1), true);
         self::assertNotNull($v);
         self::assertEqualsWithDelta(0.0, $v['cena'], self::EPS);
-        self::assertGreaterThan(1, $v['pos']->distanceTo(new Position(6, 7)));
-        self::assertGreaterThan(1, $v['pos']->distanceTo(new Position(5, 7)));
+        // nejdál = největší vzdálenost k nejbližšímu našemu mezi poli, kam se smí hodit
+        $nasi = [new Position(5, 7), new Position(1, 1)];
+        $k = static fn(Position $c): int => min($c->distanceTo($nasi[0]), $c->distanceTo($nasi[1]));
+        $max = 0;
+        for ($x = 0; $x < Position::PITCH_WIDTH; $x++) {
+            for ($y = 0; $y < Position::PITCH_HEIGHT; $y++) {
+                $c = new Position($x, $y);
+                if ($c->equals($nasi[0]) === false && ThrowTarget::posud($s, $s->requirePlayer(1), $nasi[0], $c)['chyba'] === null) {
+                    $max = max($max, $k($c));
+                }
+            }
+        }
+        self::assertGreaterThan(3, $max, 'pozitivní kontrola: hod má kam utéct');
+        self::assertSame($max, $k($v['pos']), 'při shodě ceny nejdál od našich');
+    }
+
+    public function testACaughtBombPrefersTheHigherValueOverDistance(): void
+    {
+        // soupeř bez rukou hned vedle našich (cena 1 v cíli, vlastní 0) vs. prázdná pole daleko (0)
+        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::AWAY, 8, 7, [SkillName::NoHands]]]);
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), true);
+        self::assertNotNull($v);
+        self::assertTrue($v['pos']->equals(new Position(8, 7)));
+        self::assertEqualsWithDelta(1.0, $v['cena'], self::EPS);
+    }
+
+    public function testDivingCatchMakesAnAccurateBombEasierToCatch(): void
+    {
+        // r. 8063-8065: +1 k chytání přesné přihrávky na hráčovo pole ⇒ AG 3: 7 − 3 − 1 − 1 = 2+ ⇒ nechytí 1/6
+        $s = self::stav([[TeamSide::AWAY, 5, 5, [SkillName::DivingCatch]]]);
+        self::assertEqualsWithDelta(1.0 / 6.0, self::cena($s, 5, 5), self::EPS);
+    }
+
+    public function testOwnPlayerDoesNotHideTheRestOfHisColumn(): void
+    {
+        // náš (4,4) a soupeř (4,5) ve stejném sloupci výbuchu: −1 + 0,5
+        $s = self::stav([[TeamSide::HOME, 4, 4], [TeamSide::AWAY, 4, 5, [SkillName::NoHands]]]);
+        self::assertSame([-0.5, true], BombTarget::cena($s, new Position(5, 5), TeamSide::HOME));
+    }
+
+    public function testPlayersOffThePitchAreIgnored(): void
+    {
+        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::AWAY, 9, 7, [SkillName::NoHands]], [TeamSide::AWAY, 9, 8, [SkillName::NoHands]], [TeamSide::AWAY, 3, 3]]);
+        $s = $s->withPlayer($s->requirePlayer(4)->withPosition(null)->withState(PlayerState::OFF_PITCH));
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        self::assertGreaterThanOrEqual(1.0, $v['cena']);
+    }
+
+    /**
+     * Házeč s Hail Mary Pass na (3,7); shluk soupeřů bez rukou (22,7) a (22,8) je mimo pravítko (r. 8164-8168: Hail
+     * Mary jen přes skill, rozptyl 3×). Pole s cenou ≥ 1: (21,7), (21,8), (23,7), (23,8).
+     *
+     * @param list<array{0: TeamSide, 1: int, 2: int, 3?: list<SkillName>, 4?: PlayerState, 5?: int}> $navic
+     */
+    private static function hailMary(array $navic): GameState
+    {
+        return self::stav([
+            [TeamSide::HOME, 3, 7, [SkillName::HailMaryPass]],
+            [TeamSide::AWAY, 22, 7, [SkillName::NoHands]], [TeamSide::AWAY, 22, 8, [SkillName::NoHands]],
+            ...$navic,
+        ]);
+    }
+
+    public function testTheRulerGoesBeforeHailMaryEvenForALowerValue(): void
+    {
+        // pravítko: dva soupeři vedle (8,7) = 1,0; Hail Mary na (22,7) by dal 2,0 (bez rukou v cíli + dva vedle), ale rozptyl 3× ⇒ až potom
+        $s = self::hailMary([[TeamSide::AWAY, 22, 6, [SkillName::NoHands]], [TeamSide::AWAY, 8, 6, [SkillName::NoHands]], [TeamSide::AWAY, 8, 8, [SkillName::NoHands]]]);
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        self::assertFalse($v['hailMary']);
+        self::assertEqualsWithDelta(1.0, $v['cena'], self::EPS);
+        $bez = self::hailMary([[TeamSide::AWAY, 22, 6, [SkillName::NoHands]]]);
+        $hm = BombTarget::vyber($bez, $bez->requirePlayer(1), false);
+        self::assertNotNull($hm, 'pozitivní kontrola: bez cíle na pravítku hodí Hail Mary');
+        self::assertTrue($hm['hailMary']);
+        self::assertEqualsWithDelta(2.0, $hm['cena'], self::EPS);
+    }
+
+    public function testHailMaryKeepsFourSquaresFromOwnPlayers(): void
+    {
+        // náš (22,11): od (21,7) a (23,7) přesně 4 pole, od (21,8) a (23,8) 3 ⇒ všechna pole s cenou ≥ 1 zakázaná
+        $s = self::hailMary([[TeamSide::HOME, 22, 11]]);
+        self::assertNull(BombTarget::vyber($s, $s->requirePlayer(1), false));
+        // náš (22,12): od (21,7) a (23,7) přesně 5 polí ⇒ ta smí, (21,8) a (23,8) ve 4 ne
+        $dal = self::hailMary([[TeamSide::HOME, 22, 12]]);
+        $v = BombTarget::vyber($dal, $dal->requirePlayer(1), false);
+        self::assertNotNull($v, 'pozitivní kontrola: o 5 polí dál smí');
+        self::assertSame(7, $v['pos']->getY());
+    }
+
+    public function testHailMaryAlsoKeepsAwayFromAProneTeamMate(): void
+    {
+        // rozptyl může bombu dohodit i na ležícího — výbuch ho zraní (r. 7972: i ležící)
+        $s = self::hailMary([[TeamSide::HOME, 22, 10, [], PlayerState::PRONE]]);
+        self::assertNull(BombTarget::vyber($s, $s->requirePlayer(1), false));
     }
 }
