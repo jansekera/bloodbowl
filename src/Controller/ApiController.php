@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\RaceRepository;
+use App\Http\JsonApi;
 use App\Repository\SkillRepository;
 
 final class ApiController
 {
+    use JsonApi;
+
     public function __construct(
         private readonly RaceRepository $raceRepository,
         private readonly SkillRepository $skillRepository,
@@ -74,13 +77,4 @@ final class ApiController
         ]);
     }
 
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function json(array $data, int $statusCode = 200): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: application/json');
-        echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    }
 }

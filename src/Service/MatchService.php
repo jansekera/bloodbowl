@@ -109,70 +109,39 @@ final class MatchService
 
         // Create match players and build game state
         $players = [];
-        $matchPlayerId = 1;
+        // R37 (8.12.2026): domácí a hostující hráči jednou smyčkou (dřív dvě shodné, lišily se jen stranou)
+        foreach ([[$homeTeam, TeamSide::HOME], [$awayTeam, TeamSide::AWAY]] as [$team, $side]) {
+            foreach ($team->getActivePlayers() as $player) {
+                $mpRow = $this->matchPlayerRepo->save([
+                    'match_id' => $matchId,
+                    'player_id' => $player->getId(),
+                    'team_side' => $side->value,
+                    'name' => $player->getName(),
+                    'number' => $player->getNumber(),
+                    'positional_name' => $player->getPositionalName() ?? 'Unknown',
+                    'ma' => $player->getStats()->getMovement(),
+                    'st' => $player->getStats()->getStrength(),
+                    'ag' => $player->getStats()->getAgility(),
+                    'av' => $player->getStats()->getArmour(),
+                    'skills' => (string) json_encode(array_map(fn($s) => $s->getName(), $player->getSkills())),
+                ]);
 
-        foreach ($homeTeam->getActivePlayers() as $player) {
-            $mpRow = $this->matchPlayerRepo->save([
-                'match_id' => $matchId,
-                'player_id' => $player->getId(),
-                'team_side' => 'home',
-                'name' => $player->getName(),
-                'number' => $player->getNumber(),
-                'positional_name' => $player->getPositionalName() ?? 'Unknown',
-                'ma' => $player->getStats()->getMovement(),
-                'st' => $player->getStats()->getStrength(),
-                'ag' => $player->getStats()->getAgility(),
-                'av' => $player->getStats()->getArmour(),
-                'skills' => (string) json_encode(array_map(fn($s) => $s->getName(), $player->getSkills())),
-            ]);
-
-            $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
-            $mp = MatchPlayerDTO::create(
-                id: Raw::int($mpRow, 'id'),
-                playerId: $player->getId(),
-                name: $player->getName(),
-                number: $player->getNumber(),
-                positionalName: $player->getPositionalName() ?? 'Unknown',
-                stats: $player->getStats(),
-                skills: array_map(fn($s) => SkillName::from($s->getName()), $player->getSkills()),
-                teamSide: TeamSide::HOME,
-                position: new Position(-1, -1), // Off pitch until setup
-                learnedSkills: $learnedSkills,
-            );
-            $mp = $mp->withPosition(null)->withState(\App\Enum\PlayerState::OFF_PITCH);
-            $players[$mp->getId()] = $mp;
-        }
-
-        foreach ($awayTeam->getActivePlayers() as $player) {
-            $mpRow = $this->matchPlayerRepo->save([
-                'match_id' => $matchId,
-                'player_id' => $player->getId(),
-                'team_side' => 'away',
-                'name' => $player->getName(),
-                'number' => $player->getNumber(),
-                'positional_name' => $player->getPositionalName() ?? 'Unknown',
-                'ma' => $player->getStats()->getMovement(),
-                'st' => $player->getStats()->getStrength(),
-                'ag' => $player->getStats()->getAgility(),
-                'av' => $player->getStats()->getArmour(),
-                'skills' => (string) json_encode(array_map(fn($s) => $s->getName(), $player->getSkills())),
-            ]);
-
-            $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
-            $mp = MatchPlayerDTO::create(
-                id: Raw::int($mpRow, 'id'),
-                playerId: $player->getId(),
-                name: $player->getName(),
-                number: $player->getNumber(),
-                positionalName: $player->getPositionalName() ?? 'Unknown',
-                stats: $player->getStats(),
-                skills: array_map(fn($s) => SkillName::from($s->getName()), $player->getSkills()),
-                teamSide: TeamSide::AWAY,
-                position: new Position(-1, -1),
-                learnedSkills: $learnedSkills,
-            );
-            $mp = $mp->withPosition(null)->withState(\App\Enum\PlayerState::OFF_PITCH);
-            $players[$mp->getId()] = $mp;
+                $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
+                $mp = MatchPlayerDTO::create(
+                    id: Raw::int($mpRow, 'id'),
+                    playerId: $player->getId(),
+                    name: $player->getName(),
+                    number: $player->getNumber(),
+                    positionalName: $player->getPositionalName() ?? 'Unknown',
+                    stats: $player->getStats(),
+                    skills: array_map(fn($s) => SkillName::from($s->getName()), $player->getSkills()),
+                    teamSide: $side,
+                    position: new Position(-1, -1), // Off pitch until setup
+                    learnedSkills: $learnedSkills,
+                );
+                $mp = $mp->withPosition(null)->withState(\App\Enum\PlayerState::OFF_PITCH);
+                $players[$mp->getId()] = $mp;
+            }
         }
 
         // Build team states
@@ -396,20 +365,7 @@ final class MatchService
         }
 
         $targets = $this->rulesEngine->getHandOffTargets($state, $player);
-        $result = [];
-        foreach ($targets as $target) {
-            $pos = $target->getPosition();
-            if ($pos !== null) {
-                $result[] = [
-                    'playerId' => $target->getId(),
-                    'name' => $target->getName(),
-                    'x' => $pos->getX(),
-                    'y' => $pos->getY(),
-                ];
-            }
-        }
-
-        return $result;
+        return self::playerTargets($targets);
     }
 
     /**
@@ -426,20 +382,7 @@ final class MatchService
         }
 
         $targets = $this->rulesEngine->getFoulTargets($state, $player);
-        $result = [];
-        foreach ($targets as $target) {
-            $pos = $target->getPosition();
-            if ($pos !== null) {
-                $result[] = [
-                    'playerId' => $target->getId(),
-                    'name' => $target->getName(),
-                    'x' => $pos->getX(),
-                    'y' => $pos->getY(),
-                ];
-            }
-        }
-
-        return $result;
+        return self::playerTargets($targets);
     }
 
     /**
@@ -519,5 +462,24 @@ final class MatchService
             $newLevel = $this->sppService->getLevel($newTotalSpp);
             $this->playerRepo->updateSPP($originalPlayerId, $newTotalSpp, $newLevel);
         }
+    }
+
+    /**
+     * Cíle akce jako hráč + pole (předávka, faul) — R37: dřív stejná smyčka u každé akce.
+     *
+     * @param iterable<MatchPlayerDTO> $targets
+     * @return list<array{playerId: int, name: string, x: int, y: int}>
+     */
+    private static function playerTargets(iterable $targets): array
+    {
+        $result = [];
+        foreach ($targets as $target) {
+            $pos = $target->getPosition();
+            if ($pos !== null) {
+                $result[] = ['playerId' => $target->getId(), 'name' => $target->getName(), 'x' => $pos->getX(), 'y' => $pos->getY()];
+            }
+        }
+
+        return $result;
     }
 }

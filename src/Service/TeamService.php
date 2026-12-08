@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Player;
+use App\Entity\Race;
 use App\Entity\PositionalTemplate;
 use App\Entity\Skill;
 use App\Entity\Team;
@@ -28,6 +29,14 @@ final class TeamService
         private readonly ?SkillRepository $skillRepository = null,
         private readonly ?SPPService $sppService = null,
     ) {}
+
+    /** Tým, jen když existuje a patří kouči (R37: dřív devětkrát v kontrolerech). */
+    public function ownedTeam(int $teamId, int $coachId): ?Team
+    {
+        $team = $this->teamRepository->findById($teamId);
+
+        return $team !== null && $team->getCoachId() === $coachId ? $team : null;
+    }
 
     public function createTeam(int $coachId, int $raceId, string $name): Team
     {
@@ -145,15 +154,7 @@ final class TeamService
 
     public function buyReroll(int $teamId): void
     {
-        $team = $this->teamRepository->findById($teamId);
-        if ($team === null) {
-            throw new NotFoundException('Team not found');
-        }
-
-        $race = $this->raceRepository->findById($team->getRaceId());
-        if ($race === null) {
-            throw new NotFoundException('Race not found');
-        }
+        [$team, $race] = $this->teamAndRace($teamId);
 
         $errors = $this->rosterValidator->validateBuyReroll(
             $race->getRerollCost(),
@@ -171,15 +172,7 @@ final class TeamService
 
     public function buyApothecary(int $teamId): void
     {
-        $team = $this->teamRepository->findById($teamId);
-        if ($team === null) {
-            throw new NotFoundException('Team not found');
-        }
-
-        $race = $this->raceRepository->findById($team->getRaceId());
-        if ($race === null) {
-            throw new NotFoundException('Race not found');
-        }
+        [$team, $race] = $this->teamAndRace($teamId);
 
         $errors = $this->rosterValidator->validateBuyApothecary(
             $race->hasApothecary(),
@@ -324,5 +317,24 @@ final class TeamService
         }
 
         return $player;
+    }
+
+    /**
+     * Tým a jeho rasa pro nákup (přehoz, lékárník) — R37: dřív dvakrát tytéž dva dotazy a výjimky.
+     *
+     * @return array{Team, Race}
+     */
+    private function teamAndRace(int $teamId): array
+    {
+        $team = $this->teamRepository->findById($teamId);
+        if ($team === null) {
+            throw new NotFoundException('Team not found');
+        }
+        $race = $this->raceRepository->findById($team->getRaceId());
+        if ($race === null) {
+            throw new NotFoundException('Race not found');
+        }
+
+        return [$team, $race];
     }
 }

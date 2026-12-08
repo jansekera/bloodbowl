@@ -1,4 +1,5 @@
 import type { PendingStandFirm } from '../api/types';
+import { YesNoModal } from './YesNoModal';
 import { escapeHtml } from './escapeHtml';
 
 /**
@@ -9,16 +10,7 @@ import { escapeHtml } from './escapeHtml';
  * hráč bez Stand Firm šel; review P226 (LOW 1, 4): že pole může změnit Grab útočníka a že závisí na
  * Stand Firm hráčů v řetězu, kteří ještě neodpověděli.
  */
-export class StandFirmModal {
-    private container: HTMLElement;
-
-    constructor(parent: HTMLElement) {
-        this.container = document.createElement('div');
-        this.container.className = 'reroll-modal';
-        this.container.style.display = 'none';
-        parent.appendChild(this.container);
-    }
-
+export class StandFirmModal extends YesNoModal {
     /** onChoice: { use: true } = zůstane stát, { use: false } = nechá se odtlačit. */
     show(
         pending: PendingStandFirm,
@@ -40,29 +32,11 @@ export class StandFirmModal {
             pending.grabPossible ? 'The attacker may still choose another square with Grab.' : '',
             dependsOnNames.length > 0 ? `The square depends on Stand Firm of ${dependsOnNames.join(', ')} (not asked yet).` : '',
         ].filter(n => n !== '').map(n => ' ' + escapeHtml(n)).join('');
-        this.container.innerHTML = `
-            <div class="reroll-modal__backdrop"></div>
-            <div class="reroll-modal__content">
-                <div class="reroll-modal__title">${escapeHtml(playerName)} has Stand Firm — ${escapeHtml(attackerName)}'s ${escapeHtml(what)}${chain}. Use Stand Firm?</div>
-                <div class="reroll-modal__text">Without Stand Firm he is pushed ${escapeHtml(target)}.${notes}</div>
-                <div class="reroll-modal__buttons">
-                    <button class="reroll-modal__btn reroll-modal__btn--team" data-use="1">Stand Firm (stay)</button>
-                    <button class="reroll-modal__btn reroll-modal__btn--decline" data-use="0">Be pushed back</button>
-                </div>
-            </div>
-        `;
-        this.container.style.display = '';
-        this.container.querySelectorAll('.reroll-modal__btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const use = (btn as HTMLElement).dataset.use === '1';
-                this.hide();
-                onChoice({ use });
-            });
-        });
-    }
-
-    hide(): void {
-        this.container.style.display = 'none';
-        this.container.innerHTML = '';
+        this.ask({
+            titleHtml: `${escapeHtml(playerName)} has Stand Firm — ${escapeHtml(attackerName)}'s ${escapeHtml(what)}${chain}. Use Stand Firm?`,
+            textHtml: `Without Stand Firm he is pushed ${escapeHtml(target)}.${notes}`,
+            yes: 'Stand Firm (stay)',
+            no: 'Be pushed back',
+        }, onChoice);
     }
 }
