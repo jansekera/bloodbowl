@@ -61,6 +61,13 @@ if(BB_SANITIZE)
     target_link_options(bb_engine PUBLIC ${BB_SAN_FLAGS})
 endif()
 
+# R14 (8.12.2026): pokrytí C++ testy (gcov) — jen pro make check-cov ve zvláštním buildu engine/build-cov
+option(BB_COVERAGE "gcov pokrytí pro bb_engine a bb_tests" OFF)
+if(BB_COVERAGE)
+    target_compile_options(bb_engine PUBLIC --coverage -O0 -g)
+    target_link_options(bb_engine PUBLIC --coverage)
+endif()
+
 # Google Test
 include(FetchContent)
 FetchContent_Declare(
