@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
@@ -25,8 +26,8 @@ final class HandOffHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $giver = $state->getPlayer($playerId);
         $receiver = $state->getPlayer($targetId);

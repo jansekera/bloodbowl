@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P312 (uživatel 20.11.2026: „ano“): Wrestle jako volba kouče-člověka. `rules_bb2016.txt` ř. 8670-8676: "This player
  * may use Wrestle when he blocks or is blocked and a 'Both Down' result on the Block dice is chosen by either coach.
@@ -52,8 +54,8 @@ final class PendingWrestleDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['playerId'],
-            (int) $data['opponentId'],
+            Raw::int($data, 'playerId'),
+            Raw::int($data, 'opponentId'),
             ReplayContext::fromArray((array) $data['replay']),
         );
     }

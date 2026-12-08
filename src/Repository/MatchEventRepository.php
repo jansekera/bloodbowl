@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\ValueObject\Raw;
 use App\DTO\GameEvent;
 use PDO;
 
@@ -81,12 +82,15 @@ final class MatchEventRepository
         $stmt->execute(['match_id' => $matchId]);
 
         $events = [];
-        foreach ($stmt->fetchAll() as $row) {
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (is_array($row) === false) {
+                throw new \UnexpectedValueException('match_events: řádek není pole');
+            }
             /** @var array<string, mixed> $data */
-            $data = json_decode((string) $row['event_data'], true) ?? [];
+            $data = json_decode(Raw::string($row, 'event_data'), true) ?? [];
             $events[] = new GameEvent(
-                (string) $row['event_type'],
-                (string) $row['description'],
+                Raw::string($row, 'event_type'),
+                Raw::string($row, 'description'),
                 $data,
             );
         }

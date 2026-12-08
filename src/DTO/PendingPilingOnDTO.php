@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P310 (uživatel 24.11.2026: „3 ano“): Piling On jako volba kouče-člověka útočníka. `rules_bb2016.txt` ř. 8361-8371:
  * "You can use a team re-roll to re-roll the Armour roll or Injury roll. Then the Piling On player is Placed Prone".
@@ -58,8 +60,8 @@ final class PendingPilingOnDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['playerId'],
-            (int) $data['defenderId'],
+            Raw::int($data, 'playerId'),
+            Raw::int($data, 'defenderId'),
             (bool) $data['armour'],
             ReplayContext::fromArray((array) $data['replay']),
         );

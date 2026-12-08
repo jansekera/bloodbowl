@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Exception\NotFoundException;
+use App\Http\Input;
 use App\Exception\ValidationException;
 use App\Repository\TeamRepository;
 use App\Service\AuthService;
@@ -58,8 +59,8 @@ final class TeamApiController
         $coach = $this->authService->requireAuth();
         $body = $this->getJsonBody();
 
-        $raceId = (int) ($body['race_id'] ?? 0);
-        $name = (string) ($body['name'] ?? '');
+        $raceId = Input::intOr($body, 'race_id', 0);
+        $name = Input::stringOr($body, 'name', '');
 
         try {
             $team = $this->teamService->createTeam($coach->getId(), $raceId, $name);
@@ -86,8 +87,8 @@ final class TeamApiController
         }
 
         $body = $this->getJsonBody();
-        $templateId = (int) ($body['positional_template_id'] ?? 0);
-        $playerName = (string) ($body['name'] ?? '');
+        $templateId = Input::intOr($body, 'positional_template_id', 0);
+        $playerName = Input::stringOr($body, 'name', '');
 
         try {
             $player = $this->teamService->hirePlayer($teamId, $templateId, $playerName);
@@ -167,7 +168,7 @@ final class TeamApiController
     {
         $coach = $this->authService->requireAuth();
         $body = $this->getJsonBody();
-        $skillId = (int) ($body['skill_id'] ?? 0);
+        $skillId = Input::intOr($body, 'skill_id', 0);
 
         try {
             $player = $this->teamService->advancePlayer($playerId, $skillId, $coach->getId());

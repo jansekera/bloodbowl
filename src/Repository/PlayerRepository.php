@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\ValueObject\Raw;
 use App\Entity\Player;
 use App\Entity\Skill;
 use PDO;
@@ -75,7 +76,7 @@ final class PlayerRepository
         /** @var array<string, mixed> $row */
         $row = $stmt->fetch();
         // Fetch with positional name
-        return $this->findById((int) $row['id']) ?? Player::fromRow($row);
+        return $this->findById(Raw::int($row, 'id')) ?? Player::fromRow($row);
     }
 
     /**
@@ -212,6 +213,6 @@ final class PlayerRepository
         );
         $stmt->execute(['player_id' => $playerId]);
 
-        return array_values(array_map(fn(array $row) => (string) $row['name'], $stmt->fetchAll()));
+        return array_values(array_map(fn(array $row) => Raw::string($row, 'name'), $stmt->fetchAll()));
     }
 }

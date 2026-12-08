@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\StrengthCalculator;
@@ -179,7 +180,7 @@ final class CoachHeuristics
      */
     public static function pTurnoverCesty(array $target): float
     {
-        $sance = max(0, min(100, (int) ($target['successChance'] ?? 100)));
+        $sance = max(0, min(100, Raw::intOr($target, 'successChance', 100)));
 
         return 1 - $sance / 100;
     }

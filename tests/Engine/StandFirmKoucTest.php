@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\AI\AICoachInterface;
 use App\DTO\ActionResult;
 use App\DTO\GameState;
@@ -532,7 +533,7 @@ final class StandFirmKoucTest extends TestCase
     private function standFirmUdalosti(array $udalosti): array
     {
         return array_values(array_map(
-            static fn(\App\DTO\GameEvent $e): int => (int) $e->getData()['playerId'],
+            static fn(\App\DTO\GameEvent $e): int => Raw::int($e->getData(), 'playerId'),
             array_filter($udalosti, static fn(\App\DTO\GameEvent $e): bool => $e->getType() === 'stand_firm'),
         ));
     }

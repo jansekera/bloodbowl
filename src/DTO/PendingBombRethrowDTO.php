@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P272 (uživatel 9.11.2026: „player must try to catch and if success throw — na ptaní mi z toho vyplývá — kam hodit
  * po chycení“). `rules_bb2016.txt` ř. 7959-7963: chycenou / zachycenou bombu hráč hned hodí dál. Chytání je povinné;
@@ -75,13 +77,13 @@ final class PendingBombRethrowDTO
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $pole = static fn(mixed $p): array => ['x' => (int) ((array) $p)['x'], 'y' => (int) ((array) $p)['y']];
+        $pole = static fn(mixed $p): array => ['x' => Raw::int((array) $p, 'x'), 'y' => Raw::int((array) $p, 'y')];
         $suggested = $data['suggested'] ?? null;
 
         return new self(
-            (int) $data['playerId'],
+            Raw::int($data, 'playerId'),
             array_values(array_map(
-                static fn(mixed $t): array => [...$pole($t), 'range' => (string) ((array) $t)['range']],
+                static fn(mixed $t): array => [...$pole($t), 'range' => Raw::string((array) $t, 'range')],
                 (array) ($data['targets'] ?? []),
             )),
             $suggested === null ? null : $pole($suggested),

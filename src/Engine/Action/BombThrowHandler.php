@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\Enum\RollType;
+use App\ValueObject\Raw;
 use App\DTO\ActionResult;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
@@ -49,9 +50,9 @@ final class BombThrowHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $throwerId = (int) $params['playerId'];
-        $targetX = (int) $params['targetX'];
-        $targetY = (int) $params['targetY'];
+        $throwerId = Raw::int($params, 'playerId');
+        $targetX = Raw::int($params, 'targetX');
+        $targetY = Raw::int($params, 'targetY');
         $targetPos = new Position($targetX, $targetY);
 
         $thrower = $state->getPlayer($throwerId);

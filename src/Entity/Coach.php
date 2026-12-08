@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\ValueObject\Raw;
+
 final class Coach
 {
     public function __construct(
@@ -20,11 +22,11 @@ final class Coach
     public static function fromRow(array $row): self
     {
         return new self(
-            id: (int) $row['id'],
-            name: (string) $row['name'],
-            email: (string) $row['email'],
-            passwordHash: (string) $row['password_hash'],
-            createdAt: (string) $row['created_at'],
+            id: Raw::int($row, 'id'),
+            name: Raw::string($row, 'name'),
+            email: Raw::string($row, 'email'),
+            passwordHash: Raw::string($row, 'password_hash'),
+            createdAt: Raw::string($row, 'created_at'),
         );
     }
 

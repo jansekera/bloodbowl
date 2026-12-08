@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\ValueObject\Position;
+use App\ValueObject\Raw;
 
 /**
  * P312 (uživatel 20.11.2026: „ano“): Side Step jako volba kouče-člověka odtlačeného hráče. `rules_bb2016.txt`
@@ -62,10 +63,10 @@ final class PendingSideStepDTO
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $pole = static fn(mixed $p): Position => new Position((int) ((array) $p)['x'], (int) ((array) $p)['y']);
+        $pole = static fn(mixed $p): Position => new Position(Raw::int((array) $p, 'x'), Raw::int((array) $p, 'y'));
 
         return new self(
-            (int) $data['playerId'],
+            Raw::int($data, 'playerId'),
             array_values(array_map($pole, (array) $data['squares'])),
             $pole($data['suggested']),
             ReplayContext::fromArray((array) $data['replay']),
