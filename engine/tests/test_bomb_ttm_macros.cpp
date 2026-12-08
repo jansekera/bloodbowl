@@ -18,13 +18,14 @@ using namespace bb;
 // a resolver TTM spotřeboval akci házeče i týmovou přihrávku DŘÍV, než zjistil, že cíl je mimo dosah.
 
 static void place(GameState& gs, int id, Position pos, TeamSide side, std::initializer_list<SkillName> skills = {},
-                  PlayerStats st = {6, 3, 3, 8}) {
+                  PlayerStats st = {6, 3, 3, 8}, int16_t cost = 50) {
     Player& p = gs.getPlayer(id);
     EXPECT_EQ(p.teamSide, side) << "placePlayer: id " << id << " patří druhé straně (strana se bere z id, R10 6.12.)";
     p.state = PlayerState::STANDING;
     p.position = pos;
     p.stats = st;
     p.movementRemaining = st.movement;
+    p.cost = cost;   // P351: hodnota ze soupisky v tisících (lineman 50)
     for (SkillName s : skills) p.skills.add(s);
 }
 
@@ -166,4 +167,35 @@ TEST(BombTtmMacros, P268IllegalTtmTargetDoesNotSpendTheAction) {
     EXPECT_FALSE(r.success);
     EXPECT_FALSE(gs.getPlayer(1).hasActed);
     EXPECT_FALSE(gs.homeTeam.passUsedThisTurn);
+}
+
+// ───────────── P351: cena zásahu podle hodnoty hráče ─────────────
+// Uživatel 8.12.2026: „cena pole se měří podle ceny hráče“ (hodnota ze soupisky, lineman 50 tis. = 1) a „cenu dej
+// i našim - zasáhnout našeho cenného je horší“. Na agilního dál jen šance, že přesnou bombu nechytí (ř. 7959-7961).
+TEST(BombTtmMacros, P351BombGoesForTheMoreValuablePlayer) {
+    GameState gs = base();
+    place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier});
+    place(gs, 12, {8, 3}, TeamSide::AWAY, {SkillName::NoHands}, {6, 3, 3, 8}, 50);     // lineman
+    place(gs, 13, {8, 11}, TeamSide::AWAY, {SkillName::NoHands}, {5, 5, 2, 9}, 140);   // ogre
+    gs.ball.isHeld = false;
+    gs.ball.position = {2, 2};
+    bool nas = false;
+    EXPECT_DOUBLE_EQ(bombSquareValue(gs, {8, 3}, TeamSide::HOME, nas), 1.0);   // cílové pole srazí vždy (ř. 7968-7972)
+    EXPECT_DOUBLE_EQ(bombSquareValue(gs, {8, 11}, TeamSide::HOME, nas), 2.8);
+    EXPECT_DOUBLE_EQ(bombSquareValue(gs, {9, 11}, TeamSide::HOME, nas), 1.4);  // sousední na 4+ ⇒ polovina
+    const BombChoice c = chooseBombTarget(gs, gs.getPlayer(1), false);
+    EXPECT_EQ(c.pos, (Position{8, 11}));
+    EXPECT_DOUBLE_EQ(c.value, 2.8);
+}
+
+TEST(BombTtmMacros, P351HittingOurValuablePlayerCostsMore) {
+    GameState gs = base();
+    place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier});
+    place(gs, 2, {12, 7}, TeamSide::HOME, {}, {6, 3, 3, 8}, 50);     // náš lineman
+    place(gs, 3, {12, 11}, TeamSide::HOME, {}, {5, 5, 2, 9}, 140);   // náš ogre
+    bool nas = false;
+    EXPECT_DOUBLE_EQ(bombSquareValue(gs, {13, 7}, TeamSide::HOME, nas), -1.0);   // −2 × 0,5 × 1
+    EXPECT_TRUE(nas);
+    EXPECT_DOUBLE_EQ(bombSquareValue(gs, {13, 11}, TeamSide::HOME, nas), -2.8);  // −2 × 0,5 × 2,8
+    EXPECT_TRUE(nas);
 }
