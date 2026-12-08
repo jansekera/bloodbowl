@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
@@ -41,7 +42,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {

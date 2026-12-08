@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\BlockDiceFace;
+use App\ValueObject\Raw;
 
 /**
  * P308 (uživatel 20.11.2026: „ano“): AI blokuje hráče kouče-člověka a kostku vybírá obránce — `rules_bb2016.txt`
@@ -82,9 +83,9 @@ final class PendingBlockDieDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['attackerId'],
-            (int) $data['defenderId'],
-            array_values(array_map(static fn(mixed $f): BlockDiceFace => BlockDiceFace::from((string) $f), (array) $data['faces'])),
+            Raw::int($data, 'attackerId'),
+            Raw::int($data, 'defenderId'),
+            array_values(array_map(static fn(mixed $f): BlockDiceFace => BlockDiceFace::from(Raw::toString($f, 'faces[]')), Raw::arr($data, 'faces'))),
             (bool) $data['isFrenzy'],
             (bool) $data['attackerChooses'],
             ReplayContext::fromArray((array) $data['replay']),

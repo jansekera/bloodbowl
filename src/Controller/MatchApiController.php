@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Enum\ActionType;
+use App\Http\Input;
 use App\Exception\ForbiddenException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
@@ -23,8 +24,8 @@ final class MatchApiController
         $coach = $this->authService->requireAuth();
         $body = $this->getJsonBody();
 
-        $homeTeamId = (int) ($body['home_team_id'] ?? 0);
-        $awayTeamId = (int) ($body['away_team_id'] ?? 0);
+        $homeTeamId = Input::intOr($body, 'home_team_id', 0);
+        $awayTeamId = Input::intOr($body, 'away_team_id', 0);
 
         try {
             $gameState = $this->matchService->createMatch(
@@ -73,7 +74,7 @@ final class MatchApiController
         $coach = $this->authService->requireAuth();
         $body = $this->getJsonBody();
 
-        $actionType = ActionType::tryFrom((string) ($body['action'] ?? ''));
+        $actionType = ActionType::tryFrom(Input::stringOr($body, 'action', ''));
         if ($actionType === null) {
             $this->json(['error' => 'Invalid action type'], 400);
             return;

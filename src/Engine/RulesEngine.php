@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Enum\ActionType;
 use App\Enum\GamePhase;
@@ -203,7 +204,7 @@ final class RulesEngine
 
         // P210 (16.10.2026): kdo ohlasil blitz, smi uz jen chodit a dat jednu ranu (r. 346-349).
         $declared = $state->getDeclaredBlitzerId();
-        if ($declared !== null && isset($params['playerId']) && (int) $params['playerId'] === $declared
+        if ($declared !== null && isset($params['playerId']) && Raw::int($params, 'playerId') === $declared
             && $action !== ActionType::MOVE && $action !== ActionType::BLITZ) {
             return ['A player who declared a Blitz may only move and make one block'];
         }
@@ -541,7 +542,7 @@ final class RulesEngine
             return $errors;
         }
 
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
@@ -564,7 +565,7 @@ final class RulesEngine
             return $errors;
         }
 
-        $destination = new Position((int) $params['x'], (int) $params['y']);
+        $destination = new Position(Raw::int($params, 'x'), Raw::int($params, 'y'));
         if ($destination->isOnPitch() === false) {
             $errors[] = 'Target position is off the pitch';
             return $errors;
@@ -597,7 +598,7 @@ final class RulesEngine
             return $errors;
         }
 
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
@@ -615,8 +616,8 @@ final class RulesEngine
             return $errors;
         }
 
-        $x = (int) $params['x'];
-        $y = (int) $params['y'];
+        $x = Raw::int($params, 'x');
+        $y = Raw::int($params, 'y');
         $position = new Position($x, $y);
 
         if ($position->isOnPitch() === false) {
@@ -674,8 +675,8 @@ final class RulesEngine
             return ['targetId is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -732,7 +733,7 @@ final class RulesEngine
         if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -770,7 +771,7 @@ final class RulesEngine
         if (isset($params['targetId']) === false) {
             return $declared ? ['Blitz already declared'] : [];
         }
-        $targetId = (int) $params['targetId'];
+        $targetId = Raw::int($params, 'targetId');
 
         $target = $state->getPlayer($targetId);
         if ($target === null) {
@@ -886,7 +887,7 @@ final class RulesEngine
             return ['Target position (targetX, targetY) is required'];
         }
 
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
@@ -913,7 +914,7 @@ final class RulesEngine
         }
 
         $from = $player->getPosition();
-        $target = new Position((int) $params['targetX'], (int) $params['targetY']);
+        $target = new Position(Raw::int($params, 'targetX'), Raw::int($params, 'targetY'));
 
         if ($from === null) {
             return ['Player must be on the pitch'];
@@ -943,8 +944,8 @@ final class RulesEngine
             return ['targetId is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -1045,8 +1046,8 @@ final class RulesEngine
             return ['Target position (targetX, targetY) is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -1090,7 +1091,7 @@ final class RulesEngine
             return ['Pass/TTM already used this turn'];
         }
 
-        $landing = new Position((int) $params['targetX'], (int) $params['targetY']);
+        $landing = new Position(Raw::int($params, 'targetX'), Raw::int($params, 'targetY'));
         // ⛔ OPRAVA 21.09.2026: `rules_bb2016.txt` r. 8608-8609 -- u TTM jen rychlá/krátká (ThrowTarget::ttm).
         if (ThrowTarget::ttm($playerPos, $landing) === null) {
             return ['Throw Team-Mate: only quick or short pass range'];
@@ -1219,8 +1220,8 @@ final class RulesEngine
             return ['targetId is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -1371,7 +1372,7 @@ final class RulesEngine
             return ['Target position (targetX, targetY) is required'];
         }
 
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
@@ -1396,7 +1397,7 @@ final class RulesEngine
         }
 
         $from = $player->getPosition();
-        $target = new Position((int) $params['targetX'], (int) $params['targetY']);
+        $target = new Position(Raw::int($params, 'targetX'), Raw::int($params, 'targetY'));
 
         if ($from === null) {
             return ['Player must be on the pitch'];
@@ -1423,7 +1424,7 @@ final class RulesEngine
         if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
         if ($player === null) {
             return ["Player {$playerId} not found"];
@@ -1464,7 +1465,7 @@ final class RulesEngine
         if (isset($params['faceIndex']) === false) {
             return ['faceIndex is required'];
         }
-        $faceIndex = (int) $params['faceIndex'];
+        $faceIndex = Raw::int($params, 'faceIndex');
         if ($faceIndex < 0 || $faceIndex >= count($pending->getFaces())) {
             return ['Invalid face index'];
         }
@@ -1517,8 +1518,8 @@ final class RulesEngine
             return ['targetId is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $player = $state->getPlayer($playerId);
         if ($player === null) {
@@ -1574,9 +1575,9 @@ final class RulesEngine
             return ['targetId2 is required'];
         }
 
-        $playerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
-        $targetId2 = (int) $params['targetId2'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
+        $targetId2 = Raw::int($params, 'targetId2');
 
         if ($targetId === $targetId2) {
             return ['Cannot block the same player twice'];
@@ -1641,7 +1642,7 @@ final class RulesEngine
             return ['playerId is required'];
         }
 
-        $playerId = (int) $params['playerId'];
+        $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {

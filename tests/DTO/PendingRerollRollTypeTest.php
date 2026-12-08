@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\DTO;
 
 use App\DTO\PendingRerollDTO;
+use App\ValueObject\Raw;
 use App\DTO\ReplayContext;
 use App\Enum\ActionType;
 use App\Enum\RollCategory;
@@ -28,7 +29,7 @@ final class PendingRerollRollTypeTest extends TestCase
         $a = self::otazka(RollType::DODGE)->toArray(sPrehranim: false);
 
         self::assertSame(['Dodge', 'move'], [$a['label'], $a['category']]);
-        self::assertStringContainsString('falls', (string) $a['consequence']);
+        self::assertStringContainsString('falls', Raw::string($a, 'consequence'));
     }
 
     public function testNasledkyPodlePravidel(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine;
 
 use App\Enum\RollType;
+use App\ValueObject\Raw;
 use App\DTO\ActionResult;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
@@ -32,9 +33,9 @@ final class PassResolver
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $playerId = (int) $params['playerId'];
-        $targetX = (int) $params['targetX'];
-        $targetY = (int) $params['targetY'];
+        $playerId = Raw::int($params, 'playerId');
+        $targetX = Raw::int($params, 'targetX');
+        $targetY = Raw::int($params, 'targetY');
         $target = new Position($targetX, $targetY);
 
         $thrower = $state->getPlayer($playerId);

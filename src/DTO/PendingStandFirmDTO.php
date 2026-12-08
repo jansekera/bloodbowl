@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\BlockDiceFace;
+use App\ValueObject\Raw;
 use App\ValueObject\Position;
 
 /**
@@ -180,7 +181,7 @@ final class PendingStandFirmDTO
         $answers = [];
         foreach ((array) ($data['answers'] ?? []) as $a) {
             $a = (array) $a;
-            $answers[(int) $a['playerId']] = (bool) $a['use'];
+            $answers[Raw::int($a, 'playerId')] = (bool) $a['use'];
         }
         $pole = static function (mixed $p): ?Position {
             if (is_array($p) === false && is_object($p) === false) {
@@ -188,25 +189,25 @@ final class PendingStandFirmDTO
             }
             $p = (array) $p;
 
-            return new Position((int) $p['x'], (int) $p['y']);
+            return new Position(Raw::int($p, 'x'), Raw::int($p, 'y'));
         };
         $grab = $data['grab'] ?? null;
         $grab = $grab === null ? null : ($pole($grab) ?? false);
 
         return new self(
-            (int) $data['playerId'],
-            (int) $data['attackerId'],
-            (int) $data['defenderId'],
-            isset($data['face']) ? BlockDiceFace::from((string) $data['face']) : null,
+            Raw::int($data, 'playerId'),
+            Raw::int($data, 'attackerId'),
+            Raw::int($data, 'defenderId'),
+            isset($data['face']) ? BlockDiceFace::from(Raw::string($data, 'face')) : null,
             $pole($data['pushTo'] ?? null),
-            (string) ($data['kind'] ?? 'block'),
-            (int) ($data['faceIndex'] ?? 0),
+            Raw::stringOr($data, 'kind', 'block'),
+            Raw::intOr($data, 'faceIndex', 0),
             $answers,
             isset($data['followUp']) ? (bool) $data['followUp'] : null,
             $grab,
-            (int) ($data['step'] ?? 0),
+            Raw::intOr($data, 'step', 0),
             array_values(array_map('intval', (array) ($data['targets'] ?? []))),
-            (int) ($data['index'] ?? 0),
+            Raw::intOr($data, 'index', 0),
             (bool) ($data['grabPossible'] ?? false),
             array_values(array_map('intval', (array) ($data['pushToDependsOn'] ?? []))),
             isset($data['coach']) ? ReplayAnswers::fromArray((array) $data['coach']) : null,

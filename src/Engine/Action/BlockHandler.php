@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\Enum\RollType;
+use App\ValueObject\Raw;
 use App\DTO\ActionResult;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
@@ -648,8 +649,8 @@ final class BlockHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $attackerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $attackerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $attacker = $state->getPlayer($attackerId);
         $defender = $state->getPlayer($targetId);
@@ -800,7 +801,7 @@ final class BlockHandler implements ActionHandlerInterface
         if ($state->getPendingBlockChooserSide() === $state->getAiTeam()) {
             $index = $this->autoChooseBlockDie($faces, $pending->isAttackerChooses(), $attacker, $defender, $pending->isBlitz(), $state);
         } else {
-            $faceIndex = (int) ($params['faceIndex'] ?? -1);
+            $faceIndex = Raw::intOr($params, 'faceIndex', -1);
             if ($faceIndex < 0 || $faceIndex >= count($faces)) {
                 throw new \InvalidArgumentException('Invalid face index');
             }
@@ -990,7 +991,7 @@ final class BlockHandler implements ActionHandlerInterface
             throw new \InvalidArgumentException('No pending block');
         }
 
-        $type = (string) $params['type'];
+        $type = Raw::string($params, 'type');
         $attacker = $state->getPlayer($pending->getAttackerId());
         $defender = $state->getPlayer($pending->getDefenderId());
 
@@ -1134,9 +1135,9 @@ final class BlockHandler implements ActionHandlerInterface
      */
     public function resolveMultipleBlock(GameState $state, array $params): ActionResult
     {
-        $attackerId = (int) $params['playerId'];
-        $targetId1 = (int) $params['targetId'];
-        $targetId2 = (int) $params['targetId2'];
+        $attackerId = Raw::int($params, 'playerId');
+        $targetId1 = Raw::int($params, 'targetId');
+        $targetId2 = Raw::int($params, 'targetId2');
 
         $attacker = $state->getPlayer($attackerId);
         $defender1 = $state->getPlayer($targetId1);

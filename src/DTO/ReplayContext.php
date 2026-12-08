@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\ActionType;
+use App\ValueObject\Raw;
 
 /**
  * P294 krok 4: co je potřeba k přehrání akce přerušené otázkou kouči — akce, její parametry, dosud padlé hody
@@ -53,7 +54,7 @@ final class ReplayContext
     public static function fromArray(array $data): self
     {
         return new self(
-            ActionType::from((string) $data['action']),
+            ActionType::from(Raw::string($data, 'action')),
             (array) ($data['params'] ?? []),
             array_values(array_map('intval', (array) ($data['dice'] ?? []))),
             ReplayAnswers::fromArray((array) ($data['answers'] ?? [])),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\TeamSide;
+use App\ValueObject\Raw;
 
 final class TeamStateDTO
 {
@@ -280,22 +281,22 @@ final class TeamStateDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            teamId: (int) $data['teamId'],
-            name: (string) $data['name'],
-            raceName: (string) $data['raceName'],
-            side: TeamSide::from((string) $data['side']),
-            score: (int) $data['score'],
-            rerolls: (int) $data['rerolls'],
+            teamId: Raw::int($data, 'teamId'),
+            name: Raw::string($data, 'name'),
+            raceName: Raw::string($data, 'raceName'),
+            side: TeamSide::from(Raw::string($data, 'side')),
+            score: Raw::int($data, 'score'),
+            rerolls: Raw::int($data, 'rerolls'),
             rerollUsedThisTurn: (bool) $data['rerollUsedThisTurn'],
-            turnNumber: (int) $data['turnNumber'],
+            turnNumber: Raw::int($data, 'turnNumber'),
             blitzUsedThisTurn: (bool) ($data['blitzUsedThisTurn'] ?? false),
             passUsedThisTurn: (bool) ($data['passUsedThisTurn'] ?? false),
             handOffUsedThisTurn: (bool) ($data['handOffUsedThisTurn'] ?? false),
             foulUsedThisTurn: (bool) ($data['foulUsedThisTurn'] ?? false),
             hasApothecary: (bool) ($data['hasApothecary'] ?? true),
             apothecaryUsed: (bool) ($data['apothecaryUsed'] ?? false),
-            rerollsStart: isset($data['rerollsStart']) ? (int) $data['rerollsStart'] : null,
-            bribes: (int) ($data['bribes'] ?? 0),
+            rerollsStart: Raw::nullableInt($data, 'rerollsStart'),
+            bribes: Raw::intOr($data, 'bribes', 0),
             headCoachEjected: (bool) ($data['headCoachEjected'] ?? false),
         );
     }

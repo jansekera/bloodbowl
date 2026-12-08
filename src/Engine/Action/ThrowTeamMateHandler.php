@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\Enum\RollType;
+use App\ValueObject\Raw;
 use App\Engine\ThrowTarget;
 use App\DTO\ActionResult;
 use App\DTO\BallState;
@@ -46,10 +47,10 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $throwerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
-        $targetX = (int) $params['targetX'];
-        $targetY = (int) $params['targetY'];
+        $throwerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
+        $targetX = Raw::int($params, 'targetX');
+        $targetY = Raw::int($params, 'targetY');
         $landingTarget = new Position($targetX, $targetY);
 
         $thrower = $state->getPlayer($throwerId);

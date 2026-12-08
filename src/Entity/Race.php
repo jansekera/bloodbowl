@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\ValueObject\Raw;
+
 final class Race
 {
     /**
@@ -23,9 +25,9 @@ final class Race
     public static function fromRow(array $row): self
     {
         return new self(
-            id: (int) $row['id'],
-            name: (string) $row['name'],
-            rerollCost: (int) $row['reroll_cost'],
+            id: Raw::int($row, 'id'),
+            name: Raw::string($row, 'name'),
+            rerollCost: Raw::int($row, 'reroll_cost'),
             hasApothecary: (bool) $row['has_apothecary'],
         );
     }

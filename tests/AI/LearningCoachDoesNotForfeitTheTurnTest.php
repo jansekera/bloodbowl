@@ -83,7 +83,8 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
         //     hranicí END_TURN. Bez tohohle test projde i nad stavem, kde
         //     něco skóruje výš — a neměří pak vůbec nic.
         $evaluate = new \ReflectionMethod(LearningAICoach::class, 'evaluateState');
-        $baseScore = (float) $evaluate->invoke($ai, $state, TeamSide::HOME);
+        $baseScore = $evaluate->invoke($ai, $state, TeamSide::HOME);
+        self::assertIsFloat($baseScore);
         $endTurnScore = $baseScore - 0.01;
 
         $build = new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction');

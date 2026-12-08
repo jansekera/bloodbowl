@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
 			message: '#^Konstanta FAUL_VYHOZENI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -55,12 +49,6 @@ parameters:
 			path: src/AI/GreedyAICoach.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/AI/GreedyAICoach.php
-
-		-
 			message: '#^Parameter \#1 \$x of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -88,12 +76,6 @@ parameters:
 			message: '#^Cannot access offset ''value_weights'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 4
 			path: src/AI/LearningAICoach.php
 
 		-
@@ -295,24 +277,6 @@ parameters:
 			path: src/Container/Container.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Controller/MatchApiController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Controller/MatchApiController.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Controller/MatchPageController.php
-
-		-
 			message: '#^Parameter \#1 \$email of method App\\Service\\AuthService\:\:login\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -341,60 +305,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Controller/PageController.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Controller/TeamApiController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: src/Controller/TeamApiController.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Controller/TeamPageController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: src/Controller/TeamPageController.php
-
-		-
-			message: '#^Cannot access offset ''x'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/BallState.php
-
-		-
-			message: '#^Cannot access offset ''y'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/BallState.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/DTO/BallState.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 5
-			path: src/DTO/GameState.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\BallState\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
@@ -493,54 +403,6 @@ parameters:
 			path: src/DTO/GameState.php
 
 		-
-			message: '#^Cannot access offset ''agility'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot access offset ''armour'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot access offset ''movement'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot access offset ''strength'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot access offset ''x'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot access offset ''y'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 10
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\SkillName given\.$#'
 			identifier: argument.type
 			count: 1
@@ -559,28 +421,10 @@ parameters:
 			path: src/DTO/MatchPlayerDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 4
-			path: src/DTO/PendingApothecaryDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/DTO/PendingApothecaryDTO.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''strval'' given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingApothecaryDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/PendingBlockDTO.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\BlockDiceFace given\.$#'
@@ -589,14 +433,8 @@ parameters:
 			path: src/DTO/PendingBlockDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/PendingBlockDieDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingBlockDieDTO.php
 
@@ -604,49 +442,13 @@ parameters:
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/DTO/PendingBlockDieDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
 			path: src/DTO/PendingBombRethrowDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/DTO/PendingBombRethrowDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingBombRethrowDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: src/DTO/PendingDivingCatchDTO.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingDivingCatchDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 7
-			path: src/DTO/PendingGrabDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: src/DTO/PendingGrabDTO.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
@@ -655,34 +457,16 @@ parameters:
 			path: src/DTO/PendingGrabDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/PendingJuggernautDTO.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingJuggernautDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/PendingPilingOnDTO.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingPilingOnDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/DTO/PendingRefereeDTO.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
@@ -697,14 +481,8 @@ parameters:
 			path: src/DTO/PendingRefereeDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: src/DTO/PendingRerollDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
+			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingRerollDTO.php
 
@@ -712,31 +490,7 @@ parameters:
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/DTO/PendingRerollDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
 			path: src/DTO/PendingSideStepDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingSideStepDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 9
-			path: src/DTO/PendingStandFirmDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: src/DTO/PendingStandFirmDTO.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
@@ -751,22 +505,10 @@ parameters:
 			path: src/DTO/PendingStandFirmDTO.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/PendingWrestleDTO.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingWrestleDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/DTO/ReplayAnswers.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
@@ -785,12 +527,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/DTO/ReplayAnswers.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/DTO/ReplayContext.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
@@ -817,106 +553,10 @@ parameters:
 			path: src/DTO/ReplayContext.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 6
-			path: src/DTO/TeamStateDTO.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/DTO/TeamStateDTO.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Engine/Action/BallAndChainHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Engine/Action/BlitzHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 6
-			path: src/Engine/Action/BlockHandler.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Engine/Action/BlockHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Engine/Action/BombThrowHandler.php
-
-		-
 			message: '#^Konstanta MAX_PRESKOKU nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Engine/Action/BombThrowHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Engine/Action/FoulHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Engine/Action/HandOffHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Engine/Action/HypnoticGazeHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Engine/Action/MoveHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Engine/Action/SetupHandler.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Engine/Action/SetupHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 4
-			path: src/Engine/Action/ThrowTeamMateHandler.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 13
-			path: src/Engine/ActionResolver.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: src/Engine/ActionResolver.php
 
 		-
 			message: '#^Konstanta MAX_BOUNCES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -935,12 +575,6 @@ parameters:
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Engine/KickoffResolver.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Engine/PassResolver.php
 
 		-
 			message: '#^Konstanta CIL_VSTANI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -979,12 +613,6 @@ parameters:
 			path: src/Engine/RefereeCall.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 33
-			path: src/Engine/RulesEngine.php
-
-		-
 			message: '#^Konstanta MAX_PLAYERS_ON_PITCH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -995,78 +623,6 @@ parameters:
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Engine/ScatterCalculator.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Entity/Coach.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: src/Entity/Coach.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 10
-			path: src/Entity/Player.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 4
-			path: src/Entity/Player.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 8
-			path: src/Entity/PositionalTemplate.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/Entity/PositionalTemplate.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 2
-			path: src/Entity/Race.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Entity/Race.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Entity/Skill.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/Entity/Skill.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 8
-			path: src/Entity/Team.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 6
-			path: src/Entity/Team.php
 
 		-
 			message: '#^Konstanta RULER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -1093,30 +649,6 @@ parameters:
 			path: src/Repository/CoachRepository.php
 
 		-
-			message: '#^Cannot access offset ''description'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Repository/MatchEventRepository.php
-
-		-
-			message: '#^Cannot access offset ''event_data'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Repository/MatchEventRepository.php
-
-		-
-			message: '#^Cannot access offset ''event_type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Repository/MatchEventRepository.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: src/Repository/MatchEventRepository.php
-
-		-
 			message: '#^Method App\\Repository\\MatchEventRepository\:\:findByMatchId\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
 			identifier: return.type
 			count: 1
@@ -1139,18 +671,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: src/Repository/MatchRepository.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Repository/PlayerRepository.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Repository/PlayerRepository.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: string given\.$#'
@@ -1207,12 +727,6 @@ parameters:
 			path: src/Repository/SkillRepository.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Repository/TeamRepository.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Team given\.$#'
 			identifier: argument.type
 			count: 2
@@ -1225,34 +739,10 @@ parameters:
 			path: src/Repository/TeamRepository.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Service/AuthService.php
-
-		-
 			message: '#^Konstanta SESSION_KEY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Service/AuthService.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 5
-			path: src/Service/MatchService.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Service/MatchService.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 3
-			path: src/Service/SPPService.php
 
 		-
 			message: '#^Konstanta LEVEL_THRESHOLDS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -1483,12 +973,6 @@ parameters:
 			path: tests/AI/LearningCoachDoesNotForfeitTheTurnTest.php
 
 		-
-			message: '#^Cannot cast mixed to float\.$#'
-			identifier: cast.double
-			count: 1
-			path: tests/AI/LearningCoachDoesNotForfeitTheTurnTest.php
-
-		-
 			message: '#^Cannot access offset ''targetId'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -1639,12 +1123,6 @@ parameters:
 			path: tests/Controller/ApiControllerTest.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/DTO/PendingRerollRollTypeTest.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1691,12 +1169,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/BombaKamHoditTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: tests/Engine/BreakTackleRulesTest.php
 
 		-
 			message: '#^Konstanta HODY_PRIHRAVKY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -1803,12 +1275,6 @@ parameters:
 		-
 			message: '#^Binary operation "\." between non\-falsy\-string and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 1
-			path: tests/Engine/StandFirmKoucTest.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
 			count: 1
 			path: tests/Engine/StandFirmKoucTest.php
 

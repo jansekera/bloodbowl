@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P291 (uživatel 10.11.2026: „udělej ať se zeptá — člověk může některého hráče preferovat, ať zůstane“).
  * Rozhodčí vylučuje hráče kouče-člověka `playerId`; kouč volí úplatek (`rules_bb2016.txt` ř. 2871-2879) a protest
@@ -78,7 +80,7 @@ final class PendingRefereeDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['playerId'],
+            Raw::int($data, 'playerId'),
             (bool) $data['foul'],
             (bool) $data['canBribe'],
             (bool) $data['canArgue'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\BlockDiceFace;
+use App\ValueObject\Raw;
 use App\ValueObject\Position;
 
 /**
@@ -127,22 +128,22 @@ final class PendingGrabDTO
         $squares = [];
         foreach ((array) ($data['squares'] ?? []) as $s) {
             $s = (array) $s;
-            $squares[] = new Position((int) $s['x'], (int) $s['y']);
+            $squares[] = new Position(Raw::int($s, 'x'), Raw::int($s, 'y'));
         }
         $standFirm = [];
         foreach ((array) ($data['standFirm'] ?? []) as $a) {
             $a = (array) $a;
-            $standFirm[(int) $a['playerId']] = (bool) $a['use'];
+            $standFirm[Raw::int($a, 'playerId')] = (bool) $a['use'];
         }
 
         return new self(
-            (string) $data['kind'],
-            (int) $data['attackerId'],
-            (int) $data['defenderId'],
+            Raw::string($data, 'kind'),
+            Raw::int($data, 'attackerId'),
+            Raw::int($data, 'defenderId'),
             $squares,
-            (int) ($data['faceIndex'] ?? 0),
-            isset($data['face']) ? BlockDiceFace::from((string) $data['face']) : null,
-            (int) ($data['step'] ?? 0),
+            Raw::intOr($data, 'faceIndex', 0),
+            isset($data['face']) ? BlockDiceFace::from(Raw::string($data, 'face')) : null,
+            Raw::intOr($data, 'step', 0),
             $standFirm,
             isset($data['coach']) ? ReplayAnswers::fromArray((array) $data['coach']) : null,
         );

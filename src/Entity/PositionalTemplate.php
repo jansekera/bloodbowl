@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\ValueObject\PlayerStats;
+use App\ValueObject\Raw;
 
 final class PositionalTemplate
 {
@@ -31,23 +32,23 @@ final class PositionalTemplate
     public static function fromRow(array $row): self
     {
         $normalAccess = isset($row['normal_access'])
-            ? explode(',', (string) $row['normal_access'])
+            ? explode(',', Raw::string($row, 'normal_access'))
             : [];
         $doubleAccess = isset($row['double_access'])
-            ? explode(',', (string) $row['double_access'])
+            ? explode(',', Raw::string($row, 'double_access'))
             : [];
 
         return new self(
-            id: (int) $row['id'],
-            raceId: (int) $row['race_id'],
-            name: (string) $row['name'],
-            maxCount: (int) $row['max_count'],
-            cost: (int) $row['cost'],
+            id: Raw::int($row, 'id'),
+            raceId: Raw::int($row, 'race_id'),
+            name: Raw::string($row, 'name'),
+            maxCount: Raw::int($row, 'max_count'),
+            cost: Raw::int($row, 'cost'),
             stats: new PlayerStats(
-                movement: (int) $row['ma'],
-                strength: (int) $row['st'],
-                agility: (int) $row['ag'],
-                armour: (int) $row['av'],
+                movement: Raw::int($row, 'ma'),
+                strength: Raw::int($row, 'st'),
+                agility: Raw::int($row, 'ag'),
+                armour: Raw::int($row, 'av'),
             ),
             // R1: prázdné kódy z explode pryč (dřív array_filter bez callbacku — vyhodil by i '0', kód kategorie to nikdy není)
             normalAccess: array_values(array_filter($normalAccess, static fn(string $c): bool => $c !== '')),

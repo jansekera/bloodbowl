@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\ValueObject\Raw;
 use App\Entity\Team;
 use PDO;
 
@@ -96,7 +97,7 @@ final class TeamRepository
         /** @var array<string, mixed> $row */
         $row = $stmt->fetch();
         // Re-fetch with JOINed names
-        return $this->findById((int) $row['id']) ?? Team::fromRow($row);
+        return $this->findById(Raw::int($row, 'id')) ?? Team::fromRow($row);
     }
 
     public function updateTreasury(int $id, int $treasury): bool

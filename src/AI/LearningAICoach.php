@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\BombTarget;
@@ -574,7 +575,7 @@ final class LearningAICoach implements AICoachInterface
             if (max(abs($t['x'] - $cp->getX()), abs($t['y'] - $cp->getY())) !== 1) {
                 continue;
             }
-            $sance = max(0, min(100, (int) ($t['successChance'] ?? 100))) / 100;
+            $sance = max(0, min(100, Raw::intOr($t, 'successChance', 100))) / 100;
             $nej = $nej === null ? $sance : max($nej, $sance);
         }
 
@@ -994,7 +995,7 @@ final class LearningAICoach implements AICoachInterface
             // ⛔ Riziko podle SKUTECNE sance, ne podle poctu hodu -- viz
             //   konstanty vys. Bez `successChance` se spadne na 100 %,
             //   tedy na "bez rizika", coz je bezpecny vychozi stav.
-            $sance = max(0, min(100, (int) ($target['successChance'] ?? 100)));
+            $sance = max(0, min(100, Raw::intOr($target, 'successChance', 100)));
             $riskPenalty = (1 - $sance / 100)
                 * ($isCarrier ? self::CENA_TURNOVERU_MIC : self::CENA_TURNOVERU);
             if ($sance < self::RISK_REFUSE_BELOW) {
@@ -1019,7 +1020,7 @@ final class LearningAICoach implements AICoachInterface
             }
 
             // P241: nosic pres 2x GFI jen jako vyjimka (z dosahu / levny pad) -- `dveGfiNosiceSmi`
-            if ($isCarrier && (int) ($target['gfis'] ?? 0) >= 2
+            if ($isCarrier && Raw::intOr($target, 'gfis', 0) >= 2
                 && $this->dveGfiNosiceSmi($state, $side, new Position($target['x'], $target['y'])) === false) {
                 continue;
             }
@@ -1055,7 +1056,7 @@ final class LearningAICoach implements AICoachInterface
                     //       prestoze turnover nastane, kdyz selze KTERAKOLI
                     //       z nich: 60 % x 60 % = 36 %, tedy 64 % turnover.
                     $sanceZvednuti = $this->pickupChance($state, $player, $ballPos);
-                    $sanceCestyKMici = max(0, min(100, (int) ($target['successChance'] ?? 100))) / 100;
+                    $sanceCestyKMici = max(0, min(100, Raw::intOr($target, 'successChance', 100))) / 100;
                     $sanceCelkem = $sanceCestyKMici * $sanceZvednuti;
 
                     // ⛔ Tvrde odmitnuti pod prahem -- stejne jako u dodge.

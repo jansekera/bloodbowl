@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\GamePhase;
+use App\ValueObject\Raw;
 use App\Enum\PlayerState;
 use App\Enum\TeamSide;
 use App\Enum\Weather;
@@ -705,22 +706,22 @@ final class GameState
         }
 
         return new self(
-            matchId: (int) $data['matchId'],
-            half: (int) $data['half'],
-            phase: GamePhase::from((string) $data['phase']),
-            activeTeam: TeamSide::from((string) $data['activeTeam']),
+            matchId: Raw::int($data, 'matchId'),
+            half: Raw::int($data, 'half'),
+            phase: GamePhase::from(Raw::string($data, 'phase')),
+            activeTeam: TeamSide::from(Raw::string($data, 'activeTeam')),
             homeTeam: TeamStateDTO::fromArray((array) $data['homeTeam']),
             awayTeam: TeamStateDTO::fromArray((array) $data['awayTeam']),
             players: $players,
             ball: BallState::fromArray((array) $data['ball']),
             turnoverPending: (bool) $data['turnoverPending'],
-            kickingTeam: isset($data['kickingTeam']) ? TeamSide::from((string) $data['kickingTeam']) : null,
-            aiTeam: isset($data['aiTeam']) ? TeamSide::from((string) $data['aiTeam']) : null,
-            weather: Weather::from((string) ($data['weather'] ?? 'nice')),
+            kickingTeam: isset($data['kickingTeam']) ? TeamSide::from(Raw::string($data, 'kickingTeam')) : null,
+            aiTeam: isset($data['aiTeam']) ? TeamSide::from(Raw::string($data, 'aiTeam')) : null,
+            weather: Weather::from(Raw::stringOr($data, 'weather', 'nice')),
             pendingBlock: isset($data['pendingBlock']) ? PendingBlockDTO::fromArray((array) $data['pendingBlock']) : null,
             pendingReroll: isset($data['pendingReroll']) ? PendingRerollDTO::fromArray((array) $data['pendingReroll']) : null,
-            activePlayerId: isset($data['activePlayerId']) ? (int) $data['activePlayerId'] : null,
-            blitzDeclared: isset($data['declaredBlitzerId'], $data['activePlayerId']) && (int) $data['declaredBlitzerId'] === (int) $data['activePlayerId'],
+            activePlayerId: Raw::nullableInt($data, 'activePlayerId'),
+            blitzDeclared: isset($data['declaredBlitzerId'], $data['activePlayerId']) && Raw::int($data, 'declaredBlitzerId') === Raw::int($data, 'activePlayerId'),
             pendingApothecary: isset($data['pendingApothecary']) ? PendingApothecaryDTO::fromArray((array) $data['pendingApothecary']) : null,
             pendingGrab: isset($data['pendingGrab']) ? PendingGrabDTO::fromArray((array) $data['pendingGrab']) : null,
             pendingStandFirm: isset($data['pendingStandFirm']) ? PendingStandFirmDTO::fromArray((array) $data['pendingStandFirm']) : null,

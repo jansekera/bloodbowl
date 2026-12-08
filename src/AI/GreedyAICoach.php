@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\BombTarget;
@@ -289,7 +290,7 @@ final class GreedyAICoach implements AICoachInterface
      */
     private static function riskPenalty(array $target, bool $isCarrier): float
     {
-        $sance = max(0, min(100, (int) ($target['successChance'] ?? 100)));
+        $sance = max(0, min(100, Raw::intOr($target, 'successChance', 100)));
         $vaha = $isCarrier ? 500.0 : 150.0;
         $pokuta = (1 - $sance / 100) * $vaha;
         if ($sance < 50) {

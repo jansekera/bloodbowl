@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
 use App\Enum\PlayerState;
@@ -25,7 +26,7 @@ final class BlitzHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $attackerId = (int) $params['playerId'];
+        $attackerId = Raw::int($params, 'playerId');
 
         $zakoreneny = $this->vstatZakorenenyBezRany($state, $attackerId);
         if ($zakoreneny !== null) {
@@ -46,7 +47,7 @@ final class BlitzHandler implements ActionHandlerInterface
 
             return ActionResult::success($state, []);
         }
-        $targetId = (int) $params['targetId'];
+        $targetId = Raw::int($params, 'targetId');
 
         $attacker = $state->getPlayer($attackerId);
         $defender = $state->getPlayer($targetId);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\ActionResolver;
@@ -61,7 +62,7 @@ final class BreakTackleRulesTest extends TestCase
         $out = [];
         foreach ($events as $e) {
             if ($e->getType() === 'dodge') {
-                $out[] = (int) $e->getData()['target'];
+                $out[] = Raw::int($e->getData(), 'target');
             }
         }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P309 (uživatel 20.11.2026): Juggernaut jako volba. `rules_bb2016.txt` ř. 8191-8195: "If this player takes a Blitz
  * Action, then opposing players may not use their Fend, Stand Firm or Wrestle skills against blocks, and he may choose
@@ -52,8 +54,8 @@ final class PendingJuggernautDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            (int) $data['playerId'],
-            (int) $data['defenderId'],
+            Raw::int($data, 'playerId'),
+            Raw::int($data, 'defenderId'),
             ReplayContext::fromArray((array) $data['replay']),
         );
     }

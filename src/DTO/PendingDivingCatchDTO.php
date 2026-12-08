@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\ValueObject\Position;
+use App\ValueObject\Raw;
 
 /**
  * Diving Catch jako otázka kouči (uživatel 30.10.2026). `rules_bb2016.txt` ř. 8065-8071: hráč "can
@@ -75,11 +76,11 @@ final class PendingDivingCatchDTO
         $landing = (array) $data['landing'];
 
         return new self(
-            (int) $data['playerId'],
-            new Position((int) $landing['x'], (int) $landing['y']),
+            Raw::int($data, 'playerId'),
+            new Position(Raw::int($landing, 'x'), Raw::int($landing, 'y')),
             ReplayContext::fromArray((array) $data['replay']),
-            (int) ($data['otherCandidates'] ?? 0),
-            isset($data['attemptingId']) ? (int) $data['attemptingId'] : null,
+            Raw::intOr($data, 'otherCandidates', 0),
+            Raw::nullableInt($data, 'attemptingId'),
         );
     }
 }

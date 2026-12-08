@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\ValueObject\Raw;
+
 /**
  * P206 (b), 16.10.2026 (uživatel: „lékárník se má ptát hráče na vše“). Čekající volba kouče o lékárníkovi
  * po akci, ve které se jeho hráč zranil (`rules_bb2016.txt` ř. 1200-1210).
@@ -90,11 +92,11 @@ final class PendingApothecaryDTO
         foreach ((array) ($data['offers'] ?? []) as $o) {
             $o = (array) $o;
             $offers[] = [
-                'playerId' => (int) $o['playerId'],
-                'kind' => (string) $o['kind'],
-                'result' => isset($o['result']) ? (string) $o['result'] : null,
-                'x' => isset($o['x']) ? (int) $o['x'] : null,
-                'y' => isset($o['y']) ? (int) $o['y'] : null,
+                'playerId' => Raw::int($o, 'playerId'),
+                'kind' => Raw::string($o, 'kind'),
+                'result' => Raw::nullableString($o, 'result'),
+                'x' => Raw::nullableInt($o, 'x'),
+                'y' => Raw::nullableInt($o, 'y'),
                 'regeneration' => (bool) ($o['regeneration'] ?? false),
                 'stakes' => (bool) ($o['stakes'] ?? false),
             ];
@@ -102,8 +104,8 @@ final class PendingApothecaryDTO
         return new self(
             $offers,
             (bool) ($data['turnover'] ?? false),
-            (string) ($data['stage'] ?? 'offer'),
-            isset($data['chosenPlayerId']) ? (int) $data['chosenPlayerId'] : null,
+            Raw::stringOr($data, 'stage', 'offer'),
+            Raw::nullableInt($data, 'chosenPlayerId'),
             array_values(array_map('strval', (array) ($data['options'] ?? []))),
         );
     }

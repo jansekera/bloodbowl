@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\Enum\GamePhase;
 use App\Engine\RulesEngine;
@@ -26,9 +27,9 @@ final class SetupHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $playerId = (int) $params['playerId'];
-        $x = (int) $params['x'];
-        $y = (int) $params['y'];
+        $playerId = Raw::int($params, 'playerId');
+        $x = Raw::int($params, 'x');
+        $y = Raw::int($params, 'y');
         $position = new Position($x, $y);
 
         $player = $state->getPlayer($playerId);
@@ -177,7 +178,7 @@ final class SetupHandler implements ActionHandlerInterface
      */
     public function resolveAutoSetup(GameState $state, array $params): ActionResult
     {
-        $formation = (string) ($params['formation'] ?? 'standard');
+        $formation = Raw::stringOr($params, 'formation', 'standard');
         $side = $state->getActiveTeam();
 
         // Clear existing on-pitch players back to off_pitch

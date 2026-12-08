@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Exception\NotFoundException;
+use App\Http\Input;
 use App\Exception\ValidationException;
 use App\Repository\MatchRepository;
 use App\Repository\TeamRepository;
@@ -38,8 +39,8 @@ final class MatchPageController
     {
         $coach = $this->authService->requireAuth();
 
-        $homeTeamId = (int) ($_POST['home_team_id'] ?? 0);
-        $awayTeamId = (int) ($_POST['away_team_id'] ?? 0);
+        $homeTeamId = Input::intOr($_POST, 'home_team_id', 0);
+        $awayTeamId = Input::intOr($_POST, 'away_team_id', 0);
         $vsAi = isset($_POST['vs_ai']);
 
         try {

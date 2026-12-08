@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\ValueObject\Raw;
 use App\Exception\AuthenticationRequiredException;
 use App\Entity\Coach;
 use App\Repository\CoachRepository;
@@ -56,7 +57,7 @@ final class AuthService
             return null;
         }
 
-        return $this->coachRepository->findById((int) $id);
+        return $this->coachRepository->findById(Raw::toInt($id, "relace: id kouče"));
     }
 
     public function isLoggedIn(): bool
