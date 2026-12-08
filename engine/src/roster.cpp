@@ -26,12 +26,12 @@ const TeamRoster& getHumanRoster() {
     static const TeamRoster roster = {
         "Human",
         {
-            {{6, 3, 3, 8}, {}, 16},
-            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge}), 4},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block}), 4},
+            {{6, 3, 3, 8}, {}, 16, 50},
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge}), 4, 60},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2, 70},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block}), 4, 90},
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead,
-                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 1},
+                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 1, 140},
         },
         5, 50, true
     };
@@ -43,14 +43,14 @@ const TeamRoster& getOrcRoster() {
     static const TeamRoster roster = {
         "Orc",
         {
-            {{5, 3, 3, 9}, {}, 16},
-            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 4},
-            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2},
-            {{4, 4, 2, 9}, {}, 4},
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block}), 4},
+            {{5, 3, 3, 9}, {}, 16, 50},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 4, 40},
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2, 70},
+            {{4, 4, 2, 9}, {}, 4, 80},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block}), 4, 80},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry,
                 SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 1},
+                SkillName::ThrowTeamMate}), 1, 110},
         },
         6, 60, true
     };
@@ -62,12 +62,12 @@ const TeamRoster& getSkavenRoster() {
     static const TeamRoster roster = {
         "Skaven",
         {
-            {{7, 3, 3, 7}, {}, 16},
-            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2},
-            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::WeepingDagger}), 4},  // P321: + Weeping Dagger (ř. 9039; mimo ligu bez účinku)
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block}), 2},
+            {{7, 3, 3, 7}, {}, 16, 50},
+            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass}), 2, 70},
+            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::WeepingDagger}), 4, 80},  // P321: + Weeping Dagger (ř. 9039; mimo ligu bez účinku)
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block}), 2, 90},
             {{6, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Frenzy,
-                SkillName::MightyBlow, SkillName::WildAnimal, SkillName::PrehensileTail}), 1},
+                SkillName::MightyBlow, SkillName::WildAnimal, SkillName::PrehensileTail}), 1, 150},
         },
         5, 60, true
     };
@@ -79,14 +79,14 @@ const TeamRoster& getDwarfRoster() {
     static const TeamRoster roster = {
         "Dwarf",
         {
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 16},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull}), 2},
-            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull}), 2},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 16, 70},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull}), 2, 80},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull}), 2, 80},
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy,
-                SkillName::ThickSkull, SkillName::Dauntless}), 2},
+                SkillName::ThickSkull, SkillName::Dauntless}), 2, 90},
             {{4, 7, 1, 10}, makeSkills({SkillName::Loner, SkillName::BreakTackle,
                 SkillName::DirtyPlayer, SkillName::Juggernaut, SkillName::MightyBlow,
-                SkillName::NoHands, SkillName::SecretWeapon, SkillName::StandFirm}), 1},
+                SkillName::NoHands, SkillName::SecretWeapon, SkillName::StandFirm}), 1, 160},
         },
         5, 50, true  // P321: přehoz 50k (rules_bb2016.txt ř. 8778)
     };
@@ -98,14 +98,14 @@ const TeamRoster& getWoodElfRoster() {
     static const TeamRoster roster = {
         "Wood Elf",
         {
-            {{7, 3, 4, 7}, {}, 16},
-            {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint}), 4},
-            {{7, 3, 4, 7}, makeSkills({SkillName::Pass}), 2},
-            {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap}), 2},
+            {{7, 3, 4, 7}, {}, 16, 70},
+            {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint}), 4, 90},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Pass}), 2, 90},
+            {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap}), 2, 120},
             // P321: + Strong Arm, Throw Team-Mate (ř. 9105-9107)
             {{2, 6, 1, 10}, makeSkills({SkillName::Loner, SkillName::TakeRoot,
                 SkillName::StandFirm, SkillName::MightyBlow, SkillName::ThickSkull,
-                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1},
+                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, 120},
         },
         5, 50, true
     };
@@ -117,12 +117,12 @@ const TeamRoster& getChaosRoster() {
     static const TeamRoster roster = {
         "Chaos",
         {
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 16},
-            {{5, 4, 3, 9}, {}, 4},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 16, 60},
+            {{5, 4, 3, 9}, {}, 4, 100},
             // P321: + Thick Skull (ř. 8689-8690); přehoz 60k (ř. 8692)
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns,
                 SkillName::Frenzy, SkillName::WildAnimal, SkillName::MightyBlow,
-                SkillName::ThickSkull}), 1},
+                SkillName::ThickSkull}), 1, 150},
         },
         3, 60, true
     };
@@ -134,11 +134,11 @@ const TeamRoster& getUndeadRoster() {
     static const TeamRoster roster = {
         "Undead",
         {
-            {{5, 3, 2, 7}, makeSkills({SkillName::Regeneration, SkillName::ThickSkull}), 16},
-            {{4, 3, 2, 8}, makeSkills({SkillName::Regeneration}), 16},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Dodge}), 4},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2},
-            {{3, 5, 1, 9}, makeSkills({SkillName::MightyBlow, SkillName::Regeneration}), 2},
+            {{5, 3, 2, 7}, makeSkills({SkillName::Regeneration, SkillName::ThickSkull}), 16, 40},
+            {{4, 3, 2, 8}, makeSkills({SkillName::Regeneration}), 16, 40},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Dodge}), 4, 70},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2, 90},
+            {{3, 5, 1, 9}, makeSkills({SkillName::MightyBlow, SkillName::Regeneration}), 2, 120},
         },
         5, 70, false
     };
@@ -150,11 +150,11 @@ const TeamRoster& getLizardmenRoster() {
     static const TeamRoster roster = {
         "Lizardmen",
         {
-            {{8, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Stunty}), 16},
-            {{6, 4, 1, 9}, {}, 6},
+            {{8, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Stunty}), 16, 60},
+            {{6, 4, 1, 9}, {}, 6, 80},
             // Kroxigor ST5 — text ř. 8925 má ST6, vada; Teams of Legend v4 a CRP mají ST5 (uživatel 23.11.)
             {{6, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead,
-                SkillName::MightyBlow, SkillName::PrehensileTail, SkillName::ThickSkull}), 1},
+                SkillName::MightyBlow, SkillName::PrehensileTail, SkillName::ThickSkull}), 1, 140},
         },
         3, 60, true
     };
@@ -166,11 +166,11 @@ const TeamRoster& getDarkElfRoster() {
     static const TeamRoster roster = {
         "Dark Elf",
         {
-            {{6, 3, 4, 8}, {}, 16},
-            {{7, 3, 4, 7}, makeSkills({SkillName::DumpOff}), 2},
-            {{6, 3, 4, 7}, makeSkills({SkillName::Stab, SkillName::Shadowing}), 2},
-            {{7, 3, 4, 8}, makeSkills({SkillName::Block}), 4},
-            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Frenzy, SkillName::JumpUp}), 2},
+            {{6, 3, 4, 8}, {}, 16, 70},
+            {{7, 3, 4, 7}, makeSkills({SkillName::DumpOff}), 2, 80},
+            {{6, 3, 4, 7}, makeSkills({SkillName::Stab, SkillName::Shadowing}), 2, 90},
+            {{7, 3, 4, 8}, makeSkills({SkillName::Block}), 4, 100},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Frenzy, SkillName::JumpUp}), 2, 110},
         },
         5, 60, true  // P321: přehoz 60k (ř. 8761)
     };
@@ -182,16 +182,16 @@ const TeamRoster& getHalflingRoster() {
     static const TeamRoster roster = {
         "Halfling",
         {
-            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 16},
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 16, 30},
             // P321: bez Loner, + Strong Arm, + Timmm-ber! (ř. 8862-8864)
             {{2, 6, 1, 10}, makeSkills({SkillName::TakeRoot,
                 SkillName::StandFirm, SkillName::MightyBlow, SkillName::ThickSkull,
-                SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber}), 1},
+                SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber}), 1, 120},
             // P310 (uživatel 20.11.: „dát oběma týmům pro vyzkoušení“): druhý Treeman ZKUŠEBNĚ + Piling On (Strength,
             //   normal) — soupiska halflingů jinak podle pravidel; bez Loneru (Troll goblinů TV1500 ho má).
             {{2, 6, 1, 10}, makeSkills({SkillName::TakeRoot,
                 SkillName::StandFirm, SkillName::MightyBlow, SkillName::ThickSkull,
-                SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber, SkillName::PilingOn}), 1,
+                SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber, SkillName::PilingOn}), 1, 140,
                 "Treeman +Piling On"},
         },
         3, 60, true
@@ -204,13 +204,13 @@ const TeamRoster& getNorseRoster() {
     static const TeamRoster roster = {
         "Norse",
         {
-            {{6, 3, 3, 7}, makeSkills({SkillName::Block}), 16},
-            {{6, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Pass}), 2},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Dauntless}), 2},
-            {{6, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::JumpUp}), 2},
-            {{6, 4, 2, 8}, makeSkills({SkillName::Frenzy}), 2},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Block}), 16, 50},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Pass}), 2, 70},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Dauntless}), 2, 90},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::JumpUp}), 2, 90},
+            {{6, 4, 2, 8}, makeSkills({SkillName::Frenzy}), 2, 110},
             {{5, 5, 1, 8}, makeSkills({SkillName::Loner, SkillName::WildAnimal,
-                SkillName::Frenzy, SkillName::DisturbingPresence, SkillName::Claw}), 1},
+                SkillName::Frenzy, SkillName::DisturbingPresence, SkillName::Claw}), 1, 140},
         },
         6, 60, true
     };
@@ -222,11 +222,11 @@ const TeamRoster& getHighElfRoster() {
     static const TeamRoster roster = {
         "High Elf",
         {
-            {{6, 3, 4, 8}, {}, 16},
-            {{8, 3, 4, 7}, makeSkills({SkillName::Catch}), 4},
+            {{6, 3, 4, 8}, {}, 16, 70},
+            {{8, 3, 4, 7}, makeSkills({SkillName::Catch}), 4, 90},
             // P321: Throwers Pass + Safe Throw (ř. 8847), Blitzers 0-2 (ř. 8849)
-            {{6, 3, 4, 8}, makeSkills({SkillName::Pass, SkillName::SafeThrow}), 2},
-            {{7, 3, 4, 8}, makeSkills({SkillName::Block}), 2},
+            {{6, 3, 4, 8}, makeSkills({SkillName::Pass, SkillName::SafeThrow}), 2, 90},
+            {{7, 3, 4, 8}, makeSkills({SkillName::Block}), 2, 100},
         },
         4, 50, true
     };
@@ -238,9 +238,9 @@ const TeamRoster& getVampireRoster() {
     static const TeamRoster roster = {
         "Vampire",
         {
-            {{6, 3, 3, 7}, {}, 16},
+            {{6, 3, 3, 7}, {}, 16, 40},
             {{6, 4, 4, 8}, makeSkills({SkillName::HypnoticGaze, SkillName::Regeneration,
-                SkillName::Bloodlust}), 6},  // P321: 0-6 (ř. 9088)
+                SkillName::Bloodlust}), 6, 110},  // P321: 0-6 (ř. 9088)
         },
         2, 70, true
     };
@@ -252,10 +252,10 @@ const TeamRoster& getAmazonRoster() {
     static const TeamRoster roster = {
         "Amazon",
         {
-            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge}), 16},
-            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Catch}), 2},
-            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Pass}), 2},
-            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Block}), 4},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge}), 16, 50},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Catch}), 2, 70},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Pass}), 2, 70},
+            {{6, 3, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Block}), 4, 90},
         },
         4, 60, true  // P321: přehoz 60k (ř. 8727)
     };
@@ -267,14 +267,14 @@ const TeamRoster& getNecromanticRoster() {
     static const TeamRoster roster = {
         "Necromantic",
         {
-            {{4, 3, 2, 8}, makeSkills({SkillName::Regeneration}), 16},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Dodge}), 2},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2},
+            {{4, 3, 2, 8}, makeSkills({SkillName::Regeneration}), 16, 40},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Dodge}), 2, 70},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2, 90},
             // P321: Thick Skull místo Decay (ř. 8941)
             {{4, 4, 2, 9}, makeSkills({SkillName::StandFirm, SkillName::Regeneration,
-                SkillName::ThickSkull}), 2},
+                SkillName::ThickSkull}), 2, 110},
             {{8, 3, 3, 8}, makeSkills({SkillName::Claw, SkillName::Frenzy,
-                SkillName::Regeneration}), 2},
+                SkillName::Regeneration}), 2, 120},
         },
         5, 70, false
     };
@@ -287,9 +287,9 @@ const TeamRoster& getBretonianRoster() {
         "Bretonnian",
         {
             // P321 (ř. 8700-8703): Linemen AG2 + Fend; Blitzers Dauntless místo Fend; přehoz 70k
-            {{6, 3, 2, 7}, makeSkills({SkillName::Fend}), 16},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 4},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Dauntless, SkillName::Catch}), 4},
+            {{6, 3, 2, 7}, makeSkills({SkillName::Fend}), 16, 40},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 4, 70},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Dauntless, SkillName::Catch}), 4, 110},
         },
         3, 70, true
     };
@@ -301,10 +301,10 @@ const TeamRoster& getKhemriRoster() {
     static const TeamRoster roster = {
         "Khemri",
         {
-            {{5, 3, 2, 7}, makeSkills({SkillName::Regeneration, SkillName::ThickSkull}), 16},
-            {{6, 3, 2, 7}, makeSkills({SkillName::Pass, SkillName::Regeneration, SkillName::SureHands}), 2},
-            {{6, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2},
-            {{4, 5, 1, 9}, makeSkills({SkillName::Decay, SkillName::Regeneration}), 4},  // P321: MA4 (ř. 8913)
+            {{5, 3, 2, 7}, makeSkills({SkillName::Regeneration, SkillName::ThickSkull}), 16, 40},
+            {{6, 3, 2, 7}, makeSkills({SkillName::Pass, SkillName::Regeneration, SkillName::SureHands}), 2, 70},
+            {{6, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Regeneration}), 2, 90},
+            {{4, 5, 1, 9}, makeSkills({SkillName::Decay, SkillName::Regeneration}), 4, 100},  // P321: MA4 (ř. 8913)
         },
         4, 70, false
     };
@@ -316,21 +316,21 @@ const TeamRoster& getGoblinRoster() {
     static const TeamRoster roster = {
         "Goblin",
         {
-            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 16},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 16, 40},
             {{6, 2, 3, 7}, makeSkills({SkillName::Bombardier, SkillName::Dodge, SkillName::SecretWeapon,
-                SkillName::Stunty}), 1},
-            {{6, 2, 3, 7}, makeSkills({SkillName::Chainsaw, SkillName::SecretWeapon, SkillName::Stunty}), 1},
+                SkillName::Stunty}), 1, 40},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Chainsaw, SkillName::SecretWeapon, SkillName::Stunty}), 1, 40},
             {{3, 7, 3, 7}, makeSkills({SkillName::BallAndChain, SkillName::NoHands,
-                SkillName::SecretWeapon, SkillName::Stunty}), 1},
+                SkillName::SecretWeapon, SkillName::Stunty}), 1, 70},
             {{7, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Leap,
-                SkillName::VeryLongLegs, SkillName::Stunty}), 1},
+                SkillName::VeryLongLegs, SkillName::Stunty}), 1, 70},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry,
                 SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 2},
+                SkillName::ThrowTeamMate}), 2, 110},
             // P321 (ř. 8826-8830): Doom Diver a 'Ooligan — dřív chyběly, engine neznal Swoop a Fan Favourite
-            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, "Doom Diver"},
+            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, 60, "Doom Diver"},
             {{6, 2, 3, 7}, makeSkills({SkillName::DisturbingPresence, SkillName::Dodge, SkillName::FanFavourite,
-                SkillName::RightStuff, SkillName::Stunty}), 1, "'Ooligan"},
+                SkillName::RightStuff, SkillName::Stunty}), 1, 70, "'Ooligan"},
         },
         8, 60, true
     };
@@ -342,13 +342,13 @@ const TeamRoster& getChaosDwarfRoster() {
     static const TeamRoster roster = {
         "Chaos Dwarf",
         {
-            {{6, 3, 3, 7}, {}, 16},
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 6},
-            {{6, 4, 2, 9}, makeSkills({SkillName::Sprint, SkillName::SureFeet, SkillName::ThickSkull}), 2},
+            {{6, 3, 3, 7}, {}, 16, 40},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 6, 70},
+            {{6, 4, 2, 9}, makeSkills({SkillName::Sprint, SkillName::SureFeet, SkillName::ThickSkull}), 2, 130},
             // P321: + Thick Skull (ř. 8742-8743)
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns,
                 SkillName::Frenzy, SkillName::WildAnimal, SkillName::MightyBlow,
-                SkillName::ThickSkull}), 1},
+                SkillName::ThickSkull}), 1, 150},
         },
         4, 70, true
     };
@@ -362,9 +362,9 @@ const TeamRoster& getOgreRoster() {
         {
             // P321 (ř. 8991-8995): Snotlings + Side Step; Ogres bez Loner
             {{5, 1, 3, 5}, makeSkills({SkillName::Dodge, SkillName::RightStuff,
-                SkillName::Stunty, SkillName::Titchy, SkillName::SideStep}), 16},
+                SkillName::Stunty, SkillName::Titchy, SkillName::SideStep}), 16, 20},
             {{5, 5, 2, 9}, makeSkills({SkillName::BoneHead,
-                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 6},
+                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 6, 140},
         },
         2, 70, true
     };
@@ -376,16 +376,16 @@ const TeamRoster& getNurgleRoster() {
     static const TeamRoster roster = {
         "Nurgle",
         {
-            {{5, 3, 3, 8}, makeSkills({SkillName::Decay, SkillName::NurglesRot}), 16},
+            {{5, 3, 3, 8}, makeSkills({SkillName::Decay, SkillName::NurglesRot}), 16, 40},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Regeneration,
-                SkillName::NurglesRot}), 4},
+                SkillName::NurglesRot}), 4, 80},
             // P321: Nurgle Warriors + Nurgle's Rot (ř. 8972-8973); Beast + Really Stupid (ř. 8975-8977)
             // Mighty Blow u Beast: text ř. 8975 ho vynechává, CRP v2 (evidence/p321_20261123/zdroj/crp, ř. 3248-3252) ho má ⇒ podle CRP (uživatel 23.11.)
             {{4, 4, 2, 9}, makeSkills({SkillName::FoulAppearance, SkillName::Regeneration,
-                SkillName::DisturbingPresence, SkillName::NurglesRot}), 4},
+                SkillName::DisturbingPresence, SkillName::NurglesRot}), 4, 110},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::FoulAppearance,
                 SkillName::MightyBlow, SkillName::NurglesRot, SkillName::Regeneration,
-                SkillName::Tentacles, SkillName::DisturbingPresence, SkillName::ReallyStupid}), 1},
+                SkillName::Tentacles, SkillName::DisturbingPresence, SkillName::ReallyStupid}), 1, 140},
         },
         4, 70, false
     };
@@ -397,10 +397,10 @@ const TeamRoster& getProElfRoster() {
     static const TeamRoster roster = {
         "Pro Elf",
         {
-            {{6, 3, 4, 7}, {}, 16},
-            {{8, 3, 4, 7}, makeSkills({SkillName::NervesOfSteel, SkillName::Catch}), 4},
-            {{6, 3, 4, 7}, makeSkills({SkillName::Pass}), 2},
-            {{7, 3, 4, 8}, makeSkills({SkillName::Block, SkillName::SideStep}), 2},
+            {{6, 3, 4, 7}, {}, 16, 60},
+            {{8, 3, 4, 7}, makeSkills({SkillName::NervesOfSteel, SkillName::Catch}), 4, 100},
+            {{6, 3, 4, 7}, makeSkills({SkillName::Pass}), 2, 70},
+            {{7, 3, 4, 8}, makeSkills({SkillName::Block, SkillName::SideStep}), 2, 110},
         },
         4, 50, true
     };
@@ -412,14 +412,14 @@ const TeamRoster& getSlannRoster() {
     static const TeamRoster roster = {
         "Slann",
         {
-            {{6, 3, 3, 8}, makeSkills({SkillName::Leap, SkillName::VeryLongLegs}), 16},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Leap, SkillName::VeryLongLegs}), 16, 60},
             // P321 (ř. 9159-9161): Catchers ST2; Blitzers + Diving Tackle
             {{7, 2, 4, 7}, makeSkills({SkillName::Leap, SkillName::VeryLongLegs,
-                SkillName::DivingCatch}), 4},
+                SkillName::DivingCatch}), 4, 80},
             {{7, 3, 3, 8}, makeSkills({SkillName::Leap, SkillName::VeryLongLegs,
-                SkillName::JumpUp, SkillName::DivingTackle}), 4},
+                SkillName::JumpUp, SkillName::DivingTackle}), 4, 110},
             {{6, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead,
-                SkillName::MightyBlow, SkillName::PrehensileTail, SkillName::ThickSkull}), 1},
+                SkillName::MightyBlow, SkillName::PrehensileTail, SkillName::ThickSkull}), 1, 140},
         },
         4, 50, true
     };
@@ -434,14 +434,14 @@ const TeamRoster& getUnderworldRoster() {
             // P321 (ř. 9137-9145): Goblins bez Animosity; Skaven Linemen 0-2; jediný Warpstone Troll.
             // Goblins 0-12 podle Teams of Legend v4 (text ř. 9137 má 0-16; uživatel 23.11. „goblinů max 12“)
             {{6, 2, 3, 7}, makeSkills({SkillName::Dodge,
-                SkillName::RightStuff, SkillName::Stunty}), 12},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 2},
+                SkillName::RightStuff, SkillName::Stunty}), 12, 40},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 2, 50},
             {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Pass,
-                SkillName::SureHands}), 2},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block}), 2},
+                SkillName::SureHands}), 2, 70},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block}), 2, 90},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry,
                 SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 1},
+                SkillName::ThrowTeamMate}), 1, 110},
         },
         5, 70, true
     };
@@ -453,17 +453,17 @@ const TeamRoster& getKhorneRoster() {
     static const TeamRoster roster = {
         "Khorne",
         {
-            {{6, 3, 3, 8}, makeSkills({SkillName::Frenzy}), 16},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Frenzy}), 16, 60},
             // P321: Bloodletters AV7 (ř. 8953)
             {{6, 3, 3, 7}, makeSkills({SkillName::Horns, SkillName::Regeneration,
-                SkillName::Juggernaut}), 4},
+                SkillName::Juggernaut}), 4, 80},
             {{6, 3, 3, 8}, makeSkills({SkillName::Frenzy, SkillName::Juggernaut,
-                SkillName::Horns}), 2},
+                SkillName::Horns}), 2, 90},
             // P321: Bloodthirster podle ř. 8955-8956 — + Juggernaut, bez Mighty Blow a Thick Skull
             // text ř. 8955 uvádí 0-4 — vada; 0-1 (uživatel 23.11.: Big Guy je jeden; NAF 2021, evidence/p321_20261123/zdroj/naf)
             {{6, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::Frenzy,
                 SkillName::Horns, SkillName::Juggernaut,
-                SkillName::WildAnimal, SkillName::Regeneration, SkillName::Claw}), 1},
+                SkillName::WildAnimal, SkillName::Regeneration, SkillName::Claw}), 1, 180},
         },
         4, 70, true
     };
@@ -475,23 +475,23 @@ const TeamRoster& getChaosPactRoster() {
     static const TeamRoster roster = {
         "Chaos Pact",
         {
-            {{6, 3, 3, 8}, {}, 12},
-            {{6, 3, 4, 8}, makeSkills({SkillName::Animosity}), 1},
+            {{6, 3, 3, 8}, {}, 12, 50},
+            {{6, 3, 4, 8}, makeSkills({SkillName::Animosity}), 1, 70},
             // P321 (ř. 9175-9188): Goblin Renegade + Dodge; Orc Renegade doplněn;
             // Troll, Ogre a Minotaur bez Animosity; Minotaur + Thick Skull
             {{6, 2, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Stunty,
-                SkillName::RightStuff, SkillName::Dodge}), 1},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 1},
+                SkillName::RightStuff, SkillName::Dodge}), 1, 40},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 1, 50},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner,
                 SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid,
-                SkillName::Regeneration, SkillName::ThrowTeamMate}), 1},
+                SkillName::Regeneration, SkillName::ThrowTeamMate}), 1, 110},
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner,
                 SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull,
-                SkillName::ThrowTeamMate}), 1},
+                SkillName::ThrowTeamMate}), 1, 140},
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner,
                 SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
-                SkillName::MightyBlow, SkillName::ThickSkull}), 1},
-            {{5, 3, 3, 9}, makeSkills({SkillName::Animosity}), 1},
+                SkillName::MightyBlow, SkillName::ThickSkull}), 1, 150},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Animosity}), 1, 50},
         },
         8, 70, true
     };
@@ -534,12 +534,12 @@ const TeamRoster& getOrcRoster1200() {
     static const TeamRoster roster = {
         "Orc (TV1200)",
         {
-            {{5, 3, 3, 9}, {}, 11, "Lineman"},  // Lineman (fill)
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, "Blitzer +Guard"},  // Blitzer +Guard
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, "Blitzer ball-hunter"},  // Blitzer ball-hunter
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block}), 4, "Black Orc +Guard+Block"},  // Black Orc holder
-            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
+            {{5, 3, 3, 9}, {}, 11, 50, "Lineman"},  // Lineman (fill)
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, 100, "Blitzer +Guard"},  // Blitzer +Guard
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, 100, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},  // Blitzer ball-hunter
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block}), 4, 120, "Black Orc +Guard+Block"},  // Black Orc holder
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},  // Thrower +Block
             // 2026-08-27 (uživatel): DVA linemani s `Wrestle` KAŽDÉMU týmu, symetricky.
             // Do dneška ho měl JEN skaven (2/11), takže rameno B2 (cena bloku proti
             // Wrestle) šlo měřit jen na matchupu dw-sk -- jinde by delta vyšla NULA
@@ -549,7 +549,7 @@ const TeamRoster& getOrcRoster1200() {
             // ⛔ POŘADÍ JE VÝZNAMOVÉ: sestava se plní shora do 11, takže tenhle
             // řádek musí být POSLEDNÍ -- jinak vytlačí specialistu, ne výplňového
             // linemana. Prvně vložený uprostřed vyhodil lidem OGRA a test to chytil.
-            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         7, 60, true
     };
@@ -565,13 +565,13 @@ const TeamRoster& getOrcRoster1200MightyBlow() {
     static const TeamRoster roster = {
         "Orc (TV1200, +Mighty Blow)",
         {
-            {{5, 3, 3, 9}, makeSkills({SkillName::MightyBlow}), 11, "Lineman +Mighty Blow"},  // Lineman (fill)
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, "Blitzer +Guard"},  // Blitzer +Guard
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, "Blitzer ball-hunter"},  // Blitzer ball-hunter
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block}), 4, "Black Orc +Guard+Block"},  // Black Orc holder
-            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
-            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+            {{5, 3, 3, 9}, makeSkills({SkillName::MightyBlow}), 11, 80, "Lineman +Mighty Blow"},  // Lineman (fill)
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, 100, "Blitzer +Guard"},  // Blitzer +Guard
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, 100, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},  // Blitzer ball-hunter
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block}), 4, 120, "Black Orc +Guard+Block"},  // Black Orc holder
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},  // Thrower +Block
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         7, 60, true
     };
@@ -583,14 +583,14 @@ const TeamRoster& getHumanRoster1200() {
     static const TeamRoster roster = {
         "Human (TV1200)",
         {
-            {{6, 3, 3, 8}, {}, 11, "Lineman"},  // Lineman (fill)
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 2, "Blitzer +Guard"},  // Blitzer +Guard
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, "Blitzer ball-hunter"},  // Blitzer ball-hunter
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
-            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block}), 2, "Catcher +Block"},  // Catcher +Block
+            {{6, 3, 3, 8}, {}, 11, 50, "Lineman"},  // Lineman (fill)
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 2, 110, "Blitzer +Guard"},  // Blitzer +Guard
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, 110, "Blitzer +Mighty Blow"},  // Blitzer +Mighty Blow
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 130, "Blitzer ball-hunter"},  // Blitzer ball-hunter
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},  // Thrower +Block
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block}), 2, 80, "Catcher +Block"},  // Catcher +Block
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow,
-                SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, "Ogre +Block"},  // Ogre +Block
+                SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, 170, "Ogre +Block"},  // Ogre +Block
             // 2026-08-27 (uživatel): DVA linemani s `Wrestle` KAŽDÉMU týmu, symetricky.
             // Do dneška ho měl JEN skaven (2/11), takže rameno B2 (cena bloku proti
             // Wrestle) šlo měřit jen na matchupu dw-sk -- jinde by delta vyšla NULA
@@ -600,7 +600,7 @@ const TeamRoster& getHumanRoster1200() {
             // ⛔ POŘADÍ JE VÝZNAMOVÉ: sestava se plní shora do 11, takže tenhle
             // řádek musí být POSLEDNÍ -- jinak vytlačí specialistu, ne výplňového
             // linemana. Prvně vložený uprostřed vyhodil lidem OGRA a test to chytil.
-            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         8, 50, true
     };
@@ -617,12 +617,12 @@ const TeamRoster& getDwarfRoster1200() {
     static const TeamRoster roster = {
         "Dwarf (TV1200)",
         {
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, "Longbeard"},  // Longbeard (fill)
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Guard}), 2, "Longbeard +Guard"},  // Longbeard +Guard
-            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Guard, SkillName::Tackle}), 2, "Blitzer +Guard+Tackle"},  // cage corner
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, 70, "Longbeard"},  // Longbeard (fill)
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Guard}), 2, 90, "Longbeard +Guard"},  // Longbeard +Guard
+            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Guard, SkillName::Tackle}), 2, 120, "Blitzer +Guard+Tackle"},  // cage corner
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull,
-                SkillName::Dauntless, SkillName::Guard, SkillName::Tackle}), 2, "Troll Slayer +Guard+Tackle"},  // cage corner
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, "Runner +Block"},  // Runner +Block
+                SkillName::Dauntless, SkillName::Guard, SkillName::Tackle}), 2, 130, "Troll Slayer +Guard+Tackle"},  // cage corner
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, 100, "Runner +Block"},  // Runner +Block
             // 2026-08-27 (uživatel): DVA linemani s `Wrestle` KAŽDÉMU týmu, symetricky.
             // Do dneška ho měl JEN skaven (2/11), takže rameno B2 (cena bloku proti
             // Wrestle) šlo měřit jen na matchupu dw-sk -- jinde by delta vyšla NULA
@@ -634,7 +634,7 @@ const TeamRoster& getDwarfRoster1200() {
             // (block_handler.cpp, case BOTH_DOWN) a komentář u něj říká, že se
             // dělalo PRÁVĚ kvůli úvaze dát Wrestle Longbeardovi. Volba, ne mechanika.
             {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull,
-                SkillName::Wrestle}), 2, "Longbeard +Wrestle"},  // Longbeard +Wrestle
+                SkillName::Wrestle}), 2, 90, "Longbeard +Wrestle"},  // Longbeard +Wrestle
         },
         6, 50, true  // P321 bod 4: přehoz 50k jako základ (ř. 8778)
     };
@@ -665,12 +665,12 @@ const TeamRoster& getDwarfRoster1200NoWrestle() {
     static const TeamRoster roster = {
         "Dwarf (TV1200, no Wrestle)",
         {
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, "Longbeard"},  // Longbeard (fill)
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Guard}), 2, "Longbeard +Guard"},
-            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Guard, SkillName::Tackle}), 2, "Blitzer +Guard+Tackle"},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, 70, "Longbeard"},  // Longbeard (fill)
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Guard}), 2, 90, "Longbeard +Guard"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Guard, SkillName::Tackle}), 2, 120, "Blitzer +Guard+Tackle"},
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull,
-                SkillName::Dauntless, SkillName::Guard, SkillName::Tackle}), 2, "Troll Slayer +Guard+Tackle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, "Runner +Block"},
+                SkillName::Dauntless, SkillName::Guard, SkillName::Tackle}), 2, 130, "Troll Slayer +Guard+Tackle"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, 100, "Runner +Block"},
             // ⛔ ZDE ŽÁDNÝ `Longbeard +Wrestle` -- v tom je celý smysl.
         },
         5, 50, true  // P321 bod 4: přehoz 50k jako základ (ř. 8778)
@@ -683,12 +683,12 @@ const TeamRoster& getSkavenRoster1200() {
     static const TeamRoster roster = {
         "Skaven (TV1200)",
         {
-            {{7, 3, 3, 7}, {}, 11, "Lineman"},  // Lineman (fill)
-            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::SureFeet}), 4, "Gutter Runner +Sure Feet"},  // Gutter Runner +Sure Feet
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 1, "Blitzer +Guard"},  // Blitzer +Guard
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, "Blitzer ball-hunter"},  // Blitzer ball-hunter
-            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
-            {{7, 3, 3, 7}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+            {{7, 3, 3, 7}, {}, 11, 50, "Lineman"},  // Lineman (fill)
+            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::SureFeet}), 4, 100, "Gutter Runner +Sure Feet"},  // Gutter Runner +Sure Feet
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 1, 110, "Blitzer +Guard"},  // Blitzer +Guard
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 130, "Blitzer ball-hunter"},  // Blitzer ball-hunter
+            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},  // Thrower +Block
+            {{7, 3, 3, 7}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         6, 60, true
     };
@@ -700,25 +700,25 @@ const TeamRoster& getWoodElfRoster1200() {
     static const TeamRoster roster = {
         "Wood Elf (TV1200)",
         {
-            {{7, 3, 4, 7}, {}, 11, "Lineman"},  // Lineman (fill)
+            {{7, 3, 4, 7}, {}, 11, 70, "Lineman"},  // Lineman (fill)
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap,
-                SkillName::StripBall}), 1, "Wardancer ball-hunter"},  // Wardancer ball-hunter
+                SkillName::StripBall}), 1, 140, "Wardancer ball-hunter"},  // Wardancer ball-hunter
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap,
-                SkillName::SideStep}), 1, "Wardancer +Side Step"},  // Wardancer +Side Step
+                SkillName::SideStep}), 1, 140, "Wardancer +Side Step"},  // Wardancer +Side Step
             {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint,
-                SkillName::Block}), 2, "Catcher +Block"},  // Catcher +Block
-            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
+                SkillName::Block}), 2, 110, "Catcher +Block"},  // Catcher +Block
+            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block}), 1, 110, "Thrower +Block"},  // Thrower +Block
             // P321 bod 4: + Strong Arm, Throw Team-Mate jako základní soupiska (ř. 9105-9107)
             {{2, 6, 1, 10}, makeSkills({SkillName::Loner, SkillName::TakeRoot, SkillName::StandFirm,
                 SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Guard,
-                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, "Treeman +Guard"},  // Treeman +Guard
+                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, 140, "Treeman +Guard"},  // Treeman +Guard
             // 2026-08-27 (uživatel): DVA linemani s `Wrestle` KAŽDÉMU týmu, symetricky.
             // Do dneška ho měl JEN skaven (2/11), takže rameno B2 (cena bloku proti
             // Wrestle) šlo měřit jen na matchupu dw-sk -- jinde by delta vyšla NULA
             // Z DEFINICE. ⭐ Vazbu na starší korpusy to rozbíjí, ale ta je dnes
             // rozbitá tak jako tak (T5.34, T5.35a, merge M1/N10) ⇒ nejlevnější
             // možný okamžik: základna se láme JEDNOU, ne dvakrát.
-            {{7, 3, 4, 7}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+            {{7, 3, 4, 7}, makeSkills({SkillName::Wrestle}), 2, 90, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         7, 50, true
     };
@@ -734,19 +734,19 @@ const TeamRoster& getWoodElfRoster1200Agile() {
     static const TeamRoster roster = {
         "Wood Elf (TV1200, +Dodge)",
         {
-            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 11, "Lineman +Dodge"},  // Lineman (fill)
+            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 11, 90, "Lineman +Dodge"},  // Lineman (fill)
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap,
-                SkillName::StripBall}), 1, "Wardancer ball-hunter"},  // Wardancer ball-hunter
+                SkillName::StripBall}), 1, 140, "Wardancer ball-hunter"},  // Wardancer ball-hunter
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap,
-                SkillName::SideStep}), 1, "Wardancer +Side Step"},  // Wardancer +Side Step
+                SkillName::SideStep}), 1, 140, "Wardancer +Side Step"},  // Wardancer +Side Step
             {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint,
-                SkillName::Block}), 2, "Catcher +Block"},  // Catcher +Block
-            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},  // Thrower +Block
+                SkillName::Block}), 2, 110, "Catcher +Block"},  // Catcher +Block
+            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block}), 1, 110, "Thrower +Block"},  // Thrower +Block
             // P321 bod 4: + Strong Arm, Throw Team-Mate jako základní soupiska (ř. 9105-9107)
             {{2, 6, 1, 10}, makeSkills({SkillName::Loner, SkillName::TakeRoot, SkillName::StandFirm,
                 SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Guard,
-                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, "Treeman +Guard"},  // Treeman +Guard
-            {{7, 3, 4, 7}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},  // Lineman +Wrestle
+                SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, 140, "Treeman +Guard"},  // Treeman +Guard
+            {{7, 3, 4, 7}, makeSkills({SkillName::Wrestle}), 2, 90, "Lineman +Wrestle"},  // Lineman +Wrestle
         },
         7, 50, true
     };
@@ -766,9 +766,9 @@ const TeamRoster& getWoodElfRoster1200Agile() {
 //
 // Výsledná hodnota týmu (ceny BB2016; 11 hráčů na hřišti + 3 týmové rerolly + lékárník;
 // dokoupený skill 20 tis., na double 30, +MA 30):
-//   trpaslíci 1490 · wood-elf 1510 (16.10.: jeden Catcher NoS místo Diving Catch, jeden Lineman bez Wrestle) · skaven 1520 (18.10.: Strip Ball lovci za Wrestle jednoho Linemana a hlavnímu Blitzerovi za Guard) · ork 1500 · člověk 1490
+//   trpaslíci 1490 · wood-elf 1510 (16.10.: jeden Catcher NoS místo Diving Catch, jeden Lineman bez Wrestle) · skaven 1520 (18.10.: Strip Ball lovci za Wrestle jednoho Linemana a hlavnímu Blitzerovi za Guard) · ork 1500 · člověk 1470 (8.12., P351: Catcher 60k po P321; dřív psáno 1490)
 //   (týmový reroll: trpaslík, elf, člověk 50 tis., skaven a ork 60 tis.)
-// Úroveň TV1200 pro srovnání týmž účtem: 1330 · 1340 · 1200 · 1360 · 1290.
+// Úroveň TV1200 pro srovnání týmž účtem: 1330 · 1340 · 1200 · 1360 · 1270 (lidé dřív 1290, viz výš).
 // ⚠️ NOVÁ MĚŘICÍ ÉRA: čísla z TV1500 se s TV1200 neporovnávají.
 // ⛔ Pořadí řádků je významové (sestava se plní od posledního řádku do 11, zbytek první řádek).
 // ============================================================================
@@ -782,19 +782,19 @@ const TeamRoster& getDwarfRoster1500() {
     static const TeamRoster roster = {
         "Dwarf (TV1500)",
         {
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, "Longbeard"},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull}), 11, 70, "Longbeard"},
             {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Guard,
-                SkillName::StandFirm}), 2, "Longbeard +Guard+Stand Firm"},
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::MightyBlow}), 2,
+                SkillName::StandFirm}), 2, 110, "Longbeard +Guard+Stand Firm"},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::MightyBlow}), 2, 90,
                 "Longbeard +Mighty Blow"},
             {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow,
-                SkillName::StandFirm}), 1, "Blitzer +Tackle+Mighty Blow+Stand Firm"},
+                SkillName::StandFirm}), 1, 140, "Blitzer +Tackle+Mighty Blow+Stand Firm"},
             {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow,
-                SkillName::StandFirm, SkillName::Pro}), 1, "Blitzer +Tackle+Mighty Blow+Stand Firm+Pro"},
+                SkillName::StandFirm, SkillName::Pro}), 1, 160, "Blitzer +Tackle+Mighty Blow+Stand Firm+Pro"},
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless,
-                SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm}), 2, "Troll Slayer +Guard+Mighty Blow+Stand Firm"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, "Runner +Block"},
-            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle}), 1, "Longbeard +Wrestle"},
+                SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm}), 2, 150, "Troll Slayer +Guard+Mighty Blow+Stand Firm"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, 100, "Runner +Block"},
+            {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle}), 1, 90, "Longbeard +Wrestle"},
         },
         8, 50, true
     };
@@ -808,28 +808,28 @@ const TeamRoster& getWoodElfRoster1500() {
     static const TeamRoster roster = {
         "Wood Elf (TV1500)",
         {
-            {{7, 3, 4, 7}, makeSkills({SkillName::Block}), 11, "Lineman +Block"},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Block}), 11, 90, "Lineman +Block"},
             // 4.11.2026 (uživatel: „uprav welfy ať mají lovce taky“; lovec = AG ≥ 4 + Strip Ball + Wrestle, P245):
             //   Wrestle přešel z Linemana na tohoto Wardancera ⇒ TV beze změny, Wrestle v týmu dál jedno (16.10.).
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::StripBall,
-                SkillName::Pro, SkillName::Wrestle}), 1, "Wardancer ball-hunter +Pro+Wrestle"},
-            {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::SideStep}), 1, "Wardancer +Side Step"},
+                SkillName::Pro, SkillName::Wrestle}), 1, 180, "Wardancer ball-hunter +Pro+Wrestle"},
+            {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::SideStep}), 1, 140, "Wardancer +Side Step"},
             {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block,
-                SkillName::DivingCatch}), 1, "Catcher +Block+Diving Catch"},
+                SkillName::DivingCatch}), 1, 130, "Catcher +Block+Diving Catch"},
             // Uživatel 16.10.2026 (P180 bod 7a): připravený příjemce stojí často v zóně obránce ⇒ jeden
             // Catcher má Nerves of Steel (chytá bez −1 za zóny, ř. 8316-8317; Passing = double za 30 tis.);
             // „ať může jeden catcher mít i block i nerves“ ⇒ Block zůstal, odebrán Diving Catch (jen přesná
             // přihrávka; −20 tis.) ⇒ TV +10.
             {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block,
-                SkillName::NervesOfSteel}), 1, "Catcher +Block+Nerves of Steel"},
-            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block, SkillName::Accurate}), 1, "Thrower +Block+Accurate"},
+                SkillName::NervesOfSteel}), 1, 140, "Catcher +Block+Nerves of Steel"},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Pass, SkillName::Block, SkillName::Accurate}), 1, 130, "Thrower +Block+Accurate"},
             // P321 bod 4: + Strong Arm, Throw Team-Mate jako základní soupiska (ř. 9105-9107)
             {{2, 6, 1, 10}, makeSkills({SkillName::Loner, SkillName::TakeRoot, SkillName::StandFirm, SkillName::MightyBlow,
-                SkillName::ThickSkull, SkillName::Guard, SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, "Treeman +Guard"},
+                SkillName::ThickSkull, SkillName::Guard, SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, 140, "Treeman +Guard"},
             // 16.10.2026 (uživatel: „odeber třeba wrestle linemana — ať zůstane aspoň jedno wrestle“;
             // „sidestep wardancera neodebírej“) ⇒ jeden Lineman jen Dodge, TV 1510.
-            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, "Lineman +Dodge"},
-            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, "Lineman +Dodge (Wrestle 4.11. Wardancerovi)"},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, 90, "Lineman +Dodge"},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, 90, "Lineman +Dodge (Wrestle 4.11. Wardancerovi)"},
         },
         9, 50, true
     };
@@ -848,19 +848,19 @@ const TeamRoster& getSkavenRoster1500() {
     static const TeamRoster roster = {
         "Skaven (TV1500)",
         {
-            {{7, 3, 3, 7}, makeSkills({SkillName::Wrestle}), 11, "Lineman +Wrestle"},
-            {{7, 3, 3, 7}, {}, 1, "Lineman"},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Wrestle}), 11, 70, "Lineman +Wrestle"},
+            {{7, 3, 3, 7}, {}, 1, 50, "Lineman"},
             {{10, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::SureFeet, SkillName::Sprint, SkillName::Block,
-                SkillName::SideStep}), 1, "Gutter Runner +MA+Sure Feet+Sprint+Block+Side Step"},
-            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, "Gutter Runner +Block+Side Step"},
+                SkillName::SideStep}), 1, 190, "Gutter Runner +MA+Sure Feet+Sprint+Block+Side Step"},
+            {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, 120, "Gutter Runner +Block+Side Step"},
             {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Wrestle, SkillName::Horns, SkillName::SideStep,
-                SkillName::StripBall}), 1, "Gutter Runner hunter +Wrestle+Horns+Side Step+Strip Ball"},
+                SkillName::StripBall}), 1, 170, "Gutter Runner hunter +Wrestle+Horns+Side Step+Strip Ball"},
             // Uživatel 18.10.: „hlavní blitzer je blitzer — ten by měl být také lovec se stripball“ ⇒ Strip Ball místo Guard
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::MightyBlow}), 1, "Blitzer hunter +Strip Ball+Mighty Blow"},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 1, "Blitzer +Guard"},
-            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, "Thrower +Block+Pro"},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::MightyBlow}), 1, 130, "Blitzer hunter +Strip Ball+Mighty Blow"},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 1, 110, "Blitzer +Guard"},
+            {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, 110, "Thrower +Block+Pro"},
             {{6, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Frenzy, SkillName::MightyBlow, SkillName::WildAnimal,
-                SkillName::PrehensileTail}), 1, "Rat Ogre"},
+                SkillName::PrehensileTail}), 1, 150, "Rat Ogre"},
         },
         9, 60, true
     };
@@ -872,20 +872,20 @@ const TeamRoster& getOrcRoster1500() {
     static const TeamRoster roster = {
         "Orc (TV1500)",
         {
-            {{5, 3, 3, 9}, {}, 11, "Lineman"},
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, "Blitzer +Guard"},
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Pro}), 1, "Blitzer +Mighty Blow+Pro"},
-            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, "Blitzer ball-hunter"},
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow}), 1,
+            {{5, 3, 3, 9}, {}, 11, 50, "Lineman"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, 100, "Blitzer +Guard"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Pro}), 1, 120, "Blitzer +Mighty Blow+Pro"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow}), 1, 160,
                 "Black Orc +Guard+Block+Stand Firm+Mighty Blow"},
             // Uživatel 20.10.2026: „dej grab někomu ze silných orků místo něčeho“ (Grab dosud nikdo v TV1500;
             // P192/P222 Grab jako volba proti davu) ⇒ druhý rohový Black Ork Grab místo Mighty Blow (TV stejná,
             // oba skilly normal 20 tis.); Stand Firm na rozích a Guard beze změny.
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab}), 1,
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab}), 1, 160,
                 "Black Orc +Guard+Block+Stand Firm+Grab"},
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 2, "Black Orc +Guard+Block+Stand Firm"},
-            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, "Thrower +Block"},
-            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 2, 140, "Black Orc +Guard+Block+Stand Firm"},
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
         },
         9, 60, true
     };
@@ -899,25 +899,25 @@ const TeamRoster& getHumanRoster1500() {
     static const TeamRoster roster = {
         "Human (TV1500)",
         {
-            {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 11, "Lineman +Block"},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow}), 1,
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 11, 70, "Lineman +Block"},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow}), 1, 150,
                 "Blitzer +Guard+Stand Firm+Mighty Blow"},
             // Uživatel 07.10.2026: „ještě mi chybí u lidí proti orkům Dauntless na jednom
             // blitzerovi“; „aspoň jeden Stand Firm ať zůstane a druhý přidat místo MB“ ⇒ druhý
             // Blitzer s Guard má Dauntless místo Mighty Blow, Stand Firm mají oba.
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::Dauntless}), 1,
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::Dauntless}), 1, 150,
                 "Blitzer +Guard+Stand Firm+Dauntless"},
             // Uživatel 07.10.2026: „u lidí bych na lovce dal Wrestle místo Stand Firm, a lidé mají
             // málo Tackle a zbytečně moc Stand Firm … blitzerovi bez Guard dal Tackle místo Stand
             // Firm — pro univerzálnost“. Stand Firm zůstává jen dvěma Blitzerům s Guard.
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Tackle}), 1, "Blitzer +Mighty Blow+Tackle"},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle}), 1,
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Tackle}), 1, 130, "Blitzer +Mighty Blow+Tackle"},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle}), 1, 150,
                 "Blitzer ball-hunter +Wrestle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, "Thrower +Block+Pro"},
-            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, "Catcher +Block+Side Step"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, 110, "Thrower +Block+Pro"},
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, 100, "Catcher +Block+Side Step"},
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow,
-                SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, "Ogre +Block"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, "Lineman +Wrestle"},
+                SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, 170, "Ogre +Block"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
         },
         9, 50, true
     };
@@ -935,40 +935,44 @@ const TeamRoster& getHumanRoster1500() {
 //   + Pogoer +Sure Feet+Side Step 110 + Bomma +Hail Mary Pass 70 + Looney 40 + Goblin +Side Step+Sure Hands 90
 //   + 2× Goblin +Side Step+Sure Feet 160 = 1270; + 2 rerolly 120 + lékárník 50 + 1 úplatek 50 = **1490**
 //   (P287, uživatel 10.11.: „do týmu goblinů přidej do TV i nákup úplatků“ — dřív 3 rerolly = 1500).
+// ⚠️ 8.12.2026 (P351, ceny v šablonách): rozpis výš je starší než P321 — jedenáctka dnes: Ripper 270 + Scrappa 150
+//   + 2 Trollové po 160 (Guard i Piling On jsou Strength = normal 20, ř. 8158, 8361; Block double 30) + Pogoer 110
+//   + Fanatic 70 + Bomma 70 + Looney 40 + 'Ooligan 70 + Doom Diver 60 + Goblin +Side Step+Sure Hands 90 = 1250;
+//   + 2 rerolly 120 + lékárník 50 + úplatek 50 = **1470** (hlídá RosterCost.PlayersInTheMatchCarry…).
 const TeamRoster& getGoblinRoster1500() {
     static const TeamRoster roster = {
         "Goblin (TV1500)",
         {
             {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep,
-                SkillName::SureFeet}), 11, "Goblin +Side Step+Sure Feet"},
+                SkillName::SureFeet}), 11, 80, "Goblin +Side Step+Sure Feet"},
             {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep,
-                SkillName::SureHands}), 1, "Goblin +Side Step+Sure Hands"},
+                SkillName::SureHands}), 1, 90, "Goblin +Side Step+Sure Hands"},
             // P321 (uživatel 23.11.: „zvyš TV goblinů, ať se schopnost vyzkouší“): Doom Diver 60 (Swoop, ř. 8826) a
             //   'Ooligan 70 (Fan Favourite, ř. 8828-8830) místo dvou goblinů +SS+SF (2× 80) ⇒ TV 1490 − 160 + 130 = 1460.
             //   Jedenáctka je teď celá ze specialistů (11 řádků po 1 kuse za výplní).
-            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, "Doom Diver"},
+            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, 60, "Doom Diver"},
             {{6, 2, 3, 7}, makeSkills({SkillName::DisturbingPresence, SkillName::Dodge, SkillName::FanFavourite,
-                SkillName::RightStuff, SkillName::Stunty}), 1, "'Ooligan"},
+                SkillName::RightStuff, SkillName::Stunty}), 1, 70, "'Ooligan"},
             {{6, 2, 3, 7}, makeSkills({SkillName::Bombardier, SkillName::Dodge, SkillName::SecretWeapon, SkillName::Stunty,
-                SkillName::HailMaryPass}), 1, "Bomma +Hail Mary Pass"},
-            {{6, 2, 3, 7}, makeSkills({SkillName::Chainsaw, SkillName::SecretWeapon, SkillName::Stunty}), 1, "Looney"},
+                SkillName::HailMaryPass}), 1, 70, "Bomma +Hail Mary Pass"},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Chainsaw, SkillName::SecretWeapon, SkillName::Stunty}), 1, 40, "Looney"},
             {{3, 7, 3, 7}, makeSkills({SkillName::BallAndChain, SkillName::NoHands, SkillName::SecretWeapon,
-                SkillName::Stunty}), 1, "Fanatic"},
+                SkillName::Stunty}), 1, 70, "Fanatic"},
             {{7, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::Leap, SkillName::VeryLongLegs, SkillName::Stunty,
-                SkillName::SureFeet, SkillName::SideStep}), 1, "Pogoer +Sure Feet+Side Step"},
+                SkillName::SureFeet, SkillName::SideStep}), 1, 110, "Pogoer +Sure Feet+Side Step"},
             // P310 (uživatel 24.11.2026: „přesto jej přidej - a pak vyzkoušej, že jej AI použije“): Piling On
             //   (Strength = normal Trolla, 20) ⇒ 140 + 20 = 160, TV 1460 → 1480. S Lonerem — vyzkouší i hod 4+.
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow,
                 SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::Block,
-                SkillName::PilingOn}), 1, "Troll +Block+Piling On"},
+                SkillName::PilingOn}), 1, 160, "Troll +Block+Piling On"},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow,
                 SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::Block,
-                SkillName::Guard}), 1, "Troll +Block+Guard"},
+                SkillName::Guard}), 1, 160, "Troll +Block+Guard"},
             {{7, 2, 3, 7}, makeSkills({SkillName::Loner, SkillName::DirtyPlayer, SkillName::Dodge, SkillName::Leap,
                 SkillName::RightStuff, SkillName::Sprint, SkillName::Stunty, SkillName::SureFeet,
-                SkillName::VeryLongLegs}), 1, "Scrappa Sorehead (star)"},
+                SkillName::VeryLongLegs}), 1, 150, "Scrappa Sorehead (star)"},
             {{4, 6, 1, 9}, makeSkills({SkillName::Loner, SkillName::Grab, SkillName::MightyBlow, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 1, "Ripper Bolgrot (star)"},
+                SkillName::ThrowTeamMate}), 1, 270, "Ripper Bolgrot (star)"},
         },
         12, 60, true, /*rerolls=*/2, /*bribes=*/1
     };
@@ -988,18 +992,18 @@ const TeamRoster& getChaosRoster1500() {
     static const TeamRoster roster = {
         "Chaos (TV1500)",
         {
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 11, "Beastman"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Wrestle}), 2, "Beastman +Wrestle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Leap}), 1, "Beastman +Leap"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads}), 1,
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 11, 60, "Beastman"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Wrestle}), 2, 80, "Beastman +Wrestle"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Leap}), 1, 90, "Beastman +Leap"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads}), 1, 100,
                 "Beastman +Sure Hands+Two Heads"},
-            {{5, 4, 3, 9}, makeSkills({SkillName::Tentacles, SkillName::BreakTackle}), 1, "Chaos Warrior +Tentacles+Break Tackle"},
-            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Claw, SkillName::JumpUp}), 1, "Chaos Warrior +Block+Claw+Jump Up"},
-            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::Claw}), 1, "Chaos Warrior +Block+Guard+Claw"},
-            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::MightyBlow}), 1,
+            {{5, 4, 3, 9}, makeSkills({SkillName::Tentacles, SkillName::BreakTackle}), 1, 140, "Chaos Warrior +Tentacles+Break Tackle"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Claw, SkillName::JumpUp}), 1, 170, "Chaos Warrior +Block+Claw+Jump Up"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::Claw}), 1, 160, "Chaos Warrior +Block+Guard+Claw"},
+            {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::MightyBlow}), 1, 160,
                 "Chaos Warrior +Block+Guard+Mighty Blow"},
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
-                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, "Minotaur +Block"},
+                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, 180, "Minotaur +Block"},
         },
         9, 60, true
     };

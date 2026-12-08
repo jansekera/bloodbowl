@@ -29,6 +29,8 @@ struct Player {
     // Static roster-template label (replay logging only, no gameplay effect);
     // points into the static TeamRoster data, cheap to copy with the state.
     const char* positionName = "";
+    // P351: hodnota hráče v tisících ze soupisky (PlayerTemplate::cost) — váha zásahu bombou.
+    int16_t cost = 0;
     int8_t movementRemaining = 0;
     bool hasMoved = false;
     // BB2016 l. 703-708: "All face-down players are turned face up at the END

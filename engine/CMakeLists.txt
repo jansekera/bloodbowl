@@ -84,6 +84,7 @@ add_executable(bb_tests
     tests/test_enums.cpp
     tests/test_position.cpp
     tests/test_player.cpp
+    tests/test_roster_cost.cpp
     tests/test_game_state.cpp
     tests/test_turn_handler.cpp
     tests/test_dice.cpp
