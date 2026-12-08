@@ -5,7 +5,12 @@
 
 JOBS ?= 6
 
-.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed
+.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed install-hooks
+
+# R29 (8.12.2026): pre-commit hook z gitu (tools/git-hooks) — rychlé kontroly souborů ve stagingu
+install-hooks:
+	git config core.hooksPath tools/git-hooks
+	@echo "== hook zapnutý: tools/git-hooks/pre-commit"
 
 check: check-lint check-php check-front check-cpp check-smoke
 	@echo "== check: vše zelené"

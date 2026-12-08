@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# R29 (pátek, plán evidence/pravidla_a_postupy_20261205.md; zavedeno 8.12.2026): rychlé kontroly jen nad souborem
+#   ve stagingu, ať se chyba nedostane do commitu. Plná brána zůstává `make check`. Instalace: `make install-hooks`.
+#   PHP: formát (php-cs-fixer) + PHPStan nad změněnými soubory · TS: ESLint · tajnosti: gitleaks, je-li nainstalovaný.
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+staged() { git diff --cached --name-only --diff-filter=ACMR -- "$@"; }
+fail=0
+
+mapfile -t php < <(staged 'src/*.php' 'tests/*.php' 'public/*.php' | grep -v '^tests/PHPStan/Rules/data/')
+if [ ${#php[@]} -gt 0 ]; then
+  vendor/bin/php-cs-fixer fix --dry-run --path-mode=intersection --quiet -- "${php[@]}" \
+    || { echo "pre-commit: formát PHP (vendor/bin/php-cs-fixer fix)"; fail=1; }
+  vendor/bin/phpstan analyse --no-progress --error-format=raw -- "${php[@]}" >/tmp/bb-precommit-phpstan.$$ 2>&1 \
+    || { grep -v '^Note:\|Module' /tmp/bb-precommit-phpstan.$$; echo "pre-commit: PHPStan"; fail=1; }
+  rm -f /tmp/bb-precommit-phpstan.$$
+fi
+
+mapfile -t ts < <(staged 'frontend/src/*.ts')
+if [ ${#ts[@]} -gt 0 ]; then
+  npx --no-install eslint -- "${ts[@]}" || { echo "pre-commit: ESLint"; fail=1; }
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner || { echo "pre-commit: gitleaks našel tajnost"; fail=1; }
+else
+  echo "pre-commit: gitleaks není nainstalovaný — tajnosti se kontrolují v pátek (CLAUDE.md)"
+fi
+
+[ $fail -eq 0 ] || { echo "pre-commit: commit zastaven (obejít jen výjimečně: git commit --no-verify)"; exit 1; }
