@@ -69,7 +69,7 @@ final class PendingSideStepDTO
             Raw::int($data, 'playerId'),
             array_values(array_map($pole, (array) $data['squares'])),
             $pole($data['suggested']),
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
         );
     }
 }

@@ -63,7 +63,7 @@ final class PendingPilingOnDTO
             Raw::int($data, 'playerId'),
             Raw::int($data, 'defenderId'),
             (bool) $data['armour'],
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
         );
     }
 }

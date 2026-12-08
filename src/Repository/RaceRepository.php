@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\ValueObject\Raw;
 use App\Database;
 use App\Entity\PositionalTemplate;
 use App\Entity\Race;
@@ -26,7 +27,7 @@ final class RaceRepository
         $stmt = $this->pdo->prepare('SELECT * FROM races ORDER BY name');
         $stmt->execute();
 
-        return array_values(array_map(Race::fromRow(...), $stmt->fetchAll()));
+        return array_map(Race::fromRow(...), Raw::maps($stmt->fetchAll(), 'Race'));
     }
 
     public function findById(int $id): ?Race
@@ -35,7 +36,7 @@ final class RaceRepository
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Race::fromRow($row) : null;
+        return $row !== false ? Race::fromRow(Raw::toMap($row, 'Race')) : null;
     }
 
     public function findByIdWithPositionals(int $id): ?Race
@@ -77,7 +78,7 @@ final class RaceRepository
             return null;
         }
 
-        $template = PositionalTemplate::fromRow($row);
+        $template = PositionalTemplate::fromRow(Raw::toMap($row, 'PositionalTemplate'));
         $skillRepo = new SkillRepository($this->pdo);
         $skills = $skillRepo->findByPositionalTemplate($template->getId());
 
@@ -93,7 +94,7 @@ final class RaceRepository
             'SELECT * FROM positional_templates WHERE race_id = :race_id ORDER BY cost, name',
         );
         $stmt->execute(['race_id' => $raceId]);
-        $templates = array_map(PositionalTemplate::fromRow(...), $stmt->fetchAll());
+        $templates = array_map(PositionalTemplate::fromRow(...), Raw::maps($stmt->fetchAll(), 'PositionalTemplate'));
 
         // Load starting skills for each positional
         $skillRepo = new SkillRepository($this->pdo);

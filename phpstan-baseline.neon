@@ -121,102 +121,6 @@ parameters:
 			path: src/Controller/PageController.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\BallState\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\MatchPlayerDTO\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingApothecaryDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBlockDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBlockDieDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingBombRethrowDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingDivingCatchDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingGrabDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingJuggernautDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingPilingOnDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingRefereeDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingRerollDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingSideStepDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingStandFirmDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingWrestleDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\TeamStateDTO\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/DTO/GameState.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\SkillName given\.$#'
 			identifier: argument.type
 			count: 1
@@ -247,82 +151,16 @@ parameters:
 			path: src/DTO/PendingBlockDTO.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingBlockDieDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingBombRethrowDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingDivingCatchDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingGrabDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingJuggernautDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingPilingOnDTO.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/DTO/PendingRefereeDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingRefereeDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingRerollDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingSideStepDTO.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
 			identifier: argument.type
 			count: 2
 			path: src/DTO/PendingStandFirmDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingStandFirmDTO.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/PendingWrestleDTO.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''intval'' given\.$#'
@@ -349,36 +187,6 @@ parameters:
 			path: src/DTO/ReplayContext.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/ReplayContext.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayAnswers\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/ReplayContext.php
-
-		-
-			message: '#^Parameter \#2 \$params of class App\\DTO\\ReplayContext constructor expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DTO/ReplayContext.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Coach given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/CoachRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\Coach\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Repository/CoachRepository.php
-
-		-
 			message: '#^Method App\\Repository\\MatchEventRepository\:\:findByMatchId\(\) should return list\<array\<string, mixed\>\> but returns list\.$#'
 			identifier: return.type
 			count: 1
@@ -401,72 +209,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: src/Repository/MatchRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/PlayerRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Skill given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/PlayerRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\Player\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Repository/PlayerRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\PositionalTemplate given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/RaceRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Race given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/RaceRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\PositionalTemplate\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/RaceRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\Race\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/RaceRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Skill given\.$#'
-			identifier: argument.type
-			count: 4
-			path: src/Repository/SkillRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\Skill\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Repository/SkillRepository.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Team given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Repository/TeamRepository.php
-
-		-
-			message: '#^Parameter \#1 \$row of static method App\\Entity\\Team\:\:fromRow\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Repository/TeamRepository.php
 
 		-
 			message: '#^Cannot access offset ''params'' on mixed\.$#'
@@ -781,12 +523,6 @@ parameters:
 			path: tests/Controller/ApiControllerTest.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/DTO/StavProKlientaTest.php
-
-		-
 			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -821,24 +557,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/BlockDieObranceKoucTest.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Engine/BombaKamHoditTest.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Engine/DivingCatchKandidatiTest.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Engine/DivingCatchKoucTest.php
 
 		-
 			message: '#^Method App\\Tests\\Engine\\PassFumbleRulesTest\:\:prvniVysledekHodu\(\) should return string\|null but returns mixed\.$#'
@@ -901,18 +619,6 @@ parameters:
 			path: tests/Engine/StandFirmKoucTest.php
 
 		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 3
-			path: tests/Engine/StandFirmKoucTest.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\PendingStandFirmDTO\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Engine/StandFirmKoucTest.php
-
-		-
 			message: '#^Parameter \#1 \$state of method App\\Engine\\RulesEngine\:\:getAvailableActions\(\) expects App\\DTO\\GameState, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -941,12 +647,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/StunnedTurnsFaceUpTest.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Engine/ThrowRerollCoachTest.php
 
 		-
 			message: '#^Cannot call method getState\(\) on mixed\.$#'

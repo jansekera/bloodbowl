@@ -265,13 +265,13 @@ final class StandFirmKoucTest extends TestCase
         $q = $this->odpovez($q, ['use' => true])->getNewState();
         self::assertNotNull($q->getPendingStandFirm());
 
-        $znovu = GameState::fromArray(json_decode(json_encode($q->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+        $znovu = GameState::fromArray(Raw::toMap(json_decode(json_encode($q->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR), 'stav z JSONu'));
         self::assertEquals($q->getPendingStandFirm(), $znovu->getPendingStandFirm());
         self::assertNull(GameState::fromArray($this->stav()->toArray())->getPendingStandFirm());
 
         // grab z odpovědi se zachová
         $g = $this->odpovez($this->zvolKostku($this->stav(utocnik: [SkillName::Grab]))->getNewState(), ['use' => false])->getNewState();
-        $g2 = GameState::fromArray(json_decode(json_encode($g->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+        $g2 = GameState::fromArray(Raw::toMap(json_decode(json_encode($g->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR), 'stav z JSONu'));
         self::assertEquals($g->getPendingGrab(), $g2->getPendingGrab());
     }
 
@@ -583,7 +583,7 @@ final class StandFirmKoucTest extends TestCase
         self::assertNotNull($bezGrabu);
         self::assertFalse($bezGrabu->isGrabPossible());
 
-        $znovu = \App\DTO\PendingStandFirmDTO::fromArray(json_decode(json_encode($sGrabem->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+        $znovu = \App\DTO\PendingStandFirmDTO::fromArray(Raw::toMap(json_decode(json_encode($sGrabem->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR), 'stav z JSONu'));
         self::assertEquals($sGrabem, $znovu);
     }
 
@@ -648,7 +648,7 @@ final class StandFirmKoucTest extends TestCase
         self::assertNull($otazka->getFace(), 'bez bloku');
         self::assertSame(2, $otazka->getDefenderId());
         self::assertSame([6, 7], $this->pole($q, 2), 'do odpovědi se nic nehne');
-        $znovu = GameState::fromArray(json_decode(json_encode($q->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+        $znovu = GameState::fromArray(Raw::toMap(json_decode(json_encode($q->toArray(), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR), 'stav z JSONu'));
         self::assertEquals($otazka, $znovu->getPendingStandFirm());
 
         // ne ⇒ hráč v řetězu odtlačen tam, kam říkala otázka, ležící na jeho pole, B&C následuje

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\DTO;
 
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\DTO\PendingRerollDTO;
 use App\DTO\ReplayContext;
@@ -37,7 +38,7 @@ final class StavProKlientaTest extends TestCase
 
     public function testUlozenyStavPrehraniDrziAOtazkaJdePrehrat(): void
     {
-        $ulozeny = GameState::fromArray(json_decode((string) json_encode(self::sOtazkou()->toArray()), true));
+        $ulozeny = GameState::fromArray(Raw::toMap(json_decode((string) json_encode(self::sOtazkou()->toArray()), true), 'stav z JSONu'));
 
         self::assertSame([2], $ulozeny->getPendingReroll()?->getReplay()->dice);
         self::assertArrayNotHasKey('label', self::sOtazkou()->toArray()['pendingReroll'], 'texty pro dialog se neukládají');

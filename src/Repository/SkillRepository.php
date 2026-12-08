@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\ValueObject\Raw;
 use App\Database;
 use App\Entity\Skill;
 use PDO;
@@ -25,7 +26,7 @@ final class SkillRepository
         $stmt = $this->pdo->prepare('SELECT * FROM skills ORDER BY category, name');
         $stmt->execute();
 
-        return array_values(array_map(Skill::fromRow(...), $stmt->fetchAll()));
+        return array_map(Skill::fromRow(...), Raw::maps($stmt->fetchAll(), 'Skill'));
     }
 
     public function findById(int $id): ?Skill
@@ -34,7 +35,7 @@ final class SkillRepository
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Skill::fromRow($row) : null;
+        return $row !== false ? Skill::fromRow(Raw::toMap($row, 'Skill')) : null;
     }
 
     public function findByName(string $name): ?Skill
@@ -43,7 +44,7 @@ final class SkillRepository
         $stmt->execute(['name' => $name]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Skill::fromRow($row) : null;
+        return $row !== false ? Skill::fromRow(Raw::toMap($row, 'Skill')) : null;
     }
 
     /**
@@ -60,7 +61,7 @@ final class SkillRepository
         $stmt = $this->pdo->prepare("SELECT * FROM skills WHERE id IN ({$placeholders}) ORDER BY name");
         $stmt->execute($ids);
 
-        return array_values(array_map(Skill::fromRow(...), $stmt->fetchAll()));
+        return array_map(Skill::fromRow(...), Raw::maps($stmt->fetchAll(), 'Skill'));
     }
 
     /**
@@ -71,7 +72,7 @@ final class SkillRepository
         $stmt = $this->pdo->prepare('SELECT * FROM skills WHERE category = :category ORDER BY name');
         $stmt->execute(['category' => $category]);
 
-        return array_values(array_map(Skill::fromRow(...), $stmt->fetchAll()));
+        return array_map(Skill::fromRow(...), Raw::maps($stmt->fetchAll(), 'Skill'));
     }
 
     /**
@@ -87,6 +88,6 @@ final class SkillRepository
         );
         $stmt->execute(['template_id' => $templateId]);
 
-        return array_values(array_map(Skill::fromRow(...), $stmt->fetchAll()));
+        return array_map(Skill::fromRow(...), Raw::maps($stmt->fetchAll(), 'Skill'));
     }
 }

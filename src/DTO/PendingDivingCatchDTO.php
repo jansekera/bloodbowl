@@ -78,7 +78,7 @@ final class PendingDivingCatchDTO
         return new self(
             Raw::int($data, 'playerId'),
             new Position(Raw::int($landing, 'x'), Raw::int($landing, 'y')),
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
             Raw::intOr($data, 'otherCandidates', 0),
             Raw::nullableInt($data, 'attemptingId'),
         );

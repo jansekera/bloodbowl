@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
@@ -86,7 +87,7 @@ final class ThrowRerollCoachTest extends TestCase
 
             return array_is_list($v) ? $v : array_reverse($v, true);   // jako jsonb: jiné pořadí klíčů
         };
-        $s = GameState::fromArray($prehazet(json_decode((string) json_encode($otazka->getNewState()->toArray()), true)));
+        $s = GameState::fromArray(Raw::toMap($prehazet(json_decode((string) json_encode($otazka->getNewState()->toArray()), true)), 'stav z JSONu'));
         $r = $this->resolver([6, 2, 2, 2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
         $hody = array_values(array_filter($r->getEvents(), static fn($e) => $e->getType() === 'pass'));

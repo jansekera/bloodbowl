@@ -145,7 +145,7 @@ final class PendingGrabDTO
             isset($data['face']) ? BlockDiceFace::from(Raw::string($data, 'face')) : null,
             Raw::intOr($data, 'step', 0),
             $standFirm,
-            isset($data['coach']) ? ReplayAnswers::fromArray((array) $data['coach']) : null,
+            isset($data['coach']) ? ReplayAnswers::fromArray(Raw::map($data, 'coach')) : null,
         );
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\ValueObject\Raw;
 use App\Database;
 use App\Entity\Coach;
 use PDO;
@@ -23,7 +24,7 @@ final class CoachRepository
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Coach::fromRow($row) : null;
+        return $row !== false ? Coach::fromRow(Raw::toMap($row, 'Coach')) : null;
     }
 
     public function findByEmail(string $email): ?Coach
@@ -32,7 +33,7 @@ final class CoachRepository
         $stmt->execute(['email' => $email]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Coach::fromRow($row) : null;
+        return $row !== false ? Coach::fromRow(Raw::toMap($row, 'Coach')) : null;
     }
 
     /**
@@ -43,7 +44,7 @@ final class CoachRepository
         $stmt = $this->pdo->prepare('SELECT * FROM coaches ORDER BY name');
         $stmt->execute();
 
-        return array_values(array_map(Coach::fromRow(...), $stmt->fetchAll()));
+        return array_map(Coach::fromRow(...), Raw::maps($stmt->fetchAll(), 'Coach'));
     }
 
     public function save(string $name, string $email, string $passwordHash): Coach
@@ -61,7 +62,7 @@ final class CoachRepository
 
         /** @var array<string, mixed> $row */
         $row = $stmt->fetch();
-        return Coach::fromRow($row);
+        return Coach::fromRow(Raw::toMap($row, 'Coach'));
     }
 
     public function emailExists(string $email): bool

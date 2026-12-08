@@ -210,7 +210,7 @@ final class PendingStandFirmDTO
             Raw::intOr($data, 'index', 0),
             (bool) ($data['grabPossible'] ?? false),
             array_values(array_map('intval', (array) ($data['pushToDependsOn'] ?? []))),
-            isset($data['coach']) ? ReplayAnswers::fromArray((array) $data['coach']) : null,
+            isset($data['coach']) ? ReplayAnswers::fromArray(Raw::map($data, 'coach')) : null,
         );
     }
 }
