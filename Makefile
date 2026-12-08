@@ -5,7 +5,7 @@
 
 JOBS ?= 6
 
-.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan
+.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed
 
 check: check-lint check-php check-front check-cpp check-smoke
 	@echo "== check: vše zelené"
@@ -45,6 +45,12 @@ check-asan:
 	grep -hE "PASSED|FAILED|runtime error|ERROR: (Address|Leak)Sanitizer" engine/build-asan/shard_*.log; \
 	if [ $$fail -ne 0 ]; then echo "== check-asan: NÁLEZ (viz engine/build-asan/shard_*.log)"; exit 1; fi; \
 	echo "== check-asan: vše zelené"
+
+# P349 (8.12.2026): kontrola zpomalení — měsíčně (první pátek). Časy C++ testů proti evidence/test_times_baseline.txt
+#   a hlídač „počítá místo čtení“ (OffTurnSearch.*) s výpisem jeho výjimek. Podrobnosti v engine/tools/check_speed.sh.
+check-speed:
+	$(MAKE) -C engine/build -j$(JOBS) bb_tests
+	bash engine/tools/check_speed.sh
 
 # Kouř enginu: 6 celých her greedy × greedy (~2,5 s). Chytí pád nebo zacyklení (timeout 120 s), které unit testy nevidí.
 # Pevné semínko ⇒ stejný běh pokaždé; výsledek her se nekontroluje (pravidlová oprava se neměří zlepšením).

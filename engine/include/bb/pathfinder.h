@@ -70,23 +70,23 @@ int pathStepsToward(const GameState& state, const Player& player,
 double pathFailProb(const GameState& state, const Player& player,
                     Position target, int budget, Position blockedSquare);
 
-// P346 (8.12.2026): `pathFailProb` k více cílům téhož hráče nad TÝMŽ stavem — hledání (obě ceny rizika, druhé jen
-//   když je některý cíl potřeba a první ho nenašlo) proběhne jednou, ne pro každý cíl. `failProb(t)` vrací přesně
-//   `pathFailProb(state, player, t, budget, {-1,-1})`. Hráč se kopíruje; `state` se mezi voláními nesmí změnit.
-class PathFailProbe {
-public:
-    PathFailProbe(const GameState& state, const Player& player, int budget);
-    double failProb(Position target);
+// ⭐ P349 (8.12.2026): šance, že hráč NEDOJDE na `target`, ČTENÁ místo hledané — pro nejhorší odpověď SOUPEŘE
+//   (doktrína „nejhorší případ se čte“). Jen nevyhnutelné hody: GFI podle vzdálenosti, úhyb ze startu v zóně, úhyb
+//   do cíle, když jsou v zóně všechna pole před ním. Objížďky a úhyby po cestě se nepočítají ⇒ ≤ `pathFailProb`.
+//   −1 = dál než `budget` (Čebyšev) nebo neprojde. Pro vlastní tahy, které se opravdu chodí, dál `pathFailProb`.
+double readArrivalFail(const GameState& state, const Player& player, Position target, int budget);
 
-private:
-    const GameState& state_;
-    const Player player_;
-    const int budget_;
-    int runs_ = 0;   // kolik hledání už proběhlo (0, 1 = bezpečně napřed, 2 = i se starou cenou)
-    std::vector<int> key1_, key2_;
-    std::vector<int8_t> steps1_, steps2_;
-    std::vector<int16_t> parent1_, parent2_;
+// P349 hlídač „počítá místo čtení“: kolik hledání cesty proběhlo pro hráče strany, která není na tahu (ve fázi PLAY).
+//   Test `OffTurnSearch.*` chce nulu; výjimka jen pojmenovaná (`OffTurnSearchAllowed`, důvod v textu) a zapsaná v knize.
+long offTurnSearchCount();
+void resetOffTurnSearchCount();
+struct OffTurnSearchAllowed {
+    explicit OffTurnSearchAllowed(const char* why);
+    ~OffTurnSearchAllowed();
+    OffTurnSearchAllowed(const OffTurnSearchAllowed&) = delete;
+    OffTurnSearchAllowed& operator=(const OffTurnSearchAllowed&) = delete;
 };
+
 
 // ⭐ P245 (uživatel 4.11.2026: „poslat obranu tak, aby zavazela nosiči co nejvíce“ + „nosič — zvlášť agilní
 //   nebo zoufalý v posledním kole — může udělat dodge … ať mu nenecháme cestu s ne příliš riskantním dodge“).
@@ -101,10 +101,13 @@ CarrierOutlook carrierNextTurnOutlook(const GameState& state, const Player& carr
                                       std::vector<Position>* route = nullptr);
 // ⭐ P302 (uživatel 11.11.2026: „postupné změny a každou změřit — … spočítat zvednutí míče soupeřem“): měřidlo A18.
 //   Nejlepší šance strany `side` zvednout VOLNÝ míč v jejím PŘÍŠTÍM tahu: přes její hráče (stojící i ležící, ne No Hands,
-//   ne Ball & Chain) max P(doběh bez pádu — plný pohyb + GFI, úhyby i Dodge jako `pathFailProb`) × P(zvednutí na poli
+//   ne Ball & Chain) max P(doběh bez pádu — od P349 ČTENÝ `readArrivalFail`, nehledá se) × P(zvednutí na poli
 //   míče, Sure Hands = osobní přehoz) × P(hráč vůbec vykročí: Bone Head, Really Stupid, Wild Animal, Take Root, zakořeněný,
 //   vstávání pod MA 3 na 4+ — P304 bod 5). Týmový přehoz se nepočítá (sdílený, jako P250a). Míč není volný ⇒ −1.
 double opponentPickupChance(const GameState& state, TeamSide side);
+// P349: šance soupeřova nosiče skórovat v jeho příštím tahu, ČTENÁ (`readArrivalFail` na každé pole koncové zóny × hod
+//   velkého hráče) — ≥ `carrierNextTurnOutlook().tdChance`. Pro bránu P245 bod 3 („stejně by skóroval“).
+double readCarrierTdChance(const GameState& state, const Player& carrier);
 // P245: volná pole, kam hráč v tomto tahu dojde bez hodu (bez úhybu i GFI).
 void diceFreeReach(const GameState& state, const Player& player, std::vector<Position>& out);
 
