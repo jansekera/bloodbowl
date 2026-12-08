@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
@@ -226,10 +227,14 @@ final class StunnedTurnsFaceUpTest extends TestCase
         // v kole soupeře. V obou případech se otáčí na konci nejbližšího konce kola svého
         // týmu (ř. 704-705); chybějící klíč proto znamená false.
         $data = $this->awayOmracenVKoleHome()->toArray();
-        foreach ($data['players'] as $i => $hrac) {
+        $hraci = Raw::arr($data, 'players');
+        foreach ($hraci as $i => $hrac) {
+            $hrac = Raw::toMap($hrac, 'players[]');
             self::assertArrayHasKey('stunnedThisTurn', $hrac, 'fixtura: nový stav klíč ukládá');
-            unset($data['players'][$i]['stunnedThisTurn']);
+            unset($hrac['stunnedThisTurn']);
+            $hraci[$i] = $hrac;
         }
+        $data['players'] = $hraci;
         $nacteny = GameState::fromArray($data);
 
         self::assertSame(PlayerState::STUNNED, $nacteny->requirePlayer(2)->getState());

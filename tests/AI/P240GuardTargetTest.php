@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\Engine\RulesEngine;
 use App\Enum\{ActionType, SkillName, TeamSide};
@@ -29,7 +30,7 @@ final class P240GuardTargetTest extends TestCase
             ->addPlayer(TeamSide::AWAY, $x + ($typ === ActionType::BLOCK ? 1 : 3), $y2, strength: 3, skills: $skills(13), id: 13)
             ->withBallOffPitch()->build();
 
-        return $this->navrh($state, $typ)['params']['targetId'] ?? null;
+        return self::cilNavrhu($this->navrh($state, $typ));
     }
 
     /** @return array<string, mixed>|null */
@@ -37,7 +38,15 @@ final class P240GuardTargetTest extends TestCase
     {
         $build = new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction');
 
-        return $build->invoke(new LearningAICoach(null, 0.0), $state, new RulesEngine(), $typ, 1, TeamSide::HOME, 0.0);
+        $r = $build->invoke(new LearningAICoach(null, 0.0), $state, new RulesEngine(), $typ, 1, TeamSide::HOME, 0.0);
+
+        return $r === null ? null : Raw::toMap($r, 'akce');
+    }
+
+    /** @param array<string, mixed>|null $navrh */
+    private static function cilNavrhu(?array $navrh): ?int
+    {
+        return $navrh === null ? null : Raw::nullableInt(Raw::map($navrh, 'params'), 'targetId');
     }
 
     /** Útočník ST 4 s Block mezi dvěma ST 3, kteří si navzájem asistují ⇒ na každého 1 kostka. */
@@ -86,6 +95,6 @@ final class P240GuardTargetTest extends TestCase
         self::assertSame(2, $kostky(13)['count']);
         self::assertTrue($kostky(13)['attackerChooses']);
 
-        self::assertSame(13, $this->navrh($state, ActionType::BLOCK)['params']['targetId'] ?? null);
+        self::assertSame(13, self::cilNavrhu($this->navrh($state, ActionType::BLOCK)));
     }
 }

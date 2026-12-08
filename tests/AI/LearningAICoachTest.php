@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\FeatureExtractor;
+use App\ValueObject\Raw;
 use App\AI\LearningAICoach;
 use App\DTO\TeamStateDTO;
 use App\Engine\RulesEngine;
@@ -62,7 +63,7 @@ final class LearningAICoachTest extends TestCase
 
         // Should move toward the endzone
         self::assertSame(ActionType::MOVE, $decision['action']);
-        self::assertSame(25, $decision['params']['x']);
+        self::assertSame(25, Raw::int($decision['params'], 'x'));
     }
 
     public function testEvaluateStateIsDotProduct(): void
@@ -101,9 +102,9 @@ final class LearningAICoachTest extends TestCase
             $decision = $ai->decideAction($state, $rules);
             $key = $decision['action']->value;
             if (isset($decision['params']['x']) === true) {
-                $key .= "_{$decision['params']['x']}_{$decision['params']['y']}";
+                $key .= '_' . Raw::int($decision['params'], 'x') . '_' . Raw::int($decision['params'], 'y');
             } elseif (isset($decision['params']['targetId']) === true) {
-                $key .= "_{$decision['params']['targetId']}";
+                $key .= '_' . Raw::int($decision['params'], 'targetId');
             }
             $actionTypes[$key] = true;
         }
@@ -154,7 +155,7 @@ final class LearningAICoachTest extends TestCase
         // P100: dřív se přijalo jakékoli jiné rozhodnutí (i konec tahu) — platné jsou jen blitz na kraj, nebo blok.
         self::assertContains($decision['action'], [ActionType::BLITZ, ActionType::BLOCK]);
         if ($decision['action'] === ActionType::BLITZ) {
-            self::assertSame(2, $decision['params']['targetId'], 'Should blitz sideline target');
+            self::assertSame(2, Raw::int($decision['params'], 'targetId'), 'Should blitz sideline target');
         }
     }
 
@@ -180,7 +181,7 @@ final class LearningAICoachTest extends TestCase
 
         // Should NOT score — should stall (move but not to x=25)
         self::assertSame(ActionType::MOVE, $decision['action']);
-        self::assertNotSame(25, $decision['params']['x'], 'Carrier should stall, not score');
+        self::assertNotSame(25, Raw::int($decision['params'], 'x'), 'Carrier should stall, not score');
     }
 
     public function testCarrierScoresWhenBehind(): void
@@ -205,7 +206,7 @@ final class LearningAICoachTest extends TestCase
 
         // Should score — trailing, no reason to stall
         self::assertSame(ActionType::MOVE, $decision['action']);
-        self::assertSame(25, $decision['params']['x'], 'Carrier should score when behind');
+        self::assertSame(25, Raw::int($decision['params'], 'x'), 'Carrier should score when behind');
     }
 
     public function testCarrierScoresOnLastTurns(): void
@@ -230,7 +231,7 @@ final class LearningAICoachTest extends TestCase
 
         // Should score on last turn even when ahead
         self::assertSame(ActionType::MOVE, $decision['action']);
-        self::assertSame(25, $decision['params']['x'], 'Carrier should score on last turn');
+        self::assertSame(25, Raw::int($decision['params'], 'x'), 'Carrier should score on last turn');
     }
 
     public function testSetupFormationPlaces11Players(): void

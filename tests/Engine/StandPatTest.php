@@ -114,7 +114,7 @@ final class StandPatTest extends TestCase
             ->build();
 
         $rules = new RulesEngine();
-        $offered = fn($s) => array_values(array_filter(
+        $offered = fn(\App\DTO\GameState $s) => array_values(array_filter(
             $rules->getAvailableActions($s),
             fn(array $a) => $a['type'] === ActionType::STAND_PAT->value,
         ));

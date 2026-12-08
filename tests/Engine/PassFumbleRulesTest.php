@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
@@ -48,7 +49,7 @@ final class PassFumbleRulesTest extends TestCase
     {
         foreach ($events as $e) {
             if ($e->getType() === 'pass') {
-                return $e->getData()['result'];
+                return Raw::string($e->getData(), 'result');
             }
         }
         return null;

@@ -561,11 +561,14 @@ final class WeatherTest extends TestCase
      *
      * @param list<\App\DTO\GameEvent> $events
      */
-    private function callHeat(GameFlowResolver $flow, \App\DTO\GameState $state, array &$events): mixed
+    private function callHeat(GameFlowResolver $flow, \App\DTO\GameState $state, array &$events): \App\DTO\GameState
     {
         $m = new \ReflectionMethod($flow, 'hodyNaSwelteringHeat');
         $m->setAccessible(true);
-        return $m->invokeArgs($flow, [$state, &$events]);
+        $r = $m->invokeArgs($flow, [$state, &$events]);
+        self::assertInstanceOf(\App\DTO\GameState::class, $r);
+
+        return $r;
     }
 
 

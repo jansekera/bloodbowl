@@ -41,6 +41,6 @@ final class StavProKlientaTest extends TestCase
         $ulozeny = GameState::fromArray(Raw::toMap(json_decode((string) json_encode(self::sOtazkou()->toArray()), true), 'stav z JSONu'));
 
         self::assertSame([2], $ulozeny->getPendingReroll()?->getReplay()->dice);
-        self::assertArrayNotHasKey('label', self::sOtazkou()->toArray()['pendingReroll'], 'texty pro dialog se neukládají');
+        self::assertArrayNotHasKey('label', Raw::map(self::sOtazkou()->toArray(), 'pendingReroll'), 'texty pro dialog se neukládají');
     }
 }

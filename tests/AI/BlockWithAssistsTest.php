@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\ValueObject\Raw;
 use App\Engine\RulesEngine;
 use App\Enum\{ActionType, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
@@ -79,14 +80,14 @@ final class BlockWithAssistsTest extends TestCase
 
         self::assertSame(ActionType::MOVE, $decision['action']);
         self::assertSame(3, $decision['params']['playerId']);
-        $vzdalenostOdSoupere = max(abs($decision['params']['x'] - 6), abs($decision['params']['y'] - 7));
+        $vzdalenostOdSoupere = max(abs(Raw::int($decision['params'], 'x') - 6), abs(Raw::int($decision['params'], 'y') - 7));
         self::assertSame(
             1,
             $vzdalenostOdSoupere,
             sprintf(
                 'hráč šel na (%d,%d) místo aby přivedl asistenci k soupeři na (6,7)',
-                $decision['params']['x'],
-                $decision['params']['y'],
+                Raw::int($decision['params'], 'x'),
+                Raw::int($decision['params'], 'y'),
             ),
         );
     }

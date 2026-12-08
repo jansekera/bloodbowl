@@ -15,6 +15,9 @@ use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\ValueObject\Position;
 
+/**
+ * @phpstan-type MoveTarget array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int}>}
+ */
 final class RulesEngine
 {
     /**
@@ -467,7 +470,7 @@ final class RulesEngine
     /**
      * Get valid move targets for a specific player.
      *
-     * @return list<array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int}>}>
+     * @return list<MoveTarget>
      */
     public function getValidMoveTargets(GameState $state, int $playerId): array
     {

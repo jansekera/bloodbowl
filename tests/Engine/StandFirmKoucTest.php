@@ -709,7 +709,7 @@ final class StandFirmKoucTest extends TestCase
         self::assertSame([7, 6], $this->pole($po, 2));
         self::assertSame([7, 7], $this->pole($po, 1), 'follow-up na (6,7), krok 1 na (7,7)');
         $pohyby = array_values(array_map(
-            static fn($e) => $e->getData()['from'] . '>' . $e->getData()['to'],
+            static fn($e) => Raw::string($e->getData(), 'from') . '>' . Raw::string($e->getData(), 'to'),
             array_filter($ne->getEvents(), static fn($e) => $e->getType() === 'ball_and_chain_move'),
         ));
         self::assertSame(['(6,7)>(7,7)', '(7,7)>(7,6)'], $pohyby, 'krok 1 a 2, nic dvakrát');
