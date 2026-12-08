@@ -88,7 +88,7 @@ final class PendingBlockDieDTO
             array_values(array_map(static fn(mixed $f): BlockDiceFace => BlockDiceFace::from(Raw::toString($f, 'faces[]')), Raw::arr($data, 'faces'))),
             (bool) $data['isFrenzy'],
             (bool) $data['attackerChooses'],
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
         );
     }
 }

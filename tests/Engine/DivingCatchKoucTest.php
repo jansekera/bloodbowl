@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\DTO\ReplayAnswers;
 use App\Engine\Coach;
 use App\AI\AICoachInterface;
@@ -342,7 +343,7 @@ final class DivingCatchKoucTest extends TestCase
     {
         // Stav se mezi požadavky ukládá (toArray/fromArray) — odpověď musí jít i po obnovení.
         $q = $this->prihraj($this->prihravka(), [TeamSide::HOME])->getNewState();
-        $ulozeny = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true));
+        $ulozeny = GameState::fromArray(Raw::toMap(json_decode((string) json_encode($q->toArray()), true), 'stav z JSONu'));
 
         $r = $this->resolver([4], [TeamSide::HOME])->resolve($ulozeny, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
         self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());

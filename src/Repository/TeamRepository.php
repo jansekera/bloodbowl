@@ -30,7 +30,7 @@ final class TeamRepository
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
-        return $row !== false ? Team::fromRow($row) : null;
+        return $row !== false ? Team::fromRow(Raw::toMap($row, 'Team')) : null;
     }
 
     public function findByIdWithPlayers(int $id): ?Team
@@ -61,7 +61,7 @@ final class TeamRepository
         );
         $stmt->execute(['coach_id' => $coachId]);
 
-        return array_values(array_map(Team::fromRow(...), $stmt->fetchAll()));
+        return array_map(Team::fromRow(...), Raw::maps($stmt->fetchAll(), 'Team'));
     }
 
     /**
@@ -79,7 +79,7 @@ final class TeamRepository
         );
         $stmt->execute();
 
-        return array_values(array_map(Team::fromRow(...), $stmt->fetchAll()));
+        return array_map(Team::fromRow(...), Raw::maps($stmt->fetchAll(), 'Team'));
     }
 
     /**
@@ -97,7 +97,7 @@ final class TeamRepository
         /** @var array<string, mixed> $row */
         $row = $stmt->fetch();
         // Re-fetch with JOINed names
-        return $this->findById(Raw::int($row, 'id')) ?? Team::fromRow($row);
+        return $this->findById(Raw::int($row, 'id')) ?? Team::fromRow(Raw::toMap($row, 'Team'));
     }
 
     public function updateTreasury(int $id, int $treasury): bool

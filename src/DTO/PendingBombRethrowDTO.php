@@ -87,7 +87,7 @@ final class PendingBombRethrowDTO
                 (array) ($data['targets'] ?? []),
             )),
             $suggested === null ? null : $pole($suggested),
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
         );
     }
 }

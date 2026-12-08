@@ -56,7 +56,7 @@ final class PendingJuggernautDTO
         return new self(
             Raw::int($data, 'playerId'),
             Raw::int($data, 'defenderId'),
-            ReplayContext::fromArray((array) $data['replay']),
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
         );
     }
 }

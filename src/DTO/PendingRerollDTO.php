@@ -129,7 +129,7 @@ final class PendingRerollDTO
             teamRerollAvailable: (bool) ($data['teamRerollAvailable'] ?? false),
             targetX: Raw::intOr($data, 'targetX', 0),
             targetY: Raw::intOr($data, 'targetY', 0),
-            replay: ReplayContext::fromArray((array) $data['replay']),
+            replay: ReplayContext::fromArray(Raw::map($data, 'replay')),
             proFailed: (bool) ($data['proFailed'] ?? false),
         );
     }

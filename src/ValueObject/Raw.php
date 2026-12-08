@@ -67,6 +67,58 @@ final class Raw
         return $v;
     }
 
+    /**
+     * Vnořený objekt z JSONu / řádku: pole s řetězcovými klíči (dřív `(array) $data['x']` bez kontroly).
+     *
+     * @param array<mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function map(array $data, string $key): array
+    {
+        return self::toMap($data[$key] ?? null, $key);
+    }
+
+    /**
+     * @param array<mixed> $data
+     * @return array<string, mixed>|null
+     */
+    public static function nullableMap(array $data, string $key): ?array
+    {
+        $v = $data[$key] ?? null;
+        return $v === null ? null : self::toMap($v, $key);
+    }
+
+    /** @return array<string, mixed> */
+    public static function toMap(mixed $v, string $what): array
+    {
+        if (is_array($v) === false) {
+            throw self::invalid(sprintf('%s: čekán objekt, je %s', $what, get_debug_type($v)));
+        }
+        $out = [];
+        foreach ($v as $k => $item) {
+            if (is_string($k) === false) {
+                throw self::invalid(sprintf('%s: čekán objekt s pojmenovanými klíči, klíč %s', $what, $k));
+            }
+            $out[$k] = $item;
+        }
+        return $out;
+    }
+
+    /**
+     * Seznam objektů (řádky z PDO, `players` v JSONu stavu).
+     *
+     * @param array<mixed> $list
+     * @return list<array<string, mixed>>
+     */
+    public static function maps(array $list, string $what): array
+    {
+        $out = [];
+        foreach ($list as $item) {
+            $out[] = self::toMap($item, $what . '[]');
+        }
+        return $out;
+    }
+
     public static function toInt(mixed $v, string $what): int
     {
         if (is_int($v) === true) {
