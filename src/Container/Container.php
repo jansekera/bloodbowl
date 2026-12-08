@@ -34,7 +34,11 @@ final class Container
             throw new \RuntimeException("Service not found: {$id}");
         }
 
-        $this->instances[$id] = ($this->factories[$id])($this);
+        $instance = ($this->factories[$id])($this);
+        if (is_object($instance) === false) {
+            throw new \RuntimeException("Service {$id}: továrna nevrátila objekt");
+        }
+        $this->instances[$id] = $instance;
         /** @var T */
         return $this->instances[$id];
     }

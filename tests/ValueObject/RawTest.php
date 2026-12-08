@@ -72,4 +72,13 @@ final class RawTest extends TestCase
         $this->expectException(ValidationException::class);
         Raw::arr(['p' => 'x'], 'p');
     }
+
+    public function testNumberListsForModelWeights(): void
+    {
+        self::assertSame([1.0, 0.5, -2.0], Raw::floats([1, 0.5, '-2'], 'w'));
+        self::assertSame([[1.0], [2.0, 3.0]], Raw::floatRows([[1], [2, 3]], 'W1'));
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('w[]');
+        Raw::floats([1, 'alphazero_linear'], 'w');          // dřív floatval ⇒ tiše 0 (vada z 11. 9.)
+    }
 }

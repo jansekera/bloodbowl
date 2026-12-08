@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\GameState;
+use App\ValueObject\Raw;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Engine\RulesEngine;
@@ -248,7 +249,7 @@ final class BlockDieObranceKoucTest extends TestCase
         $log = tempnam(sys_get_temp_dir(), 'p308log');
         $o->setGameLogger(new \App\AI\GameLogger($log));
         $o->executeAction($x['state'], ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $prvni = json_decode((string) strtok((string) file_get_contents($log), "\n"), true);
+        $prvni = Raw::toMap(json_decode((string) strtok((string) file_get_contents($log), "\n"), true), 'záznam logu');
         unlink($log);
 
         self::assertSame('state', $prvni['type'] ?? null);
@@ -314,7 +315,7 @@ final class BlockDieObranceKoucTest extends TestCase
             $r->getNewState()->getPendingBlockDie()?->toArray(),
             $obnoveny->getPendingBlockDie()?->toArray(),
         );
-        $klient = $r->getNewState()->toClientArray()['pendingBlockDie'];
+        $klient = Raw::map($r->getNewState()->toClientArray(), 'pendingBlockDie');
         self::assertSame(['defender_down', 'attacker_down'], $klient['faces']);
         self::assertArrayNotHasKey('replay', $klient);
     }

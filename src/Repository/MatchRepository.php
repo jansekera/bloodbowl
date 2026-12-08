@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\ValueObject\Raw;
 use PDO;
 
 final class MatchRepository
@@ -55,7 +56,7 @@ final class MatchRepository
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
-        return $row !== false ? $row : null;
+        return $row !== false ? Raw::toMap($row, 'matches') : null;
     }
 
     /**
@@ -74,7 +75,7 @@ final class MatchRepository
         );
         $stmt->execute(['coach_id' => $coachId]);
 
-        return array_values($stmt->fetchAll());
+        return Raw::maps($stmt->fetchAll(), 'matches');
     }
 
     public function updateGameState(int $matchId, string $gameStateJson): void

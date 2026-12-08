@@ -56,7 +56,7 @@ final class ReplayContext
         return new self(
             ActionType::from(Raw::string($data, 'action')),
             Raw::nullableMap($data, 'params') ?? [],
-            array_values(array_map('intval', (array) ($data['dice'] ?? []))),
+            Raw::ints($data['dice'] ?? [], 'dice'),
             ReplayAnswers::fromArray(Raw::nullableMap($data, 'answers') ?? []),
             isset($data['base']) ? GameState::fromArray(Raw::map($data, 'base')) : null,
             is_int($data['shown'] ?? 0) ? ($data['shown'] ?? 0) : throw new \InvalidArgumentException('replay.shown: čeká se počet (P306 A2)'),

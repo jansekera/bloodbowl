@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\CoachHeuristics;
+use App\ValueObject\Raw;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\Engine\ActionResolver;
@@ -192,7 +193,9 @@ final class BlitzDiceThresholdTest extends TestCase
         $l = $learning->invoke(new LearningAICoach(null, 0.0), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME, 0.0);
         $g = $greedy->invoke(new GreedyAICoach(), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME);
 
-        return ['Learning' => $l['params']['targetId'] ?? null, 'Greedy' => $g['params']['targetId'] ?? null];
+        $cil = static fn(mixed $r): ?int => $r === null ? null : Raw::nullableInt(Raw::map(Raw::toMap($r, 'akce'), 'params'), 'targetId');
+
+        return ['Learning' => $cil($l), 'Greedy' => $cil($g)];
     }
 
     /** Jediný soupeř na dosah je nosič ST 5 proti našemu ST 2 = 3 proti. Dřív ho nabízeli oba kouči. */

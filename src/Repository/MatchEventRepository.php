@@ -66,7 +66,7 @@ final class MatchEventRepository
         $stmt->bindValue('offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        return array_values($stmt->fetchAll());
+        return Raw::maps($stmt->fetchAll(), 'match_events');
     }
 
     /**

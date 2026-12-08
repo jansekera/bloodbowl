@@ -106,7 +106,7 @@ final class PendingApothecaryDTO
             (bool) ($data['turnover'] ?? false),
             Raw::stringOr($data, 'stage', 'offer'),
             Raw::nullableInt($data, 'chosenPlayerId'),
-            array_values(array_map('strval', (array) ($data['options'] ?? []))),
+            Raw::strings($data['options'] ?? [], 'options'),
         );
     }
 }

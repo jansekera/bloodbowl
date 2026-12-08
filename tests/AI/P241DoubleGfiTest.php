@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\ValueObject\Raw;
 use App\Engine\RulesEngine;
 use App\Enum\{PlayerState, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
@@ -30,7 +31,12 @@ final class P241DoubleGfiTest extends TestCase
         $build = new \ReflectionMethod(LearningAICoach::class, 'buildMoveAction');
         $r = $build->invoke(new LearningAICoach(null, 0.0), $state, new RulesEngine(), 1, TeamSide::HOME);
 
-        return $r === null ? null : ['x' => $r['params']['x'], 'y' => $r['params']['y']];
+        if ($r === null) {
+            return null;
+        }
+        $p = Raw::map(Raw::toMap($r, 'akce'), 'params');
+
+        return ['x' => Raw::int($p, 'x'), 'y' => Raw::int($p, 'y')];
     }
 
     /** Soupeř 4 pole od (24,7) — dosáhne vedle nosiče i na míč ⇒ jen 1× GFI. Dřív (24,7). */

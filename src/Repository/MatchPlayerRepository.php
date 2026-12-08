@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database;
+use App\ValueObject\Raw;
 use PDO;
 
 final class MatchPlayerRepository
@@ -43,6 +44,6 @@ final class MatchPlayerRepository
         );
         $stmt->execute(['match_id' => $matchId]);
 
-        return array_values($stmt->fetchAll());
+        return Raw::maps($stmt->fetchAll(), 'match_players');
     }
 }
