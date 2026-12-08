@@ -29,7 +29,7 @@ export class Toast {
         // Auto-dismiss
         setTimeout(() => {
             toast.classList.add('toast--fading');
-            setTimeout(() => toast.remove(), 300);
+            setTimeout(() => { toast.remove(); }, 300);
         }, duration);
     }
 

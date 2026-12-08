@@ -50,7 +50,8 @@ export class ApiClient {
             action,
             params,
         });
-        return { ...res.data, state: res.state! };
+        if (!res.state) throw new ApiClientError('Odpověď na akci bez stavu hry', 500);
+        return { ...res.data, state: res.state };
     }
 
     async getValidMoves(matchId: number, playerId: number): Promise<MoveTarget[]> {
@@ -104,14 +105,14 @@ export class ApiClient {
         });
 
         if (!response.ok) {
-            const error: ApiError = await response.json().catch(() => ({}));
+            const error = (await response.json().catch(() => ({}))) as ApiError;
             throw new ApiClientError(
                 error.error ?? error.errors?.[0] ?? `HTTP ${response.status}`,
                 response.status,
             );
         }
 
-        return response.json();
+        return (await response.json()) as T;
     }
 
     private async post<T>(path: string, body: Record<string, unknown>): Promise<T> {
@@ -125,14 +126,14 @@ export class ApiClient {
         });
 
         if (!response.ok) {
-            const error: ApiError = await response.json().catch(() => ({}));
+            const error = (await response.json().catch(() => ({}))) as ApiError;
             throw new ApiClientError(
                 error.error ?? error.errors?.[0] ?? `HTTP ${response.status}`,
                 response.status,
             );
         }
 
-        return response.json();
+        return (await response.json()) as T;
     }
 }
 

@@ -24,7 +24,7 @@ export class MovePlanBar {
         `;
         this.container.style.display = '';
         this.container.querySelectorAll('.move-plan__btn').forEach(btn => {
-            btn.addEventListener('click', () => onChoice((btn as HTMLElement).dataset.choice as MovePlanChoice));
+            btn.addEventListener('click', () => { onChoice((btn as HTMLElement).dataset.choice as MovePlanChoice); });
         });
     }
 

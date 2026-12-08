@@ -60,7 +60,9 @@ export class LevelUpModal {
         // Bind events
         this.container.querySelectorAll('[data-skill-id]').forEach(btn => {
             btn.addEventListener('click', () => {
-                const skillId = parseInt((btn as HTMLElement).dataset.skillId!, 10);
+                const raw = (btn as HTMLElement).dataset.skillId;
+                if (raw === undefined) return;   // tlačítko bez data-skill-id
+                const skillId = parseInt(raw, 10);
                 this.onSelect?.(skillId);
                 this.hide();
             });

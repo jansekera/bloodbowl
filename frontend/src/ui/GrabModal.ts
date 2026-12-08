@@ -48,7 +48,7 @@ export class GrabModal {
         this.container.querySelectorAll('.reroll-modal__btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const el = btn as HTMLElement;
-                const box = this.container.querySelector('.grab-modal__followup-input') as HTMLInputElement | null;
+                const box = this.container.querySelector<HTMLInputElement>('.grab-modal__followup-input');
                 const extra = box ? { followUp: box.checked } : {};
                 this.hide();
                 if (el.dataset.x !== undefined) onChoice({ use: true, x: Number(el.dataset.x), y: Number(el.dataset.y), ...extra });

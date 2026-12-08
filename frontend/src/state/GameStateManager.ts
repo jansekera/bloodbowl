@@ -24,7 +24,7 @@ export class GameStateManager {
         firstTargetId: null,
     };
 
-    private listeners: Array<() => void> = [];
+    private listeners: (() => void)[] = [];
 
     getGameState(): GameState | null {
         return this.gameState;
@@ -104,7 +104,7 @@ export class GameStateManager {
     /** Get the player at a specific grid position */
     getPlayerAtPosition(pos: Position): MatchPlayer | null {
         return this.gameState?.players.find(
-            p => p.position && p.position.x === pos.x && p.position.y === pos.y
+            p => p.position?.x === pos.x && p.position.y === pos.y
         ) ?? null;
     }
 

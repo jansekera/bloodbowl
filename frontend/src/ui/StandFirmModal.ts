@@ -31,7 +31,7 @@ export class StandFirmModal {
         const chain = pending.playerId !== pending.defenderId ? ' (chain push)' : '';
         const target = pending.pushTo === null
             ? 'into the crowd'
-            : (playerPos && playerPos.x === pending.pushTo.x && playerPos.y === pending.pushTo.y)
+            : (playerPos?.x === pending.pushTo.x && playerPos.y === pending.pushTo.y)
                 ? 'nowhere (the push is blocked)'
                 : `to (${pending.pushTo.x}, ${pending.pushTo.y})`;
         // B&C na ležícího není blok (bez kostky) — „'s block“ by tu lhalo.

@@ -70,7 +70,7 @@ export class PlayerCard {
         this.element.style.display = 'block';
 
         // Close button
-        this.element.querySelector('.player-card__close')?.addEventListener('click', () => this.hide());
+        this.element.querySelector('.player-card__close')?.addEventListener('click', () => { this.hide(); });
     }
 
     hide(): void {

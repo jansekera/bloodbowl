@@ -1,0 +1,6 @@
+{
+  "//": "R18 (8.12.2026): typovaný ESLint i nad testy (tsconfig.json je pro sestavení vylučuje)",
+  "extends": "./tsconfig.json",
+  "include": ["frontend/src/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -28,13 +28,26 @@ import { SideStepModal } from './ui/SideStepModal';
 import { RefereeModal } from './ui/RefereeModal';
 import { answerQuestion } from './ui/answerQuestion';
 import { MovePlanBar, type MovePlanChoice } from './ui/MovePlanBar';
+import { touchdownBannerText } from './ui/touchdownBanner';
 import { clickTarget, describePlan, nextStep, planAfterStep, planTarget, type MovePlan } from './state/MovePlan';
 
 const api = new ApiClient();
 
+// R18 (8.12.2026): prvek stránky musí existovat — chybějící hodí srozumitelnou chybu hned (dřív `!` a pád až při použití)
+function requireElement(selector: string): HTMLElement {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (!el) throw new Error(`Na stránce chybí ${selector}`);
+    return el;
+}
+
+// R18: async obsluha události / zpětné volání — chyba se zaloguje, nezmizí jako neošetřený promise
+function run<A extends unknown[]>(fn: (...args: A) => Promise<void>): (...args: A) => void {
+    return (...args: A) => { fn(...args).catch((err: unknown) => { console.error(err); }); };
+}
+
 // Get matchId from the DOM
-const container = document.querySelector('.match-container') as HTMLElement;
-const matchId = parseInt(container?.dataset.matchId ?? '0', 10);
+const container = requireElement('.match-container');
+const matchId = parseInt(container.dataset.matchId ?? '0', 10);
 
 if (!matchId) {
     throw new Error('No match ID found');
@@ -45,19 +58,19 @@ const canvas = document.getElementById('pitch-canvas') as HTMLCanvasElement;
 const renderer = new PitchRenderer(canvas, 32);
 const stateManager = new GameStateManager();
 
-const scoreboardEl = document.getElementById('scoreboard')!;
+const scoreboardEl = requireElement('#scoreboard');
 const scoreboard = new ScoreBoard(scoreboardEl);
 
-const logEl = document.getElementById('game-log')!;
+const logEl = requireElement('#game-log');
 const gameLog = new GameLog(logEl);
 
-const actionPanelEl = document.getElementById('action-panel')!;
-const actionPanel = new ActionPanel(actionPanelEl, handlePanelAction);
+const actionPanelEl = requireElement('#action-panel');
+const actionPanel = new ActionPanel(actionPanelEl, run(handlePanelAction));
 
-const reservesPanelEl = document.getElementById('reserves-panel')!;
+const reservesPanelEl = requireElement('#reserves-panel');
 const reservesPanel = new ReservesPanel(reservesPanelEl, handleReservesSelect);
 
-reservesPanel.setOnFormation(async (formation: string) => {
+reservesPanel.setOnFormation(run(async (formation: string) => {
     if (isProcessing) return;
     isProcessing = true;
     try {
@@ -70,18 +83,20 @@ reservesPanel.setOnFormation(async (formation: string) => {
     } finally {
         isProcessing = false;
     }
-});
+}));
 
-const replayControlsEl = document.getElementById('replay-controls')!;
+const replayControlsEl = requireElement('#replay-controls');
 const replayControls = new ReplayControls(replayControlsEl);
 
-const dugoutPanelEl = document.getElementById('dugout-panel')!;
+const dugoutPanelEl = requireElement('#dugout-panel');
 const dugoutPanel = new DugoutPanel(dugoutPanelEl);
 
 const playerCard = new PlayerCard(actionPanelEl);
 
-const tooltipEl = document.getElementById('tooltip')!;
-const tooltip = new Tooltip(tooltipEl.parentElement!);
+const tooltipEl = requireElement('#tooltip');
+const tooltipHost = tooltipEl.parentElement;
+if (!tooltipHost) throw new Error('Na stránce chybí rodič #tooltip');
+const tooltip = new Tooltip(tooltipHost);
 
 const matchSummary = new MatchSummary(container);
 const phaseBanner = new PhaseBanner(container);
@@ -105,7 +120,7 @@ const refereeModal = new RefereeModal(container);
 
 // Animation queue
 const animationQueue = new AnimationQueue(
-    () => renderFrame(),
+    () => { renderFrame(); },
     (pos: Position) => renderer.geometry.gridToPixel(pos),
 );
 renderer.setAnimationState(animationQueue.state);
@@ -226,9 +241,7 @@ async function handleActionResult(result: ActionResult): Promise<void> {
         if (newPhase === 'half_time') {
             await phaseBanner.show('HALF TIME', 1500);
         } else if (newPhase === 'touchdown') {
-            const tdEvent = result.events.find(e => e.type === 'touchdown');
-            const scorer = tdEvent?.data?.['playerName'] ?? '';
-            await phaseBanner.show(scorer ? `TOUCHDOWN! ${scorer}` : 'TOUCHDOWN!', 1500);
+            await phaseBanner.show(touchdownBannerText(result.events, result.state.players), 1500);
         } else if (newPhase === 'game_over') {
             matchSummary.show(buildSummaryData(result.state));
         }
@@ -392,36 +405,36 @@ function showJuggernautModal(state: import('./api/types').GameState): void {
     const pending = state.pendingJuggernaut;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    juggernautModal.show(nameOf(pending.playerId), nameOf(pending.defenderId), async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_juggernaut', params, 'Juggernaut choice failed', () => showJuggernautModal(state));
-    });
+    juggernautModal.show(nameOf(pending.playerId), nameOf(pending.defenderId), run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_juggernaut', params, 'Juggernaut choice failed', () => { showJuggernautModal(state); });
+    }));
 }
 
 function showPilingOnModal(state: import('./api/types').GameState): void {
     const pending = state.pendingPilingOn;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    pilingOnModal.show(nameOf(pending.playerId), nameOf(pending.defenderId), pending.armour, async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_piling_on', params, 'Piling On choice failed', () => showPilingOnModal(state));
-    });
+    pilingOnModal.show(nameOf(pending.playerId), nameOf(pending.defenderId), pending.armour, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_piling_on', params, 'Piling On choice failed', () => { showPilingOnModal(state); });
+    }));
 }
 
 function showWrestleModal(state: import('./api/types').GameState): void {
     const pending = state.pendingWrestle;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    wrestleModal.show(nameOf(pending.playerId), nameOf(pending.opponentId), async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_wrestle', params, 'Wrestle choice failed', () => showWrestleModal(state));
-    });
+    wrestleModal.show(nameOf(pending.playerId), nameOf(pending.opponentId), run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_wrestle', params, 'Wrestle choice failed', () => { showWrestleModal(state); });
+    }));
 }
 
 function showSideStepModal(state: import('./api/types').GameState): void {
     const pending = state.pendingSideStep;
     if (!pending) return;
     const name = state.players.find(p => p.id === pending.playerId)?.name ?? `#${pending.playerId}`;
-    sideStepModal.show(pending, name, async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_side_step', params, 'Side Step choice failed', () => showSideStepModal(state));
-    });
+    sideStepModal.show(pending, name, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_side_step', params, 'Side Step choice failed', () => { showSideStepModal(state); });
+    }));
 }
 
 function showDivingCatchModal(state: import('./api/types').GameState): void {
@@ -429,18 +442,18 @@ function showDivingCatchModal(state: import('./api/types').GameState): void {
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
     const attempting = pending.attemptingId !== null ? nameOf(pending.attemptingId) : null;
-    divingCatchModal.show(pending, nameOf(pending.playerId), attempting, async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_diving_catch', params, 'Diving Catch choice failed', () => showDivingCatchModal(state));
-    });
+    divingCatchModal.show(pending, nameOf(pending.playerId), attempting, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_diving_catch', params, 'Diving Catch choice failed', () => { showDivingCatchModal(state); });
+    }));
 }
 
 function showRefereeModal(state: import('./api/types').GameState): void {
     const pending = state.pendingReferee;
     if (!pending) return;
     const name = state.players.find(p => p.id === pending.playerId)?.name ?? `#${pending.playerId}`;
-    refereeModal.show(pending, name, async params => {
-        await answerCoachQuestion('resolve_referee', params, 'Referee choice failed', () => showRefereeModal(state));
-    });
+    refereeModal.show(pending, name, run(async params => {
+        await answerCoachQuestion('resolve_referee', params, 'Referee choice failed', () => { showRefereeModal(state); });
+    }));
 }
 
 function showStandFirmModal(state: import('./api/types').GameState): void {
@@ -449,9 +462,9 @@ function showStandFirmModal(state: import('./api/types').GameState): void {
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
     const playerPos = state.players.find(p => p.id === pending.playerId)?.position ?? null;
     const dependsOn = (pending.pushToDependsOn ?? []).map(nameOf);
-    standFirmModal.show(pending, nameOf(pending.playerId), nameOf(pending.attackerId), playerPos, dependsOn, async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_stand_firm', params, 'Stand Firm choice failed', () => showStandFirmModal(state));
-    });
+    standFirmModal.show(pending, nameOf(pending.playerId), nameOf(pending.attackerId), playerPos, dependsOn, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_stand_firm', params, 'Stand Firm choice failed', () => { showStandFirmModal(state); });
+    }));
 }
 
 function showGrabModal(state: import('./api/types').GameState): void {
@@ -459,16 +472,16 @@ function showGrabModal(state: import('./api/types').GameState): void {
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
     const dieFace = pending.face ?? state.pendingBlock?.faces[pending.faceIndex] ?? '?';
-    grabModal.show(pending, nameOf(pending.attackerId), nameOf(pending.defenderId), dieFace, async (params: Record<string, unknown>) => {
-        await answerCoachQuestion('resolve_grab', params, 'Grab choice failed', () => showGrabModal(state));
-    });
+    grabModal.show(pending, nameOf(pending.attackerId), nameOf(pending.defenderId), dieFace, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_grab', params, 'Grab choice failed', () => { showGrabModal(state); });
+    }));
 }
 
 function showApothecaryModal(state: import('./api/types').GameState): void {
     const pending = state.pendingApothecary;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    apothecaryModal.show(pending, nameOf, async (params: Record<string, unknown>) => {
+    apothecaryModal.show(pending, nameOf, run(async (params: Record<string, unknown>) => {
         isProcessing = true;
         try {
             const result = await api.submitAction(matchId, 'resolve_apothecary', params);
@@ -481,7 +494,7 @@ function showApothecaryModal(state: import('./api/types').GameState): void {
         } finally {
             isProcessing = false;
         }
-    });
+    }));
 }
 
 function showBlockDiceModal(state: import('./api/types').GameState): void {
@@ -502,7 +515,7 @@ function showBlockDiceModal(state: import('./api/types').GameState): void {
         pending,
         attackerName,
         defenderName,
-        async (faceIndex: number | null, followUp: boolean) => {
+        run(async (faceIndex: number | null, followUp: boolean) => {
             isProcessing = true;
             try {
                 const result = await api.submitAction(
@@ -519,8 +532,8 @@ function showBlockDiceModal(state: import('./api/types').GameState): void {
             } finally {
                 isProcessing = false;
             }
-        },
-        async (type: string) => {
+        }),
+        run(async (type: string) => {
             isProcessing = true;
             try {
                 const result = await api.submitAction(matchId, 'reroll_block', { type });
@@ -531,7 +544,7 @@ function showBlockDiceModal(state: import('./api/types').GameState): void {
             } finally {
                 isProcessing = false;
             }
-        },
+        }),
         opponentPicks,
     );
 }
@@ -541,9 +554,9 @@ function showBlockDieQuestion(state: import('./api/types').GameState): void {
     const pending = state.pendingBlockDie;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    blockDiceModal.showCoachPick(pending, nameOf(pending.attackerId), nameOf(pending.defenderId), async (faceIndex: number) => {
-        await answerCoachQuestion('resolve_block_die', { faceIndex }, 'Block die choice failed', () => showBlockDieQuestion(state));
-    });
+    blockDiceModal.showCoachPick(pending, nameOf(pending.attackerId), nameOf(pending.defenderId), run(async (faceIndex: number) => {
+        await answerCoachQuestion('resolve_block_die', { faceIndex }, 'Block die choice failed', () => { showBlockDieQuestion(state); });
+    }));
 }
 
 function showRerollModal(state: import('./api/types').GameState): void {
@@ -557,7 +570,7 @@ function showRerollModal(state: import('./api/types').GameState): void {
         pending,
         playerName,
         player?.position ?? null,
-        async (choice: string) => {
+        run(async (choice: string) => {
             isProcessing = true;
             try {
                 const plan = movePlan;
@@ -575,7 +588,7 @@ function showRerollModal(state: import('./api/types').GameState): void {
             } finally {
                 isProcessing = false;
             }
-        },
+        }),
     );
 }
 
@@ -623,7 +636,7 @@ stateManager.onChange(() => {
 });
 
 // Canvas mouse events
-canvas.addEventListener('click', async (e: MouseEvent) => {
+canvas.addEventListener('click', run(async (e: MouseEvent) => {
     if (isProcessing) return;
 
     const state = stateManager.getGameState();
@@ -677,7 +690,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
 
         // Select a player for multiple block
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             // P304: komu server Multiple Block nabízí (i ležícímu s Jump Up, P303) — dřív jen stojícímu
             const cile = api.getBlockTargets(matchId, player.id, 'block');   // P305: souběžně s nabídkou
             cile.catch(() => undefined);
@@ -720,7 +733,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
 
         // Select a player for block/blitz
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             // P304/P305: komu server akci nabízí (blok i ležícímu s Jump Up, P303) — dřív stav a příznaky z klienta.
             //   Nabídka, cíle i pole pohybu Blitzu souběžně.
             const cile = api.getBlockTargets(matchId, player.id, mode).catch(() => [] as BlockTarget[]);
@@ -752,7 +765,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
 
         // Select ball carrier for pass
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             if ((await offeredTo(player.id)).has('pass')) {   // P305: nabídka serveru (dřív stav/míč z klienta)
                 stateManager.selectPlayer(player.id);
                 try {
@@ -779,7 +792,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
             }
         }
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             // P301b: komu server hod bombou nabízí (Bombardier, nejednal, v kole se nehnul — RulesEngine)
             const cile = api.getPassTargets(matchId, player.id);   // P305: souběžně s nabídkou
             cile.catch(() => undefined);
@@ -808,7 +821,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
 
         // Select ball carrier for hand-off
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             if ((await offeredTo(player.id)).has('hand_off')) {   // P305: nabídka serveru
                 stateManager.selectPlayer(player.id);
                 try {
@@ -837,7 +850,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
 
         // Select a player for foul
         const player = stateManager.getPlayerAtPosition(gridPos);
-        if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+        if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
             if ((await offeredTo(player.id)).has('foul')) {   // P305: nabídka serveru
                 stateManager.selectPlayer(player.id);
                 try {
@@ -866,7 +879,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
     // Default: try to select a player for movement
     const player = stateManager.getPlayerAtPosition(gridPos);
 
-    if (player && player.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
+    if (player?.teamSide === state.activeTeam && stateManager.isPlayerTurn()) {
         clearMovePlan();
         stateManager.selectPlayer(player.id);
 
@@ -886,7 +899,7 @@ canvas.addEventListener('click', async (e: MouseEvent) => {
         clearAllTargets();
         stateManager.setGameState(state);
     }
-});
+}));
 
 canvas.addEventListener('mousemove', (e: MouseEvent) => {
     const rect = canvas.getBoundingClientRect();
@@ -918,15 +931,15 @@ canvas.addEventListener('mouseleave', () => {
 // Drag & drop for setup phase
 canvas.addEventListener('dragover', (e: DragEvent) => {
     const state = stateManager.getGameState();
-    if (!state || state.phase !== 'setup' || !stateManager.isPlayerTurn()) return;
+    if (state?.phase !== 'setup' || !stateManager.isPlayerTurn()) return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
 });
 
-canvas.addEventListener('drop', async (e: DragEvent) => {
+canvas.addEventListener('drop', run(async (e: DragEvent) => {
     e.preventDefault();
     const state = stateManager.getGameState();
-    if (!state || state.phase !== 'setup' || !stateManager.isPlayerTurn()) return;
+    if (state?.phase !== 'setup' || !stateManager.isPlayerTurn()) return;
     if (isProcessing) return;
 
     const playerIdStr = e.dataTransfer?.getData('text/plain');
@@ -941,7 +954,7 @@ canvas.addEventListener('drop', async (e: DragEvent) => {
     if (!gridPos) return;
 
     await submitSetupPlayer(playerId, gridPos.x, gridPos.y);
-});
+}));
 
 function clearAllTargets(): void {
     clearMovePlan();
@@ -961,7 +974,7 @@ let offerCache: { state: unknown; actions: Promise<AvailableAction[]> } | null =
  */
 async function offeredTo(playerId: number): Promise<Set<string>> {
     const state = stateManager.getGameState();
-    if (!offerCache || offerCache.state !== state) {
+    if (offerCache?.state !== state) {
         offerCache = { state, actions: api.getAvailableActions(matchId) };
     }
     // P304: chyba spojení není „nic nenabízí“ — kouč se o ní dozví (dřív se tiše smazal plán pohybu)
@@ -1272,7 +1285,7 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
     // End Turn: Space or Enter (only during PLAY phase)
     if ((key === ' ' || key === 'enter') && state.phase === 'play') {
         e.preventDefault();
-        handlePanelAction('end_turn');
+        run(handlePanelAction)('end_turn');
         return;
     }
 
@@ -1282,7 +1295,7 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
         stateManager.clearSelection();
         clearAllTargets();
         actionPanel.setSelectedMode(null);
-        if (state) stateManager.setGameState(state);
+        stateManager.setGameState(state);
         return;
     }
 
@@ -1305,7 +1318,7 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
         actionPanel.setSelectedMode(current === targetMode ? null : targetMode);
         stateManager.clearSelection();
         clearAllTargets();
-        if (state) stateManager.setGameState(state);
+        stateManager.setGameState(state);
     }
 });
 
@@ -1329,7 +1342,7 @@ async function initReplay(): Promise<void> {
 /** Check for level-ups on game over and show modal for each eligible player */
 async function checkLevelUps(): Promise<void> {
     const state = stateManager.getGameState();
-    if (!state || state.phase !== 'game_over') return;
+    if (state?.phase !== 'game_over') return;
 
     // Collect unique player IDs from both teams
     const playerIds = state.players
@@ -1351,7 +1364,7 @@ async function checkLevelUps(): Promise<void> {
                 levelUpModal.show(
                     playerName,
                     skills,
-                    async (skillId) => {
+                    run(async (skillId) => {
                         try {
                             await api.advancePlayer(playerId, skillId);
                             toast.success(`${playerName} learned a new skill!`);
@@ -1359,8 +1372,8 @@ async function checkLevelUps(): Promise<void> {
                             toast.error('Failed to advance player');
                         }
                         resolve();
-                    },
-                    () => resolve(),
+                    }),
+                    () => { resolve(); },
                 );
             });
         } catch {
@@ -1417,8 +1430,8 @@ async function init(): Promise<void> {
 
         // Initialize replay controls for finished games
         if (state.phase === 'game_over') {
-            initReplay();
-            checkLevelUps();
+            run(initReplay)();
+            run(checkLevelUps)();
         }
     } catch (err) {
         console.error(err);
@@ -1426,4 +1439,4 @@ async function init(): Promise<void> {
     }
 }
 
-init();
+run(init)();

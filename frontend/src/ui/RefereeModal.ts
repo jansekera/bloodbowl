@@ -23,7 +23,7 @@ export class RefereeModal {
         const bribeText = pending.foul ? 'Bribe (2+): he stays and there is no turnover.' : 'Bribe (2+): he stays.';
         const argueText = 'Argue the call (6): he goes to the reserves instead' + (pending.foul ? ' (turnover stays)' : '') + '; on a 1 your head coach is sent off.';
 
-        const options: Array<{ label: string; bribe: boolean; argue: boolean }> = [];
+        const options: { label: string; bribe: boolean; argue: boolean }[] = [];
         if (pending.canBribe && pending.canArgue) {
             options.push(pending.foul
                 ? { label: 'Bribe, then argue if it fails', bribe: true, argue: true }
