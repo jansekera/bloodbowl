@@ -209,7 +209,7 @@ final class GameState
     public function isBallHeldBy(TeamSide $side): bool
     {
         $ball = $this->getBall();
-        if (!$ball->isHeld()) {
+        if ($ball->isHeld() === false) {
             return false;
         }
         $carrierId = $ball->getCarrierId();
@@ -262,7 +262,7 @@ final class GameState
     {
         foreach ($this->getPlayersOnPitch($side) as $p) {
             $pos = $p->getPosition();
-            if ($pos !== null && $pos->distanceTo($c) <= $r && (!$jenStojici || $p->getState() === PlayerState::STANDING)) {
+            if ($pos !== null && $pos->distanceTo($c) <= $r && ($jenStojici === false || $p->getState() === PlayerState::STANDING)) {
                 return true;
             }
         }
@@ -630,7 +630,7 @@ final class GameState
         foreach ($clone->players as $id => $player) {
             if ($player->getTeamSide() === $side
                 && $player->getState() === PlayerState::STUNNED
-                && !$player->isStunnedThisTurn()) {
+                && $player->isStunnedThisTurn() === false) {
                 $clone->players[$id] = $player->withState(PlayerState::PRONE);
             }
         }

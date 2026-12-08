@@ -102,12 +102,12 @@ final class Tv1500RostersTest extends TestCase
         self::assertSame(3, $this->withSkill($players, SkillName::Wrestle), 'dva Linemani + lovec');
         self::assertSame(1, $this->withSkill($players, SkillName::Pro));
         foreach ($players as $p) {
-            if ($p->hasSkill(SkillName::StripBall)) {
+            if ($p->hasSkill(SkillName::StripBall) === true) {
                 self::assertTrue($p->hasSkill(SkillName::Wrestle));
                 self::assertTrue($p->hasSkill(SkillName::Tackle));
                 self::assertFalse($p->hasSkill(SkillName::StandFirm));
             }
-            if ($p->hasSkill(SkillName::StandFirm)) {
+            if ($p->hasSkill(SkillName::StandFirm) === true) {
                 self::assertTrue($p->hasSkill(SkillName::Guard));
             }
         }

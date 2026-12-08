@@ -39,7 +39,7 @@ final class HailMaryAiTest extends TestCase
     /** @return list<string> */
     private function hmpCile(\App\DTO\GameState $s, bool $bomba): array
     {
-        if ($bomba) {
+        if ($bomba === true) {
             // review 9.11. (M4): cíl bomby ze sdíleného BombTarget::vyber (parita s C++ chooseBombTarget)
             $cil = \App\Engine\BombTarget::vyber($s, $s->requirePlayer(1), false);
             return $cil !== null && $cil['hailMary'] ? [$cil['pos']->getX() . ',' . $cil['pos']->getY()] : [];
@@ -86,7 +86,7 @@ final class HailMaryAiTest extends TestCase
             ->withBallCarried(1);
         $s = $b->build();
         // všichni naši kromě házeče už táhli (HMP = poslední akce tahu)
-        $s = $s->withPlayer($s->requirePlayer(2)->withHasActed(!$dalsiCeka));
+        $s = $s->withPlayer($s->requirePlayer(2)->withHasActed($dalsiCeka === false));
         return $s;
     }
 

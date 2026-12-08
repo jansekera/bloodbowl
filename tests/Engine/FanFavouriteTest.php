@@ -36,7 +36,7 @@ final class FanFavouriteTest extends TestCase
             $b->addPlayer(TeamSide::HOME, 5, 7 + $i, skills: [SkillName::FanFavourite], id: 10 + $i);
         }
         $s = $b->build();
-        if (!$naHristi) {
+        if ($naHristi === false) {
             foreach (range(10, 9 + $oolGani) as $id) {
                 $s = $s->withPlayer($s->requirePlayer($id)->withState(PlayerState::OFF_PITCH)->withPosition(null));
             }

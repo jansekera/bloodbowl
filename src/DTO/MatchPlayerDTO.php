@@ -261,7 +261,7 @@ final class MatchPlayerDTO
 
     public function canAct(): bool
     {
-        return $this->state->canAct() && !$this->hasActed;
+        return $this->state->canAct() && $this->hasActed === false;
     }
 
     /**
@@ -279,12 +279,12 @@ final class MatchPlayerDTO
      */
     public function canTakeBlockAction(): bool
     {
-        if ($this->movedThisTurn) {
+        if ($this->movedThisTurn === true) {
             return false;
         }
 
         return $this->canAct()
-            || ($this->state === PlayerState::PRONE && !$this->hasActed && $this->hasSkill(SkillName::JumpUp));
+            || ($this->state === PlayerState::PRONE && $this->hasActed === false && $this->hasSkill(SkillName::JumpUp));
     }
 
     /**
@@ -300,12 +300,12 @@ final class MatchPlayerDTO
      */
     public function canDeclareNonBlockAction(): bool
     {
-        return $this->canAct() || ($this->state === PlayerState::PRONE && !$this->hasActed);
+        return $this->canAct() || ($this->state === PlayerState::PRONE && $this->hasActed === false);
     }
 
     public function canMove(): bool
     {
-        return ($this->state === PlayerState::STANDING || $this->state === PlayerState::PRONE) && !$this->hasMoved;
+        return ($this->state === PlayerState::STANDING || $this->state === PlayerState::PRONE) && $this->hasMoved === false;
     }
 
     /**
@@ -343,7 +343,7 @@ final class MatchPlayerDTO
      */
     public function holdsGround(TeamSide $blockingSide): bool
     {
-        if ($this->rooted) {
+        if ($this->rooted === true) {
             return true;
         }
 

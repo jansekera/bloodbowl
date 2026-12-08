@@ -576,7 +576,7 @@ final class GameEvent
 
     public static function proReroll(int $playerId, int $proRoll, bool $proSuccess, ?int $reroll): self
     {
-        if ($proSuccess) {
+        if ($proSuccess === true) {
             return new self('pro', "Pro activated (rolled {$proRoll}), reroll: {$reroll}", [
                 'playerId' => $playerId,
                 'proRoll' => $proRoll,

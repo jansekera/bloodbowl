@@ -78,7 +78,7 @@ final class FeatureExtractor
                     $ballInMyHalf = self::isInMyHalf($pos->getX(), $perspective) ? 1.0 : 0.0;
                 }
             }
-        } elseif ($ball->isOnPitch()) {
+        } elseif ($ball->isOnPitch() === true) {
             $ballOnGround = 1.0;
             $ballPos = $ball->getPosition();
             if ($ballPos !== null) {
@@ -348,27 +348,27 @@ final class FeatureExtractor
         $myClawCount = 0;
 
         foreach ($myStandingOnPitch as $p) {
-            if ($p->hasSkill(SkillName::Block)) {
+            if ($p->hasSkill(SkillName::Block) === true) {
                 $myBlockCount++;
             }
-            if ($p->hasSkill(SkillName::Dodge)) {
+            if ($p->hasSkill(SkillName::Dodge) === true) {
                 $myDodgeCount++;
             }
-            if ($p->hasSkill(SkillName::Guard)) {
+            if ($p->hasSkill(SkillName::Guard) === true) {
                 $myGuardCount++;
             }
-            if ($p->hasSkill(SkillName::MightyBlow)) {
+            if ($p->hasSkill(SkillName::MightyBlow) === true) {
                 $myMightyBlowCount++;
             }
-            if ($p->hasSkill(SkillName::Claw)) {
+            if ($p->hasSkill(SkillName::Claw) === true) {
                 $myClawCount++;
             }
         }
         foreach ($oppStandingOnPitch as $p) {
-            if ($p->hasSkill(SkillName::Block)) {
+            if ($p->hasSkill(SkillName::Block) === true) {
                 $oppBlockCount++;
             }
-            if ($p->hasSkill(SkillName::Dodge)) {
+            if ($p->hasSkill(SkillName::Dodge) === true) {
                 $oppDodgeCount++;
             }
         }
@@ -376,7 +376,7 @@ final class FeatureExtractor
         // Regen count: fraction of ALL team players (not just standing) with Regeneration
         $myRegenCount = 0;
         foreach ($myPlayers as $p) {
-            if ($p->hasSkill(SkillName::Regeneration)) {
+            if ($p->hasSkill(SkillName::Regeneration) === true) {
                 $myRegenCount++;
             }
         }
@@ -480,7 +480,7 @@ final class FeatureExtractor
         $frenzyTraps = 0;
         $myFrenzyCount = 0;
         foreach ($myStandingOnPitch as $p) {
-            if (!$p->hasSkill(SkillName::Frenzy)) {
+            if ($p->hasSkill(SkillName::Frenzy) === false) {
                 continue;
             }
             $myFrenzyCount++;
@@ -613,13 +613,13 @@ final class FeatureExtractor
                                 continue;
                             }
                             if (max(abs($cPos2->getX() - $hPos->getX()), abs($cPos2->getY() - $hPos->getY())) === 1) {
-                                if (!$helper->hasSkill(SkillName::Guard)) {
+                                if ($helper->hasSkill(SkillName::Guard) === false) {
                                     $helperInOppTz = true;
                                     break;
                                 }
                             }
                         }
-                        if (!$helperInOppTz) {
+                        if ($helperInOppTz === false) {
                             $myAssist++;
                         }
                     }
@@ -643,13 +643,13 @@ final class FeatureExtractor
                                 continue;
                             }
                             if (max(abs($cPos2->getX() - $hPos->getX()), abs($cPos2->getY() - $hPos->getY())) === 1) {
-                                if (!$helper->hasSkill(SkillName::Guard)) {
+                                if ($helper->hasSkill(SkillName::Guard) === false) {
                                     $helperInMyTz = true;
                                     break;
                                 }
                             }
                         }
-                        if (!$helperInMyTz) {
+                        if ($helperInMyTz === false) {
                             $oppAssist++;
                         }
                     }
@@ -689,7 +689,7 @@ final class FeatureExtractor
                         break;
                     }
                 }
-                if (!$inMyTZ) {
+                if ($inMyTZ === false) {
                     $oneTurnTDVuln = 1.0;
                     break;
                 }
@@ -801,7 +801,7 @@ final class FeatureExtractor
                     break;
                 }
             }
-            if (!$hasNearby) {
+            if ($hasNearby === false) {
                 $isolatedCount++;
             }
         }
@@ -834,8 +834,8 @@ final class FeatureExtractor
             /* 24 weather_nice */        ($weather === Weather::NICE) ? 1.0 : 0.0,
             /* 25 weather_rain */        ($weather === Weather::POURING_RAIN) ? 1.0 : 0.0,
             /* 26 weather_blizzard */    ($weather === Weather::BLIZZARD) ? 1.0 : 0.0,
-            /* 27 my_blitz_available */  (!$myTeam->isBlitzUsedThisTurn()) ? 1.0 : 0.0,
-            /* 28 my_pass_available */   (!$myTeam->isPassUsedThisTurn()) ? 1.0 : 0.0,
+            /* 27 my_blitz_available */  ($myTeam->isBlitzUsedThisTurn() === false) ? 1.0 : 0.0,
+            /* 28 my_pass_available */   ($myTeam->isPassUsedThisTurn() === false) ? 1.0 : 0.0,
             /* 29 bias */                1.0,
             /* 30 my_players_on_sideline */ $mySidelineFraction,
             /* 31 opp_players_on_sideline */ $oppSidelineFraction,

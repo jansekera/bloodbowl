@@ -380,7 +380,7 @@ final class ActionResolver
             $pryc[spl_object_id($e)] = true;
         }
 
-        return array_values(array_filter($udalosti, static fn(GameEvent $e): bool => !isset($pryc[spl_object_id($e)])));
+        return array_values(array_filter($udalosti, static fn(GameEvent $e): bool => isset($pryc[spl_object_id($e)]) === false));
     }
 
     /**
@@ -394,10 +394,10 @@ final class ActionResolver
         $pouzit = [];
         $this->injuryResolver->setLekarnik(function (MatchPlayerDTO $hrac, CasualtyResult $prvni) use ($state, &$pouzit): bool {
             $strana = $hrac->getTeamSide();
-            if (isset($pouzit[$strana->value]) || !$state->getTeamState($strana)->canUseApothecary()) {
+            if (isset($pouzit[$strana->value]) || $state->getTeamState($strana)->canUseApothecary() === false) {
                 return false;
             }
-            if (!in_array($prvni, [CasualtyResult::BADLY_HURT, CasualtyResult::DEAD], true)) {
+            if (in_array($prvni, [CasualtyResult::BADLY_HURT, CasualtyResult::DEAD], true) === false) {
                 return false;   // střední pásmo: lékárník se šetří
             }
             foreach ($state->getPlayers() as $p) {
@@ -417,7 +417,7 @@ final class ActionResolver
         $kouc = $this->coach;
         $this->injuryResolver->setOdlozitLekarnika(function (MatchPlayerDTO $hrac, string $druh, ?CasualtyResult $vysledek, bool $stakes = false) use ($state, $kouc, &$nabidky): bool {
             $strana = $hrac->getTeamSide();
-            if (!$kouc->decides($strana) || !$state->getTeamState($strana)->canUseApothecary()) {
+            if ($kouc->decides($strana) === false || $state->getTeamState($strana)->canUseApothecary() === false) {
                 return false;
             }
             $pos = $hrac->getPosition();
@@ -479,7 +479,7 @@ final class ActionResolver
         $activeId = $state->getActivePlayerId();
         $opensActivation = $action->requiresPlayer() && $action !== ActionType::SETUP_PLAYER && $action !== ActionType::STAND_PAT;
         $isContinuation = $opensActivation && $actorId !== null && $actorId === $activeId;
-        if (!$isContinuation && $activeId !== null && ($action === ActionType::END_TURN || $action->requiresPlayer())) {
+        if ($isContinuation === false && $activeId !== null && ($action === ActionType::END_TURN || $action->requiresPlayer())) {
             $state = $this->uzavritAktivaci($state, $activeId)->withActivePlayer(null);   // i ohlášený blitz (P305)
         }
         if ($opensActivation && $actorId !== null) {
@@ -497,7 +497,7 @@ final class ActionResolver
         //   ani Take Root. Kdyby se sem STAND_PAT pustil, stalo by "nic
         //   nedelat" tolik co akce -- a big guy by se mohl omracit tim, ze
         //   se rozhodl nehrat.
-        if ($action !== ActionType::STAND_PAT && !$isContinuation
+        if ($action !== ActionType::STAND_PAT && $isContinuation === false
             && $action->requiresPlayer() && isset($params['playerId'])) {
             $player = $state->getPlayer((int) $params['playerId']);
             // Ztracene zony (Hypnotic Gaze, Bone Head, Really Stupid) plati "until the
@@ -544,7 +544,7 @@ final class ActionResolver
                 $krmeni = $this->bigGuyCheckResolver->nakrmitUpira($state, $hladovy, $this->dice);
                 $state = $krmeni['state'];
                 $preEvents = array_merge($preEvents, $krmeni['events']);
-                if ($krmeni['turnover']) {
+                if ($krmeni['turnover'] === true) {
                     return ActionResult::turnover($state->withTurnoverPending(true), $preEvents);
                 }
             }
@@ -603,7 +603,7 @@ final class ActionResolver
         // Prepend pre-action events (e.g. Bloodlust bite)
         if ($preEvents !== []) {
             $allEvents = array_merge($preEvents, $result->getEvents());
-            if ($result->isTurnover()) {
+            if ($result->isTurnover() === true) {
                 $result = ActionResult::turnover($result->getNewState(), $allEvents);
             } else {
                 $result = ActionResult::success($result->getNewState(), $allEvents);
@@ -611,12 +611,12 @@ final class ActionResolver
         }
 
         // Auto-resolve pending blocks (unless interactive mode for human players)
-        if (!$this->interactiveBlocks) {
+        if ($this->interactiveBlocks === false) {
             // P226: čeká-li kouč-člověk na otázku o Stand Firm, blok (pendingBlock) dál čeká na odpověď
             while ($result->getNewState()->getPendingBlock() !== null && $result->getNewState()->getPendingStandFirm() === null) {
                 $autoResult = $this->blockHandler->autoResolvePendingBlock($result->getNewState());
                 $mergedEvents = array_merge($result->getEvents(), $autoResult->getEvents());
-                if ($autoResult->isTurnover()) {
+                if ($autoResult->isTurnover() === true) {
                     $result = ActionResult::turnover($autoResult->getNewState(), $mergedEvents);
                     break;
                 }
@@ -630,8 +630,8 @@ final class ActionResolver
         if ($novy->getPendingBlock() === null && $novy->getPendingReroll() === null && $novy->getPendingGrab() === null
             && $novy->getPendingStandFirm() === null) {
             foreach ($novy->getPlayers() as $upir) {
-                if (!$upir->isBloodlustHungry()
-                    || !($upir->hasActed() || $upir->hasMoved() || $action === ActionType::END_TURN)) {
+                if ($upir->isBloodlustHungry() === false
+                    || ($upir->hasActed() || $upir->hasMoved() || $action === ActionType::END_TURN) === false) {
                     continue;
                 }
                 $krmeni = $this->bigGuyCheckResolver->nakrmitUpira($result->getNewState(), $upir, $this->dice);
@@ -701,7 +701,7 @@ final class ActionResolver
 
         // follow-up se volí s odpovědí (po odtlačení, `rules_bb2016.txt` ř. 608-611)
         $blockParams = ['faceIndex' => $pending->getFaceIndex()];
-        if (isset($params['followUp'])) {
+        if (isset($params['followUp']) === true) {
             $blockParams['followUp'] = $params['followUp'];
         }
 
@@ -777,7 +777,7 @@ final class ActionResolver
 
         if ($pending->getStage() === 'choose') {
             $volba = CasualtyResult::from((string) ($params['result'] ?? ''));
-            if (!in_array($volba->value, $pending->getOptions(), true)) {
+            if (in_array($volba->value, $pending->getOptions(), true) === false) {
                 throw new \InvalidArgumentException('Result not offered');
             }
             $id = (int) $pending->getChosenPlayerId();
@@ -814,7 +814,7 @@ final class ActionResolver
                 $events[] = GameEvent::apothecaryUsed($id, 'ko', 'stunned');
                 // omráčený položený na volný míč: míč odskočí (ř. 893-898)
                 $mic = $state->getBall();
-                if (!$mic->isHeld() && $mic->getPosition()?->equals($pole) === true) {
+                if ($mic->isHeld() === false && $mic->getPosition()?->equals($pole) === true) {
                     $odraz = $this->ballResolver->resolveBounce($state, $pole);
                     $state = $odraz['state'];
                     $events = array_merge($events, $odraz['events']);

@@ -46,13 +46,13 @@ final class PassResolver
 
         // Animosity check: if passer has Animosity and receiver has different raceName
         $animosityEvents = [];
-        if ($thrower->hasSkill(SkillName::Animosity)) {
+        if ($thrower->hasSkill(SkillName::Animosity) === true) {
             $receiver = $state->getPlayerAtPosition($target);
             if ($receiver !== null && $this->isDifferentRace($thrower, $receiver)) {
                 $animRoll = $this->dice->rollD6();
                 $animSuccess = $animRoll >= 2;
                 $animosityEvents[] = GameEvent::animosity($playerId, $receiver->getId(), $animRoll, $animSuccess);
-                if (!$animSuccess) {
+                if ($animSuccess === false) {
                     // Ball stays with passer, mark acted, not a turnover
                     $activeSide = $thrower->getTeamSide();
                     $teamState = $state->getTeamState($activeSide);
@@ -83,7 +83,7 @@ final class PassResolver
         $state = $state->withPlayer($thrower->withHasActed(true)->withHasMoved(true));
 
         // Hail Mary Pass: special handling
-        if ($isHailMary) {
+        if ($isHailMary === true) {
             return $this->resolveHailMaryPass($state, $thrower, $from, $target);
         }
 
@@ -97,7 +97,7 @@ final class PassResolver
 
         // Check interceptions along the pass path
         $interceptResult = $this->checkInterceptions($state, $from, $target, $thrower);
-        if ($interceptResult['intercepted']) {
+        if ($interceptResult['intercepted'] === true) {
             // Prepend pass block events to interception result
             $interceptedResult = $interceptResult['result'];
             assert($interceptedResult !== null);
@@ -112,7 +112,7 @@ final class PassResolver
         // OPRAVENO 7.11.2026 (P261, review dávky) — „přesná“ se počítala bez upraveného fumble (`$roll !== 1`);
         //   hod, který je fumble až po modifikátorech (r. 1742-1744), byl zároveň „přesná“ a přehoz se přeskočil.
         $fumble = $this->jeFumble($roll, $passModifier);
-        $accurate = !$fumble && $roll >= $accuracyTarget;
+        $accurate = $fumble === false && $roll >= $accuracyTarget;
 
         $events = array_merge($animosityEvents, $passBlockEvents, $interceptResult['events']);
         $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
@@ -121,16 +121,16 @@ final class PassResolver
         // Reroll if not accurate
         // OPRAVENO 6.11.2026 (P252, review P247) — přehazoval se i fumble, který Safe Throw podrží (r. 8440-8443);
         //   nový hod mohl dát přirozenou 1 = skutečný fumble a turnover. Parita s C++ P78 (`inaccurateFirst`).
-        if (!$accurate && !$this->safeThrowKeeps($thrower, $roll, $fumble)) {
+        if ($accurate === false && $this->safeThrowKeeps($thrower, $roll, $fumble) === false) {
             // Pass skill zdarma, jinak Pro -> týmový přehoz: ThrowReroll::reroll (společné s bombou a hodem hráčem;
             //   ⛔ OPRAVA 18.09.2026, r. 8381-8387, 926: Pro jen na nepřehozenou kostku, po Pro týmový přehoz jen hodu Pro).
             $res = ThrowReroll::reroll($this->dice, $state, $thrower, $activeSide, true, $events, $this->coach, RollType::PASS, $roll, $accuracyTarget, SkillName::Pass);
             $state = $res['state'];
             $thrower = $res['thrower'];
-            if ($res['rerolled']) {
+            if ($res['rerolled'] === true) {
                 $roll = $this->dice->rollD6();
                 $fumble = $this->jeFumble($roll, $passModifier);
-                $accurate = !$fumble && $roll >= $accuracyTarget;
+                $accurate = $fumble === false && $roll >= $accuracyTarget;
                 $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
                 $events[] = GameEvent::passAttempt($playerId, (string) $from, (string) $target, $range->value, $accuracyTarget, $roll, $resultStr);
             }
@@ -140,13 +140,13 @@ final class PassResolver
         //   fumbles a pass on any roll other than a natural 1 then he manages to
         //   keep hold of the ball instead of suffering a fumble and the team
         //   does not suffer a turnover." Pred opravou fumble jinak nez 1 neexistoval.
-        if ($this->safeThrowKeeps($thrower, $roll, $fumble)) {
+        if ($this->safeThrowKeeps($thrower, $roll, $fumble) === true) {
             $events[] = GameEvent::safeThrow($playerId, $roll, true);
             return ActionResult::success($state, $events);
         }
 
         // Handle fumble
-        if ($fumble) {
+        if ($fumble === true) {
             $events[] = GameEvent::turnover('Fumbled pass');
 
             // Ball bounces from thrower position
@@ -162,23 +162,23 @@ final class PassResolver
 
         // Kam míč dopadne: přesná přihrávka na cílové pole, nepřesná se třikrát rozptýlí (ř. 735-740).
         $landingPos = $target;
-        if (!$accurate) {
+        if ($accurate === false) {
             [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
-            if (!$landingPos->isOnPitch()) {
+            if ($landingPos->isOnPitch() === false) {
                 $state = $state->withBall(BallState::onGround($lastOnPitch));
                 $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
                 $events = array_merge($events, $throwInResult['events']);
                 $state = $throwInResult['state'];
             }
         }
-        if ($landingPos->isOnPitch()) {
+        if ($landingPos->isOnPitch() === true) {
             $landingResult = $this->ballResolver->resolveLanding($state, $landingPos, accuratePass: $accurate, rerollSide: $activeSide);
             $events = array_merge($events, $landingResult['events']);
             $state = $landingResult['state'];
         }
 
         // Check if own team ended up with the ball
-        if (!$this->ballCaughtByTeam($state, $activeSide)) {
+        if ($this->ballCaughtByTeam($state, $activeSide) === false) {
             $events[] = GameEvent::turnover('Pass not caught');
             return ActionResult::turnover($state->withTurnoverPending(true), $events);
         }
@@ -220,7 +220,7 @@ final class PassResolver
     {
         $pos = $thrower->getPosition();
         $tz = 0;
-        if ($pos !== null && !$thrower->hasSkill(SkillName::NervesOfSteel)) {
+        if ($pos !== null && $thrower->hasSkill(SkillName::NervesOfSteel) === false) {
             $tz = $this->tzCalc->countTacklezones($state, $pos, $thrower->getTeamSide());
         }
 
@@ -241,7 +241,7 @@ final class PassResolver
 
         // OPRAVENO 10.11.2026 (P275, audit goblinů) — Stunty se tu nečetl. Ř. 8533-8534: „must subtract 1 from the
         //   roll when they pass“; bomba se hází jako míč (ř. 7952-7953) ⇒ přihrávka, bomba i odhad AI. C++ throwRollMods.
-        if ($thrower->hasSkill(SkillName::Stunty)) {
+        if ($thrower->hasSkill(SkillName::Stunty) === true) {
             $modifier--;
         }
 
@@ -258,7 +258,7 @@ final class PassResolver
         //   (spravne), `Accurate` je modifikator a tim i ma byt.
 
         // Accurate: -1 to target
-        if ($thrower->hasSkill(SkillName::Accurate)) {
+        if ($thrower->hasSkill(SkillName::Accurate) === true) {
             $modifier++;
         }
 
@@ -301,7 +301,7 @@ final class PassResolver
         $pos = $interceptor->getPosition();
 
         if ($pos !== null) {
-            if (!$interceptor->hasSkill(SkillName::NervesOfSteel)) {
+            if ($interceptor->hasSkill(SkillName::NervesOfSteel) === false) {
                 $target += $this->tzCalc->countTacklezones($state, $pos, $interceptor->getTeamSide());
             }
             $target += $this->tzCalc->countDisturbingPresence($state, $pos, $interceptor->getTeamSide());
@@ -310,10 +310,10 @@ final class PassResolver
         if ($state->getWeather() === Weather::POURING_RAIN) {
             $target++;
         }
-        if ($interceptor->hasSkill(SkillName::ExtraArms)) {
+        if ($interceptor->hasSkill(SkillName::ExtraArms) === true) {
             $target--;
         }
-        if ($interceptor->hasSkill(SkillName::VeryLongLegs)) {
+        if ($interceptor->hasSkill(SkillName::VeryLongLegs) === true) {
             $target--;
         }
 
@@ -342,7 +342,7 @@ final class PassResolver
             }
             $cil = $this->getInterceptionTarget($state, $p);
             // shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů — parita s C++)
-            $catchLepsi = $nej !== null && $p->hasSkill(SkillName::Catch) && !$nej->hasSkill(SkillName::Catch);
+            $catchLepsi = $nej !== null && $p->hasSkill(SkillName::Catch) && $nej->hasSkill(SkillName::Catch) === false;
             $stejnyCatch = $nej !== null && $p->hasSkill(SkillName::Catch) === $nej->hasSkill(SkillName::Catch);
             if ($cil < $nejCil || ($cil === $nejCil && ($catchLepsi || ($stejnyCatch && $p->getId() < $nej->getId())))) {
                 $nej = $p;
@@ -363,18 +363,18 @@ final class PassResolver
         $target = $this->getInterceptionTarget($state, $player);
         $roll = $this->dice->rollD6();
         $success = $roll >= $target;
-        if (!$success && $player->hasSkill(SkillName::Catch)) {
+        if ($success === false && $player->hasSkill(SkillName::Catch)) {
             $events[] = GameEvent::rerollUsed($player->getId(), 'Catch');
             $roll = $this->dice->rollD6();
             $success = $roll >= $target;
         }
         $events[] = GameEvent::interception($player->getId(), $target, $roll, $success);
-        if ($success && $thrower->hasSkill(SkillName::SafeThrow) && !$player->hasSkill(SkillName::VeryLongLegs)) {
+        if ($success && $thrower->hasSkill(SkillName::SafeThrow) && $player->hasSkill(SkillName::VeryLongLegs) === false) {
             $cilSafeThrow = max(2, min(6, 7 - $thrower->getStats()->getAgility()));
             $hod = $this->dice->rollD6();
             $saved = $hod >= $cilSafeThrow;
             $events[] = GameEvent::safeThrow($thrower->getId(), $hod, $saved);
-            if ($saved) {
+            if ($saved === true) {
                 $success = false;
             }
         }
@@ -417,7 +417,7 @@ final class PassResolver
             $events = [];
             $success = $this->hodZachyceni($state, $thrower, $player, $events);
 
-            if ($success) {
+            if ($success === true) {
                 // Intercepted! Ball caught by enemy
                 $state = $state->withBall(BallState::carried($pathPos, $player->getId()));
                 $events[] = GameEvent::turnover('Pass intercepted');
@@ -457,7 +457,7 @@ final class PassResolver
         // Always inaccurate: scatter 3 times from target
         [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
 
-        if (!$landingPos->isOnPitch()) {
+        if ($landingPos->isOnPitch() === false) {
             $state = $state->withBall(BallState::onGround($lastOnPitch));
             $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
             $events = array_merge($events, $throwInResult['events']);
@@ -468,7 +468,7 @@ final class PassResolver
             $state = $landingResult['state'];
         }
 
-        if (!$this->ballCaughtByTeam($state, $activeSide)) {
+        if ($this->ballCaughtByTeam($state, $activeSide) === false) {
             $events[] = GameEvent::turnover('Hail Mary pass not caught');
             return ActionResult::turnover($state->withTurnoverPending(true), $events);
         }
@@ -499,7 +499,7 @@ final class PassResolver
         $passModifier = $this->getPassRollModifier($state, $thrower, $range);
         $roll = $this->dice->rollD6();
         $fumble = $this->jeFumble($roll, $passModifier);
-        $accurate = !$fumble && $roll >= $accuracyTarget;
+        $accurate = $fumble === false && $roll >= $accuracyTarget;
 
         $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
         $events[] = GameEvent::passAttempt($thrower->getId(), (string) $from, (string) $target, $range->value, $accuracyTarget, $roll, $resultStr);
@@ -510,7 +510,7 @@ final class PassResolver
             return ['state' => $state, 'events' => $events];
         }
 
-        if ($fumble) {
+        if ($fumble === true) {
             // Ball bounces from thrower
             $state = $state->withBall(BallState::onGround($from));
             $bounceResult = $this->ballResolver->resolveBounce($state, $from);
@@ -519,9 +519,9 @@ final class PassResolver
         }
 
         $landingPos = $target;
-        if (!$accurate) {
+        if ($accurate === false) {
             [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
-            if (!$landingPos->isOnPitch()) {
+            if ($landingPos->isOnPitch() === false) {
                 $state = $state->withBall(BallState::onGround($lastOnPitch));
                 $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
                 return ['state' => $throwInResult['state'], 'events' => array_merge($events, $throwInResult['events'])];
@@ -551,7 +551,7 @@ final class PassResolver
         $pos = $target;
         for ($i = 0; $i < 3; $i++) {
             $next = $this->scatterCalc->scatterOnce($pos, $this->dice->rollD8());
-            if (!$next->isOnPitch()) {
+            if ($next->isOnPitch() === false) {
                 return [$next, $pos];
             }
             $pos = $next;
@@ -580,7 +580,7 @@ final class PassResolver
             if ($player->getState() !== PlayerState::STANDING) {
                 continue;
             }
-            if (!$player->hasSkill(SkillName::PassBlock)) {
+            if ($player->hasSkill(SkillName::PassBlock) === false) {
                 continue;
             }
             $pos = $player->getPosition();
@@ -612,7 +612,7 @@ final class PassResolver
             if ($nextPos === null || $nextPos->equals($currentPos)) {
                 break;
             }
-            if (!$nextPos->isOnPitch()) {
+            if ($nextPos->isOnPitch() === false) {
                 break;
             }
             if ($state->getPlayerAtPosition($nextPos) !== null) {
@@ -621,7 +621,7 @@ final class PassResolver
             $currentPos = $nextPos;
         }
 
-        if ($currentPos->equals($pos)) {
+        if ($currentPos->equals($pos) === true) {
             return ['state' => $state, 'events' => []];
         }
 

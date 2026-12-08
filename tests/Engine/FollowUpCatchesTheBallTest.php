@@ -38,7 +38,7 @@ final class FollowUpCatchesTheBallTest extends TestCase
         $p = $s->requirePlayer(1)->requirePosition();
         self::assertSame([6, 7], [$p->getX(), $p->getY()], 'fixtura: útočník následoval');
         $ball = $s->getBall();
-        self::assertFalse(!$ball->isHeld() && $ball->getPosition()?->equals($p) === true, 'útočník nestojí na ležícím míči');
+        self::assertFalse($ball->isHeld() === false && $ball->getPosition()?->equals($p) === true, 'útočník nestojí na ležícím míči');
         self::assertTrue($ball->isHeld() && $ball->getCarrierId() === 1, 'follow-up chytá (ř. 609-610)');
     }
 

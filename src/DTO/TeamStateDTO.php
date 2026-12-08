@@ -163,7 +163,7 @@ final class TeamStateDTO
 
     public function canUseApothecary(): bool
     {
-        return $this->hasApothecary && !$this->apothecaryUsed;
+        return $this->hasApothecary && $this->apothecaryUsed === false;
     }
 
     public function withApothecaryUsed(): self
@@ -175,7 +175,7 @@ final class TeamStateDTO
 
     public function canUseReroll(): bool
     {
-        return $this->rerolls > 0 && !$this->rerollUsedThisTurn;
+        return $this->rerolls > 0 && $this->rerollUsedThisTurn === false;
     }
 
     public function withScore(int $score): self

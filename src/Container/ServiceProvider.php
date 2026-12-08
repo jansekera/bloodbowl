@@ -88,7 +88,7 @@ final class ServiceProvider
         // AI — use LearningAICoach if trained weights exist, otherwise GreedyAICoach
         $container->set(AICoachInterface::class, function () {
             $weightsFile = __DIR__ . '/../../weights.json';
-            if (file_exists($weightsFile)) {
+            if (file_exists($weightsFile) === true) {
                 return new LearningAICoach($weightsFile, 0.0);
             }
             return new GreedyAICoach();

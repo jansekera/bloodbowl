@@ -50,7 +50,7 @@ final class Pathfinder
      */
     public static function maxGfi(MatchPlayerDTO $player): int
     {
-        if ($player->isRooted()) {
+        if ($player->isRooted() === true) {
             return 0;
         }
 
@@ -63,7 +63,7 @@ final class Pathfinder
      */
     public static function sanceVstani(MatchPlayerDTO $player, ?GameState $state = null): float
     {
-        $naHod = $player->getState() === PlayerState::PRONE && !$player->hasSkill(SkillName::JumpUp)
+        $naHod = $player->getState() === PlayerState::PRONE && $player->hasSkill(SkillName::JumpUp) === false
             && $player->getMovementRemaining() < 3;
 
         return $naHod ? (7 - self::cilVstani($player, $state)) / 6.0 : 1.0;
@@ -76,7 +76,7 @@ final class Pathfinder
      */
     public static function cilVstani(MatchPlayerDTO $player, ?GameState $state = null): int
     {
-        if ($state === null || !$player->hasSkill(SkillName::Timmmber)) {
+        if ($state === null || $player->hasSkill(SkillName::Timmmber) === false) {
             return self::CIL_VSTANI;
         }
 
@@ -117,14 +117,14 @@ final class Pathfinder
     public function findValidMoves(GameState $state, MatchPlayerDTO $player): array
     {
         $pos = $player->getPosition();
-        if ($pos === null || !$player->canMove()) {
+        if ($pos === null || $player->canMove() === false) {
             return [];
         }
         // ⛔ P83 (30.09.2026), port C++ 6e2f084c. `rules_bb2016.txt` r. 8575-8580:
         //   zakoreneny ma MA 0 a „may not Go For It ... or use any skill that
         //   would allow him to move out of his current square" (ani Leap).
         //   Vstani na miste resi `MoveHandler::resolveStandUp`, ne pathfinder.
-        if ($player->isRooted()) {
+        if ($player->isRooted() === true) {
             return [];
         }
 
@@ -135,7 +135,7 @@ final class Pathfinder
         $isInTz = $this->tzCalc->isInTacklezone($state, $player);
 
         // P277: Leap jen jednou za kolo (ř. 8277) — i přes víc akcí pohybu v kole (tah přerušený přehozem)
-        $hasLeap = $player->hasSkill(SkillName::Leap) && !$player->isLeapUsedThisTurn();
+        $hasLeap = $player->hasSkill(SkillName::Leap) && $player->isLeapUsedThisTurn() === false;
         // OPRAVENO 10.11.2026 (P277, audit goblinů) — přičítaly se zóny u cíle. Ř. 8270-8271: „No modifiers apply to
         //   this D6 roll unless he has Very Long Legs“ (VLL −1). C++ helpers.cpp calculateLeapTarget. Pro hráče stálé.
         $leapTarget = $hasLeap ? self::cilSkoku($player) : 0;
@@ -211,9 +211,9 @@ final class Pathfinder
                 $newSteps[] = $step;
 
                 // Only keep the best path (fewest dodges, then fewest GFIs, then lowest cost)
-                if (isset($visited[$neighborKey])) {
+                if (isset($visited[$neighborKey]) === true) {
                     $existing = $visited[$neighborKey];
-                    if ($this->isBetterPath($newDodges, $newGfis, $newCost, $existing)) {
+                    if ($this->isBetterPath($newDodges, $newGfis, $newCost, $existing) === true) {
                         // Replace with better path
                         $visited[$neighborKey] = [
                             'cost' => $newCost,
@@ -244,14 +244,14 @@ final class Pathfinder
             // Leap: skok na kterékoli prázdné pole do 2 polí (ř. 8268-8269), jednou za kolo
             // Cena skoku nezávisí na cíli ⇒ počítá se jednou za uzel (a přes rozpočet se cíle vůbec neprochází)
             $leapCost = $currentCost + 2;
-            if ($hasLeap && !$currentData['hasLeaped'] && $leapCost <= $maxRange) {
+            if ($hasLeap && $currentData['hasLeaped'] === false && $leapCost <= $maxRange) {
                 $newCost = $leapCost;
                 $isGfi = $newCost > $ma;
                 $newDodges = $currentData['dodges'] + 1; // count leap as a "dodge" for path scoring
                 // P277: skok za 2 pole může stát 2 GFI (ř. 1701 „each extra square“)
                 $newGfis = $currentData['gfis'] + max(0, $newCost - max($ma, $currentCost));
                 foreach ($this->getLeapDestinations($currentPos) as $leapDest) {
-                    if (!$leapDest->isOnPitch() || $state->getPlayerAtPosition($leapDest) !== null) {
+                    if ($leapDest->isOnPitch() === false || $state->getPlayerAtPosition($leapDest) !== null) {
                         continue;
                     }
                     $leapDestKey = $leapDest->getX() . ',' . $leapDest->getY();
@@ -268,9 +268,9 @@ final class Pathfinder
                     $newSteps = $currentData['steps'];
                     $newSteps[] = $step;
 
-                    if (isset($visited[$leapDestKey])) {
+                    if (isset($visited[$leapDestKey]) === true) {
                         $existing = $visited[$leapDestKey];
-                        if ($this->isBetterPath($newDodges, $newGfis, $newCost, $existing)) {
+                        if ($this->isBetterPath($newDodges, $newGfis, $newCost, $existing) === true) {
                             $visited[$leapDestKey] = [
                                 'cost' => $newCost,
                                 'dodges' => $newDodges,

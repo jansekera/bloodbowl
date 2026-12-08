@@ -43,7 +43,7 @@ final class CagePlaybookTest extends TestCase
     private function cisteRohy(GameState $state): int
     {
         $ball = $state->getBall();
-        if (!$ball->isHeld() || $ball->getCarrierId() === null) {
+        if ($ball->isHeld() === false || $ball->getCarrierId() === null) {
             return -1;
         }
         $nosic = $state->getPlayer($ball->getCarrierId());
@@ -66,7 +66,7 @@ final class CagePlaybookTest extends TestCase
                         break;
                     }
                 }
-                if (!$spinavy) {
+                if ($spinavy === false) {
                     $n++;
                 }
                 break;

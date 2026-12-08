@@ -54,17 +54,17 @@ final class GreedyAICoach implements AICoachInterface
      */
     private function moznaPole(GameState $state, RulesEngine $rules, int $playerId): array
     {
-        if ($this->cacheVypnuta) {
+        if ($this->cacheVypnuta === true) {
             return $rules->getValidMoveTargets($state, $playerId);
         }
 
-        if (!isset($this->poleCache[$playerId])) {
+        if (isset($this->poleCache[$playerId]) === false) {
             $this->poleCache[$playerId] = $rules->getValidMoveTargets($state, $playerId);
 
             return $this->poleCache[$playerId];
         }
 
-        if ($this->kontrolaCache) {
+        if ($this->kontrolaCache === true) {
             $cerstve = $rules->getValidMoveTargets($state, $playerId);
             if ($cerstve !== $this->poleCache[$playerId]) {
                 throw new \RuntimeException(
@@ -342,7 +342,7 @@ final class GreedyAICoach implements AICoachInterface
             }
 
             // Pick up ball: move to loose ball position
-            if (!$ball->isHeld() && $ball->isOnPitch()) {
+            if ($ball->isHeld() === false && $ball->isOnPitch()) {
                 $ballPos = $ball->getPosition();
                 if ($ballPos !== null && $pos->equals($ballPos)) {
                     // ⛔ RIZIKO PODLE TOHO, KDO HO PODSTUPUJE (12.09.2026) -- tataz
@@ -362,7 +362,7 @@ final class GreedyAICoach implements AICoachInterface
             //   v `LearningAICoach`). Do ted stacila JAKAKOLI sousednost
             //   s nosicem, z cehoz vznikla hvezda, ne klec. Klec je nosic
             //   + ctyri DIAGONALNI rohy.
-            if (!$isCarrier && $ball->isHeld() && $ball->getCarrierId() !== null) {
+            if ($isCarrier === false && $ball->isHeld() && $ball->getCarrierId() !== null) {
                 $carrier = $state->getPlayer($ball->getCarrierId());
                 if ($carrier !== null && $carrier->getTeamSide() === $side) {
                     $carrierPos = $carrier->getPosition();
@@ -379,7 +379,7 @@ final class GreedyAICoach implements AICoachInterface
 
             // ⛔⛔ NOSIC NESMI SKONCIT VEDLE SOUPERE (uzivatel 12.09.) --
             //   odtud ho souper BLOKUJE, a blok je neomezeny.
-            if ($isCarrier) {
+            if ($isCarrier === true) {
                 foreach ($state->getPlayersOnPitch($side->opponent()) as $nepritel) {
                     if ($nepritel->getState() !== PlayerState::STANDING) {
                         continue;
@@ -446,7 +446,7 @@ final class GreedyAICoach implements AICoachInterface
             if ($enemyPos === null || $player->getPosition()->distanceTo($enemyPos) !== 1) {
                 continue;
             }
-            if (!$enemy->getState()->canAct()) {
+            if ($enemy->getState()->canAct() === false) {
                 continue;
             }
 
@@ -508,7 +508,7 @@ final class GreedyAICoach implements AICoachInterface
             }
             // Lezici ani omraceny se blokovat nesmi (`rules_bb2016.txt` r. 540-541);
             //   `LearningAICoach` je vynechava taky.
-            if (!$enemy->getState()->canAct()) {
+            if ($enemy->getState()->canAct() === false) {
                 continue;
             }
 
@@ -518,7 +518,7 @@ final class GreedyAICoach implements AICoachInterface
             // OPRAVENO 29.10.2026 (review P227) -- dosah se nehlídal vůbec: vzdálený nosič vyhrál s 500
             //   a jednorázový blitz se utratil za procházku bez rány (`BlitzHandler::resolve`, P82).
             $dopad = $dopady[$enemy->getId()] ?? null;
-            if ($dopad === null || !CoachHeuristics::blitzKostkamiPovolen($this->strCalc, $state, $player, $enemy, $dopad)) {
+            if ($dopad === null || CoachHeuristics::blitzKostkamiPovolen($this->strCalc, $state, $player, $enemy, $dopad) === false) {
                 continue;
             }
 
@@ -826,7 +826,7 @@ final class GreedyAICoach implements AICoachInterface
     private function scoreBombThrow(GameState $state, int $playerId): ?array
     {
         $player = $state->getPlayer($playerId);
-        if ($player === null || !$player->hasSkill(SkillName::Bombardier)) {
+        if ($player === null || $player->hasSkill(SkillName::Bombardier) === false) {
             return null;
         }
         // Review 9.11. (M4): cíl ze sdíleného BombTarget::vyber (pravítko, Hail Mary až potom, cena ≥ 1, náš mimo
@@ -869,7 +869,7 @@ final class GreedyAICoach implements AICoachInterface
             if ($enemyPos === null || $player->getPosition()->distanceTo($enemyPos) !== 1) {
                 continue;
             }
-            if (!$enemy->getState()->canAct()) {
+            if ($enemy->getState()->canAct() === false) {
                 continue;
             }
 

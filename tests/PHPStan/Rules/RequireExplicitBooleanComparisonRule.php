@@ -13,7 +13,8 @@ use PHPStan\Rules\RuleErrorBuilder;
 
 /**
  * Podmínka v if / elseif / while / do-while musí být výslovné porovnání (zásada Brasty; uživatel 5.12.2026).
- * Výslovné: binární operátor (===, >, &&…), instanceof; `!` hlídá DisallowBooleanNotOperatorRule.
+ * Výslovné: binární operátor (===, >, &&…), instanceof, konstanta true/false (`while (true)`, 8.12.2026);
+ * `!` hlídá DisallowBooleanNotOperatorRule.
  *
  * @implements Rule<Node>
  */
@@ -34,7 +35,8 @@ final class RequireExplicitBooleanComparisonRule implements Rule
             default => null,
         };
         if ($cond === null || $cond instanceof Expr\BinaryOp || $cond instanceof Expr\Instanceof_
-            || $cond instanceof Expr\BooleanNot) {
+            || $cond instanceof Expr\BooleanNot
+            || ($cond instanceof Expr\ConstFetch && in_array($cond->name->toLowerString(), ['true', 'false'], true))) {
             return [];
         }
 

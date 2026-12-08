@@ -114,7 +114,7 @@ final class ScatterCalculator
      */
     public function isInReceivingHalf(Position $pos, TeamSide $receivingTeam): bool
     {
-        if (!$pos->isOnPitch()) {
+        if ($pos->isOnPitch() === false) {
             return false;
         }
 

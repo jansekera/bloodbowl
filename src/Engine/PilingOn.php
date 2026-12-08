@@ -56,7 +56,7 @@ final class PilingOn
             return false;
         }
         $nosic = $nosicId !== null && $state->getBall()->isHeld() ? $state->getPlayer($nosicId) : null;
-        if ($nosic === null || ($nosic->getTeamSide() === $attacker->getTeamSide() && !$nosic->hasActed())) {
+        if ($nosic === null || ($nosic->getTeamSide() === $attacker->getTeamSide() && $nosic->hasActed() === false)) {
             return false;   // otázka 2: přehoz se šetří, dokud tým hraje s míčem
         }
         // Uživatel 24.11. (2): „1 ano - zvlášť na tah s možností dát TD šetřit aspoň jeden reroll“ ⇒ po Piling On musí
@@ -84,7 +84,7 @@ final class PilingOn
         $ven = 0;
         for ($s = 2; $s <= 12; $s++) {
             $m = $s + $mod;
-            if (!($m <= ($stunty ? 6 : 7) || ($thickSkull && $m === 8))) {
+            if (($m <= ($stunty ? 6 : 7) || ($thickSkull && $m === 8)) === false) {
                 $ven += self::zpusobu($s);
             }
         }
@@ -99,7 +99,7 @@ final class PilingOn
         $padne = static fn(int $hod): bool => $hod > $av || ($claw && $hod >= 8);
         $p = 0.0;
         for ($s = 2; $s <= 12; $s++) {
-            if ($padne($s + $mod)) {
+            if ($padne($s + $mod) === true) {
                 $p += self::zpusobu($s) / 36 * self::zraneniVen($obet, $mightyBlow ? 1 : 0);
             } elseif ($mightyBlow && $padne($s + $mod + 1)) {
                 $p += self::zpusobu($s) / 36 * self::zraneniVen($obet, 0);

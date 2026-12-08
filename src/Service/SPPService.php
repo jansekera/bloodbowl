@@ -141,7 +141,7 @@ final class SPPService
         $double = [];
 
         foreach ($allSkills as $skill) {
-            if (in_array($skill->getName(), $ownedNames, true)) {
+            if (in_array($skill->getName(), $ownedNames, true) === true) {
                 continue;
             }
             if ($skill->getCategory() === SkillCategory::EXTRAORDINARY) {
@@ -150,9 +150,9 @@ final class SPPService
 
             $catCode = self::categoryToCode($skill->getCategory());
 
-            if (str_contains($normalAccessStr, $catCode)) {
+            if (str_contains($normalAccessStr, $catCode) === true) {
                 $normal[] = $skill;
-            } elseif (str_contains($doubleAccessStr, $catCode)) {
+            } elseif (str_contains($doubleAccessStr, $catCode) === true) {
                 $double[] = $skill;
             }
         }

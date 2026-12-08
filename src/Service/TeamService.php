@@ -47,7 +47,7 @@ final class TeamService
             $errors[] = 'Invalid race selected';
         }
 
-        if ($this->teamRepository->nameExistsForCoach($coachId, $name)) {
+        if ($this->teamRepository->nameExistsForCoach($coachId, $name) === true) {
             $errors[] = 'You already have a team with this name';
         }
 
@@ -221,7 +221,7 @@ final class TeamService
         $nonStarting = $this->playerRepository->countNonStartingSkills($playerId);
         $canAdvance = $sppService->canAdvance($player->getSpp(), $nonStarting);
 
-        if (!$canAdvance) {
+        if ($canAdvance === false) {
             return ['normal' => [], 'double' => [], 'can_advance' => false];
         }
 
@@ -257,7 +257,7 @@ final class TeamService
 
         // Check can advance
         $nonStarting = $this->playerRepository->countNonStartingSkills($playerId);
-        if (!$sppService->canAdvance($player->getSpp(), $nonStarting)) {
+        if ($sppService->canAdvance($player->getSpp(), $nonStarting) === false) {
             throw new ValidationException(['Player has no pending level-up']);
         }
 
@@ -296,7 +296,7 @@ final class TeamService
             }
         }
 
-        if (!$isAvailable) {
+        if ($isAvailable === false) {
             throw new ValidationException(['Skill is not available for this player']);
         }
 

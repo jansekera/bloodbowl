@@ -29,4 +29,10 @@ function explicitBoolean(bool $ok, int $n, ?object $o): void
     if (!$ok) {                // `!` hlídá druhé pravidlo
         echo 7;
     }
+    while (true) {             // konstanta true je výslovná (nekonečná smyčka s break)
+        break;
+    }
+    while (false) {            // i false
+        echo 8;
+    }
 }

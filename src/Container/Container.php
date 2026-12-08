@@ -25,12 +25,12 @@ final class Container
      */
     public function get(string $id): object
     {
-        if (isset($this->instances[$id])) {
+        if (isset($this->instances[$id]) === true) {
             /** @var T */
             return $this->instances[$id];
         }
 
-        if (!isset($this->factories[$id])) {
+        if (isset($this->factories[$id]) === false) {
             throw new \RuntimeException("Service not found: {$id}");
         }
 

@@ -28,7 +28,7 @@ final class RefereeQuestionTest extends TestCase
     private function faul(int $bribes, bool $coachEjected = false): GameState
     {
         $home = TeamStateDTO::create(1, 'Home', 'Goblin', TeamSide::HOME, 0, bribes: $bribes);
-        if ($coachEjected) {
+        if ($coachEjected === true) {
             $home = $home->withHeadCoachEjected();
         }
 

@@ -38,7 +38,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         $b = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 7, skills: $utocnik, id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 7, skills: $obrance, id: 2);
-        if ($pomocnici) {
+        if ($pomocnici === true) {
             $b = $b->addPlayer(TeamSide::HOME, 5, 6, id: 3)
                 ->addPlayer(TeamSide::AWAY, 7, 6, id: 4);
         }

@@ -62,7 +62,7 @@ final class InjuryResolver
         // OPRAVENO 10.11.2026 (P276, audit goblinů) — sražený Ball & Chain dostával hod na brnění, kdykoli ho srazil někdo
         //   jiný (blok soupeře, Both Down, bomba, dopad hráče). Ř. 7827-7828: „If the player is ever Knocked Down or Placed
         //   Prone roll immediately for injury (no Armour roll is required)“; Mighty Blow pak jde na zranění. C++ totéž.
-        if ($player->hasSkill(SkillName::BallAndChain)) {
+        if ($player->hasSkill(SkillName::BallAndChain) === true) {
             return $this->resolveInjury($player, $dice, $injuryModifier + ($mightyBlow ? 1 : 0), $events, $hasStakes, $hasNurglesRot, $regenerace);
         }
 
@@ -85,9 +85,9 @@ final class InjuryResolver
 
             // Prolomil by hod brneni i BEZ Mighty Blow?
             $bezMB = self::brneniPadne($armourRoll + $armourModifier, $armourValue, $hasClaw);
-            if ($mightyBlow && !$bezMB) {
+            if ($mightyBlow && $bezMB === false) {
                 $armourModifier++;          // MB se utrati na brneni
-            } elseif ($mightyBlow) {
+            } elseif ($mightyBlow === true) {
                 $injuryModifier++;          // brneni padlo samo => MB jde na zraneni
             }
 
@@ -101,7 +101,7 @@ final class InjuryResolver
                 $armourValue,
                 $armourBroken,
             );
-            if ($armourBroken) {
+            if ($armourBroken === true) {
                 break;
             }
             if ($prehozeno || $pilingOn === null) {
@@ -109,7 +109,7 @@ final class InjuryResolver
             }
             [$prehodit, $poUdalosti] = $pilingOn(true, 0);
             $events = [...$events, ...$poUdalosti];
-            if (!$prehodit) {
+            if ($prehodit === false) {
                 return ['player' => $player, 'events' => $events];
             }
             $prehozeno = true;   // P310: přehoz brnění, které vydrželo
@@ -117,10 +117,10 @@ final class InjuryResolver
 
         $r = $this->resolveInjury($player, $dice, $injuryModifier, $events, $hasStakes, $hasNurglesRot, $regenerace);
         // P310: Piling On přehodí zranění, které dopadlo jen Stunned (ne už po přehozu brnění)
-        if (!$prehozeno && $pilingOn !== null && $r['player']->getState() === PlayerState::STUNNED) {
+        if ($prehozeno === false && $pilingOn !== null && $r['player']->getState() === PlayerState::STUNNED) {
             [$prehodit, $poUdalosti] = $pilingOn(false, $injuryModifier);
             $r['events'] = [...$r['events'], ...$poUdalosti];
-            if ($prehodit) {
+            if ($prehodit === true) {
                 return $this->resolveInjury($player, $dice, $injuryModifier, $r['events'], $hasStakes, $hasNurglesRot, $regenerace);
             }
         }
@@ -148,16 +148,16 @@ final class InjuryResolver
         //   Regeneration after the roll on the Casualty table and after any Apothecary roll if
         //   allowed ... Regeneration rolls may not be re-rolled." ⇒ hodí se jednou, až po volbě.
         $poVolbe = isset($this->regeneracePoVolbe[$player->getId()]);
-        if (!$poCasualty || $poVolbe || !$player->hasSkill(SkillName::Regeneration)) {
+        if ($poCasualty === false || $poVolbe || $player->hasSkill(SkillName::Regeneration) === false) {
             return ['player' => $player, 'events' => $events];
         }
-        if ($hasStakes) {
+        if ($hasStakes === true) {
             $events[] = GameEvent::stakesBlockRegen(0, $player->getId());
             return ['player' => $player, 'events' => $events];
         }
         $regenRoll = $dice->rollD6();
         $uspech = $regenRoll >= 4;
-        if ($uspech) {
+        if ($uspech === true) {
             $player = $player->withState(PlayerState::OFF_PITCH);
         }
         $events[] = GameEvent::regeneration($player->getId(), $regenRoll, $uspech);
@@ -204,7 +204,7 @@ final class InjuryResolver
             $armourBroken,
         );
 
-        if (!$armourBroken) {
+        if ($armourBroken === false) {
             return ['player' => $player, 'events' => $events];
         }
 
@@ -392,7 +392,7 @@ final class InjuryResolver
                 //   (uživatel 16.10.: „pole obsazené — toto by se nemělo stát“).
                 $odlozeno = $this->odlozitLekarnika !== null && ($this->odlozitLekarnika)($player, 'ko', null);
                 $player = $player->withState(PlayerState::KO);
-                if (!$odlozeno) {
+                if ($odlozeno === false) {
                     $player = $player->withPosition(null);
                 }
                 $events[] = GameEvent::injuryRoll($player->getId(), $roll, $modifier, 'ko');
@@ -423,7 +423,7 @@ final class InjuryResolver
             //   OPRAVENO 20.10.2026 (P221, review P192 M5) -- druhý hod měl vlastní událost `casualty`,
             //   takže jedno zranění dávalo dvě (C++ jednu). Teď jedna událost nese oba hody.
             $druhyDecay = null;
-            if ($player->hasSkill(SkillName::Decay) && !$stuntyBadlyHurt) {
+            if ($player->hasSkill(SkillName::Decay) && $stuntyBadlyHurt === false) {
                 $druhyDecay = $this->rollCasualty($dice);
                 $poradi = array_flip(array_map(fn(CasualtyResult $c) => $c->value, CasualtyResult::cases()));
                 if ($poradi[$druhyDecay['result']->value] > $poradi[$vysledek->value]) {
@@ -444,7 +444,7 @@ final class InjuryResolver
             );
             $rezervy = false;
             $odlozeno = $this->odlozitLekarnika !== null && ($this->odlozitLekarnika)($player, 'casualty', $vysledek, $hasStakes);
-            if ($odlozeno) {
+            if ($odlozeno === true) {
                 $regenerace = false;   // Regenerace až po volbě kouče (lékárník má přednost, ř. 8406-8411)
                 $this->regeneracePoVolbe[$player->getId()] = true;
             } elseif ($this->lekarnik !== null && ($this->lekarnik)($player, $vysledek)) {
@@ -458,7 +458,7 @@ final class InjuryResolver
                 $events[] = GameEvent::apothecaryUsed($player->getId(), $cas['result']->value, $vysledek->value);
                 $rezervy = $vysledek === CasualtyResult::BADLY_HURT;
             }
-            if ($rezervy) {
+            if ($rezervy === true) {
                 return ['player' => $player->withState(PlayerState::OFF_PITCH)->withPosition(null), 'events' => $events, 'dice' => [$die1, $die2]];
             }
             $player = $player
@@ -466,11 +466,11 @@ final class InjuryResolver
                 ->withPosition(null);
 
             // Nurgle's Rot: flavor event when attacker has the skill
-            if ($hasNurglesRot) {
+            if ($hasNurglesRot === true) {
                 $events[] = GameEvent::nurglesRot(0, $player->getId());
             }
 
-            if ($regenerace) {
+            if ($regenerace === true) {
                 ['player' => $player, 'events' => $events] = $this->resolveRegeneration($player, $dice, $hasStakes, $events);
             }
         }
