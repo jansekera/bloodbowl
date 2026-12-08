@@ -6,8 +6,8 @@ namespace App\ValueObject;
 
 final class Position
 {
-    public const PITCH_WIDTH = 26;
-    public const PITCH_HEIGHT = 15;
+    public const int PITCH_WIDTH = 26;
+    public const int PITCH_HEIGHT = 15;
 
     public function __construct(
         private readonly int $x,

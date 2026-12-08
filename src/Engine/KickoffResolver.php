@@ -706,7 +706,7 @@ final class KickoffResolver
      * Nejvetsi mezera je mezi orkem a clovekem, proto 6,0. **Zmenit se smi
      * jedinym cislem nize.**
      */
-    private const RYCHLY_TYM_MA = 6.0;
+    private const float RYCHLY_TYM_MA = 6.0;
 
     public function chooseKickTarget(GameState $state, TeamSide $receivingTeam): Position
     {

@@ -41,7 +41,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DivingCatchKandidatiTest extends TestCase
 {
-    private const HODY_PRIHRAVKY = [2, 2, 5, 3, 7];
+    private const array HODY_PRIHRAVKY = [2, 2, 5, 3, 7];
 
     /** Dva kandidáti HOME: 2 na (10,7), 3 na (9,7). */
     private function dvaDomaci(int $agilita3 = 3): GameState

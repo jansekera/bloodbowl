@@ -48,7 +48,7 @@ final class CoachHeuristics
      *   turnover sanci pod 50 % -- nebo akci provest jen v nouzi."
      *   ⇒ "Pod 50 %" znamena `pT < 0,5`; rovnych 50 % uz pod prahem NENI.
      */
-    public const NOUZE_PRAH = 0.5;
+    public const float NOUZE_PRAH = 0.5;
 
     /**
      * ⛔ Pravdepodobnost, ze JEDNA blokova kostka skonci turnoverem.
@@ -57,14 +57,14 @@ final class CoachHeuristics
      *   Both Down jen tehdy, kdyz utocnik NEMA Block
      *   (`BlockHandler.php:912` -- `if (!$attacker->hasSkill(Block))`).
      */
-    private const KOSTKA_TURNOVER = 2 / 6;
-    private const KOSTKA_TURNOVER_S_BLOCKEM = 1 / 6;
+    private const float KOSTKA_TURNOVER = 2 / 6;
+    private const float KOSTKA_TURNOVER_S_BLOCKEM = 1 / 6;
 
     /**
      * ⛔ Vyhozeni za faul: `FoulHandler.php:87` -- dvojka na obou kostkach,
      *   tedy 6 z 36. Sneaky Git vyhozeni obchazi uplne.
      */
-    private const FAUL_VYHOZENI = 6 / 36;
+    private const float FAUL_VYHOZENI = 6 / 36;
 
     private static ?TacklezoneCalculator $tz = null;
 
@@ -345,7 +345,7 @@ final class CoachHeuristics
     }
 
     /** P266: do kolika polí od cíle HMP přihrávky nesmí stát soupeř (3 rozptyly, r. 8167-8168); C++ kHailMaryClearRadius. */
-    public const HAIL_MARY_VOLNO = 3;
+    public const int HAIL_MARY_VOLNO = 3;
 
     /**
      * P266 (uživatel 9.11.2026: „hail mary když je oponent daleko“, upřesnil „obojí“) — cíle PŘIHRÁVKY pro kouče AI
@@ -395,7 +395,7 @@ final class CoachHeuristics
     }
 
     /** P270: o kolik sloupců vpřed musí hod spoluhráčem nosiče posunout (3 rozptyly); C++ kTtmMinGain. */
-    public const TTM_MIN_ZISK = 4;
+    public const int TTM_MIN_ZISK = 4;
 
     /**
      * P270 (9.11.2026, převod P268; uživatel „bomba i hod spoluhráčem“) — parita s C++ offerBombAndTtmMacros:

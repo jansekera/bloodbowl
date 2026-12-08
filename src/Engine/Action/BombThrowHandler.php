@@ -87,7 +87,7 @@ final class BombThrowHandler implements ActionHandlerInterface
     }
 
     /** P264: řetěz chycení / zachycení je v praxi krátký; strop jen pojistka proti smyčce (C++ kMaxBombHops). */
-    private const MAX_PRESKOKU = 8;
+    private const int MAX_PRESKOKU = 8;
 
     /**
      * Jeden let bomby od `$throwerId` na `$targetPos`; po chycení / zachycení hází dál ten, kdo ji má.

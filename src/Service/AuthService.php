@@ -11,7 +11,7 @@ use App\Repository\CoachRepository;
 
 final class AuthService
 {
-    private const SESSION_KEY = '_auth_coach_id';
+    private const string SESSION_KEY = '_auth_coach_id';
 
     public function __construct(private readonly CoachRepository $coachRepository)
     {

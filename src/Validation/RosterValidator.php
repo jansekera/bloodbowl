@@ -9,11 +9,11 @@ use App\Repository\PlayerRepository;
 
 final class RosterValidator
 {
-    public const MIN_PLAYERS = 11;
-    public const MAX_PLAYERS = 16;
-    private const APOTHECARY_COST = 50000;
-    private const ASSISTANT_COACH_COST = 10000;
-    private const CHEERLEADER_COST = 10000;
+    public const int MIN_PLAYERS = 11;
+    public const int MAX_PLAYERS = 16;
+    private const int APOTHECARY_COST = 50000;
+    private const int ASSISTANT_COACH_COST = 10000;
+    private const int CHEERLEADER_COST = 10000;
 
     public function __construct(private readonly PlayerRepository $playerRepository) {}
 

@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SideStepAnyAdjacentSquareTest extends TestCase
 {
-    private const POLE_ODTLACENI = [[7, 6], [7, 7], [7, 8]];
+    private const array POLE_ODTLACENI = [[7, 6], [7, 7], [7, 8]];
 
     /** @param list<int> $kostky */
     private function blok(GameState $state, array $kostky): ActionResult

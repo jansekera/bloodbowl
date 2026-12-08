@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 final class ReallyStupidSupportTest extends TestCase
 {
     /** Hod 3: projde při prahu 2+ (s bonusem), padne při 4+ (bez bonusu). */
-    private const ROLL_BETWEEN = 3;
+    private const int ROLL_BETWEEN = 3;
 
     private function move(\App\DTO\GameState $state): \App\DTO\ActionResult
     {

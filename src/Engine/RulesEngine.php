@@ -24,7 +24,7 @@ final class RulesEngine
      * ⚠️ Pravidla znaji vyjimky (napr. karta "GASSY ERUPTION", r. 4723,
      * ktera dovoli 11 prekrocit) -- ty v enginu nejsou, takze strop je tvrdy.
      */
-    public const MAX_PLAYERS_ON_PITCH = 11;
+    public const int MAX_PLAYERS_ON_PITCH = 11;
 
     private readonly TacklezoneCalculator $tzCalc;
     private readonly Pathfinder $pathfinder;
