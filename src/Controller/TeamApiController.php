@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Exception\NotFoundException;
+use App\Entity\Team;
+use App\Http\JsonApi;
 use App\Http\Input;
 use App\Exception\ValidationException;
 use App\Repository\TeamRepository;
@@ -13,6 +15,8 @@ use App\Service\TeamService;
 
 final class TeamApiController
 {
+    use JsonApi;
+
     public function __construct(
         private readonly AuthService $authService,
         private readonly TeamService $teamService,
@@ -78,11 +82,7 @@ final class TeamApiController
 
     public function hirePlayer(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            $this->json(['error' => 'Team not found'], 404);
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -108,11 +108,7 @@ final class TeamApiController
 
     public function firePlayer(int $teamId, int $playerId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            $this->json(['error' => 'Team not found'], 404);
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -126,11 +122,7 @@ final class TeamApiController
 
     public function buyReroll(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            $this->json(['error' => 'Team not found'], 404);
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -188,11 +180,7 @@ final class TeamApiController
 
     public function buyApothecary(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            $this->json(['error' => 'Team not found'], 404);
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -208,27 +196,16 @@ final class TeamApiController
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function getJsonBody(): array
+
+
+    /** Tým přihlášeného kouče, jinak odpověď 404 a null. */
+    private function ownTeam(int $teamId): ?Team
     {
-        $raw = file_get_contents('php://input');
-        if ($raw === false || $raw === '') {
-            return [];
+        $team = $this->teamService->ownedTeam($teamId, $this->authService->requireAuth()->getId());
+        if ($team === null) {
+            $this->json(['error' => 'Team not found'], 404);
         }
 
-        /** @var array<string, mixed> */
-        return json_decode($raw, true) ?? [];
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function json(array $data, int $statusCode = 200): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: application/json');
-        echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        return $team;
     }
 }

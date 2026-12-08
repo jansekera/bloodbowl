@@ -71,6 +71,16 @@ final class TeamServiceTest extends TestCase
         self::assertSame(1000000, $team->getTreasury()->getGold());
     }
 
+    // R37: jedno místo pro „tým patří kouči“ (dřív devětkrát v kontrolerech)
+    public function testOwnedTeamOnlyForItsCoach(): void
+    {
+        $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Owned');
+
+        self::assertSame($team->getId(), $this->service->ownedTeam($team->getId(), $this->coachId)?->getId());
+        self::assertNull($this->service->ownedTeam($team->getId(), $this->coachId + 1), 'cizí kouč');
+        self::assertNull($this->service->ownedTeam(2147483000, $this->coachId), 'neexistující tým');
+    }
+
     public function testCreateTeamEmptyName(): void
     {
         $this->expectException(ValidationException::class);

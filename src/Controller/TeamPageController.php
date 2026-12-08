@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Exception\NotFoundException;
+use App\Entity\Team;
 use App\Http\Input;
 use App\Exception\ValidationException;
 use App\Repository\RaceRepository;
@@ -92,12 +93,7 @@ final class TeamPageController
 
     public function hirePlayerAction(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -117,12 +113,7 @@ final class TeamPageController
 
     public function firePlayerAction(int $teamId, int $playerId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -137,12 +128,7 @@ final class TeamPageController
 
     public function buyRerollAction(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -156,12 +142,7 @@ final class TeamPageController
 
     public function buyApothecaryAction(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -175,12 +156,7 @@ final class TeamPageController
 
     public function retireAction(int $teamId): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findById($teamId);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        if ($this->ownTeam($teamId) === null) {
             return;
         }
 
@@ -191,5 +167,17 @@ final class TeamPageController
         }
 
         header('Location: /teams');
+    }
+
+    /** Tým přihlášeného kouče, jinak stránka 404 a null. */
+    private function ownTeam(int $teamId): ?Team
+    {
+        $team = $this->teamService->ownedTeam($teamId, $this->authService->requireAuth()->getId());
+        if ($team === null) {
+            http_response_code(404);
+            echo '404 Team not found';
+        }
+
+        return $team;
     }
 }

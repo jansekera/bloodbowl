@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Enum\ActionType;
+use App\Http\JsonApi;
 use App\Http\Input;
 use App\Exception\ForbiddenException;
 use App\Exception\NotFoundException;
@@ -14,6 +15,8 @@ use App\Service\MatchService;
 
 final class MatchApiController
 {
+    use JsonApi;
+
     public function __construct(
         private readonly AuthService $authService,
         private readonly MatchService $matchService,
@@ -105,111 +108,69 @@ final class MatchApiController
 
     public function getValidMoves(int $matchId, int $playerId): void
     {
-        try {
-            $targets = $this->matchService->getValidMoveTargets($matchId, $playerId);
-
-            $this->json([
-                'data' => $targets,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->stateLinked($matchId, function () use ($matchId, $playerId): mixed {
+            return $this->matchService->getValidMoveTargets($matchId, $playerId);
+        });
     }
 
     public function getAvailableActions(int $matchId): void
     {
-        try {
-            $actions = $this->matchService->getAvailableActions($matchId);
-
-            $this->json([
-                'data' => $actions,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->stateLinked($matchId, function () use ($matchId): mixed {
+            return $this->matchService->getAvailableActions($matchId);
+        });
     }
 
     public function getBlockTargets(int $matchId, int $playerId): void
     {
-        try {
+        $this->stateLinked($matchId, function () use ($matchId, $playerId): mixed {
             // `?action=blitz`: cíle rány v Blitzu (i po pohybu); jinak cíle akce Block.
-            $targets = $this->matchService->getBlockTargets($matchId, $playerId, ($_GET['action'] ?? '') === 'blitz');
-
-            $this->json([
-                'data' => $targets,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+            return $this->matchService->getBlockTargets($matchId, $playerId, ($_GET['action'] ?? '') === 'blitz');
+        });
     }
 
     public function getPassTargets(int $matchId, int $playerId): void
     {
-        try {
-            $targets = $this->matchService->getPassTargets($matchId, $playerId);
-
-            $this->json([
-                'data' => $targets,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->stateLinked($matchId, function () use ($matchId, $playerId): mixed {
+            return $this->matchService->getPassTargets($matchId, $playerId);
+        });
     }
 
     public function getHandOffTargets(int $matchId, int $playerId): void
     {
-        try {
-            $targets = $this->matchService->getHandOffTargets($matchId, $playerId);
-
-            $this->json([
-                'data' => $targets,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->stateLinked($matchId, function () use ($matchId, $playerId): mixed {
+            return $this->matchService->getHandOffTargets($matchId, $playerId);
+        });
     }
 
     public function getFoulTargets(int $matchId, int $playerId): void
     {
-        try {
-            $targets = $this->matchService->getFoulTargets($matchId, $playerId);
-
-            $this->json([
-                'data' => $targets,
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->stateLinked($matchId, function () use ($matchId, $playerId): mixed {
+            return $this->matchService->getFoulTargets($matchId, $playerId);
+        });
     }
 
     public function getEvents(int $matchId): void
     {
-        try {
+        $this->stateLinked($matchId, function () use ($matchId): mixed {
             $all = ($_GET['all'] ?? '') === '1';
-            $events = $all
+            return $all
                 ? $this->matchService->getAllEvents($matchId)
                 : $this->matchService->getRecentEvents($matchId);
+        });
+    }
 
+
+
+    /**
+     * Data k zápasu s odkazem na jeho stav; neexistující zápas / hráč ⇒ 404 (R37: dřív šestkrát týž blok).
+     *
+     * @param callable(): mixed $data
+     */
+    private function stateLinked(int $matchId, callable $data): void
+    {
+        try {
             $this->json([
-                'data' => $events,
+                'data' => $data(),
                 '_links' => [
                     'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
                 ],
@@ -217,29 +178,5 @@ final class MatchApiController
         } catch (NotFoundException $e) {
             $this->json(['error' => $e->getMessage()], 404);
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function getJsonBody(): array
-    {
-        $raw = file_get_contents('php://input');
-        if ($raw === false || $raw === '') {
-            return [];
-        }
-
-        /** @var array<string, mixed> */
-        return json_decode($raw, true) ?? [];
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function json(array $data, int $statusCode = 200): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: application/json');
-        echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     }
 }

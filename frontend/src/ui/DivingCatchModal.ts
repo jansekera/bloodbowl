@@ -1,4 +1,5 @@
 import type { PendingDivingCatch } from '../api/types';
+import { YesNoModal } from './YesNoModal';
 import { escapeHtml } from './escapeHtml';
 
 /**
@@ -9,16 +10,7 @@ import { escapeHtml } from './escapeHtml';
  * Varianta B (30.10.2026): víc kandidátů ⇒ otázka na každého; dialog řekne, kolik dalších hráčů dopad
  * stihne a kdo už skáče — dva a víc pokusů se ruší (ř. 8069-8071 „neither can use it“).
  */
-export class DivingCatchModal {
-    private container: HTMLElement;
-
-    constructor(parent: HTMLElement) {
-        this.container = document.createElement('div');
-        this.container.className = 'reroll-modal';
-        this.container.style.display = 'none';
-        parent.appendChild(this.container);
-    }
-
+export class DivingCatchModal extends YesNoModal {
     /**
      * onChoice: { use: true } = skočí a chytá ze svého pole, { use: false } = míč dopadne normálně.
      * attemptingName: hráč, který už skáče (null = nikdo).
@@ -36,30 +28,12 @@ export class DivingCatchModal {
         const already = attemptingName !== null
             ? `<div class="reroll-modal__text">${escapeHtml(attemptingName)} is already diving for it — if you dive too, nobody catches.</div>`
             : '';
-        this.container.innerHTML = `
-            <div class="reroll-modal__backdrop"></div>
-            <div class="reroll-modal__content">
-                <div class="reroll-modal__title">${escapeHtml(playerName)} has Diving Catch — the ball is landing on ${at}, next to him. Use Diving Catch?</div>
-                <div class="reroll-modal__text">Yes: he tries to catch it from his own square (a failed catch bounces from there). No: the ball lands on ${at} and bounces.</div>
-                ${others}${already}
-                <div class="reroll-modal__buttons">
-                    <button class="reroll-modal__btn reroll-modal__btn--team" data-use="1">Diving Catch</button>
-                    <button class="reroll-modal__btn reroll-modal__btn--decline" data-use="0">Let it land</button>
-                </div>
-            </div>
-        `;
-        this.container.style.display = '';
-        this.container.querySelectorAll('.reroll-modal__btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const use = (btn as HTMLElement).dataset.use === '1';
-                this.hide();
-                onChoice({ use });
-            });
-        });
-    }
-
-    hide(): void {
-        this.container.style.display = 'none';
-        this.container.innerHTML = '';
+        this.ask({
+            titleHtml: `${escapeHtml(playerName)} has Diving Catch — the ball is landing on ${at}, next to him. Use Diving Catch?`,
+            textHtml: `Yes: he tries to catch it from his own square (a failed catch bounces from there). No: the ball lands on ${at} and bounces.`,
+            extraHtml: `${others}${already}`,
+            yes: 'Diving Catch',
+            no: 'Let it land',
+        }, onChoice);
     }
 }
