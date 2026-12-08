@@ -54,7 +54,7 @@ final class PassSkillNotDoubleCountedTest extends TestCase
         $cilBez = $r->getAccuracyTarget($bez, $bez->requirePlayer(1), PassRange::SHORT_PASS);
         $cilS = $r->getAccuracyTarget($s, $s->requirePlayer(1), PassRange::SHORT_PASS);
 
-        $this->assertSame(
+        self::assertSame(
             $cilBez,
             $cilS,
             'Pass dava RE-ROLL, ne modifikator -- cil hodu musi byt stejny jako bez nej',
@@ -70,7 +70,7 @@ final class PassSkillNotDoubleCountedTest extends TestCase
         $bez = $this->hazec([], 3);
         $s = $this->hazec([SkillName::Accurate], 3);
 
-        $this->assertSame(
+        self::assertSame(
             $r->getAccuracyTarget($bez, $bez->requirePlayer(1), PassRange::SHORT_PASS) - 1,
             $r->getAccuracyTarget($s, $s->requirePlayer(1), PassRange::SHORT_PASS),
             'Accurate modifikator je a ma cil snizit o 1',
@@ -87,7 +87,7 @@ final class PassSkillNotDoubleCountedTest extends TestCase
         $bomba = $r->getAccuracyTarget($ag2, $ag2->requirePlayer(1), PassRange::LONG_BOMB);
         $quick = $r->getAccuracyTarget($ag4, $ag4->requirePlayer(1), PassRange::QUICK_PASS);
 
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             $quick,
             $bomba,
             'dlouha bomba od AG2 musi byt tezsi nez quick pass od AG4 -- na tomhle stoji PHP37',

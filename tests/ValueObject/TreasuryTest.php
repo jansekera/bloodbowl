@@ -13,7 +13,7 @@ final class TreasuryTest extends TestCase
     public function testCreation(): void
     {
         $treasury = new Treasury(1000000);
-        $this->assertSame(1000000, $treasury->getGold());
+        self::assertSame(1000000, $treasury->getGold());
     }
 
     public function testNegativeThrows(): void
@@ -26,9 +26,9 @@ final class TreasuryTest extends TestCase
     {
         $treasury = new Treasury(100000);
 
-        $this->assertTrue($treasury->canAfford(50000));
-        $this->assertTrue($treasury->canAfford(100000));
-        $this->assertFalse($treasury->canAfford(100001));
+        self::assertTrue($treasury->canAfford(50000));
+        self::assertTrue($treasury->canAfford(100000));
+        self::assertFalse($treasury->canAfford(100001));
     }
 
     public function testSpend(): void
@@ -36,8 +36,8 @@ final class TreasuryTest extends TestCase
         $treasury = new Treasury(100000);
         $after = $treasury->spend(60000);
 
-        $this->assertSame(40000, $after->getGold());
-        $this->assertSame(100000, $treasury->getGold()); // immutable
+        self::assertSame(40000, $after->getGold());
+        self::assertSame(100000, $treasury->getGold()); // immutable
     }
 
     public function testSpendInsufficientFunds(): void
@@ -53,8 +53,8 @@ final class TreasuryTest extends TestCase
         $treasury = new Treasury(100000);
         $after = $treasury->add(50000);
 
-        $this->assertSame(150000, $after->getGold());
-        $this->assertSame(100000, $treasury->getGold()); // immutable
+        self::assertSame(150000, $after->getGold());
+        self::assertSame(100000, $treasury->getGold()); // immutable
     }
 
     public function testEquals(): void
@@ -63,14 +63,14 @@ final class TreasuryTest extends TestCase
         $t2 = new Treasury(100000);
         $t3 = new Treasury(200000);
 
-        $this->assertTrue($t1->equals($t2));
-        $this->assertFalse($t1->equals($t3));
+        self::assertTrue($t1->equals($t2));
+        self::assertFalse($t1->equals($t3));
     }
 
     public function testFormat(): void
     {
-        $this->assertSame('1,000,000g', (new Treasury(1000000))->format());
-        $this->assertSame('50,000g', (new Treasury(50000))->format());
-        $this->assertSame('0g', (new Treasury(0))->format());
+        self::assertSame('1,000,000g', (new Treasury(1000000))->format());
+        self::assertSame('50,000g', (new Treasury(50000))->format());
+        self::assertSame('0g', (new Treasury(0))->format());
     }
 }

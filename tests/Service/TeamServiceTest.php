@@ -65,10 +65,10 @@ final class TeamServiceTest extends TestCase
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Reavers');
 
-        $this->assertSame('STest_Reavers', $team->getName());
-        $this->assertSame($this->coachId, $team->getCoachId());
-        $this->assertSame($this->raceId, $team->getRaceId());
-        $this->assertSame(1000000, $team->getTreasury()->getGold());
+        self::assertSame('STest_Reavers', $team->getName());
+        self::assertSame($this->coachId, $team->getCoachId());
+        self::assertSame($this->raceId, $team->getRaceId());
+        self::assertSame(1000000, $team->getTreasury()->getGold());
     }
 
     public function testCreateTeamEmptyName(): void
@@ -95,7 +95,7 @@ final class TeamServiceTest extends TestCase
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Hire');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
 
         // Find lineman template
         $linemanId = null;
@@ -105,25 +105,25 @@ final class TeamServiceTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($linemanId);
+        self::assertNotNull($linemanId);
 
         $player = $this->service->hirePlayer($team->getId(), $linemanId, 'Bob');
 
-        $this->assertSame('Bob', $player->getName());
-        $this->assertSame(1, $player->getNumber());
-        $this->assertSame(6, $player->getStats()->getMovement());
+        self::assertSame('Bob', $player->getName());
+        self::assertSame(1, $player->getNumber());
+        self::assertSame(6, $player->getStats()->getMovement());
 
         // Treasury should be reduced
         $updatedTeam = $this->teamRepository->findById($team->getId());
-        $this->assertNotNull($updatedTeam);
-        $this->assertSame(950000, $updatedTeam->getTreasury()->getGold()); // 1M - 50k
+        self::assertNotNull($updatedTeam);
+        self::assertSame(950000, $updatedTeam->getTreasury()->getGold()); // 1M - 50k
     }
 
     public function testHireBlitzerHasBlock(): void
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Blitz');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
 
         $blitzerId = null;
         foreach ($race->getPositionals() as $pos) {
@@ -132,19 +132,19 @@ final class TeamServiceTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($blitzerId);
+        self::assertNotNull($blitzerId);
 
         $player = $this->service->hirePlayer($team->getId(), $blitzerId, 'Griff');
 
         $skillNames = array_map(fn($s) => $s->getName(), $player->getSkills());
-        $this->assertContains('Block', $skillNames);
+        self::assertContains('Block', $skillNames);
     }
 
     public function testHirePlayerEmptyName(): void
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_NoName');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $templateId = $race->getPositionals()[0]->getId();
 
         $this->expectException(ValidationException::class);
@@ -154,7 +154,7 @@ final class TeamServiceTest extends TestCase
     public function testHirePlayerInvalidTeam(): void
     {
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $templateId = $race->getPositionals()[0]->getId();
 
         $this->expectException(NotFoundException::class);
@@ -165,24 +165,24 @@ final class TeamServiceTest extends TestCase
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Fire');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $templateId = $race->getPositionals()[0]->getId();
 
         $player = $this->service->hirePlayer($team->getId(), $templateId, 'Fired');
-        $this->assertTrue($player->isActive());
+        self::assertTrue($player->isActive());
 
         $this->service->firePlayer($team->getId(), $player->getId());
 
         $fired = $this->playerRepository->findById($player->getId());
-        $this->assertNotNull($fired);
-        $this->assertFalse($fired->isActive());
+        self::assertNotNull($fired);
+        self::assertFalse($fired->isActive());
     }
 
     public function testFirePlayerWrongTeam(): void
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_WrongFire');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $templateId = $race->getPositionals()[0]->getId();
 
         $player = $this->service->hirePlayer($team->getId(), $templateId, 'Wrong');
@@ -198,22 +198,22 @@ final class TeamServiceTest extends TestCase
         $this->service->buyReroll($team->getId());
 
         $updated = $this->teamRepository->findById($team->getId());
-        $this->assertNotNull($updated);
-        $this->assertSame(1, $updated->getRerolls());
-        $this->assertSame(950000, $updated->getTreasury()->getGold()); // 1M - 50k (P321: přehoz lidí 50k, ř. 8885)
+        self::assertNotNull($updated);
+        self::assertSame(1, $updated->getRerolls());
+        self::assertSame(950000, $updated->getTreasury()->getGold()); // 1M - 50k (P321: přehoz lidí 50k, ř. 8885)
     }
 
     public function testBuyApothecary(): void
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Apo');
-        $this->assertFalse($team->hasApothecary());
+        self::assertFalse($team->hasApothecary());
 
         $this->service->buyApothecary($team->getId());
 
         $updated = $this->teamRepository->findById($team->getId());
-        $this->assertNotNull($updated);
-        $this->assertTrue($updated->hasApothecary());
-        $this->assertSame(950000, $updated->getTreasury()->getGold()); // 1M - 50k
+        self::assertNotNull($updated);
+        self::assertTrue($updated->hasApothecary());
+        self::assertSame(950000, $updated->getTreasury()->getGold()); // 1M - 50k
     }
 
     public function testBuyApothecaryTwiceFails(): void
@@ -234,23 +234,23 @@ final class TeamServiceTest extends TestCase
         // Should not appear in active teams
         $teams = $this->teamRepository->findByCoachId($this->coachId);
         $ids = array_map(fn($t) => $t->getId(), $teams);
-        $this->assertNotContains($team->getId(), $ids);
+        self::assertNotContains($team->getId(), $ids);
     }
 
     public function testHireMultiplePlayersNumbersIncrement(): void
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Numbers');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $templateId = $race->getPositionals()[0]->getId();
 
         $p1 = $this->service->hirePlayer($team->getId(), $templateId, 'First');
         $p2 = $this->service->hirePlayer($team->getId(), $templateId, 'Second');
         $p3 = $this->service->hirePlayer($team->getId(), $templateId, 'Third');
 
-        $this->assertSame(1, $p1->getNumber());
-        $this->assertSame(2, $p2->getNumber());
-        $this->assertSame(3, $p3->getNumber());
+        self::assertSame(1, $p1->getNumber());
+        self::assertSame(2, $p2->getNumber());
+        self::assertSame(3, $p3->getNumber());
     }
 
     /**
@@ -262,7 +262,7 @@ final class TeamServiceTest extends TestCase
     {
         $team = $this->service->createTeam($this->coachId, $this->raceId, 'STest_Owner');
         $race = $this->raceRepository->findByIdWithPositionals($this->raceId);
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $linemanId = null;
         foreach ($race->getPositionals() as $pos) {
             if ($pos->getName() === 'Lineman') {
@@ -270,7 +270,7 @@ final class TeamServiceTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($linemanId);
+        self::assertNotNull($linemanId);
 
         return $this->service->hirePlayer($team->getId(), $linemanId, 'Owned')->getId();
     }
@@ -287,7 +287,7 @@ final class TeamServiceTest extends TestCase
         $playerId = $this->hireOwnLineman();
 
         $offer = $this->service->getAvailableSkillsForPlayer($playerId, $this->coachId);
-        $this->assertFalse($offer['can_advance']); // nově najatý hráč nemá SPP — ale vlastník nabídku vidí
+        self::assertFalse($offer['can_advance']); // nově najatý hráč nemá SPP — ale vlastník nabídku vidí
     }
 
     public function testOtherCoachCannotReadAvailableSkillsOfForeignPlayer(): void

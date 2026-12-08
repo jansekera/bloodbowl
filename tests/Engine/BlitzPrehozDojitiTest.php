@@ -38,14 +38,14 @@ final class BlitzPrehozDojitiTest extends TestCase
             ->build();
 
         $r1 = $this->kouc([1])->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 3]);
-        $this->assertNotNull($r1->getNewState()->getPendingReroll(), 'nepovedený úhyb ⇒ otázka na přehoz');
+        self::assertNotNull($r1->getNewState()->getPendingReroll(), 'nepovedený úhyb ⇒ otázka na přehoz');
 
         // přehoz úhybu 6, kostka bloku 6 (POW), brnění 3+3
         $r2 = $this->kouc([6, 6, 3, 3])->resolve($r1->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
         $typy = array_map(static fn($e) => $e->getType(), $r2->getEvents());
-        $this->assertContains('block', $typy, 'rána blitzu po přehozu padla');
+        self::assertContains('block', $typy, 'rána blitzu po přehozu padla');
         $poz = $r2->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertSame([5, 5], [$poz->getX(), $poz->getY()]);
+        self::assertSame([5, 5], [$poz->getX(), $poz->getY()]);
     }
 }

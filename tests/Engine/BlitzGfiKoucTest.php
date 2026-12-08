@@ -42,10 +42,10 @@ final class BlitzGfiKoucTest extends TestCase
         $r = $this->kouc([1])->resolve($this->blitz(), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
         $q = $r->getNewState()->getPendingReroll();
-        $this->assertNotNull($q, 'kouč dostane otázku');
-        $this->assertSame('gfi', $q->getRollType()->value);
-        $this->assertSame([5, 5], [$q->getTargetX(), $q->getTargetY()]);
-        $this->assertFalse($r->isTurnover(), 'pád ještě neplatí');
+        self::assertNotNull($q, 'kouč dostane otázku');
+        self::assertSame('gfi', $q->getRollType()->value);
+        self::assertSame([5, 5], [$q->getTargetX(), $q->getTargetY()]);
+        self::assertFalse($r->isTurnover(), 'pád ještě neplatí');
     }
 
     public function testTymovyPrehozGfiBlitzuRanaProbehne(): void
@@ -54,7 +54,7 @@ final class BlitzGfiKoucTest extends TestCase
         // přehoz GFI 4 projde; kostka bloku a dál výplň
         $r = $this->kouc(array_merge([4], array_fill(0, 12, 3)))->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
-        $this->assertNotContains('player_fell', array_map(static fn($e) => $e->getType(), array_filter($r->getEvents(), static fn($e) => ($e->getData()['playerId'] ?? null) === 1)), 'útočník nespadl');
+        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertNotContains('player_fell', array_map(static fn($e) => $e->getType(), array_filter($r->getEvents(), static fn($e) => ($e->getData()['playerId'] ?? null) === 1)), 'útočník nespadl');
     }
 }

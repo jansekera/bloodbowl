@@ -32,8 +32,8 @@ final class BlitzBlockCostTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3]));   // PUSHED
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(
+        self::assertFalse($result->isTurnover());
+        self::assertSame(
             5,
             $result->getNewState()->requirePlayer(1)->getMovementRemaining(),
             'rana v blitzu nestrhla pole pohybu',
@@ -54,9 +54,9 @@ final class BlitzBlockCostTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([1, 1, 1, 1, 1]));
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isTurnover(), 'neuspesne GFI na ranu neni turnover');
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(
+        self::assertTrue($result->isTurnover(), 'neuspesne GFI na ranu neni turnover');
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(
             6,
             $result->getNewState()->requirePlayer(2)->requirePosition()->getX(),
             'rana se hodila, ackoli blitzujici padl na GFI',
@@ -64,8 +64,8 @@ final class BlitzBlockCostTest extends TestCase
         // Samotny pad by vysel i bez opravy (kostka 1 = ATTACKER DOWN) -- rozlisi
         // to az udalosti: hazelo se GFI a rana se NEHODILA.
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('gfi', $types, 'na ranu se GFI nehazelo');
-        $this->assertNotContains('block', $types, 'rana se hodila');
+        self::assertContains('gfi', $types, 'na ranu se GFI nehazelo');
+        self::assertNotContains('block', $types, 'rana se hodila');
     }
 
     /**
@@ -88,15 +88,15 @@ final class BlitzBlockCostTest extends TestCase
         $dice = new FixedDiceRoller([1, 6, 6, 1, 1, 1]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $hrac = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::STUNNED, $hrac->getState(), 'ř. 1703: hází se na zranění');
-        $this->assertSame([5, 7], [$hrac->requirePosition()->getX(), $hrac->requirePosition()->getY()], 'padá na vlastním poli');
+        self::assertSame(PlayerState::STUNNED, $hrac->getState(), 'ř. 1703: hází se na zranění');
+        self::assertSame([5, 7], [$hrac->requirePosition()->getX(), $hrac->requirePosition()->getY()], 'padá na vlastním poli');
         $ball = $result->getNewState()->getBall();
-        $this->assertFalse($ball->isHeld(), 'ř. 678-679: nosič míč upustí');
-        $this->assertFalse($ball->getPosition()?->equals($hrac->requirePosition()), 'ř. 680: míč z pole pádu odskočí');
-        $this->assertSame(6, $dice->getRollCount());
-        $this->assertNotContains('block', array_map(fn($e) => $e->getType(), $result->getEvents()), 'rána se nehodila');
+        self::assertFalse($ball->isHeld(), 'ř. 678-679: nosič míč upustí');
+        self::assertFalse($ball->getPosition()?->equals($hrac->requirePosition()), 'ř. 680: míč z pole pádu odskočí');
+        self::assertSame(6, $dice->getRollCount());
+        self::assertNotContains('block', array_map(fn($e) => $e->getType(), $result->getEvents()), 'rána se nehodila');
     }
 
     public function testWithNoMovementAndNoGfiLeftNoBlockIsThrown(): void
@@ -113,10 +113,10 @@ final class BlitzBlockCostTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([]));
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(6, $result->getNewState()->requirePlayer(2)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(6, $result->getNewState()->requirePlayer(2)->requirePosition()->getX());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('block', $types, 'rana bez zaplaceni');
+        self::assertNotContains('block', $types, 'rana bez zaplaceni');
     }
 
     public function testTheApproachLeavesASquareToPayForTheBlock(): void
@@ -134,9 +134,9 @@ final class BlitzBlockCostTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([6, 3, 3, 3]));
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(-1, $result->getNewState()->requirePlayer(1)->getMovementRemaining());
-        $this->assertSame(
+        self::assertFalse($result->isTurnover());
+        self::assertSame(-1, $result->getNewState()->requirePlayer(1)->getMovementRemaining());
+        self::assertSame(
             7,
             $result->getNewState()->requirePlayer(2)->requirePosition()->getX(),
             'rana se nehodila',
@@ -157,15 +157,15 @@ final class BlitzBlockCostTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([6, 6, 6, 3, 3, 3, 3]));
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(
+        self::assertFalse($result->isTurnover());
+        self::assertSame(
             6,
             $result->getNewState()->requirePlayer(2)->requirePosition()->getX(),
             'rana se hodila bez zaplaceni',
         );
         // Kdyz rana nebude, je GFI ciste riziko: priblizeni jde jen normalnim pohybem.
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('gfi', $types, 'dosel na GFI, ackoli ranu stejne nezaplati');
-        $this->assertSame(3, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertNotContains('gfi', $types, 'dosel na GFI, ackoli ranu stejne nezaplati');
+        self::assertSame(3, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 }

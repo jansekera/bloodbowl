@@ -38,13 +38,13 @@ final class AlwaysHungryTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('always_hungry', $types);
-        $this->assertContains('throw_team_mate', $types);
+        self::assertContains('always_hungry', $types);
+        self::assertContains('throw_team_mate', $types);
 
         // Check always_hungry event was successful (not eaten)
         foreach ($result->getEvents() as $event) {
             if ($event->getType() === 'always_hungry') {
-                $this->assertFalse($event->getData()['eaten']);
+                self::assertFalse($event->getData()['eaten']);
             }
         }
     }
@@ -69,17 +69,17 @@ final class AlwaysHungryTest extends TestCase
             'targetY' => 7,
         ]);
 
-        $this->assertFalse($result->isTurnover()); // bez mice to turnover neni (r. 382-384)
+        self::assertFalse($result->isTurnover()); // bez mice to turnover neni (r. 382-384)
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('always_hungry', $types);
-        $this->assertContains('always_hungry_eat', $types);
-        $this->assertNotContains('throw_team_mate', $types);
+        self::assertContains('always_hungry', $types);
+        self::assertContains('always_hungry_eat', $types);
+        self::assertNotContains('throw_team_mate', $types);
 
         // Snezeny = MRTVY, bez lekarnika a Regeneration
         $projectile = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::DEAD, $projectile->getState());
-        $this->assertNull($projectile->getPosition());
+        self::assertSame(PlayerState::DEAD, $projectile->getState());
+        self::assertNull($projectile->getPosition());
     }
 
     public function testAlwaysHungryTeamRerollSaves(): void
@@ -104,12 +104,12 @@ final class AlwaysHungryTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('reroll', $types);
-        $this->assertContains('throw_team_mate', $types);
+        self::assertContains('reroll', $types);
+        self::assertContains('throw_team_mate', $types);
 
         // Projectile survived
         $projectile = $result->getNewState()->requirePlayer(2);
-        $this->assertNotSame(PlayerState::INJURED, $projectile->getState());
+        self::assertNotSame(PlayerState::INJURED, $projectile->getState());
     }
 
     public function testAlwaysHungryTeamRerollFailsStillEaten(): void
@@ -131,9 +131,9 @@ final class AlwaysHungryTest extends TestCase
             'targetY' => 7,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $projectile = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::DEAD, $projectile->getState());
+        self::assertSame(PlayerState::DEAD, $projectile->getState());
     }
 
     public function testAlwaysHungryEatsBallCarrier(): void
@@ -158,9 +158,9 @@ final class AlwaysHungryTest extends TestCase
 
         // Mic spadl a odskocil o jedno pole od snezeneho; hozeny s micem neprisel = turnover (r. 382-384)
         $ball = $result->getNewState()->getBall();
-        $this->assertFalse($ball->isHeld());
-        $this->assertSame(1, $ball->requirePosition()->distanceTo(new \App\ValueObject\Position(6, 7)));
-        $this->assertTrue($result->isTurnover());
+        self::assertFalse($ball->isHeld());
+        self::assertSame(1, $ball->requirePosition()->distanceTo(new \App\ValueObject\Position(6, 7)));
+        self::assertTrue($result->isTurnover());
     }
 
     public function testAlwaysHungryWithLonerReroll(): void
@@ -184,11 +184,11 @@ final class AlwaysHungryTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('loner', $types);
-        $this->assertContains('always_hungry', $types);
+        self::assertContains('loner', $types);
+        self::assertContains('always_hungry', $types);
 
         $projectile = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::DEAD, $projectile->getState());
+        self::assertSame(PlayerState::DEAD, $projectile->getState());
     }
 
     public function testAlwaysHungryRoll1IsBad6IsGood(): void
@@ -212,8 +212,8 @@ final class AlwaysHungryTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('always_hungry', $types);
-        $this->assertContains('throw_team_mate', $types);
+        self::assertContains('always_hungry', $types);
+        self::assertContains('throw_team_mate', $types);
     }
 
     /** Druhy hod 2-6: vysmekne se, hod je fumble -- dopada na sve puvodni pole (r. 7792-7795, 8613). */
@@ -233,7 +233,7 @@ final class AlwaysHungryTest extends TestCase
         ]);
 
         $projectile = $result->getNewState()->requirePlayer(2);
-        $this->assertNotSame(PlayerState::DEAD, $projectile->getState());
-        $this->assertSame([6, 7], [$projectile->requirePosition()->getX(), $projectile->requirePosition()->getY()]);
+        self::assertNotSame(PlayerState::DEAD, $projectile->getState());
+        self::assertSame([6, 7], [$projectile->requirePosition()->getX(), $projectile->requirePosition()->getY()]);
     }
 }

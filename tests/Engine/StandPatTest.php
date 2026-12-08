@@ -43,7 +43,7 @@ final class StandPatTest extends TestCase
             ->build();
 
         // SEBEKONTROLA: hráč na začátku opravdu ještě může jednat.
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(1)->canAct(),
             'fixtura je vadná: hráč už jednal, volba nehrát nemá co ušetřit',
         );
@@ -57,19 +57,19 @@ final class StandPatTest extends TestCase
             ['playerId' => 1],
         );
 
-        $this->assertSame(
+        self::assertSame(
             0,
             $dice->getRollCount(),
             'neaktivovaný hráč házel -- to je přesně to, co se nesmí',
         );
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
 
         $after = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($after->hasActed(), 'hráč zůstal aktivovatelný');
-        $this->assertTrue($after->hasMoved(), 'hráč zůstal pohyblivý');
+        self::assertTrue($after->hasActed(), 'hráč zůstal aktivovatelný');
+        self::assertTrue($after->hasMoved(), 'hráč zůstal pohyblivý');
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertSame(['stand_pat'], $types);
+        self::assertSame(['stand_pat'], $types);
     }
 
     public function testPositiveControlTheSameBigGuyDoesRollWhenHeActs(): void
@@ -98,7 +98,7 @@ final class StandPatTest extends TestCase
             ['playerId' => 1, 'x' => 6, 'y' => 7],
         );
 
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             0,
             $dice->getRollCount(),
             'měřidlo je vadné: ani skutečná akce big guye nevyvolala hod',
@@ -119,12 +119,12 @@ final class StandPatTest extends TestCase
             fn(array $a) => $a['type'] === ActionType::STAND_PAT->value,
         ));
 
-        $this->assertCount(1, $offered($state), 'volba nehrát se vůbec nenabídla');
+        self::assertCount(1, $offered($state), 'volba nehrát se vůbec nenabídla');
 
         $done = $state->withPlayer(
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
-        $this->assertSame(
+        self::assertSame(
             [],
             $offered($done),
             'volba nehrát se nabízí i hráči, který už jednal',
@@ -159,12 +159,12 @@ final class StandPatTest extends TestCase
 
         $types = array_column((new RulesEngine())->getAvailableActions($state), 'type');
 
-        $this->assertContains(
+        self::assertContains(
             ActionType::BALL_AND_CHAIN->value,
             $types,
             'fixtura je vadná: B&C hráči se nenabízí ani jeho vlastní akce',
         );
-        $this->assertContains(
+        self::assertContains(
             ActionType::STAND_PAT->value,
             $types,
             'Ball & Chain hráč nedostal volbu nehrát, kterou podle pravidel má',
@@ -177,8 +177,8 @@ final class StandPatTest extends TestCase
             ActionType::STAND_PAT,
             ['playerId' => 1],
         );
-        $this->assertSame(0, $dice->getRollCount(), 'koule se roztočila, ač hráč nehrál');
-        $this->assertFalse($result->isTurnover());
+        self::assertSame(0, $dice->getRollCount(), 'koule se roztočila, ač hráč nehrál');
+        self::assertFalse($result->isTurnover());
     }
 
     /** `RulesEngine` STAND_PAT sam nabizi -- validace na nem nesmi spadnout (UnhandledMatchError). */
@@ -190,13 +190,13 @@ final class StandPatTest extends TestCase
             ->build();
         $engine = new \App\Engine\RulesEngine();
 
-        $this->assertSame([], $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 1]));
-        $this->assertNotSame(
+        self::assertSame([], $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 1]));
+        self::assertNotSame(
             [],
             $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 2]),
             'hrac soupere se neaktivuje za nas',
         );
-        $this->assertNotSame([], $engine->validate($state, ActionType::STAND_PAT, []));
+        self::assertNotSame([], $engine->validate($state, ActionType::STAND_PAT, []));
     }
 
     /** STAND_PAT se nabizi i LEZICIMU (`canMove`) -- validace ho nesmi odmitnout. */
@@ -212,7 +212,7 @@ final class StandPatTest extends TestCase
             $engine->getAvailableActions($state),
             fn(array $a) => $a['type'] === ActionType::STAND_PAT->value && ($a['playerId'] ?? null) === 1,
         );
-        $this->assertNotSame([], $nabidnuto, 'fixtura: lezicimu se STAND_PAT nabizi');
-        $this->assertSame([], $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 1]));
+        self::assertNotSame([], $nabidnuto, 'fixtura: lezicimu se STAND_PAT nabizi');
+        self::assertSame([], $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 1]));
     }
 }

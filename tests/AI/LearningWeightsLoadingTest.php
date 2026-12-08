@@ -49,13 +49,13 @@ final class LearningWeightsLoadingTest extends TestCase
         unlink($path);
 
         // ⛔ Tohle je ta vada: dřív vyšla délka 5.
-        $this->assertCount(
+        self::assertCount(
             FeatureExtractor::NUM_FEATURES,
             $w,
             'vektor vah musí mít tolik prvků, kolik je příznaků',
         );
-        $this->assertSame(0.25, $w[0], 'první váha se má vzít z value_weights');
-        $this->assertSame(-0.5, $w[69], 'a poslední natrénovaná taky');
+        self::assertSame(0.25, $w[0], 'první váha se má vzít z value_weights');
+        self::assertSame(-0.5, $w[69], 'a poslední natrénovaná taky');
     }
 
     public function testShorterWeightVectorIsPaddedNotSilentlyTruncatedByDotProduct(): void
@@ -74,10 +74,10 @@ final class LearningWeightsLoadingTest extends TestCase
         $w = (new LearningAICoach($path, 0.0))->getWeights();
         unlink($path);
 
-        $this->assertCount(73, $w);
-        $this->assertSame(0.125, $w[69], 'natrénované indexy se nesmí posunout');
-        $this->assertSame(0.0, $w[70], 'nové příznaky dostanou nulu');
-        $this->assertSame(0.0, $w[72]);
+        self::assertCount(73, $w);
+        self::assertSame(0.125, $w[69], 'natrénované indexy se nesmí posunout');
+        self::assertSame(0.0, $w[70], 'nové příznaky dostanou nulu');
+        self::assertSame(0.0, $w[72]);
     }
 
     public function testFlatLegacyListStillLoads(): void
@@ -88,15 +88,15 @@ final class LearningWeightsLoadingTest extends TestCase
         $w = (new LearningAICoach($path, 0.0))->getWeights();
         unlink($path);
 
-        $this->assertCount(73, $w);
-        $this->assertSame(0.5, $w[0]);
-        $this->assertSame(0.5, $w[72]);
+        self::assertCount(73, $w);
+        self::assertSame(0.5, $w[0]);
+        self::assertSame(0.5, $w[72]);
     }
 
     public function testNoFileGivesZeroWeightsOfTheRightLength(): void
     {
         $w = (new LearningAICoach(null, 0.0))->getWeights();
-        $this->assertCount(FeatureExtractor::NUM_FEATURES, $w);
-        $this->assertSame(0.0, $w[0]);
+        self::assertCount(FeatureExtractor::NUM_FEATURES, $w);
+        self::assertSame(0.0, $w[0]);
     }
 }

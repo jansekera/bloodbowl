@@ -49,8 +49,8 @@ final class BlockDieChooserTest extends TestCase
         $r = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $pending = $r->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending, 'fixtura: blok čeká na volbu kostky');
-        $this->assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $pending->getFaces()));
+        self::assertNotNull($pending, 'fixtura: blok čeká na volbu kostky');
+        self::assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $pending->getFaces()));
 
         return [$resolver, $r->getNewState()];
     }
@@ -58,11 +58,11 @@ final class BlockDieChooserTest extends TestCase
     public function testVolbuUtocnikaServerNeprijmeKdyzVybiraObranceAi(): void
     {
         [, $state] = $this->cekajiciBlok(TeamSide::AWAY);
-        $this->assertFalse($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá obránce');
+        self::assertFalse($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá obránce');
 
         $errors = (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertNotSame([], $errors, 'ř. 633-634: kostku vybírá trenér silnějšího hráče, ne útočník');
+        self::assertNotSame([], $errors, 'ř. 633-634: kostku vybírá trenér silnějšího hráče, ne útočník');
     }
 
     public function testObranceAiSiVybereKostkuSam(): void
@@ -70,12 +70,12 @@ final class BlockDieChooserTest extends TestCase
         [$resolver, $state] = $this->cekajiciBlok(TeamSide::AWAY);
 
         // Útočník jen potvrdí hod (bez faceIndex); kostku volí kouč obránce = Attacker Down.
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, []));
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, []));
         $r = $resolver->resolve($state, ActionType::CHOOSE_BLOCK_DIE, []);
 
-        $this->assertTrue($r->isTurnover(), 'obránce zvolil Attacker Down');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->isTurnover(), 'obránce zvolil Attacker Down');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testFaceIndexOdUtocnikaVolbuObranceAiNezmeni(): void
@@ -85,8 +85,8 @@ final class BlockDieChooserTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState(), 'ř. 633-634: obránce si Defender Down nevybere');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState(), 'ř. 633-634: obránce si Defender Down nevybere');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testUtocnikSmiPrehoditIKdyzVybiraObrance(): void
@@ -98,25 +98,25 @@ final class BlockDieChooserTest extends TestCase
         // (Dřívější podoba testu se ptala jen validace, která je pro REROLL_BLOCK prázdná
         //  v jakémkoli stavu -- nemohla spadnout. Review P186.)
         [$resolver, $state] = $this->cekajiciBlok(TeamSide::AWAY, rerolls: 1, dalsiKostky: [5, 3]);
-        $this->assertFalse($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá obránce');
+        self::assertFalse($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá obránce');
 
         $nabidka = array_column((new RulesEngine())->getAvailableActions($state), 'type');
-        $this->assertContains(ActionType::REROLL_BLOCK->value, $nabidka, 'přehoz se útočníkovi nabízí');
+        self::assertContains(ActionType::REROLL_BLOCK->value, $nabidka, 'přehoz se útočníkovi nabízí');
 
         $r = $resolver->resolve($state, ActionType::REROLL_BLOCK, ['type' => 'team']);
 
         $pending = $r->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending, 'blok dál čeká na výběr kostky');
-        $this->assertSame(
+        self::assertNotNull($pending, 'blok dál čeká na výběr kostky');
+        self::assertSame(
             ['defender_stumbles', 'pushed'],
             array_map(fn($f) => $f->value, $pending->getFaces()),
             'ř. 920-924: obě kostky bloku jsou přehozené',
         );
-        $this->assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'přehoz zaplatil tým útočníka');
-        $this->assertFalse($pending->isAttackerChooses(), 'vybírá dál obránce');
+        self::assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'přehoz zaplatil tým útočníka');
+        self::assertFalse($pending->isAttackerChooses(), 'vybírá dál obránce');
         // ř. 925-927: tentýž hod se nepřehazuje podruhé.
-        $this->assertFalse($pending->isTeamRerollAvailable());
-        $this->assertNotContains(
+        self::assertFalse($pending->isTeamRerollAvailable());
+        self::assertNotContains(
             ActionType::REROLL_BLOCK->value,
             array_column((new RulesEngine())->getAvailableActions($r->getNewState()), 'type'),
         );
@@ -126,13 +126,13 @@ final class BlockDieChooserTest extends TestCase
     {
         // Obránce ST 2 ⇒ 2 kostky, vybírá útočník (člověk): jeho faceIndex platí.
         [$resolver, $state] = $this->cekajiciBlok(TeamSide::AWAY, silaObrance: 2);
-        $this->assertTrue($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá útočník');
+        self::assertTrue($state->getPendingBlock()?->isAttackerChooses(), 'fixtura: vybírá útočník');
 
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
-        $this->assertNotSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, []), 'člověk musí kostku určit');
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
+        self::assertNotSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, []), 'člověk musí kostku určit');
         $r = $resolver->resolve($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testHraBezAiObranceClovekVybiraVDialogu(): void
@@ -140,9 +140,9 @@ final class BlockDieChooserTest extends TestCase
         // Bez AI (hot-seat) sedí u dialogu i trenér obránce: volba kostky se přijme.
         [$resolver, $state] = $this->cekajiciBlok(null);
 
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 1]));
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 1]));
         $r = $resolver->resolve($state, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 1]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 }

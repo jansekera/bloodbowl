@@ -56,7 +56,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         $r = new ActionResolver(new FixedDiceRoller($kostky));
         $r->setInteractiveBlocks(true);
         $hod = $r->resolve($s, $akce, ['playerId' => 1, 'targetId' => 2])->getNewState();
-        $this->assertNotNull($hod->getPendingBlock(), 'fixtura: čeká volba kostky');
+        self::assertNotNull($hod->getPendingBlock(), 'fixtura: čeká volba kostky');
 
         $r2 = new ActionResolver(new FixedDiceRoller(array_fill(0, 12, 3)));
         $r2->setInteractiveBlocks(true);
@@ -77,22 +77,22 @@ final class StandFirmFrenzyPastTest extends TestCase
         $r = new ActionResolver(new FixedDiceRoller([3, 3]));
         $r->setInteractiveBlocks(true);
         $p = $r->resolve($this->past()->build(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState()->getPendingBlock();
-        $this->assertNotNull($p);
-        $this->assertCount(2, $p->getFaces());
-        $this->assertTrue($p->isAttackerChooses());
+        self::assertNotNull($p);
+        self::assertCount(2, $p->getFaces());
+        self::assertTrue($p->isAttackerChooses());
     }
 
     public function testPastAINepouzijeStandFirm(): void
     {
         $s = $this->blok($this->past()->build());
 
-        $this->assertSame([7, 8], $this->pole($s, 2), 'obránce se nechal odtlačit');
-        $this->assertSame([6, 7], $this->pole($s, 1), 'Frenzy následuje');
+        self::assertSame([7, 8], $this->pole($s, 2), 'obránce se nechal odtlačit');
+        self::assertSame([6, 7], $this->pole($s, 1), 'Frenzy následuje');
         $druhy = $s->getPendingBlock();
-        $this->assertNotNull($druhy, 'druhý blok Frenzy z nového pole');
-        $this->assertTrue($druhy->isFrenzy());
-        $this->assertCount(2, $druhy->getFaces());
-        $this->assertFalse($druhy->isAttackerChooses(), 'z nového pole volí obránce');
+        self::assertNotNull($druhy, 'druhý blok Frenzy z nového pole');
+        self::assertTrue($druhy->isFrenzy());
+        self::assertCount(2, $druhy->getFaces());
+        self::assertFalse($druhy->isAttackerChooses(), 'z nového pole volí obránce');
     }
 
     /**
@@ -110,8 +110,8 @@ final class StandFirmFrenzyPastTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 7, 6, id: 4)
             ->withBallOffPitch()->build();
         $s = $this->blok($s, [6, 3, 3]);   // Dauntless 6 (1+6 > 6) ⇒ 7:6, dvě kostky útočníka; Pushed
-        $this->assertSame([7, 8], $this->pole($s, 2), 'obránce se nechal odtlačit');
-        $this->assertSame([6, 7], $this->pole($s, 1), 'Frenzy následuje');
+        self::assertSame([7, 8], $this->pole($s, 2), 'obránce se nechal odtlačit');
+        self::assertSame([6, 7], $this->pole($s, 1), 'Frenzy následuje');
     }
 
     public function testBezHorsichKostekPouzije(): void
@@ -119,22 +119,22 @@ final class StandFirmFrenzyPastTest extends TestCase
         // bez pomocníků: 3:3 = 1 kostka ze stejného i z nového pole ⇒ není horší
         $s = $this->blok($this->past(pomocnici: false)->build(), [3]);
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
-        $this->assertSame([5, 7], $this->pole($s, 1));
+        self::assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([5, 7], $this->pole($s, 1));
     }
 
     public function testNosicMicePouzije(): void
     {
         $s = $this->blok($this->past()->withBallCarried(2)->build());
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testUtocnikBezFrenzyPouzije(): void
     {
         $s = $this->blok($this->past(utocnik: [])->build());
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testDoDavuPouzije(): void
@@ -150,7 +150,7 @@ final class StandFirmFrenzyPastTest extends TestCase
             ->build();
         $s = $this->blok($s);
 
-        $this->assertSame([5, 0], $this->pole($s, 2), 'do davu ne');
+        self::assertSame([5, 0], $this->pole($s, 2), 'do davu ne');
     }
 
     public function testStumblesBezDodgeObranceSpadnePouzije(): void
@@ -158,7 +158,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         // Defender Stumbles bez Dodge ⇒ obránce leží, druhý blok nebude ani bez Stand Firm
         $s = $this->blok($this->past()->build(), [5, 5]);
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testStumblesSDodgeJePast(): void
@@ -166,7 +166,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         // s Dodge obránce Stumbles ustojí ⇒ druhý blok z nového pole ⇒ past
         $s = $this->blok($this->past(obrance: [SkillName::StandFirm, SkillName::Dodge])->build(), [5, 5]);
 
-        $this->assertSame([7, 8], $this->pole($s, 2));
+        self::assertSame([7, 8], $this->pole($s, 2));
     }
 
     /**
@@ -179,9 +179,9 @@ final class StandFirmFrenzyPastTest extends TestCase
     {
         $s = $this->blok($this->past(obrance: [SkillName::StandFirm, SkillName::Fend], pomocnici: false)->build(), [3]);
 
-        $this->assertSame(7, $this->pole($s, 2)[0], 'obránce se nechal odtlačit');
-        $this->assertSame([5, 7], $this->pole($s, 1), 'Fend: útočník nenásleduje');
-        $this->assertNull($s->getPendingBlock(), 'druhá rána odpadla');
+        self::assertSame(7, $this->pole($s, 2)[0], 'obránce se nechal odtlačit');
+        self::assertSame([5, 7], $this->pole($s, 1), 'Fend: útočník nenásleduje');
+        self::assertNull($s->getPendingBlock(), 'druhá rána odpadla');
     }
 
     public function testZakorenenyUtocnikNepouzije(): void
@@ -190,9 +190,9 @@ final class StandFirmFrenzyPastTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(1)->withRooted(true));
         $s = $this->blok($s, [3]);
 
-        $this->assertSame(7, $this->pole($s, 2)[0]);
-        $this->assertSame([5, 7], $this->pole($s, 1));
-        $this->assertNull($s->getPendingBlock());
+        self::assertSame(7, $this->pole($s, 2)[0]);
+        self::assertSame([5, 7], $this->pole($s, 1));
+        self::assertNull($s->getPendingBlock());
     }
 
     public function testFendADavPouzije(): void
@@ -204,14 +204,14 @@ final class StandFirmFrenzyPastTest extends TestCase
             ->build();
         $s = $this->blok($s, [3]);
 
-        $this->assertSame([5, 0], $this->pole($s, 2), 'do davu ne');
+        self::assertSame([5, 0], $this->pole($s, 2), 'do davu ne');
     }
 
     public function testFendANosicPouzije(): void
     {
         $s = $this->blok($this->past(obrance: [SkillName::StandFirm, SkillName::Fend], pomocnici: false)->withBallCarried(2)->build(), [3]);
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testFendAJuggernautVBlitzuStandFirmNeplatiAUtocnikNasleduje(): void
@@ -221,9 +221,9 @@ final class StandFirmFrenzyPastTest extends TestCase
         $s = $this->past(utocnik: [SkillName::Frenzy, SkillName::Juggernaut], obrance: [SkillName::StandFirm, SkillName::Fend], pomocnici: false)->build();
         $s = $this->blok($s, [3], ActionType::BLITZ);
 
-        $this->assertSame(7, $this->pole($s, 2)[0]);
-        $this->assertSame([6, 7], $this->pole($s, 1), 'Fend proti Juggernautovi v blitzu neplatí');
-        $this->assertNotNull($s->getPendingBlock(), 'druhá rána Frenzy');
+        self::assertSame(7, $this->pole($s, 2)[0]);
+        self::assertSame([6, 7], $this->pole($s, 1), 'Fend proti Juggernautovi v blitzu neplatí');
+        self::assertNotNull($s->getPendingBlock(), 'druhá rána Frenzy');
     }
 
     public function testBlitzSGfiNaDruhouRanuJePast(): void
@@ -233,7 +233,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(1)->withMovementRemaining(0));
         $s = $this->blok($s, [3, 3, 3], ActionType::BLITZ);   // GFI 3, kostky 3,3
 
-        $this->assertSame([7, 8], $this->pole($s, 2));
+        self::assertSame([7, 8], $this->pole($s, 2));
     }
 
     public function testBlitzBezPohybuNaDruhouRanuPouzije(): void
@@ -243,7 +243,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(1)->withMovementRemaining(-1));
         $s = $this->blok($s, [3, 3, 3], ActionType::BLITZ);
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testMultipleBlockPouzije(): void
@@ -253,7 +253,7 @@ final class StandFirmFrenzyPastTest extends TestCase
         $r = new ActionResolver(new FixedDiceRoller(array_fill(0, 30, 3)));
         $s = $r->resolve($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 9])->getNewState();
 
-        $this->assertSame([6, 7], $this->pole($s, 2));
+        self::assertSame([6, 7], $this->pole($s, 2));
     }
 
     public function testAIHracSeStandFirmVRetezuDrziIPriPasti(): void
@@ -271,10 +271,10 @@ final class StandFirmFrenzyPastTest extends TestCase
             ->build();
         $s = $this->blok($s);
 
-        $this->assertSame([7, 8], $this->pole($s, 2), 'obránce Stand Firm nepoužil');
-        $this->assertSame(8, $this->pole($s, 4)[0], 'řetěz odtlačil hráče bez Stand Firm');
-        $this->assertSame([7, 6], $this->pole($s, 5));
-        $this->assertSame([7, 7], $this->pole($s, 6));
+        self::assertSame([7, 8], $this->pole($s, 2), 'obránce Stand Firm nepoužil');
+        self::assertSame(8, $this->pole($s, 4)[0], 'řetěz odtlačil hráče bez Stand Firm');
+        self::assertSame([7, 6], $this->pole($s, 5));
+        self::assertSame([7, 7], $this->pole($s, 6));
     }
 
     public function testSideStepPrehraniDaTotezPoleJakoOdtlaceni(): void
@@ -288,20 +288,20 @@ final class StandFirmFrenzyPastTest extends TestCase
             ->build();
         $s = $this->blok($s);
 
-        $this->assertSame([7, 6], $this->pole($s, 2), 'Side Step, Stand Firm nepoužit');
-        $this->assertSame([6, 7], $this->pole($s, 1));
+        self::assertSame([7, 6], $this->pole($s, 2), 'Side Step, Stand Firm nepoužit');
+        self::assertSame([6, 7], $this->pole($s, 1));
     }
 
     public function testDruhaRanaFrenzyStandFirmPouzije(): void
     {
         // Po odmítnutí v pasti: druhá rána (Pushed) už další ránu nespouští ⇒ Stand Firm
         $s = $this->blok($this->past()->build());
-        $this->assertNotNull($s->getPendingBlock());
+        self::assertNotNull($s->getPendingBlock());
         $r = new ActionResolver(new FixedDiceRoller(array_fill(0, 12, 3)));
         $r->setInteractiveBlocks(true);
         $po = $r->resolve($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState();
 
-        $this->assertSame([7, 8], $this->pole($po, 2), 've druhé ráně drží pole');
-        $this->assertNull($po->getPendingBlock());
+        self::assertSame([7, 8], $this->pole($po, 2), 've druhé ráně drží pole');
+        self::assertNull($po->getPendingBlock());
     }
 }

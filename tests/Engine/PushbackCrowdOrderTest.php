@@ -51,11 +51,11 @@ final class PushbackCrowdOrderTest extends TestCase
 
         $r = $this->blok($state);
 
-        $this->assertNotContains('crowd_surf', $this->typy($r), 'ř. 639: volné pole na hřišti má přednost před davem');
+        self::assertNotContains('crowd_surf', $this->typy($r), 'ř. 639: volné pole na hřišti má přednost před davem');
         $obrance = $r->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $obrance->getState());
-        $this->assertSame(11, $obrance->requirePosition()->getX());
-        $this->assertContains($obrance->requirePosition()->getY(), [0, 1]);
+        self::assertSame(PlayerState::STANDING, $obrance->getState());
+        self::assertSame(11, $obrance->requirePosition()->getX());
+        self::assertContains($obrance->requirePosition()->getY(), [0, 1]);
     }
 
     public function testSikmoKLajneJdeOdtlacenyNaJedineVolnePole(): void
@@ -68,9 +68,9 @@ final class PushbackCrowdOrderTest extends TestCase
 
         $r = $this->blok($state);
 
-        $this->assertNotContains('crowd_surf', $this->typy($r), 'ř. 639: volné pole na hřišti má přednost před davem');
+        self::assertNotContains('crowd_surf', $this->typy($r), 'ř. 639: volné pole na hřišti má přednost před davem');
         $pos = $r->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([7, 0], [$pos->getX(), $pos->getY()]);
+        self::assertSame([7, 0], [$pos->getX(), $pos->getY()]);
     }
 
     public function testBezVolnehoPoleNaHristiJdeOdtlacenyDoDavuNeDoRetezu(): void
@@ -86,8 +86,8 @@ final class PushbackCrowdOrderTest extends TestCase
 
         $r = $this->blok($state);
 
-        $this->assertContains('crowd_surf', $this->typy($r));
-        $this->assertNull($r->getNewState()->requirePlayer(2)->getPosition());
-        $this->assertNotContains('chain_push', $this->typy($r));
+        self::assertContains('crowd_surf', $this->typy($r));
+        self::assertNull($r->getNewState()->requirePlayer(2)->getPosition());
+        self::assertNotContains('chain_push', $this->typy($r));
     }
 }

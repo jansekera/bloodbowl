@@ -19,11 +19,11 @@ final class CoachTest extends TestCase
             'created_at' => '2025-01-01 00:00:00',
         ]);
 
-        $this->assertSame(1, $coach->getId());
-        $this->assertSame('TestCoach', $coach->getName());
-        $this->assertSame('test@example.com', $coach->getEmail());
-        $this->assertSame('hashed', $coach->getPasswordHash());
-        $this->assertSame('2025-01-01 00:00:00', $coach->getCreatedAt());
+        self::assertSame(1, $coach->getId());
+        self::assertSame('TestCoach', $coach->getName());
+        self::assertSame('test@example.com', $coach->getEmail());
+        self::assertSame('hashed', $coach->getPasswordHash());
+        self::assertSame('2025-01-01 00:00:00', $coach->getCreatedAt());
     }
 
     public function testToArrayExcludesPassword(): void
@@ -38,9 +38,9 @@ final class CoachTest extends TestCase
 
         $array = $coach->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('TestCoach', $array['name']);
-        $this->assertSame('test@example.com', $array['email']);
-        $this->assertArrayNotHasKey('password_hash', $array);
+        self::assertSame(1, $array['id']);
+        self::assertSame('TestCoach', $array['name']);
+        self::assertSame('test@example.com', $array['email']);
+        self::assertArrayNotHasKey('password_hash', $array);
     }
 }

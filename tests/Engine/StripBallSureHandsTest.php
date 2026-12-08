@@ -54,18 +54,18 @@ final class StripBallSureHandsTest extends TestCase
         $r = $this->blok([SkillName::SureHands]);
         $po = $r->getNewState();
 
-        $this->assertContains('push', $this->typy($r), 'fixtura: nosič byl odtlačen');
-        $this->assertNotContains('strip_ball', $this->typy($r), 'ř. 8545-8546');
-        $this->assertSame(2, $po->getBall()->getCarrierId(), 'ř. 8545-8546: Strip Ball proti Sure Hands neplatí');
-        $this->assertTrue($po->getBall()->getPosition()?->equals($po->requirePlayer(2)->requirePosition()), 'míč jde s nosičem');
-        $this->assertSame(PlayerState::STANDING, $po->requirePlayer(2)->getState());
+        self::assertContains('push', $this->typy($r), 'fixtura: nosič byl odtlačen');
+        self::assertNotContains('strip_ball', $this->typy($r), 'ř. 8545-8546');
+        self::assertSame(2, $po->getBall()->getCarrierId(), 'ř. 8545-8546: Strip Ball proti Sure Hands neplatí');
+        self::assertTrue($po->getBall()->getPosition()?->equals($po->requirePlayer(2)->requirePosition()), 'míč jde s nosičem');
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(2)->getState());
     }
 
     public function testKontrolaBezSureHandsStripBallMicVyrazi(): void
     {
         $r = $this->blok([]);
 
-        $this->assertContains('strip_ball', $this->typy($r), 'ř. 8518-8521');
-        $this->assertNotSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertContains('strip_ball', $this->typy($r), 'ř. 8518-8521');
+        self::assertNotSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 }

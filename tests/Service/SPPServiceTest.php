@@ -23,48 +23,48 @@ final class SPPServiceTest extends TestCase
     public function testMatchStatsDTODefaultsToZero(): void
     {
         $stats = new MatchStatsDTO(1);
-        $this->assertEquals(1, $stats->getPlayerId());
-        $this->assertEquals(0, $stats->getTouchdowns());
-        $this->assertEquals(0, $stats->getCompletions());
-        $this->assertEquals(0, $stats->getInterceptions());
-        $this->assertEquals(0, $stats->getCasualties());
-        $this->assertFalse($stats->isMvp());
-        $this->assertEquals(0, $stats->getSpp());
+        self::assertEquals(1, $stats->getPlayerId());
+        self::assertEquals(0, $stats->getTouchdowns());
+        self::assertEquals(0, $stats->getCompletions());
+        self::assertEquals(0, $stats->getInterceptions());
+        self::assertEquals(0, $stats->getCasualties());
+        self::assertFalse($stats->isMvp());
+        self::assertEquals(0, $stats->getSpp());
     }
 
     public function testTouchdownWorth3Spp(): void
     {
         $stats = (new MatchStatsDTO(1))->withTouchdown();
-        $this->assertEquals(1, $stats->getTouchdowns());
-        $this->assertEquals(3, $stats->getSpp());
+        self::assertEquals(1, $stats->getTouchdowns());
+        self::assertEquals(3, $stats->getSpp());
     }
 
     public function testCompletionWorth1Spp(): void
     {
         $stats = (new MatchStatsDTO(1))->withCompletion();
-        $this->assertEquals(1, $stats->getCompletions());
-        $this->assertEquals(1, $stats->getSpp());
+        self::assertEquals(1, $stats->getCompletions());
+        self::assertEquals(1, $stats->getSpp());
     }
 
     public function testInterceptionWorth2Spp(): void
     {
         $stats = (new MatchStatsDTO(1))->withInterception();
-        $this->assertEquals(1, $stats->getInterceptions());
-        $this->assertEquals(2, $stats->getSpp());
+        self::assertEquals(1, $stats->getInterceptions());
+        self::assertEquals(2, $stats->getSpp());
     }
 
     public function testCasualtyWorth2Spp(): void
     {
         $stats = (new MatchStatsDTO(1))->withCasualty();
-        $this->assertEquals(1, $stats->getCasualties());
-        $this->assertEquals(2, $stats->getSpp());
+        self::assertEquals(1, $stats->getCasualties());
+        self::assertEquals(2, $stats->getSpp());
     }
 
     public function testMvpWorth5Spp(): void
     {
         $stats = (new MatchStatsDTO(1))->withMvp();
-        $this->assertTrue($stats->isMvp());
-        $this->assertEquals(5, $stats->getSpp());
+        self::assertTrue($stats->isMvp());
+        self::assertEquals(5, $stats->getSpp());
     }
 
     public function testCombinedSpp(): void
@@ -77,8 +77,8 @@ final class SPPServiceTest extends TestCase
             ->withCasualty()       // 2
             ->withMvp();           // 5
         // 3+3+1+2+2+5 = 16
-        $this->assertEquals(16, $stats->getSpp());
-        $this->assertEquals(2, $stats->getTouchdowns());
+        self::assertEquals(16, $stats->getSpp());
+        self::assertEquals(2, $stats->getTouchdowns());
     }
 
     public function testMatchStatsDTOToArray(): void
@@ -88,11 +88,11 @@ final class SPPServiceTest extends TestCase
             ->withMvp();
 
         $arr = $stats->toArray();
-        $this->assertEquals(42, $arr['playerId']);
-        $this->assertEquals(1, $arr['touchdowns']);
-        $this->assertEquals(0, $arr['completions']);
-        $this->assertTrue($arr['mvp']);
-        $this->assertEquals(8, $arr['spp']); // 3 + 5
+        self::assertEquals(42, $arr['playerId']);
+        self::assertEquals(1, $arr['touchdowns']);
+        self::assertEquals(0, $arr['completions']);
+        self::assertTrue($arr['mvp']);
+        self::assertEquals(8, $arr['spp']); // 3 + 5
     }
 
     public function testMatchStatsDTOImmutable(): void
@@ -100,67 +100,67 @@ final class SPPServiceTest extends TestCase
         $original = new MatchStatsDTO(1);
         $withTd = $original->withTouchdown();
 
-        $this->assertEquals(0, $original->getTouchdowns());
-        $this->assertEquals(1, $withTd->getTouchdowns());
-        $this->assertNotSame($original, $withTd);
+        self::assertEquals(0, $original->getTouchdowns());
+        self::assertEquals(1, $withTd->getTouchdowns());
+        self::assertNotSame($original, $withTd);
     }
 
     // --- Level calculation tests ---
 
     public function testLevel1AtZeroSpp(): void
     {
-        $this->assertEquals(1, $this->spp->getLevel(0));
-        $this->assertEquals(1, $this->spp->getLevel(5));
+        self::assertEquals(1, $this->spp->getLevel(0));
+        self::assertEquals(1, $this->spp->getLevel(5));
     }
 
     public function testLevel2At6Spp(): void
     {
-        $this->assertEquals(2, $this->spp->getLevel(6));
-        $this->assertEquals(2, $this->spp->getLevel(15));
+        self::assertEquals(2, $this->spp->getLevel(6));
+        self::assertEquals(2, $this->spp->getLevel(15));
     }
 
     public function testLevel3At16Spp(): void
     {
-        $this->assertEquals(3, $this->spp->getLevel(16));
-        $this->assertEquals(3, $this->spp->getLevel(30));
+        self::assertEquals(3, $this->spp->getLevel(16));
+        self::assertEquals(3, $this->spp->getLevel(30));
     }
 
     public function testLevel4At31Spp(): void
     {
-        $this->assertEquals(4, $this->spp->getLevel(31));
+        self::assertEquals(4, $this->spp->getLevel(31));
     }
 
     public function testLevel5At51Spp(): void
     {
-        $this->assertEquals(5, $this->spp->getLevel(51));
+        self::assertEquals(5, $this->spp->getLevel(51));
     }
 
     public function testLevel6At76Spp(): void
     {
-        $this->assertEquals(6, $this->spp->getLevel(76));
+        self::assertEquals(6, $this->spp->getLevel(76));
     }
 
     public function testLevel7At176Spp(): void
     {
-        $this->assertEquals(7, $this->spp->getLevel(176));
+        self::assertEquals(7, $this->spp->getLevel(176));
     }
 
     public function testGetSppForNextLevel(): void
     {
-        $this->assertEquals(6, $this->spp->getSppForNextLevel(0));
-        $this->assertEquals(6, $this->spp->getSppForNextLevel(5));
-        $this->assertEquals(16, $this->spp->getSppForNextLevel(6));
-        $this->assertEquals(16, $this->spp->getSppForNextLevel(10));
-        $this->assertEquals(31, $this->spp->getSppForNextLevel(16));
-        $this->assertNull($this->spp->getSppForNextLevel(176)); // max level
+        self::assertEquals(6, $this->spp->getSppForNextLevel(0));
+        self::assertEquals(6, $this->spp->getSppForNextLevel(5));
+        self::assertEquals(16, $this->spp->getSppForNextLevel(6));
+        self::assertEquals(16, $this->spp->getSppForNextLevel(10));
+        self::assertEquals(31, $this->spp->getSppForNextLevel(16));
+        self::assertNull($this->spp->getSppForNextLevel(176)); // max level
     }
 
     public function testHasLeveledUp(): void
     {
-        $this->assertTrue($this->spp->hasLeveledUp(5, 6));   // 1→2
-        $this->assertTrue($this->spp->hasLeveledUp(0, 16));   // 1→3
-        $this->assertFalse($this->spp->hasLeveledUp(6, 10));  // 2→2
-        $this->assertFalse($this->spp->hasLeveledUp(0, 0));   // 1→1
+        self::assertTrue($this->spp->hasLeveledUp(5, 6));   // 1→2
+        self::assertTrue($this->spp->hasLeveledUp(0, 16));   // 1→3
+        self::assertFalse($this->spp->hasLeveledUp(6, 10));  // 2→2
+        self::assertFalse($this->spp->hasLeveledUp(0, 0));   // 1→1
     }
 
     // --- Event collection tests ---
@@ -172,9 +172,9 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertArrayHasKey(10, $stats);
-        $this->assertEquals(1, $stats[10]->getTouchdowns());
-        $this->assertEquals(3, $stats[10]->getSpp());
+        self::assertArrayHasKey(10, $stats);
+        self::assertEquals(1, $stats[10]->getTouchdowns());
+        self::assertEquals(3, $stats[10]->getSpp());
     }
 
     public function testCollectStatsCompletion(): void
@@ -184,8 +184,8 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertArrayHasKey(10, $stats);
-        $this->assertEquals(1, $stats[10]->getCompletions());
+        self::assertArrayHasKey(10, $stats);
+        self::assertEquals(1, $stats[10]->getCompletions());
     }
 
     public function testCollectStatsFumbleNotCounted(): void
@@ -195,7 +195,7 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertEmpty($stats);
+        self::assertEmpty($stats);
     }
 
     public function testCollectStatsInterception(): void
@@ -205,9 +205,9 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertArrayHasKey(20, $stats);
-        $this->assertEquals(1, $stats[20]->getInterceptions());
-        $this->assertEquals(2, $stats[20]->getSpp());
+        self::assertArrayHasKey(20, $stats);
+        self::assertEquals(1, $stats[20]->getInterceptions());
+        self::assertEquals(2, $stats[20]->getSpp());
     }
 
     public function testCollectStatsFailedInterceptionNotCounted(): void
@@ -217,7 +217,7 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertEmpty($stats);
+        self::assertEmpty($stats);
     }
 
     public function testCollectStatsMultipleEvents(): void
@@ -230,10 +230,10 @@ final class SPPServiceTest extends TestCase
         ];
 
         $stats = $this->spp->collectStats($events);
-        $this->assertEquals(2, $stats[10]->getTouchdowns());
-        $this->assertEquals(1, $stats[10]->getCompletions());
-        $this->assertEquals(7, $stats[10]->getSpp()); // 3+3+1
-        $this->assertEquals(2, $stats[20]->getSpp()); // 2
+        self::assertEquals(2, $stats[10]->getTouchdowns());
+        self::assertEquals(1, $stats[10]->getCompletions());
+        self::assertEquals(7, $stats[10]->getSpp()); // 3+3+1
+        self::assertEquals(2, $stats[20]->getSpp()); // 2
     }
 
     // --- MVP tests ---
@@ -244,8 +244,8 @@ final class SPPServiceTest extends TestCase
         $playerIds = [1, 2, 3, 4, 5];
 
         $stats = $this->spp->awardMvp($playerIds, $stats, 0);
-        $this->assertTrue($stats[1]->isMvp());
-        $this->assertEquals(5, $stats[1]->getSpp());
+        self::assertTrue($stats[1]->isMvp());
+        self::assertEquals(5, $stats[1]->getSpp());
     }
 
     public function testAwardMvpToExistingStats(): void
@@ -256,14 +256,14 @@ final class SPPServiceTest extends TestCase
         $playerIds = [10, 20, 30];
 
         $stats = $this->spp->awardMvp($playerIds, $stats, 0);
-        $this->assertTrue($stats[10]->isMvp());
-        $this->assertEquals(8, $stats[10]->getSpp()); // 3 + 5
+        self::assertTrue($stats[10]->isMvp());
+        self::assertEquals(8, $stats[10]->getSpp()); // 3 + 5
     }
 
     public function testAwardMvpEmptyPlayerList(): void
     {
         $stats = $this->spp->awardMvp([], [], 0);
-        $this->assertEmpty($stats);
+        self::assertEmpty($stats);
     }
 
     public function testAwardMvpRandomDistribution(): void
@@ -272,18 +272,18 @@ final class SPPServiceTest extends TestCase
 
         // Index 0 → player 10
         $stats0 = $this->spp->awardMvp($playerIds, [], 0);
-        $this->assertTrue($stats0[10]->isMvp());
+        self::assertTrue($stats0[10]->isMvp());
 
         // Index 1 → player 20
         $stats1 = $this->spp->awardMvp($playerIds, [], 1);
-        $this->assertTrue($stats1[20]->isMvp());
+        self::assertTrue($stats1[20]->isMvp());
 
         // Index 2 → player 30
         $stats2 = $this->spp->awardMvp($playerIds, [], 2);
-        $this->assertTrue($stats2[30]->isMvp());
+        self::assertTrue($stats2[30]->isMvp());
 
         // Index 5 → wraps to player 30 (5 % 3 = 2)
         $stats5 = $this->spp->awardMvp($playerIds, [], 5);
-        $this->assertTrue($stats5[30]->isMvp());
+        self::assertTrue($stats5[30]->isMvp());
     }
 }

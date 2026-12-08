@@ -97,17 +97,17 @@ final class DivingCatchKoucTest extends TestCase
         $q = $this->prihraj($s, [TeamSide::HOME]);
 
         $otazka = $q->getNewState()->getPendingDivingCatch();
-        $this->assertNotNull($otazka, 'jediný kandidát kouče-člověka ⇒ otázka');
-        $this->assertSame(2, $otazka->getPlayerId());
-        $this->assertSame([10, 6], [$otazka->getLanding()->getX(), $otazka->getLanding()->getY()]);
+        self::assertNotNull($otazka, 'jediný kandidát kouče-člověka ⇒ otázka');
+        self::assertSame(2, $otazka->getPlayerId());
+        self::assertSame([10, 6], [$otazka->getLanding()->getX(), $otazka->getLanding()->getY()]);
         // P294 krok 5a: zobrazí se okamžik otázky (míč letí), přehrává se ze stavu před akcí
-        $this->assertNull($q->getNewState()->getBall()->getCarrierId(), 'zobrazený stav = míč v letu');
-        $this->assertSame(1, $otazka->getReplay()->base?->getBall()->getCarrierId(), 'přehrání ze stavu před akcí');
-        $this->assertSame(
+        self::assertNull($q->getNewState()->getBall()->getCarrierId(), 'zobrazený stav = míč v letu');
+        self::assertSame(1, $otazka->getReplay()->base?->getBall()->getCarrierId(), 'přehrání ze stavu před akcí');
+        self::assertSame(
             [ActionType::RESOLVE_DIVING_CATCH->value],
             array_column((new RulesEngine())->getAvailableActions($q->getNewState()), 'type'),
         );
-        $this->assertNotSame([], (new RulesEngine())->validate($q->getNewState(), ActionType::END_TURN, []), 'nic jiného do odpovědi');
+        self::assertNotSame([], (new RulesEngine())->validate($q->getNewState(), ActionType::END_TURN, []), 'nic jiného do odpovědi');
     }
 
     public function testAnoSkociAChyta(): void
@@ -116,10 +116,10 @@ final class DivingCatchKoucTest extends TestCase
         // Odpověď jiným resolverem s novými kostkami: zapsané hody se přehrají, chytání 4 (AG3 4+) je nový hod.
         $r = $this->resolver([4], [TeamSide::HOME])->resolve($q, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
 
-        $this->assertContains('diving_catch', $this->udalosti($r));
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId());
-        $this->assertNull($r->getNewState()->getPendingDivingCatch());
-        $this->assertFalse($r->isTurnover());
+        self::assertContains('diving_catch', $this->udalosti($r));
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertNull($r->getNewState()->getPendingDivingCatch());
+        self::assertFalse($r->isTurnover());
     }
 
     public function testNeBezPokusuMicDopadneNormalne(): void
@@ -128,10 +128,10 @@ final class DivingCatchKoucTest extends TestCase
         // Ne ⇒ míč dopadne na (10,6) a odskočí: D8 4 = JV na (11,7). Kdyby skočil, 4 by chytil.
         $r = $this->resolver([4], [TeamSide::HOME])->resolve($q, ActionType::RESOLVE_DIVING_CATCH, ['use' => false]);
 
-        $this->assertNotContains('diving_catch', $this->udalosti($r));
-        $this->assertNull($r->getNewState()->getBall()->getCarrierId());
-        $this->assertSame([11, 7], $this->mic($r->getNewState()));
-        $this->assertTrue($r->isTurnover());
+        self::assertNotContains('diving_catch', $this->udalosti($r));
+        self::assertNull($r->getNewState()->getBall()->getCarrierId());
+        self::assertSame([11, 7], $this->mic($r->getNewState()));
+        self::assertTrue($r->isTurnover());
     }
 
     public function testPtaSeIVTahuSoupereKouceSkokana(): void
@@ -139,7 +139,7 @@ final class DivingCatchKoucTest extends TestCase
         // Přihrává HOME, skáče hráč AWAY kouče-člověka ("any pass", ř. 8065).
         $q = $this->prihraj($this->prihravka(TeamSide::AWAY), [TeamSide::AWAY]);
 
-        $this->assertSame(2, $q->getNewState()->getPendingDivingCatch()?->getPlayerId());
+        self::assertSame(2, $q->getNewState()->getPendingDivingCatch()?->getPlayerId());
     }
 
     public function testNeptaSeKouceDruheStrany(): void
@@ -147,9 +147,9 @@ final class DivingCatchKoucTest extends TestCase
         // Člověk hraje HOME, skáče hráč AWAY (AI) ⇒ bez otázky, AI skočí jako dosud (chytá 4).
         $r = $this->prihraj($this->prihravka(TeamSide::AWAY), [TeamSide::HOME], [4]);
 
-        $this->assertNull($r->getNewState()->getPendingDivingCatch());
-        $this->assertContains('diving_catch', $this->udalosti($r));
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertNull($r->getNewState()->getPendingDivingCatch());
+        self::assertContains('diving_catch', $this->udalosti($r));
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testOdrazejiciSeMicSeNechytaANepta(): void
@@ -163,7 +163,7 @@ final class DivingCatchKoucTest extends TestCase
 
         $r = $ball->resolveBounce($s, new Position(5, 6));
 
-        $this->assertSame([5, 7], $this->mic($r['state']));
+        self::assertSame([5, 7], $this->mic($r['state']));
     }
 
     /**
@@ -191,8 +191,8 @@ final class DivingCatchKoucTest extends TestCase
     public function testVhazovaniNeOdskociZPoleDopadu(): void
     {
         // Ne ⇒ odskok z (5,7) D8 4 = JV na (6,8); ano by 4 chytil.
-        $this->assertSame([6, 8], $this->mic($this->vhazovani(false)['state']));
-        $this->assertSame(1, $this->vhazovani(true)['state']->getBall()->getCarrierId());
+        self::assertSame([6, 8], $this->mic($this->vhazovani(false)['state']));
+        self::assertSame(1, $this->vhazovani(true)['state']->getBall()->getCarrierId());
     }
 
     /**
@@ -227,8 +227,8 @@ final class DivingCatchKoucTest extends TestCase
         // "as if it had landed in his own square" (ř. 8068) — jeho pole je v kopající polovině ⇒ touchback.
         $typy = array_map(static fn($e) => $e->getType(), $this->vykop([TeamSide::AWAY], [true])['events']);
 
-        $this->assertContains('diving_catch', $typy);
-        $this->assertContains('touchback', $typy);
+        self::assertContains('diving_catch', $typy);
+        self::assertContains('touchback', $typy);
     }
 
     public function testVykopNeAAIBezeZmenyMicOdskoci(): void
@@ -236,8 +236,8 @@ final class DivingCatchKoucTest extends TestCase
         // Ne (člověk) i AI (kopající na lajně neskočí) ⇒ odraz z (12,7) D8 7 = Z na (11,7).
         foreach ([[[TeamSide::AWAY], [false]], [[TeamSide::HOME], []]] as [$lide, $odpovedi]) {
             $r = $this->vykop($lide, $odpovedi);
-            $this->assertNotContains('touchback', array_map(static fn($e) => $e->getType(), $r['events']));
-            $this->assertSame([11, 7], $this->mic($r['state']));
+            self::assertNotContains('touchback', array_map(static fn($e) => $e->getType(), $r['events']));
+            self::assertSame([11, 7], $this->mic($r['state']));
         }
     }
 
@@ -270,8 +270,8 @@ final class DivingCatchKoucTest extends TestCase
 
     public function testVykopPrijimajiciNeMicOdskociZPoleDopaduAnoChyta(): void
     {
-        $this->assertSame([8, 8], $this->mic($this->vykopPrijimajici([false])['state']));
-        $this->assertSame(1, $this->vykopPrijimajici([true])['state']->getBall()->getCarrierId());
+        self::assertSame([8, 8], $this->mic($this->vykopPrijimajici([false])['state']));
+        self::assertSame(1, $this->vykopPrijimajici([true])['state']->getBall()->getCarrierId());
     }
 
     public function testDveOtazkyVJedneAkciOdpovediSeSpotrebujiPopoade(): void
@@ -290,20 +290,20 @@ final class DivingCatchKoucTest extends TestCase
 
         $r1 = $this->resolver([2, 2, 1, 3, 7], [TeamSide::HOME]);
         $q1 = self::sPrehozem($r1, $r1->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 1]))->getNewState();
-        $this->assertSame(2, $q1->getPendingDivingCatch()?->getPlayerId());
+        self::assertSame(2, $q1->getPendingDivingCatch()?->getPlayerId());
 
         // Odpověď jiným resolverem jen s novými kostkami — hody přihrávky se přehrají ze záznamu.
         $q2 = $this->resolver([1, 3, 3, 3], [TeamSide::HOME])
             ->resolve($q1, ActionType::RESOLVE_DIVING_CATCH, ['use' => false])->getNewState();
         $druha = $q2->getPendingDivingCatch();
-        $this->assertNotNull($druha);
-        $this->assertSame(3, $druha->getPlayerId(), 'druhá otázka u vhazování');
-        $this->assertSame([10, 5], [$druha->getLanding()->getX(), $druha->getLanding()->getY()]);
-        $this->assertSame([false], $druha->getReplay()->answers->divingCatch);
+        self::assertNotNull($druha);
+        self::assertSame(3, $druha->getPlayerId(), 'druhá otázka u vhazování');
+        self::assertSame([10, 5], [$druha->getLanding()->getX(), $druha->getLanding()->getY()]);
+        self::assertSame([false], $druha->getReplay()->answers->divingCatch);
 
         $r = $this->resolver([6], [TeamSide::HOME])->resolve($q2, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
-        $this->assertNull($r->getNewState()->getPendingDivingCatch());
-        $this->assertSame(3, $r->getNewState()->getBall()->getCarrierId());
+        self::assertNull($r->getNewState()->getPendingDivingCatch());
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testVTahuAIOrchestratorZastaviAPoOdpovediTahAIPokracuje(): void
@@ -319,7 +319,7 @@ final class DivingCatchKoucTest extends TestCase
             ->withAiTeam(TeamSide::AWAY);
 
         $tahy = 0;
-        $ai = $this->createStub(AICoachInterface::class);
+        $ai = self::createStub(AICoachInterface::class);
         $ai->method('decideAction')->willReturnCallback(static function () use (&$tahy): array {
             return $tahy++ === 0
                 ? ['action' => ActionType::PASS, 'params' => ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]]
@@ -329,13 +329,13 @@ final class DivingCatchKoucTest extends TestCase
         $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge(self::HODY_PRIHRAVKY, [4], array_fill(0, 40, 3))), $ai);
 
         $q = $o->executeAction($s, ActionType::END_TURN, [])['state'];
-        $this->assertSame(TeamSide::AWAY, $q->getActiveTeam(), 'tah AI stojí');
-        $this->assertSame(2, $q->getPendingDivingCatch()?->getPlayerId(), 'kouč-člověk dostane otázku v tahu AI');
+        self::assertSame(TeamSide::AWAY, $q->getActiveTeam(), 'tah AI stojí');
+        self::assertSame(2, $q->getPendingDivingCatch()?->getPlayerId(), 'kouč-člověk dostane otázku v tahu AI');
 
         $po = $o->executeAction($q, ActionType::RESOLVE_DIVING_CATCH, ['use' => true])['state'];
-        $this->assertNull($po->getPendingDivingCatch());
-        $this->assertSame(2, $po->getBall()->getCarrierId(), 'ano ⇒ chytil (4 na 4+)');
-        $this->assertSame(TeamSide::HOME, $po->getActiveTeam(), 'míč u soupeře = turnover, tah AI skončil');
+        self::assertNull($po->getPendingDivingCatch());
+        self::assertSame(2, $po->getBall()->getCarrierId(), 'ano ⇒ chytil (4 na 4+)');
+        self::assertSame(TeamSide::HOME, $po->getActiveTeam(), 'míč u soupeře = turnover, tah AI skončil');
     }
 
     public function testOtazkaPrezijeUlozeniStavu(): void
@@ -345,7 +345,7 @@ final class DivingCatchKoucTest extends TestCase
         $ulozeny = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true));
 
         $r = $this->resolver([4], [TeamSide::HOME])->resolve($ulozeny, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testActionResolverZKontejneruPrehrajeAkciSeStejnymiHody(): void
@@ -359,11 +359,11 @@ final class DivingCatchKoucTest extends TestCase
         $r->setHumanSides([TeamSide::HOME]);
 
         $q = self::sPrehozem($r, $r->resolve($this->prihravka(), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]))->getNewState();
-        $this->assertSame(2, $q->getPendingDivingCatch()?->getPlayerId());
+        self::assertSame(2, $q->getPendingDivingCatch()?->getPlayerId());
 
         $po = $r->resolve($q, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
-        $this->assertContains('diving_catch', $this->udalosti($po));
-        $this->assertSame(2, $po->getNewState()->getBall()->getCarrierId(), 'přehrání = tytéž hody, pak chytání 4');
+        self::assertContains('diving_catch', $this->udalosti($po));
+        self::assertSame(2, $po->getNewState()->getBall()->getCarrierId(), 'přehrání = tytéž hody, pak chytání 4');
     }
 
     /** @param list<TeamSide> $strany */

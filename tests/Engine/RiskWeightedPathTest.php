@@ -68,11 +68,11 @@ final class RiskWeightedPathTest extends TestCase
         $s = $this->stav($agility);
         $cesta = $this->nabidnutaCesta($s);
 
-        $this->assertSame($sance, $cesta['successChance'], "AG {$agility}: jediný hod cesty je úhyb do volného pole");
-        $this->assertSame(1, $cesta['dodges'], "AG {$agility}");
+        self::assertSame($sance, $cesta['successChance'], "AG {$agility}: jediný hod cesty je úhyb do volného pole");
+        self::assertSame(1, $cesta['dodges'], "AG {$agility}");
 
         $prvni = new Position($cesta['path'][0]['x'], $cesta['path'][0]['y']);
-        $this->assertSame(
+        self::assertSame(
             0,
             (new TacklezoneCalculator())->countTacklezones($s, $prvni, TeamSide::HOME),
             "AG {$agility}: první krok {$prvni} vede do pole bez soupeřovy zóny, ne přímo vpřed",
@@ -89,7 +89,7 @@ final class RiskWeightedPathTest extends TestCase
         // Kostky 6: každý hod vyjde; počet hodů = počet úhybů prošlé cesty.
         $r = (new ActionResolver(new FixedDiceRoller(array_fill(0, 10, 6))))
             ->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => self::CIL_X, 'y' => self::CIL_Y]);
-        $this->assertTrue($r->isSuccess(), "AG {$agility}");
+        self::assertTrue($r->isSuccess(), "AG {$agility}");
 
         $prosla = [];
         $uhyby = [];
@@ -102,9 +102,9 @@ final class RiskWeightedPathTest extends TestCase
             }
         }
 
-        $this->assertSame($ocenena, $prosla, "AG {$agility}: prošlá cesta = oceněná cesta");
-        $this->assertCount(6, $prosla, "AG {$agility}: oblouk o dvě pole delší než přímá cesta");
-        $this->assertSame([6 - $agility], $uhyby, "AG {$agility}: z kontaktu jediný úhyb, a to do volného pole (7 − AG − 1)");
-        $this->assertSame($sance, (int) round((7 - $uhyby[0]) / 6 * 100), "AG {$agility}: oceněná šance = šance prošlé cesty");
+        self::assertSame($ocenena, $prosla, "AG {$agility}: prošlá cesta = oceněná cesta");
+        self::assertCount(6, $prosla, "AG {$agility}: oblouk o dvě pole delší než přímá cesta");
+        self::assertSame([6 - $agility], $uhyby, "AG {$agility}: z kontaktu jediný úhyb, a to do volného pole (7 − AG − 1)");
+        self::assertSame($sance, (int) round((7 - $uhyby[0]) / 6 * 100), "AG {$agility}: oceněná šance = šance prošlé cesty");
     }
 }

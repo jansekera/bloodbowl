@@ -37,15 +37,15 @@ final class KoRecoveryAfterTouchdownTest extends TestCase
         $r = (new GameFlowResolver(new FixedDiceRoller([5])))->resolvePostTouchdown($this->stavSKo());
 
         $typy = array_map(static fn($e) => $e->getType(), $r['events']);
-        $this->assertContains('ko_recovery', $typy, 'po touchdownu se hazi na navrat KO hracu');
-        $this->assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(3)->getState(), 'hod 5 = vraci se do rezerv');
+        self::assertContains('ko_recovery', $typy, 'po touchdownu se hazi na navrat KO hracu');
+        self::assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(3)->getState(), 'hod 5 = vraci se do rezerv');
     }
 
     public function testHodTriHraceNevraci(): void
     {
         $r = (new GameFlowResolver(new FixedDiceRoller([3])))->resolvePostTouchdown($this->stavSKo());
 
-        $this->assertSame(PlayerState::KO, $r['state']->requirePlayer(3)->getState(), 'hod 3 = zustava v KO');
+        self::assertSame(PlayerState::KO, $r['state']->requirePlayer(3)->getState(), 'hod 3 = zustava v KO');
     }
 
     public function testPozitivniKontrolaPolocasHaziDal(): void
@@ -54,7 +54,7 @@ final class KoRecoveryAfterTouchdownTest extends TestCase
         $r = (new GameFlowResolver(new FixedDiceRoller([5])))->resolveHalfTime($this->stavSKo());
 
         $typy = array_map(static fn($e) => $e->getType(), $r['events']);
-        $this->assertContains('ko_recovery', $typy);
-        $this->assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(3)->getState());
+        self::assertContains('ko_recovery', $typy);
+        self::assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(3)->getState());
     }
 }

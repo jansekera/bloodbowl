@@ -47,7 +47,7 @@ final class FollowUpChoiceTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3]));   // PUSHED
         $resolver->setInteractiveBlocks(true);
         $pending = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotNull($pending->getNewState()->getPendingBlock(), 'fixtura: blok neceka na volbu');
+        self::assertNotNull($pending->getNewState()->getPendingBlock(), 'fixtura: blok neceka na volbu');
         return $resolver->resolve(
             $pending->getNewState(),
             ActionType::CHOOSE_BLOCK_DIE,
@@ -58,8 +58,8 @@ final class FollowUpChoiceTest extends TestCase
     public function testTheCoachMayDeclineTheFollowUp(): void
     {
         $after = $this->chooseWith($this->plain(), false);
-        $this->assertSame(5, $after->requirePlayer(1)->requirePosition()->getX(), 'utocnik nasledoval, ackoli nechtel');
-        $this->assertSame(7, $after->requirePlayer(2)->requirePosition()->getX(), 'fixtura: obrance nebyl odtlacen');
+        self::assertSame(5, $after->requirePlayer(1)->requirePosition()->getX(), 'utocnik nasledoval, ackoli nechtel');
+        self::assertSame(7, $after->requirePlayer(2)->requirePosition()->getX(), 'fixtura: obrance nebyl odtlacen');
     }
 
     public function testFollowingUpIsStillTheDefault(): void
@@ -69,7 +69,7 @@ final class FollowUpChoiceTest extends TestCase
         $resolver->setInteractiveBlocks(true);
         $pending = $resolver->resolve($this->plain(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $after = $resolver->resolve($pending->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState();
-        $this->assertSame(6, $after->requirePlayer(1)->requirePosition()->getX());
+        self::assertSame(6, $after->requirePlayer(1)->requirePosition()->getX());
     }
 
     public function testFrenzyMustFollowUpWhateverTheCoachSays(): void
@@ -80,15 +80,15 @@ final class FollowUpChoiceTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $after = $this->chooseWith($state, false);
-        $this->assertSame(6, $after->requirePlayer(1)->requirePosition()->getX(), 'Frenzy musi nasledovat (r. 8138)');
+        self::assertSame(6, $after->requirePlayer(1)->requirePosition()->getX(), 'Frenzy musi nasledovat (r. 8138)');
     }
 
     public function testTheAiDoesNotFollowIntoMoreTacklezonesWhenTheBlitzCanStillMove(): void
     {
         $resolver = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3]));
         $r = $resolver->resolve($this->crowded(), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(
+        self::assertFalse($r->isTurnover());
+        self::assertSame(
             5,
             $r->getNewState()->requirePlayer(1)->requirePosition()->getX(),
             'AI v blitzu nasledovala na pole se dvema zonami',
@@ -100,6 +100,6 @@ final class FollowUpChoiceTest extends TestCase
         // Hlidaci test: mimo blitz neni co setrit, pole zdarma se bere.
         $resolver = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3]));
         $r = $resolver->resolve($this->crowded(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 }

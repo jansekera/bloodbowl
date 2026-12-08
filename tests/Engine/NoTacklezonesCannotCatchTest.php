@@ -39,8 +39,8 @@ final class NoTacklezonesCannotCatchTest extends TestCase
         // Jediná kostka = směr odrazu; hod na chycení by spotřeboval další a test by spadl.
         $result = $this->ballResolver([3])->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertFalse($result['success'], 'bez tackle zón chytit nesmí (ř. 7983-7986)');
-        $this->assertFalse($result['state']->getBall()->isHeld());
+        self::assertFalse($result['success'], 'bez tackle zón chytit nesmí (ř. 7983-7986)');
+        self::assertFalse($result['state']->getBall()->isHeld());
     }
 
     public function testBounceOntoAPlayerWithoutTacklezonesBouncesOn(): void
@@ -59,7 +59,7 @@ final class NoTacklezonesCannotCatchTest extends TestCase
         // SEBEKONTROLA: týž odraz na hráče SE zónami skončí v jeho rukou (kostky 3 = směr, 6 = chycení).
         $kontrola = $state->withPlayer($state->requirePlayer(1)->withLostTacklezones(false));
         $k = $this->ballResolver([3, 6, 6, 3, 3, 3])->resolveBounce($kontrola, new Position(5, 7))['state']->getBall();
-        $this->assertTrue($k->isHeld() && $k->getCarrierId() === 1, 'pozitivní kontrola: se zónami chytá');
-        $this->assertFalse($ball->isHeld() && $ball->getCarrierId() === 1, 'hráč bez zón odražený míč nechytí');
+        self::assertTrue($k->isHeld() && $k->getCarrierId() === 1, 'pozitivní kontrola: se zónami chytá');
+        self::assertFalse($ball->isHeld() && $ball->getCarrierId() === 1, 'hráč bez zón odražený míč nechytí');
     }
 }

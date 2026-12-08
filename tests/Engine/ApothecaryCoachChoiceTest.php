@@ -43,43 +43,43 @@ final class ApothecaryCoachChoiceTest extends TestCase
         // Attacker Down (1), brnění 6+6 = 12 > 8, zranění 4+4 = 8 ⇒ KO
         $r = $this->resolver([1, 6, 6, 4, 4])->resolve($this->state(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $s = $r->getNewState();
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(1)->getState(), 'fixtura: KO');
-        $this->assertSame(1, $s->getPlayerAtPosition(new \App\ValueObject\Position(5, 7))?->getId(), 'do volby drží své pole — nikdo jiný tam nevstoupí');
-        $this->assertNotNull($s->getPendingApothecary(), 'lékárník se nabízí');
-        $this->assertSame([ActionType::RESOLVE_APOTHECARY->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
+        self::assertSame(PlayerState::KO, $s->requirePlayer(1)->getState(), 'fixtura: KO');
+        self::assertSame(1, $s->getPlayerAtPosition(new \App\ValueObject\Position(5, 7))?->getId(), 'do volby drží své pole — nikdo jiný tam nevstoupí');
+        self::assertNotNull($s->getPendingApothecary(), 'lékárník se nabízí');
+        self::assertSame([ActionType::RESOLVE_APOTHECARY->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
 
         $u = $this->resolver([])->resolve($s, ActionType::RESOLVE_APOTHECARY, ['playerId' => 1]);
         $p = $u->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::STUNNED, $p->getState(), 'KO s lékárníkem ⇒ omráčený na hřišti');
-        $this->assertSame([5, 7], [$p->requirePosition()->getX(), $p->requirePosition()->getY()]);
-        $this->assertFalse($u->getNewState()->getTeamState(TeamSide::HOME)->canUseApothecary(), 'jednou za zápas');
-        $this->assertTrue($u->isTurnover(), 'turnover z akce platí až po volbě');
-        $this->assertTrue($p->isStunnedThisTurn(), 'review 16.10.: omráčený v tomto kole se na konci kola neotáčí (ř. 703-707)');
+        self::assertSame(PlayerState::STUNNED, $p->getState(), 'KO s lékárníkem ⇒ omráčený na hřišti');
+        self::assertSame([5, 7], [$p->requirePosition()->getX(), $p->requirePosition()->getY()]);
+        self::assertFalse($u->getNewState()->getTeamState(TeamSide::HOME)->canUseApothecary(), 'jednou za zápas');
+        self::assertTrue($u->isTurnover(), 'turnover z akce platí až po volbě');
+        self::assertTrue($p->isStunnedThisTurn(), 'review 16.10.: omráčený v tomto kole se na konci kola neotáčí (ř. 703-707)');
     }
 
     public function testDecliningKeepsTheKnockOutAndTheApothecary(): void
     {
         $s = $this->resolver([1, 6, 6, 4, 4])->resolve($this->state(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
         $u = $this->resolver([])->resolve($s, ActionType::RESOLVE_APOTHECARY, ['playerId' => 0]);
-        $this->assertSame(PlayerState::KO, $u->getNewState()->requirePlayer(1)->getState());
-        $this->assertNull($u->getNewState()->requirePlayer(1)->getPosition(), 'nepoužito ⇒ teprve teď z hřiště');
-        $this->assertTrue($u->getNewState()->getTeamState(TeamSide::HOME)->canUseApothecary());
-        $this->assertNull($u->getNewState()->getPendingApothecary());
+        self::assertSame(PlayerState::KO, $u->getNewState()->requirePlayer(1)->getState());
+        self::assertNull($u->getNewState()->requirePlayer(1)->getPosition(), 'nepoužito ⇒ teprve teď z hřiště');
+        self::assertTrue($u->getNewState()->getTeamState(TeamSide::HOME)->canUseApothecary());
+        self::assertNull($u->getNewState()->getPendingApothecary());
     }
 
     public function testACasualtyRollsAgainAndTheCoachChoosesTheResult(): void
     {
         // Attacker Down, brnění 12, zranění 6+6 = 12 ⇒ Casualty: 6/1 = DEAD
         $s = $this->resolver([1, 6, 6, 6, 6, 6, 1])->resolve($this->state(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
-        $this->assertNotNull($s->getPendingApothecary());
+        self::assertNotNull($s->getPendingApothecary());
         // použít: druhý hod 1/1 = Badly Hurt ⇒ volba ze dvou
         $s2 = $this->resolver([1, 1])->resolve($s, ActionType::RESOLVE_APOTHECARY, ['playerId' => 1])->getNewState();
         $pending = $s2->getPendingApothecary();
-        $this->assertNotNull($pending, 'druhá otázka: který výsledek');
-        $this->assertSame(['dead', 'badly_hurt'], $pending->getOptions());
+        self::assertNotNull($pending, 'druhá otázka: který výsledek');
+        self::assertSame(['dead', 'badly_hurt'], $pending->getOptions());
         $u = $this->resolver([])->resolve($s2, ActionType::RESOLVE_APOTHECARY, ['result' => 'badly_hurt']);
-        $this->assertSame(PlayerState::OFF_PITCH, $u->getNewState()->requirePlayer(1)->getState(), 'Badly Hurt ⇒ rezervy');
-        $this->assertNull($u->getNewState()->getPendingApothecary());
+        self::assertSame(PlayerState::OFF_PITCH, $u->getNewState()->requirePlayer(1)->getState(), 'Badly Hurt ⇒ rezervy');
+        self::assertNull($u->getNewState()->getPendingApothecary());
     }
 
     public function testAnAiApothecaryUsedInTheSameActionIsStillRecorded(): void
@@ -91,8 +91,8 @@ final class ApothecaryCoachChoiceTest extends TestCase
         $r = $this->resolver([2, 6, 6, 6, 6, 6, 1, 1, 1, 6, 6, 4, 4])
             ->resolve($this->state(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $s = $r->getNewState();
-        $this->assertNotNull($s->getPendingApothecary(), 'fixtura: náš hráč čeká na volbu');
-        $this->assertFalse($s->getTeamState(TeamSide::AWAY)->canUseApothecary(), 'AI lékárník je zapsaný jako použitý');
+        self::assertNotNull($s->getPendingApothecary(), 'fixtura: náš hráč čeká na volbu');
+        self::assertFalse($s->getTeamState(TeamSide::AWAY)->canUseApothecary(), 'AI lékárník je zapsaný jako použitý');
     }
 
     /**
@@ -121,14 +121,14 @@ final class ApothecaryCoachChoiceTest extends TestCase
         // Attacker Down, brnění 6+6, zranění 6+6 ⇒ Casualty 6/1 = Dead; poslední 3 = (stará mechanika)
         //   Regenerace hned po bloku, neúspěšná
         $r = $this->resolver([1, 6, 6, 6, 6, 6, 1, 3])->resolve($this->stateWithRegeneratingAttacker(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotNull($r->getNewState()->getPendingApothecary(), 'fixtura: lékárník se nabízí');
-        $this->assertSame(0, $this->regenerationRolls($r->getEvents()), 'Regenerace až po lékárníkovi (ř. 8407-8408)');
-        $this->assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotNull($r->getNewState()->getPendingApothecary(), 'fixtura: lékárník se nabízí');
+        self::assertSame(0, $this->regenerationRolls($r->getEvents()), 'Regenerace až po lékárníkovi (ř. 8407-8408)');
+        self::assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(1)->getState());
 
         // kouč lékárníka nepoužije ⇒ teď jediný hod na Regeneraci: 4 ⇒ rezervy
         $u = $this->resolver([4])->resolve($r->getNewState(), ActionType::RESOLVE_APOTHECARY, ['playerId' => 0]);
-        $this->assertSame(1, $this->regenerationRolls($u->getEvents()));
-        $this->assertSame(PlayerState::OFF_PITCH, $u->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(1, $this->regenerationRolls($u->getEvents()));
+        self::assertSame(PlayerState::OFF_PITCH, $u->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testRegenerationAfterTheChosenApothecaryResult(): void
@@ -136,23 +136,23 @@ final class ApothecaryCoachChoiceTest extends TestCase
         // Casualty Dead; Regenerace se během bloku nehází (stará mechanika: 4 = úspěch, pak ji volba
         //   lékárníka přepsala a hodilo se znovu)
         $r = $this->resolver([1, 6, 6, 6, 6, 6, 1, 4])->resolve($this->stateWithRegeneratingAttacker(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(0, $this->regenerationRolls($r->getEvents()), 'během bloku se Regenerace nehází');
+        self::assertSame(0, $this->regenerationRolls($r->getEvents()), 'během bloku se Regenerace nehází');
         $s = $r->getNewState();
-        $this->assertSame(PlayerState::DEAD, $s->requirePlayer(1)->getState(), 'do volby lékárníka platí výsledek tabulky Casualty');
+        self::assertSame(PlayerState::DEAD, $s->requirePlayer(1)->getState(), 'do volby lékárníka platí výsledek tabulky Casualty');
         // lékárník: druhý hod 1/2 = Badly Hurt ⇒ volba Dead × Badly Hurt
         $s2 = $this->resolver([1, 2])->resolve($s, ActionType::RESOLVE_APOTHECARY, ['playerId' => 1])->getNewState();
-        $this->assertNotNull($s2->getPendingApothecary(), 'volba ze dvou výsledků');
+        self::assertNotNull($s2->getPendingApothecary(), 'volba ze dvou výsledků');
         // kouč zvolí Dead ⇒ pak jediný hod na Regeneraci: 3 ⇒ mrtvý
-        $this->assertSame(['dead', 'badly_hurt'], $s2->getPendingApothecary()->getOptions());
+        self::assertSame(['dead', 'badly_hurt'], $s2->getPendingApothecary()->getOptions());
         $u = $this->resolver([3])->resolve($s2, ActionType::RESOLVE_APOTHECARY, ['result' => 'dead']);
-        $this->assertSame(1, $this->regenerationRolls($u->getEvents()), 'Regenerace jednou, po volbě');
-        $this->assertSame(PlayerState::DEAD, $u->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(1, $this->regenerationRolls($u->getEvents()), 'Regenerace jednou, po volbě');
+        self::assertSame(PlayerState::DEAD, $u->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testWithoutInteractiveApothecaryNothingIsAsked(): void
     {
         $s = (new ActionResolver(new FixedDiceRoller([1, 6, 6, 4, 4])))
             ->resolve($this->state(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
-        $this->assertNull($s->getPendingApothecary(), 'AI / simulace se neptá');
+        self::assertNull($s->getPendingApothecary(), 'AI / simulace se neptá');
     }
 }

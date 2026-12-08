@@ -54,10 +54,10 @@ final class BlitzOneBlockParityTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([6, 1, 1, 1, 1])))
             ->resolve($this->state(), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
         $after = $r->getNewState();
-        $this->assertSame(PlayerState::PRONE, $after->requirePlayer(2)->getState(), 'fixtura: obránce leží');
-        $this->assertEmpty($this->actionsOf($after, 1, ActionType::BLOCK), 'druhá rána v blitzu (ř. 347-350)');
-        $this->assertEmpty($this->actionsOf($after, 1, ActionType::MULTIPLE_BLOCK));
-        $this->assertEmpty($this->actionsOf($after, 1, ActionType::BLITZ));
+        self::assertSame(PlayerState::PRONE, $after->requirePlayer(2)->getState(), 'fixtura: obránce leží');
+        self::assertEmpty($this->actionsOf($after, 1, ActionType::BLOCK), 'druhá rána v blitzu (ř. 347-350)');
+        self::assertEmpty($this->actionsOf($after, 1, ActionType::MULTIPLE_BLOCK));
+        self::assertEmpty($this->actionsOf($after, 1, ActionType::BLITZ));
     }
 
     public function testBothDownWithBlockKeepsTheBlitzOpen(): void
@@ -66,8 +66,8 @@ final class BlitzOneBlockParityTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 1, 1, 1, 1])))
             ->resolve($this->state([SkillName::Block]), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
         $after = $r->getNewState();
-        $this->assertSame(PlayerState::STANDING, $after->requirePlayer(1)->getState(), 'fixtura: útočník stojí');
-        $this->assertNotEmpty($this->actionsOf($after, 1, ActionType::MOVE), 'po Both Down smí blitzující dál běžet');
+        self::assertSame(PlayerState::STANDING, $after->requirePlayer(1)->getState(), 'fixtura: útočník stojí');
+        self::assertNotEmpty($this->actionsOf($after, 1, ActionType::MOVE), 'po Both Down smí blitzující dál běžet');
     }
 
     public function testFoulAppearanceWastesOnlyTheBlockNotTheBlitz(): void
@@ -75,11 +75,11 @@ final class BlitzOneBlockParityTest extends TestCase
         // Foul Appearance: 1 = útočník se zhnusí, rána propadne
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 1, 1])))
             ->resolve($this->state([], [SkillName::FoulAppearance]), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($r->isTurnover());
+        self::assertFalse($r->isTurnover());
         $after = $r->getNewState();
-        $this->assertSame(PlayerState::STANDING, $after->requirePlayer(2)->getState(), 'fixtura: rána propadla');
-        $this->assertNotEmpty($this->actionsOf($after, 1, ActionType::MOVE), 'propadá rána, ne akce (ř. 8131-8132)');
-        $this->assertSame(5, $after->requirePlayer(1)->getMovementRemaining(), 'pole za ránu je zaplacené');
-        $this->assertEmpty($this->actionsOf($after, 1, ActionType::BLOCK), 'další rána už ne');
+        self::assertSame(PlayerState::STANDING, $after->requirePlayer(2)->getState(), 'fixtura: rána propadla');
+        self::assertNotEmpty($this->actionsOf($after, 1, ActionType::MOVE), 'propadá rána, ne akce (ř. 8131-8132)');
+        self::assertSame(5, $after->requirePlayer(1)->getMovementRemaining(), 'pole za ránu je zaplacené');
+        self::assertEmpty($this->actionsOf($after, 1, ActionType::BLOCK), 'další rána už ne');
     }
 }

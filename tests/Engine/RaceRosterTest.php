@@ -21,7 +21,7 @@ final class RaceRosterTest extends TestCase
     public function testAllRacesProduceElevenPlayers(string $race): void
     {
         $players = getRaceRoster(TeamSide::HOME, $race);
-        $this->assertCount(11, $players, "Race {$race} should produce exactly 11 players");
+        self::assertCount(11, $players, "Race {$race} should produce exactly 11 players");
     }
 
     /**
@@ -40,24 +40,24 @@ final class RaceRosterTest extends TestCase
     {
         $players = getRaceRoster(TeamSide::HOME, 'Halfling');
         $treemen = array_filter($players, fn($p) => $p->getPositionalName() === 'Treeman');
-        $this->assertCount(2, $treemen);
+        self::assertCount(2, $treemen);
 
         $treeman = reset($treemen);
-        $this->assertTrue($treeman->hasSkill(SkillName::TakeRoot));
-        $this->assertTrue($treeman->hasSkill(SkillName::ThrowTeamMate));
-        $this->assertTrue($treeman->hasSkill(SkillName::MightyBlow));
-        $this->assertTrue($treeman->hasSkill(SkillName::StandFirm));
-        $this->assertEquals(6, $treeman->getStats()->getStrength());
+        self::assertTrue($treeman->hasSkill(SkillName::TakeRoot));
+        self::assertTrue($treeman->hasSkill(SkillName::ThrowTeamMate));
+        self::assertTrue($treeman->hasSkill(SkillName::MightyBlow));
+        self::assertTrue($treeman->hasSkill(SkillName::StandFirm));
+        self::assertEquals(6, $treeman->getStats()->getStrength());
     }
 
     public function testNorseAllLinemenHaveBlock(): void
     {
         $players = getRaceRoster(TeamSide::AWAY, 'Norse');
         $linemen = array_filter($players, fn($p) => $p->getPositionalName() === 'Lineman');
-        $this->assertCount(5, $linemen);
+        self::assertCount(5, $linemen);
 
         foreach ($linemen as $lineman) {
-            $this->assertTrue($lineman->hasSkill(SkillName::Block), 'Norse Lineman should have Block');
+            self::assertTrue($lineman->hasSkill(SkillName::Block), 'Norse Lineman should have Block');
         }
     }
 
@@ -65,14 +65,14 @@ final class RaceRosterTest extends TestCase
     {
         $players = getRaceRoster(TeamSide::HOME, 'High Elf');
         $blitzers = array_filter($players, fn($p) => $p->getPositionalName() === 'Blitzer');
-        $this->assertCount(4, $blitzers);
+        self::assertCount(4, $blitzers);
 
         $blitzer = reset($blitzers);
-        $this->assertEquals(7, $blitzer->getStats()->getMovement());
-        $this->assertEquals(3, $blitzer->getStats()->getStrength());
-        $this->assertEquals(4, $blitzer->getStats()->getAgility());
-        $this->assertEquals(8, $blitzer->getStats()->getArmour());
-        $this->assertTrue($blitzer->hasSkill(SkillName::Block));
+        self::assertEquals(7, $blitzer->getStats()->getMovement());
+        self::assertEquals(3, $blitzer->getStats()->getStrength());
+        self::assertEquals(4, $blitzer->getStats()->getAgility());
+        self::assertEquals(8, $blitzer->getStats()->getArmour());
+        self::assertTrue($blitzer->hasSkill(SkillName::Block));
     }
 
     public function testDarkElfAssassinSkills(): void
@@ -81,12 +81,12 @@ final class RaceRosterTest extends TestCase
         // Verify Witch Elf has correct skills
         $players = getRaceRoster(TeamSide::HOME, 'Dark Elf');
         $witchElves = array_filter($players, fn($p) => $p->getPositionalName() === 'Witch Elf');
-        $this->assertCount(2, $witchElves);
+        self::assertCount(2, $witchElves);
 
         $witch = reset($witchElves);
-        $this->assertTrue($witch->hasSkill(SkillName::Dodge));
-        $this->assertTrue($witch->hasSkill(SkillName::Frenzy));
-        $this->assertTrue($witch->hasSkill(SkillName::JumpUp));
+        self::assertTrue($witch->hasSkill(SkillName::Dodge));
+        self::assertTrue($witch->hasSkill(SkillName::Frenzy));
+        self::assertTrue($witch->hasSkill(SkillName::JumpUp));
     }
 
     public function testRaceRosterSkillsCorrect(): void
@@ -94,19 +94,19 @@ final class RaceRosterTest extends TestCase
         // Spot check various positionals
         $chaos = getRaceRoster(TeamSide::HOME, 'Chaos');
         $beastmen = array_filter($chaos, fn($p) => $p->getPositionalName() === 'Beastman');
-        $this->assertCount(7, $beastmen);
-        $this->assertTrue(reset($beastmen)->hasSkill(SkillName::Horns));
+        self::assertCount(7, $beastmen);
+        self::assertTrue(reset($beastmen)->hasSkill(SkillName::Horns));
 
         $undead = getRaceRoster(TeamSide::AWAY, 'Undead');
         $mummies = array_filter($undead, fn($p) => $p->getPositionalName() === 'Mummy');
-        $this->assertCount(2, $mummies);
-        $this->assertTrue(reset($mummies)->hasSkill(SkillName::MightyBlow));
+        self::assertCount(2, $mummies);
+        self::assertTrue(reset($mummies)->hasSkill(SkillName::MightyBlow));
 
         $lizardmen = getRaceRoster(TeamSide::HOME, 'Lizardmen');
         $skinks = array_filter($lizardmen, fn($p) => $p->getPositionalName() === 'Skink');
-        $this->assertCount(5, $skinks);
-        $this->assertTrue(reset($skinks)->hasSkill(SkillName::Dodge));
-        $this->assertTrue(reset($skinks)->hasSkill(SkillName::Stunty));
+        self::assertCount(5, $skinks);
+        self::assertTrue(reset($skinks)->hasSkill(SkillName::Dodge));
+        self::assertTrue(reset($skinks)->hasSkill(SkillName::Stunty));
     }
 
     public function testUnknownRaceThrows(): void

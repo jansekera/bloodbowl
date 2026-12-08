@@ -17,7 +17,7 @@ final class DevelopedRostersTest extends TestCase
     public function testDevelopedRosterReturns11Players(string $race): void
     {
         $players = getDevelopedRaceRoster(TeamSide::HOME, $race);
-        $this->assertCount(11, $players, "Race {$race} should have 11 players");
+        self::assertCount(11, $players, "Race {$race} should have 11 players");
     }
 
     #[DataProvider('allRacesProvider')]
@@ -27,10 +27,10 @@ final class DevelopedRostersTest extends TestCase
         $devPlayers = getDevelopedRaceRoster(TeamSide::HOME, $race);
 
         // P100: dřív smyčka nad prázdnou soupiskou prošla bez tvrzení.
-        $this->assertNotEmpty($basePlayers);
+        self::assertNotEmpty($basePlayers);
         foreach ($basePlayers as $id => $basePlayer) {
             $devPlayer = $devPlayers[$id];
-            $this->assertGreaterThanOrEqual(
+            self::assertGreaterThanOrEqual(
                 count($basePlayer->getSkills()),
                 count($devPlayer->getSkills()),
                 "Developed {$race} player {$basePlayer->getPositionalName()} should have >= base skills",
@@ -45,19 +45,19 @@ final class DevelopedRostersTest extends TestCase
             $players,
             fn($p) => $p->getPositionalName() === 'Blitzer',
         );
-        $this->assertCount(4, $blitzers);
+        self::assertCount(4, $blitzers);
 
         foreach ($blitzers as $blitzer) {
             // All blitzers have base Block
-            $this->assertTrue($blitzer->hasSkill(SkillName::Block));
+            self::assertTrue($blitzer->hasSkill(SkillName::Block));
             // Each has one extra: Guard, MightyBlow, or Tackle
             $extraSkills = array_diff(
                 array_map(fn($s) => $s->value, $blitzer->getSkills()),
                 [SkillName::Block->value],
             );
-            $this->assertCount(1, $extraSkills);
+            self::assertCount(1, $extraSkills);
             $extra = SkillName::from(array_values($extraSkills)[0]);
-            $this->assertContains($extra, [SkillName::Guard, SkillName::MightyBlow, SkillName::Tackle]);
+            self::assertContains($extra, [SkillName::Guard, SkillName::MightyBlow, SkillName::Tackle]);
         }
     }
 
@@ -68,17 +68,17 @@ final class DevelopedRostersTest extends TestCase
             $players,
             fn($p) => $p->getPositionalName() === 'Wardancer',
         );
-        $this->assertCount(2, $wardancers);
+        self::assertCount(2, $wardancers);
 
         foreach ($wardancers as $wd) {
             // Base: Block + Dodge + Leap (P321: rules_bb2016.txt ř. 9104)
-            $this->assertTrue($wd->hasSkill(SkillName::Block));
-            $this->assertTrue($wd->hasSkill(SkillName::Dodge));
-            $this->assertTrue($wd->hasSkill(SkillName::Leap));
+            self::assertTrue($wd->hasSkill(SkillName::Block));
+            self::assertTrue($wd->hasSkill(SkillName::Dodge));
+            self::assertTrue($wd->hasSkill(SkillName::Leap));
             // +1 extra: StripBall or Tackle
-            $this->assertCount(4, $wd->getSkills());
+            self::assertCount(4, $wd->getSkills());
             $hasExtra = $wd->hasSkill(SkillName::StripBall) || $wd->hasSkill(SkillName::Tackle);
-            $this->assertTrue($hasExtra, 'Wardancer should have StripBall or Tackle');
+            self::assertTrue($hasExtra, 'Wardancer should have StripBall or Tackle');
         }
     }
 
@@ -89,10 +89,10 @@ final class DevelopedRostersTest extends TestCase
             $players,
             fn($p) => $p->getPositionalName() === 'Black Orc',
         );
-        $this->assertCount(4, $blackOrcs);
+        self::assertCount(4, $blackOrcs);
 
         foreach ($blackOrcs as $bo) {
-            $this->assertTrue($bo->hasSkill(SkillName::Block), 'Black Orc should have Block');
+            self::assertTrue($bo->hasSkill(SkillName::Block), 'Black Orc should have Block');
         }
     }
 
@@ -103,10 +103,10 @@ final class DevelopedRostersTest extends TestCase
             $players,
             fn($p) => $p->getPositionalName() === 'Saurus',
         );
-        $this->assertCount(6, $sauruses);
+        self::assertCount(6, $sauruses);
 
         foreach ($sauruses as $s) {
-            $this->assertTrue($s->hasSkill(SkillName::Block), 'Saurus should have Block');
+            self::assertTrue($s->hasSkill(SkillName::Block), 'Saurus should have Block');
         }
     }
 
@@ -117,10 +117,10 @@ final class DevelopedRostersTest extends TestCase
             $players,
             fn($p) => $p->getPositionalName() === 'Chaos Warrior',
         );
-        $this->assertCount(4, $warriors);
+        self::assertCount(4, $warriors);
 
         foreach ($warriors as $w) {
-            $this->assertTrue($w->hasSkill(SkillName::Block), 'Chaos Warrior should have Block');
+            self::assertTrue($w->hasSkill(SkillName::Block), 'Chaos Warrior should have Block');
         }
     }
 
@@ -133,23 +133,23 @@ final class DevelopedRostersTest extends TestCase
             fn($p) => $p->getPositionalName() === 'Blitzer',
         );
         // P100: dřív smyčka nad nulou blitzerů prošla bez tvrzení.
-        $this->assertCount(4, $blitzers);
+        self::assertCount(4, $blitzers);
         foreach ($blitzers as $b) {
-            $this->assertCount(1, $b->getSkills(), 'Base blitzer should still have only Block');
+            self::assertCount(1, $b->getSkills(), 'Base blitzer should still have only Block');
         }
     }
 
     public function testAwayTeamWorks(): void
     {
         $players = getDevelopedRaceRoster(TeamSide::AWAY, 'Dwarf');
-        $this->assertCount(11, $players);
+        self::assertCount(11, $players);
 
         // Verify IDs are offset for away
         $ids = array_keys($players);
         if ($ids === []) {
-            $this->fail('soupiska je prázdná');
+            self::fail('soupiska je prázdná');
         }
-        $this->assertEquals(12, min($ids));
+        self::assertEquals(12, min($ids));
     }
 
     /**
@@ -164,8 +164,8 @@ final class DevelopedRostersTest extends TestCase
                 $players,
                 static fn($p) => in_array(SkillName::KickOffReturn, $p->getSkills(), true),
             ));
-            $this->assertCount(1, $kor, "{$race}: právě jeden hráč s Kick-Off Return");
-            $this->assertSame($positional, $kor[0]->getPositionalName());
+            self::assertCount(1, $kor, "{$race}: právě jeden hráč s Kick-Off Return");
+            self::assertSame($positional, $kor[0]->getPositionalName());
         }
     }
 

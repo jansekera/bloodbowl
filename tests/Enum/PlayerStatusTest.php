@@ -11,18 +11,18 @@ final class PlayerStatusTest extends TestCase
 {
     public function testValues(): void
     {
-        $this->assertSame('active', PlayerStatus::ACTIVE->value);
-        $this->assertSame('injured', PlayerStatus::INJURED->value);
-        $this->assertSame('dead', PlayerStatus::DEAD->value);
-        $this->assertSame('retired', PlayerStatus::RETIRED->value);
-        $this->assertCount(4, PlayerStatus::cases());
+        self::assertSame('active', PlayerStatus::ACTIVE->value);
+        self::assertSame('injured', PlayerStatus::INJURED->value);
+        self::assertSame('dead', PlayerStatus::DEAD->value);
+        self::assertSame('retired', PlayerStatus::RETIRED->value);
+        self::assertCount(4, PlayerStatus::cases());
     }
 
     public function testIsAvailable(): void
     {
-        $this->assertTrue(PlayerStatus::ACTIVE->isAvailable());
-        $this->assertFalse(PlayerStatus::INJURED->isAvailable());
-        $this->assertFalse(PlayerStatus::DEAD->isAvailable());
-        $this->assertFalse(PlayerStatus::RETIRED->isAvailable());
+        self::assertTrue(PlayerStatus::ACTIVE->isAvailable());
+        self::assertFalse(PlayerStatus::INJURED->isAvailable());
+        self::assertFalse(PlayerStatus::DEAD->isAvailable());
+        self::assertFalse(PlayerStatus::RETIRED->isAvailable());
     }
 }

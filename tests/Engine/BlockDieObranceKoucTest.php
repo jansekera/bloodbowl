@@ -55,15 +55,15 @@ final class BlockDieObranceKoucTest extends TestCase
             ->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $q = $r->getNewState()->getPendingBlockDie();
-        $this->assertNotNull($q, 'ř. 633-634: kostku vybírá kouč silnějšího hráče — člověk-obránce, ne engine');
-        $this->assertSame(1, $q->getAttackerId());
-        $this->assertSame(2, $q->getDefenderId());
-        $this->assertFalse($q->isAttackerChooses());
-        $this->assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q->getFaces()));
-        $this->assertTrue($r->getNewState()->hasPendingReplayQuestion(), 'tah AI stojí, dokud kouč neodpoví');
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'do odpovědi se nic nevyhodnotilo');
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertNotNull($q, 'ř. 633-634: kostku vybírá kouč silnějšího hráče — člověk-obránce, ne engine');
+        self::assertSame(1, $q->getAttackerId());
+        self::assertSame(2, $q->getDefenderId());
+        self::assertFalse($q->isAttackerChooses());
+        self::assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q->getFaces()));
+        self::assertTrue($r->getNewState()->hasPendingReplayQuestion(), 'tah AI stojí, dokud kouč neodpoví');
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'do odpovědi se nic nevyhodnotilo');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testOdpovedKouceRozhodneOKostce(): void
@@ -73,15 +73,15 @@ final class BlockDieObranceKoucTest extends TestCase
         $resolver = $this->resolverTahuAi($dice);
         $r = $resolver->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame([], (new RulesEngine())->validate($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]));
+        self::assertSame([], (new RulesEngine())->validate($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]));
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertNull($r->getNewState()->getPendingBlockDie());
-        $this->assertNull($r->getNewState()->getPendingBlock());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState(), 'kouč zvolil Defender Down');
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($r->isTurnover());
-        $this->assertFalse($dice->hasRemainingRolls(), 'přehrání použilo tytéž kostky bloku, nehodilo nové');
+        self::assertNull($r->getNewState()->getPendingBlockDie());
+        self::assertNull($r->getNewState()->getPendingBlock());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState(), 'kouč zvolil Defender Down');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($r->isTurnover());
+        self::assertFalse($dice->hasRemainingRolls(), 'přehrání použilo tytéž kostky bloku, nehodilo nové');
     }
 
     public function testDoOdpovediNicJinehoANeplatnaKostka(): void
@@ -91,12 +91,12 @@ final class BlockDieObranceKoucTest extends TestCase
         $stav = $r->getNewState();
         $rules = new RulesEngine();
 
-        $this->assertNotSame([], $rules->validate($stav, ActionType::END_TURN, []));
-        $this->assertNotSame([], $rules->validate($stav, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
-        $this->assertNotSame([], $rules->validate($stav, ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 2]), 'padly jen 2 kostky');
-        $this->assertNotSame([], $rules->validate($stav, ActionType::RESOLVE_BLOCK_DIE, []));
-        $this->assertSame([['type' => ActionType::RESOLVE_BLOCK_DIE->value]], $rules->getAvailableActions($stav));
-        $this->assertNotSame([], $rules->validate($this->stav(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]), 'bez otázky odpověď nejde');
+        self::assertNotSame([], $rules->validate($stav, ActionType::END_TURN, []));
+        self::assertNotSame([], $rules->validate($stav, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
+        self::assertNotSame([], $rules->validate($stav, ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 2]), 'padly jen 2 kostky');
+        self::assertNotSame([], $rules->validate($stav, ActionType::RESOLVE_BLOCK_DIE, []));
+        self::assertSame([['type' => ActionType::RESOLVE_BLOCK_DIE->value]], $rules->getAvailableActions($stav));
+        self::assertNotSame([], $rules->validate($this->stav(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]), 'bez otázky odpověď nejde');
     }
 
     public function testObranceAiVybiraDalSam(): void
@@ -105,9 +105,9 @@ final class BlockDieObranceKoucTest extends TestCase
         $r = $this->resolverTahuAi(new FixedDiceRoller([6, 1, 1, 1]), clovekAway: false)
             ->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNull($r->getNewState()->getPendingBlockDie());
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNull($r->getNewState()->getPendingBlockDie());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testSilnejsiUtocnikAiVybiraSamIProtiCloveku(): void
@@ -116,8 +116,8 @@ final class BlockDieObranceKoucTest extends TestCase
         $r = $this->resolverTahuAi(new FixedDiceRoller([6, 1, 1, 1]))
             ->resolve($this->stav(silaObrance: 2), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNull($r->getNewState()->getPendingBlockDie());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertNull($r->getNewState()->getPendingBlockDie());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testMultipleBlockAiSeZeptaNaKazdyBlok(): void
@@ -134,20 +134,20 @@ final class BlockDieObranceKoucTest extends TestCase
         $resolver = $this->resolverTahuAi(new FixedDiceRoller([6, 1, 1, 1, 6, 1, 1, 1]));
         $r = $resolver->resolve($state, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
 
-        $this->assertSame(2, $r->getNewState()->getPendingBlockDie()?->getDefenderId(), 'ř. 633-634: u 1. rány volí člověk');
+        self::assertSame(2, $r->getNewState()->getPendingBlockDie()?->getDefenderId(), 'ř. 633-634: u 1. rány volí člověk');
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertSame(3, $r->getNewState()->getPendingBlockDie()?->getDefenderId(), 'u 2. rány znovu člověk');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState(), 'stav k zobrazení: 1. rána už padla');
+        self::assertSame(3, $r->getNewState()->getPendingBlockDie()?->getDefenderId(), 'u 2. rány znovu člověk');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState(), 'stav k zobrazení: 1. rána už padla');
 
         // 2. odpověď: Defender Down i u hráče 3 (brnění 1+1 drží); útočník stojí, akce skončila
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertNull($r->getNewState()->getPendingBlockDie());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->hasActed());
-        $this->assertFalse($r->isTurnover());
+        self::assertNull($r->getNewState()->getPendingBlockDie());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->getNewState()->requirePlayer(1)->hasActed());
+        self::assertFalse($r->isTurnover());
     }
 
     /**
@@ -169,18 +169,18 @@ final class BlockDieObranceKoucTest extends TestCase
         $resolver = $this->resolverTahuAi(new FixedDiceRoller([3, 4, 6, 1, 1, 1, 1, 1, 1, 1]));
 
         $a = $resolver->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($a->getNewState()->getPendingBlockDie()?->isFrenzy(), '1. rána');
+        self::assertFalse($a->getNewState()->getPendingBlockDie()?->isFrenzy(), '1. rána');
         $b = $resolver->resolve($a->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
         $q2 = $b->getNewState()->getPendingBlockDie();
-        $this->assertTrue($q2?->isFrenzy(), 'druhá rána Frenzy: ř. 633-634 platí i pro ni');
-        $this->assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q2->getFaces()));
-        $this->assertContains('frenzy', $this->typy($b->getEvents()));
+        self::assertTrue($q2?->isFrenzy(), 'druhá rána Frenzy: ř. 633-634 platí i pro ni');
+        self::assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q2->getFaces()));
+        self::assertContains('frenzy', $this->typy($b->getEvents()));
 
         $c = $resolver->resolve($b->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertNull($c->getNewState()->getPendingBlockDie());
-        $this->assertSame(PlayerState::PRONE, $c->getNewState()->requirePlayer(2)->getState());
-        $this->assertNotContains('frenzy', $this->typy($c->getEvents()), 'události 1. rány kouč už viděl');
-        $this->assertCount(1, array_keys($this->typy($c->getEvents()), 'block'), 'jen 2. rána');
+        self::assertNull($c->getNewState()->getPendingBlockDie());
+        self::assertSame(PlayerState::PRONE, $c->getNewState()->requirePlayer(2)->getState());
+        self::assertNotContains('frenzy', $this->typy($c->getEvents()), 'události 1. rány kouč už viděl');
+        self::assertCount(1, array_keys($this->typy($c->getEvents()), 'block'), 'jen 2. rána');
     }
 
     public function testProPrehodiDrivNezSeObranceZeptá(): void
@@ -194,13 +194,13 @@ final class BlockDieObranceKoucTest extends TestCase
         $resolver = $this->resolverTahuAi($dice);
 
         $a = $resolver->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $a->getNewState()->getPendingBlockDie()?->getFaces() ?? []));
-        $this->assertContains('pro', $this->typy($a->getEvents()));
+        self::assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $a->getNewState()->getPendingBlockDie()?->getFaces() ?? []));
+        self::assertContains('pro', $this->typy($a->getEvents()));
 
         $b = $resolver->resolve($a->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertSame(PlayerState::PRONE, $b->getNewState()->requirePlayer(2)->getState());
-        $this->assertNotContains('pro', $this->typy($b->getEvents()), 'Pro se po odpovědi neopakuje');
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(PlayerState::PRONE, $b->getNewState()->requirePlayer(2)->getState());
+        self::assertNotContains('pro', $this->typy($b->getEvents()), 'Pro se po odpovědi neopakuje');
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testOrchestratorTahAiStojiAPoOdpovediDobehne(): void
@@ -212,20 +212,20 @@ final class BlockDieObranceKoucTest extends TestCase
         $o = $this->orchestrator();
 
         $x = $o->executeAction($s, ActionType::END_TURN, []);
-        $this->assertNotNull($x['state']->getPendingBlockDie(), 'tah AI stojí na otázce');
-        $this->assertSame(TeamSide::AWAY, $x['state']->getActiveTeam());
+        self::assertNotNull($x['state']->getPendingBlockDie(), 'tah AI stojí na otázce');
+        self::assertSame(TeamSide::AWAY, $x['state']->getActiveTeam());
 
         $y = $o->executeAction($x['state'], ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertSame(PlayerState::PRONE, $y['state']->requirePlayer(2)->getState(), 'kouč zvolil Defender Down');
-        $this->assertSame(TeamSide::HOME, $y['state']->getActiveTeam(), 'AI dohrála tah');
-        $this->assertSame('end_turn', $this->typy($y['events'])[count($y['events']) - 1]);
+        self::assertSame(PlayerState::PRONE, $y['state']->requirePlayer(2)->getState(), 'kouč zvolil Defender Down');
+        self::assertSame(TeamSide::HOME, $y['state']->getActiveTeam(), 'AI dohrála tah');
+        self::assertSame('end_turn', $this->typy($y['events'])[count($y['events']) - 1]);
     }
 
     /** AI (away): napřed BLOCK hráčem 1 na hráče 2, pak END_TURN. */
     private function orchestrator(): \App\Service\GameOrchestrator
     {
         $tahy = 0;
-        $ai = $this->createStub(\App\AI\AICoachInterface::class);
+        $ai = self::createStub(\App\AI\AICoachInterface::class);
         $ai->method('decideAction')->willReturnCallback(static function () use (&$tahy): array {
             return $tahy++ === 0
                 ? ['action' => ActionType::BLOCK, 'params' => ['playerId' => 1, 'targetId' => 2]]
@@ -251,8 +251,8 @@ final class BlockDieObranceKoucTest extends TestCase
         $prvni = json_decode((string) strtok((string) file_get_contents($log), "\n"), true);
         unlink($log);
 
-        $this->assertSame('state', $prvni['type'] ?? null);
-        $this->assertSame('home', $prvni['perspective'] ?? null, 'rozhodl kouč-člověk');
+        self::assertSame('state', $prvni['type'] ?? null);
+        self::assertSame('home', $prvni['perspective'] ?? null, 'rozhodl kouč-člověk');
     }
 
     public function testMultipleBlockClovekaUtocnikaKdeVybiraSeZepta(): void
@@ -272,14 +272,14 @@ final class BlockDieObranceKoucTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
         $q = $r->getNewState()->getPendingBlockDie();
-        $this->assertNotNull($q, 'ř. 633-634: volí kouč silnějšího = člověk-útočník');
-        $this->assertSame(2, $q->getDefenderId());
-        $this->assertTrue($q->isAttackerChooses(), 'web ukáže, kdo volí');
+        self::assertNotNull($q, 'ř. 633-634: volí kouč silnějšího = člověk-útočník');
+        self::assertSame(2, $q->getDefenderId());
+        self::assertTrue($q->isAttackerChooses(), 'web ukáže, kdo volí');
 
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertTrue($r->isTurnover(), 'zvolil Attacker Down');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->isTurnover(), 'zvolil Attacker Down');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testBallAndChainAiProtiSilnejsimuClovekuSeZepta(): void
@@ -296,12 +296,12 @@ final class BlockDieObranceKoucTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
         $q = $r->getNewState()->getPendingBlockDie();
-        $this->assertNotNull($q, 'ř. 633-634 + 7819-7822');
-        $this->assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q->getFaces()));
+        self::assertNotNull($q, 'ř. 633-634 + 7819-7822');
+        self::assertSame(['defender_down', 'attacker_down'], array_map(fn($f) => $f->value, $q->getFaces()));
 
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testOtazkaPrezijeUlozeniStavuAKlientNedostanePrehrani(): void
@@ -310,12 +310,12 @@ final class BlockDieObranceKoucTest extends TestCase
             ->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $obnoveny = GameState::fromArray($r->getNewState()->toArray());
-        $this->assertSame(
+        self::assertSame(
             $r->getNewState()->getPendingBlockDie()?->toArray(),
             $obnoveny->getPendingBlockDie()?->toArray(),
         );
         $klient = $r->getNewState()->toClientArray()['pendingBlockDie'];
-        $this->assertSame(['defender_down', 'attacker_down'], $klient['faces']);
-        $this->assertArrayNotHasKey('replay', $klient);
+        self::assertSame(['defender_down', 'attacker_down'], $klient['faces']);
+        self::assertArrayNotHasKey('replay', $klient);
     }
 }

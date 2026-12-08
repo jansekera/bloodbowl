@@ -54,10 +54,10 @@ final class FrenzySecondBlockTriggerTest extends TestCase
         // 2 = Both Down; oba mají Block ⇒ nikdo nepadne, oba stojí a sousedí.
         $r = $this->blok([SkillName::Block], [2, 6, 1, 1]);
 
-        $this->assertNotContains('frenzy', $this->typy($r), 'ř. 8138-8141: jen po Pushed / Defender Stumbles');
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(6, $r->getNewState()->requirePlayer(2)->requirePosition()->getX());
-        $this->assertCount(1, array_filter($this->typy($r), fn(string $t) => $t === 'block'), 'hozena jediná rána');
+        self::assertNotContains('frenzy', $this->typy($r), 'ř. 8138-8141: jen po Pushed / Defender Stumbles');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(6, $r->getNewState()->requirePlayer(2)->requirePosition()->getX());
+        self::assertCount(1, array_filter($this->typy($r), fn(string $t) => $t === 'block'), 'hozena jediná rána');
     }
 
     public function testPoPushedSeDruhaRanaHazi(): void
@@ -65,8 +65,8 @@ final class FrenzySecondBlockTriggerTest extends TestCase
         // Kontrola opačným směrem: 3 = Pushed ⇒ follow-up a druhá rána (6 = Defender Down).
         $r = $this->blok([SkillName::Block], [3, 6, 1, 1]);
 
-        $this->assertContains('frenzy', $this->typy($r));
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('frenzy', $this->typy($r));
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testPoDefenderStumblesKdyObranceUstalDikyDodgeSeDruhaRanaHazi(): void
@@ -74,7 +74,7 @@ final class FrenzySecondBlockTriggerTest extends TestCase
         // 5 = Defender Stumbles; Dodge z něj dělá odtlačení ⇒ obránce stojí, druhá rána.
         $r = $this->blok([SkillName::Dodge], [5, 6, 1, 1]);
 
-        $this->assertContains('frenzy', $this->typy($r));
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('frenzy', $this->typy($r));
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 }

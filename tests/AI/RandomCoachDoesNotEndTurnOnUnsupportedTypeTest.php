@@ -48,13 +48,13 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
         // SEBEKONTROLA FIXTURY: nepodporovaný typ je OPRAVDU v nabídce --
         // jinak se do opravované větve nedá dojít a test neměří nic.
         $types = array_column($offered, 'type');
-        $this->assertContains(
+        self::assertContains(
             ActionType::HYPNOTIC_GAZE->value,
             $types,
             'fixtura je vadná: gaze se nenabízí, vada se nemůže projevit',
         );
         // A je co hrát místo něj.
-        $this->assertContains(
+        self::assertContains(
             ActionType::MOVE->value,
             $types,
             'fixtura je vadná: není čím gaze nahradit',
@@ -65,7 +65,7 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
         $ai = new RandomAICoach();
         for ($i = 0; $i < 300; $i++) {
             $decision = $ai->decideAction($state, $rules);
-            $this->assertNotSame(
+            self::assertNotSame(
                 ActionType::END_TURN,
                 $decision['action'],
                 'kouč ukončil kolo, přestože bylo co hrát (pokus ' . $i . ')',
@@ -100,17 +100,17 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
                 $types[] = $a['type'];
             }
         }
-        $this->assertContains(
+        self::assertContains(
             ActionType::BLITZ->value,
             $types,
             'fixtura je vadná: BLITZ se nenabízí, vada se nemůže projevit',
         );
-        $this->assertSame(
+        self::assertSame(
             [],
             $state->getPlayersOnPitch(TeamSide::AWAY),
             'fixtura je vadná: soupeř na hřišti je, builder by cíl našel',
         );
-        $this->assertContains(
+        self::assertContains(
             ActionType::MOVE->value,
             $types,
             'fixtura je vadná: není čím BLITZ nahradit',
@@ -120,7 +120,7 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
         $ai = new RandomAICoach();
         for ($i = 0; $i < 300; $i++) {
             $decision = $ai->decideAction($state, $rules);
-            $this->assertNotSame(
+            self::assertNotSame(
                 ActionType::END_TURN,
                 $decision['action'],
                 'builder nenašel cíl a ukončil celé kolo (pokus ' . $i . ')',
@@ -149,13 +149,13 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
             $offered,
             fn(array $a) => $a['type'] !== ActionType::END_TURN->value,
         );
-        $this->assertSame(
+        self::assertSame(
             [],
             $playable,
             'fixtura je vadná: pořád je co hrát, tohle není ten případ',
         );
 
         $decision = (new RandomAICoach())->decideAction($state, $rules);
-        $this->assertSame(ActionType::END_TURN, $decision['action']);
+        self::assertSame(ActionType::END_TURN, $decision['action']);
     }
 }

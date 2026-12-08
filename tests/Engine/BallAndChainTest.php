@@ -31,17 +31,17 @@ final class BallAndChainTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $newState = $result->getNewState();
         $pos = $newState->requirePlayer(1)->requirePosition();
-        $this->assertEquals(8, $pos->getX());
-        $this->assertEquals(7, $pos->getY());
+        self::assertEquals(8, $pos->getX());
+        self::assertEquals(7, $pos->getY());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         $moveCount = count(array_filter($types, fn($t) => $t === 'ball_and_chain_move'));
-        $this->assertEquals(3, $moveCount);
+        self::assertEquals(3, $moveCount);
     }
 
     /**
@@ -60,13 +60,13 @@ final class BallAndChainTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3, 6, 4, 4])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('ball_and_chain_block', $types);
+        self::assertContains('ball_and_chain_block', $types);
         $bnc = $result->getNewState()->requirePlayer(1)->requirePosition();
         $obet = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([6, 7], [$bnc->getX(), $bnc->getY()], 'follow-up na uvolnene pole');
+        self::assertSame([6, 7], [$bnc->getX(), $bnc->getY()], 'follow-up na uvolnene pole');
         // odtlacen od B&C na jedno z trojice poli za nim (volbu dela spolecne `resolvePushback`)
-        $this->assertSame(7, $obet->getX(), 'odtlacen od pole B&C, ne z tehoz pole');
-        $this->assertLessThanOrEqual(1, abs($obet->getY() - 7));
+        self::assertSame(7, $obet->getX(), 'odtlacen od pole B&C, ne z tehoz pole');
+        self::assertLessThanOrEqual(1, abs($obet->getY() - 7));
     }
 
     /** Silny B&C hazi kostky podle sily (r. 7840-7842): ST 7 proti 3 = 3 kostky, voli utocnik. */
@@ -81,8 +81,8 @@ final class BallAndChainTest extends TestCase
         // D6 3; tri kostky 1, 1, 6 => B&C vybere Defender Down; brneni 4+4
         $result = (new ActionResolver(new FixedDiceRoller([3, 1, 1, 6, 4, 4])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState(), 's jednou kostkou (1) by lezel');
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState(), 's jednou kostkou (1) by lezel');
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Lezici v ceste: odtlacit + brneni misto bloku (r. 7843-7845), pak follow-up. */
@@ -99,11 +99,11 @@ final class BallAndChainTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3, 6, 6, 3, 3])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('block', $types, 'na lezici se neblokuje');
+        self::assertNotContains('block', $types, 'na lezici se neblokuje');
         $obet = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $obet->getState());
-        $this->assertSame(7, $obet->requirePosition()->getX());
-        $this->assertLessThanOrEqual(1, abs($obet->requirePosition()->getY() - 7));
+        self::assertSame(PlayerState::STUNNED, $obet->getState());
+        self::assertSame(7, $obet->requirePosition()->getX());
+        self::assertLessThanOrEqual(1, abs($obet->requirePosition()->getY() - 7));
     }
 
     /**
@@ -122,12 +122,12 @@ final class BallAndChainTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([1, 3, 3])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
-        $this->assertContains('injury_roll', $types, 'dav hazi na zraneni, ne automaticke KO');
+        self::assertContains('crowd_surf', $types);
+        self::assertContains('injury_roll', $types, 'dav hazi na zraneni, ne automaticke KO');
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::KO, $player->getState());
-        $this->assertNull($player->getPosition());
-        $this->assertFalse($result->isTurnover(), 'zraneni davem neni turnover (r. 369-370)');
+        self::assertSame(PlayerState::KO, $player->getState());
+        self::assertNull($player->getPosition());
+        self::assertFalse($result->isTurnover(), 'zraneni davem neni turnover (r. 369-370)');
     }
 
     /** Natoceni k nejblizsimu stojicimu souperi (rozhodnuti uzivatele 25.09.). */
@@ -143,7 +143,7 @@ final class BallAndChainTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $pos = $result->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertSame([5, 8], [$pos->getX(), $pos->getY()]);
+        self::assertSame([5, 8], [$pos->getX(), $pos->getY()]);
     }
 
     /** ... a vyhnout se nasim stojicim (rozhodnuti uzivatele 25.09.). */
@@ -160,7 +160,7 @@ final class BallAndChainTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('ball_and_chain_block', $types, 'nesmi narazit do vlastniho');
+        self::assertNotContains('ball_and_chain_block', $types, 'nesmi narazit do vlastniho');
     }
 
     /** Sraženy pri bloku: rovnou zraneni BEZ brneni (r. 7848-7849) a turnover (r. 368). */
@@ -179,9 +179,9 @@ final class BallAndChainTest extends TestCase
             $result->getEvents(),
             fn($e) => $e->getType() === 'armour_roll' && ($e->getData()['playerId'] ?? null) === 1,
         );
-        $this->assertSame([], $brneniBnc, 'u B&C se na brneni nehazi');
-        $this->assertSame(PlayerState::KO, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($result->isTurnover());
+        self::assertSame([], $brneniBnc, 'u B&C se na brneni nehazi');
+        self::assertSame(PlayerState::KO, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isTurnover());
     }
 
     /**
@@ -201,9 +201,9 @@ final class BallAndChainTest extends TestCase
         $player1Actions = array_filter($actions, fn($a) => ($a['playerId'] ?? null) === 1);
         $types = array_map(fn($a) => $a['type'], $player1Actions);
 
-        $this->assertContains('ball_and_chain', $types);
-        $this->assertNotContains('move', $types);
-        $this->assertNotContains('block', $types);
+        self::assertContains('ball_and_chain', $types);
+        self::assertNotContains('move', $types);
+        self::assertNotContains('block', $types);
     }
 
     /**
@@ -223,11 +223,11 @@ final class BallAndChainTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('ball_bounce', $types);
+        self::assertContains('ball_bounce', $types);
 
         $newState = $result->getNewState();
         // Ball should not be carried by B&C player
-        $this->assertNotEquals(1, $newState->getBall()->getCarrierId());
+        self::assertNotEquals(1, $newState->getBall()->getCarrierId());
     }
 
     /**
@@ -245,7 +245,7 @@ final class BallAndChainTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed());
-        $this->assertTrue($player->hasMoved());
+        self::assertTrue($player->hasActed());
+        self::assertTrue($player->hasMoved());
     }
 }

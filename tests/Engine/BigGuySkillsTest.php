@@ -36,14 +36,14 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess()); // not a turnover, just lost action
+        self::assertTrue($result->isSuccess()); // not a turnover, just lost action
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasMoved());
-        $this->assertTrue($player->hasActed());
-        $this->assertTrue($player->hasLostTacklezones());
+        self::assertTrue($player->hasMoved());
+        self::assertTrue($player->hasActed());
+        self::assertTrue($player->hasLostTacklezones());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bone_head', $types);
+        self::assertContains('bone_head', $types);
     }
 
     public function testBoneHeadPassActionProceeds(): void
@@ -61,10 +61,10 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(6, $player->requirePosition()->getX());
-        $this->assertFalse($player->hasLostTacklezones());
+        self::assertEquals(6, $player->requirePosition()->getX());
+        self::assertFalse($player->hasLostTacklezones());
     }
 
     // ⛔ PREPSANO 11.09.2026 (PHP15b). Puvodne se jmenoval
@@ -89,15 +89,15 @@ final class BigGuySkillsTest extends TestCase
         ]);
 
         $newState = $result->getNewState();
-        $this->assertTrue($newState->requirePlayer(1)->hasLostTacklezones());
+        self::assertTrue($newState->requirePlayer(1)->hasLostTacklezones());
 
         // Nove kolo stav NERUSI -- drzi se pres `bigGuyStupefied`.
         $resetState = $newState->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertTrue(
+        self::assertTrue(
             $resetState->requirePlayer(1)->hasLostTacklezones(),
             'otupení ma prezit hranici kola (r. 7985-7986)',
         );
-        $this->assertTrue($resetState->requirePlayer(1)->isBigGuyStupefied());
+        self::assertTrue($resetState->requirePlayer(1)->isBigGuyStupefied());
     }
 
     public function testBoneHeadLostTzEndsOnASuccessfulRoll(): void
@@ -117,11 +117,11 @@ final class BigGuySkillsTest extends TestCase
         ]);
 
         $after = $result->getNewState()->requirePlayer(1);
-        $this->assertFalse(
+        self::assertFalse(
             $after->isBigGuyStupefied(),
             'dvojka stav UKONCUJE (r. 7985-7986)',
         );
-        $this->assertFalse($after->hasLostTacklezones());
+        self::assertFalse($after->hasLostTacklezones());
     }
 
     public function testBoneHeadLostTzDoesNotExertTacklezone(): void
@@ -137,7 +137,7 @@ final class BigGuySkillsTest extends TestCase
 
         $tzCalc = new TacklezoneCalculator();
         $tz = $tzCalc->countTacklezones($state, $state->requirePlayer(2)->requirePosition(), TeamSide::AWAY);
-        $this->assertEquals(0, $tz); // Bone-headed player doesn't exert TZ
+        self::assertEquals(0, $tz); // Bone-headed player doesn't exert TZ
     }
 
     // === Really Stupid ===
@@ -158,10 +158,10 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed());
-        $this->assertTrue($player->hasLostTacklezones());
+        self::assertTrue($player->hasActed());
+        self::assertTrue($player->hasLostTacklezones());
     }
 
     public function testReallyStupidPassNoAlly(): void
@@ -179,9 +179,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(6, $player->requirePosition()->getX());
+        self::assertEquals(6, $player->requirePosition()->getX());
     }
 
     public function testReallyStupidFailWithAlly(): void
@@ -200,9 +200,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed());
+        self::assertTrue($player->hasActed());
     }
 
     public function testReallyStupidPassWithAlly(): void
@@ -221,8 +221,8 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(6, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(6, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     // === Wild Animal ===
@@ -242,10 +242,10 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed());
-        $this->assertFalse($player->hasLostTacklezones()); // Wild Animal keeps TZ
+        self::assertTrue($player->hasActed());
+        self::assertFalse($player->hasLostTacklezones()); // Wild Animal keeps TZ
     }
 
     // ⛔ PREPSANO 11.09.2026. Puvodne tenhle test tvrdil, ze TROJKA PROJDE
@@ -266,11 +266,11 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed(), 'trojka ma akci spalit (r. 8668)');
-        $this->assertEquals(5, $player->requirePosition()->getX(), 'a hrac se nesmi hnout');
-        $this->assertFalse($player->hasLostTacklezones()); // Wild Animal keeps TZ
+        self::assertTrue($player->hasActed(), 'trojka ma akci spalit (r. 8668)');
+        self::assertEquals(5, $player->requirePosition()->getX(), 'a hrac se nesmi hnout');
+        self::assertFalse($player->hasLostTacklezones()); // Wild Animal keeps TZ
     }
 
     public function testWildAnimalFourPassesOnMove(): void
@@ -288,8 +288,8 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(6, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(6, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     // ⛔ PREPSANO 11.09.2026. Puvodne se jmenoval `...AutoPassBlock` a tvrdil,
@@ -313,9 +313,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('block', $types, 'dvojka s bonusem projit MA');
+        self::assertContains('block', $types, 'dvojka s bonusem projit MA');
     }
 
     // ⭐ DRUHA PULKA PARU -- bez ni by test nahore prosel i pri auto-passu.
@@ -334,11 +334,11 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wild_animal', $types, 'jednicka se ma ozvat');
-        $this->assertNotContains('block', $types, 'a blok se konat NESMI');
-        $this->assertTrue($result->getNewState()->requirePlayer(1)->hasActed());
+        self::assertContains('wild_animal', $types, 'jednicka se ma ozvat');
+        self::assertNotContains('block', $types, 'a blok se konat NESMI');
+        self::assertTrue($result->getNewState()->requirePlayer(1)->hasActed());
     }
 
     public function testWildAnimalTwoPassesOnBlitzWithTheBonus(): void
@@ -355,9 +355,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('wild_animal', $types, 'dvojka s bonusem projit MA');
+        self::assertNotContains('wild_animal', $types, 'dvojka s bonusem projit MA');
     }
 
     public function testWildAnimalOneStillFailsOnBlitzDespiteTheBonus(): void
@@ -374,9 +374,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wild_animal', $types, 'jednicka se ma ozvat i u blitzu');
+        self::assertContains('wild_animal', $types, 'jednicka se ma ozvat i u blitzu');
     }
 
     // === Loner ===
@@ -396,9 +396,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('loner', $types);
+        self::assertContains('loner', $types);
     }
 
     public function testLonerAllowsTeamReroll(): void
@@ -416,7 +416,7 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testLonerDoesNotAffectSkillRerolls(): void
@@ -435,9 +435,9 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('loner', $types);
+        self::assertNotContains('loner', $types);
     }
 
     public function testLonerBlocksTeamRerollGfi(): void
@@ -456,7 +456,7 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 12, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testLonerBlocksTeamRerollPickup(): void
@@ -475,7 +475,7 @@ final class BigGuySkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     // === Regeneration ===
@@ -501,9 +501,9 @@ final class BigGuySkillsTest extends TestCase
         $dice = new FixedDiceRoller([6, 5, 6, 5, 1, 1, 4]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertEquals(PlayerState::OFF_PITCH, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('regeneration', $types);
+        self::assertContains('regeneration', $types);
     }
 
     public function testRegenerationFailure(): void
@@ -527,7 +527,7 @@ final class BigGuySkillsTest extends TestCase
         $dice = new FixedDiceRoller([6, 5, 6, 5, 1, 1, 3]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::INJURED, $result['player']->getState());
+        self::assertEquals(PlayerState::INJURED, $result['player']->getState());
     }
 
     public function testRegenerationNotOnStunned(): void
@@ -551,7 +551,7 @@ final class BigGuySkillsTest extends TestCase
         $dice = new FixedDiceRoller([6, 4, 3, 3]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::STUNNED, $result['player']->getState());
+        self::assertEquals(PlayerState::STUNNED, $result['player']->getState());
     }
 
     public function testRegenerationNotOnKO(): void
@@ -575,6 +575,6 @@ final class BigGuySkillsTest extends TestCase
         $dice = new FixedDiceRoller([6, 4, 5, 4]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::KO, $result['player']->getState());
+        self::assertEquals(PlayerState::KO, $result['player']->getState());
     }
 }

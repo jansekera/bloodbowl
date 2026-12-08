@@ -31,15 +31,15 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $newState = $result->getNewState();
-        $this->assertSame(PlayerState::PRONE, $newState->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $newState->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $newState->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $newState->requirePlayer(2)->getState());
 
         // Check wrestle event, no armor events
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wrestle', $types);
-        $this->assertNotContains('armour_roll', $types);
+        self::assertContains('wrestle', $types);
+        self::assertNotContains('armour_roll', $types);
     }
 
     public function testWrestleDefenderBothDownBothProne(): void
@@ -55,9 +55,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testWrestleBallCarrierCausesBounce(): void
@@ -75,7 +75,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('ball_bounce', $types);
+        self::assertContains('ball_bounce', $types);
     }
 
     public function testWrestleOverridesBlockSkill(): void
@@ -91,9 +91,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testNoWrestleNormalBothDown(): void
@@ -111,10 +111,10 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isTurnover()); // attacker down
+        self::assertTrue($result->isTurnover()); // attacker down
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('armour_roll', $types);
-        $this->assertNotContains('wrestle', $types);
+        self::assertContains('armour_roll', $types);
+        self::assertNotContains('wrestle', $types);
     }
 
     // ========== STEP 2: Claw ==========
@@ -136,7 +136,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $armorEvents = array_filter($events, fn($e) => $e->getType() === 'armour_roll');
         $armorEvent = array_values($armorEvents)[0];
-        $this->assertTrue($armorEvent->getData()['broken']);
+        self::assertTrue($armorEvent->getData()['broken']);
     }
 
     public function testClawDoesNotBreakBelow8(): void
@@ -157,7 +157,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $armorEvents = array_filter($events, fn($e) => $e->getType() === 'armour_roll');
         $armorEvent = array_values($armorEvents)[0];
-        $this->assertFalse($armorEvent->getData()['broken']);
+        self::assertFalse($armorEvent->getData()['broken']);
     }
 
     public function testWithoutClawAV10Roll8NotBroken(): void
@@ -178,7 +178,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $armorEvents = array_filter($events, fn($e) => $e->getType() === 'armour_roll');
         $armorEvent = array_values($armorEvents)[0];
-        $this->assertFalse($armorEvent->getData()['broken']);
+        self::assertFalse($armorEvent->getData()['broken']);
     }
 
     public function testClawPlusMightyBlow(): void
@@ -196,7 +196,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $newState = $result->getNewState();
-        $this->assertSame(PlayerState::KO, $newState->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::KO, $newState->requirePlayer(2)->getState());
     }
 
     // ========== STEP 3: Grab ==========
@@ -220,7 +220,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([7, 4], [$defPos->getX(), $defPos->getY()]);
+        self::assertSame([7, 4], [$defPos->getX(), $defPos->getY()]);
     }
 
     public function testGrabPrefersCrowdSurf(): void
@@ -243,7 +243,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
+        self::assertContains('crowd_surf', $types);
     }
 
     public function testGrabPlusFrenzyIgnoresGrab(): void
@@ -262,7 +262,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('frenzy', $types);
+        self::assertContains('frenzy', $types);
     }
 
     public function testGrabVsStandFirm(): void
@@ -281,8 +281,8 @@ final class CombatSkillsTest extends TestCase
         // Defender stays at original position
         $newState = $result->getNewState();
         $defPos = $newState->requirePlayer(2)->requirePosition();
-        $this->assertSame(6, $defPos->getX());
-        $this->assertSame(5, $defPos->getY());
+        self::assertSame(6, $defPos->getX());
+        self::assertSame(5, $defPos->getY());
     }
 
     public function testNormalPushbackWithoutGrab(): void
@@ -300,8 +300,8 @@ final class CombatSkillsTest extends TestCase
 
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
         // Smart push: (7,4) is closer to sideline than (7,5) or (7,6)
-        $this->assertSame(7, $defPos->getX());
-        $this->assertSame(4, $defPos->getY());
+        self::assertSame(7, $defPos->getX());
+        self::assertSame(4, $defPos->getY());
     }
 
     // ========== STEP 4: Tentacles ==========
@@ -324,11 +324,11 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
         // Movement ends but NOT a turnover
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(5, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(5, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('tentacles', $types);
+        self::assertContains('tentacles', $types);
     }
 
     public function testTentaclesEscapesOnSixThenDodges(): void
@@ -344,8 +344,8 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     public function testTentaclesStrengthGapCountsForTheMover(): void
@@ -361,8 +361,8 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     public function testOnlyOneTentaclesPlayerMayTry(): void
@@ -382,7 +382,7 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
         $tentacleEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'tentacles');
-        $this->assertCount(1, $tentacleEvents);
+        self::assertCount(1, $tentacleEvents);
     }
 
     public function testNoTentaclesNormalDodge(): void
@@ -398,11 +398,11 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('tentacles', $types);
+        self::assertNotContains('tentacles', $types);
     }
 
     // ========== STEP 5: Juggernaut ==========
@@ -420,11 +420,11 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('juggernaut', $types);
+        self::assertContains('juggernaut', $types);
         // Defender pushed, not knocked down
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testJuggernautNormalBlockNoEffect(): void
@@ -442,9 +442,9 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         // Normal BD: both down (no block), attacker turnover
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('juggernaut', $types);
+        self::assertNotContains('juggernaut', $types);
     }
 
     public function testJuggernautBlitzNonBDNoEffect(): void
@@ -460,9 +460,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('juggernaut', $types);
+        self::assertNotContains('juggernaut', $types);
     }
 
     public function testJuggernautOverridesDefenderBlock(): void
@@ -478,11 +478,11 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         // Defender pushed (standing, but at new position)
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('juggernaut', $types);
+        self::assertContains('juggernaut', $types);
     }
 
     // ========== STEP 6: Disturbing Presence ==========
@@ -509,7 +509,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $passEvents = array_filter($events, fn($e) => $e->getType() === 'pass');
         $passEvent = array_values($passEvents)[0];
-        $this->assertSame('inaccurate', $passEvent->getData()['result']);
+        self::assertSame('inaccurate', $passEvent->getData()['result']);
     }
 
     public function testDPAddsToCatch(): void
@@ -534,7 +534,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $catchEvents = array_filter($events, fn($e) => $e->getType() === 'catch');
         $catchEvent = array_values($catchEvents)[0];
-        $this->assertFalse($catchEvent->getData()['success']);
+        self::assertFalse($catchEvent->getData()['success']);
     }
 
     public function testDPOutOfRange(): void
@@ -556,7 +556,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $passEvents = array_filter($events, fn($e) => $e->getType() === 'pass');
         $passEvent = array_values($passEvents)[0];
-        $this->assertSame('accurate', $passEvent->getData()['result']);
+        self::assertSame('accurate', $passEvent->getData()['result']);
     }
 
     public function testDPStacking(): void
@@ -578,7 +578,7 @@ final class CombatSkillsTest extends TestCase
         $events = $result->getEvents();
         $passEvents = array_filter($events, fn($e) => $e->getType() === 'pass');
         $passEvent = array_values($passEvents)[0];
-        $this->assertSame('inaccurate', $passEvent->getData()['result']);
+        self::assertSame('inaccurate', $passEvent->getData()['result']);
     }
 
     // Note: DP on interception test is complex. The DP from thrower's team makes interception harder
@@ -603,7 +603,7 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testDivingTacklePlayerGoesProne(): void
@@ -620,13 +620,13 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
         // DT player is now prone
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('diving_tackle', $types);
+        self::assertContains('diving_tackle', $types);
     }
 
     public function testDivingTackleWithBallBounce(): void
@@ -642,10 +642,10 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('diving_tackle', $types);
-        $this->assertContains('ball_bounce', $types);
+        self::assertContains('diving_tackle', $types);
+        self::assertContains('ball_bounce', $types);
     }
 
     public function testDivingTacklePlusDodgeSkill(): void
@@ -663,8 +663,8 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     public function testPathfinderIncludesDTInDodgeCount(): void
@@ -679,7 +679,7 @@ final class CombatSkillsTest extends TestCase
         $rulesEngine = new \App\Engine\RulesEngine();
         $targets = $rulesEngine->getValidMoveTargets($state, 1);
         // Should still be able to move (dodge required)
-        $this->assertNotEmpty($targets);
+        self::assertNotEmpty($targets);
     }
 
     // ========== STEP 12: Pro on Block Dice ==========
@@ -697,9 +697,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pro', $types);
+        self::assertContains('pro', $types);
     }
 
     public function testProFailOnBlockDie(): void
@@ -716,9 +716,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pro', $types);
+        self::assertContains('pro', $types);
     }
 
     public function testProDoesNotActivateOnGoodResult(): void
@@ -734,9 +734,9 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('pro', $types);
+        self::assertNotContains('pro', $types);
     }
 
     // ========== Grab u lajny: volné pole na hřišti má přednost před davem ==========
@@ -767,11 +767,11 @@ final class CombatSkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertNotContains('crowd_surf', $types);
         $pos = $result->getNewState()->requirePlayer(2)->requirePosition();
         // P192 (20.10.): pravý Grab smí na kterékoli volné sousední pole (ř. 8149-8150), ne jen (7,0)
-        $this->assertSame(1, $pos->distanceTo(new Position(6, 0)));
-        $this->assertSame(1, $dice->getRollCount(), 'jen kostka bloku -- žádné zranění od davu');
+        self::assertSame(1, $pos->distanceTo(new Position(6, 0)));
+        self::assertSame(1, $dice->getRollCount(), 'jen kostka bloku -- žádné zranění od davu');
     }
 
     /**
@@ -797,11 +797,11 @@ final class CombatSkillsTest extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
-        $this->assertNotContains('chain_push', $types, 'dav má přednost před řetězem');
-        $this->assertNull($result->getNewState()->requirePlayer(2)->getPosition());
+        self::assertContains('crowd_surf', $types);
+        self::assertNotContains('chain_push', $types, 'dav má přednost před řetězem');
+        self::assertNull($result->getNewState()->requirePlayer(2)->getPosition());
         $pos3 = $result->getNewState()->requirePlayer(3)->requirePosition();
-        $this->assertSame([7, 0], [$pos3->getX(), $pos3->getY()]);
+        self::assertSame([7, 0], [$pos3->getX(), $pos3->getY()]);
     }
 
     /**
@@ -826,13 +826,13 @@ final class CombatSkillsTest extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('chain_push', $types);
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertNotContains('chain_push', $types);
+        self::assertNotContains('crowd_surf', $types);
         $pos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame(1, $pos->distanceTo(new Position(6, 1)), 'sousední pole obránce');
-        $this->assertSame([7, 1], $this->poleHrace($result, 3), 'obsazená pole zůstala');
-        $this->assertSame([6, 0], $this->poleHrace($result, 4));
-        $this->assertSame(1, $dice->getRollCount());
+        self::assertSame(1, $pos->distanceTo(new Position(6, 1)), 'sousední pole obránce');
+        self::assertSame([7, 1], $this->poleHrace($result, 3), 'obsazená pole zůstala');
+        self::assertSame([6, 0], $this->poleHrace($result, 4));
+        self::assertSame(1, $dice->getRollCount());
     }
 
     /** @return array{0: int, 1: int} */
@@ -859,10 +859,10 @@ final class CombatSkillsTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         // Defender should be pushed despite Stand Firm
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertNotSame(6, $defPos->getX());
+        self::assertNotSame(6, $defPos->getX());
     }
 
     public function testJuggernautNormalBlockDoesNotIgnoreStandFirm(): void
@@ -881,7 +881,7 @@ final class CombatSkillsTest extends TestCase
 
         // Stand Firm holds — defender stays
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame(6, $defPos->getX());
-        $this->assertSame(5, $defPos->getY());
+        self::assertSame(6, $defPos->getX());
+        self::assertSame(5, $defPos->getY());
     }
 }

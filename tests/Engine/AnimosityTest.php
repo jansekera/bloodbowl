@@ -34,10 +34,10 @@ final class AnimosityTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('animosity', $types);
-        $this->assertContains('pass', $types);
+        self::assertNotContains('animosity', $types);
+        self::assertContains('pass', $types);
     }
 
     public function testPassToDifferentRaceSucceeds(): void
@@ -61,15 +61,15 @@ final class AnimosityTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('animosity', $types);
-        $this->assertContains('pass', $types);
+        self::assertContains('animosity', $types);
+        self::assertContains('pass', $types);
 
         // Verify animosity event was successful
         foreach ($result->getEvents() as $event) {
             if ($event->getType() === 'animosity') {
-                $this->assertTrue($event->getData()['success']);
+                self::assertTrue($event->getData()['success']);
             }
         }
     }
@@ -94,16 +94,16 @@ final class AnimosityTest extends TestCase
         ]);
 
         // Not a turnover — ball stays with passer
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('animosity', $types);
-        $this->assertNotContains('pass', $types);
+        self::assertContains('animosity', $types);
+        self::assertNotContains('pass', $types);
 
         // Ball still held by player 1
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testHandOffToSameRaceNoCheck(): void
@@ -123,9 +123,9 @@ final class AnimosityTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('animosity', $types);
+        self::assertNotContains('animosity', $types);
     }
 
     public function testHandOffToDifferentRaceFailsOnOne(): void
@@ -145,15 +145,15 @@ final class AnimosityTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('animosity', $types);
+        self::assertContains('animosity', $types);
 
         // Ball still with player 1
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testHandOffToDifferentRaceSucceeds(): void
@@ -174,13 +174,13 @@ final class AnimosityTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('animosity', $types);
-        $this->assertContains('hand_off', $types);
+        self::assertContains('animosity', $types);
+        self::assertContains('hand_off', $types);
 
         // Ball carried by receiver
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testWithoutAnimositySkillNoCheck(): void
@@ -202,9 +202,9 @@ final class AnimosityTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('animosity', $types);
+        self::assertNotContains('animosity', $types);
     }
 
     public function testBothNullRaceNameSameRace(): void
@@ -226,9 +226,9 @@ final class AnimosityTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('animosity', $types);
+        self::assertNotContains('animosity', $types);
     }
 
     public function testAnimosityPasserNullReceiverSetDifferent(): void
@@ -251,10 +251,10 @@ final class AnimosityTest extends TestCase
         ]);
 
         // Animosity triggered and failed
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('animosity', $types);
-        $this->assertNotContains('pass', $types);
+        self::assertContains('animosity', $types);
+        self::assertNotContains('pass', $types);
     }
 
     public function testAnimosityPassToEmptySquareNoCheck(): void
@@ -276,6 +276,6 @@ final class AnimosityTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('animosity', $types);
+        self::assertNotContains('animosity', $types);
     }
 }

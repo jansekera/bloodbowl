@@ -11,7 +11,7 @@ final class TeamSideTest extends TestCase
 {
     public function testOpponent(): void
     {
-        $this->assertSame(TeamSide::AWAY, TeamSide::HOME->opponent());
-        $this->assertSame(TeamSide::HOME, TeamSide::AWAY->opponent());
+        self::assertSame(TeamSide::AWAY, TeamSide::HOME->opponent());
+        self::assertSame(TeamSide::HOME, TeamSide::AWAY->opponent());
     }
 }

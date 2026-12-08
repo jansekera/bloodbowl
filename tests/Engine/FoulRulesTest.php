@@ -71,14 +71,14 @@ final class FoulRulesTest extends TestCase
     {
         // AV 8, hod 4+4 = 8 => NEprolomeno. S byvalym pausalnim +1 by bylo 9 => prolomeno.
         $r = $this->faul($this->stav(), [4, 4, 1, 1]);
-        $this->assertFalse($this->zbrojProlomena($r->getEvents()));
+        self::assertFalse($this->zbrojProlomena($r->getEvents()));
     }
 
     public function testUtocnaAsistencePridavaJedna(): void
     {
         // Spoluhrac faulujiciho vedle OBETI, mimo zony souperu => +1 => 9 > 8.
         $r = $this->faul($this->stav([['side' => TeamSide::HOME, 'x' => 6, 'y' => 4, 'id' => 3]]), [4, 4, 1, 1, 3]); // + protest Argue the call 3 = nic (P287)
-        $this->assertTrue($this->zbrojProlomena($r->getEvents()));
+        self::assertTrue($this->zbrojProlomena($r->getEvents()));
     }
 
     public function testObrannaAsistenceUbiraJedna(): void
@@ -88,7 +88,7 @@ final class FoulRulesTest extends TestCase
             ['side' => TeamSide::HOME, 'x' => 6, 'y' => 4, 'id' => 3],
             ['side' => TeamSide::AWAY, 'x' => 5, 'y' => 4, 'id' => 4],
         ]), [4, 4, 1, 1]);
-        $this->assertFalse($this->zbrojProlomena($r->getEvents()));
+        self::assertFalse($this->zbrojProlomena($r->getEvents()));
     }
 
     public function testVylouceniPriDubletuJeTurnover(): void
@@ -97,7 +97,7 @@ final class FoulRulesTest extends TestCase
         $r = $this->faul($this->stav(), [3, 3, 1, 1]);
 
         $typy = array_map(static fn($e) => $e->getType(), $r->getEvents());
-        $this->assertContains('ejection', $typy);
-        $this->assertTrue($r->isTurnover(), 'vylouceni faulujiciho je turnover');
+        self::assertContains('ejection', $typy);
+        self::assertTrue($r->isTurnover(), 'vylouceni faulujiciho je turnover');
     }
 }

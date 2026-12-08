@@ -35,11 +35,11 @@ final class BloodlustTest extends TestCase
             'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $newState = $result->getNewState();
         $pos = $newState->requirePlayer(1)->requirePosition();
-        $this->assertEquals(4, $pos->getX());
-        $this->assertEquals(7, $pos->getY());
+        self::assertEquals(4, $pos->getX());
+        self::assertEquals(7, $pos->getY());
     }
 
     /**
@@ -66,9 +66,9 @@ final class BloodlustTest extends TestCase
             'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bloodlust_bite', $types);
+        self::assertContains('bloodlust_bite', $types);
 
         $newState = $result->getNewState();
         // ⛔ Drive se tu tvrdilo KO a `getPosition() === null` -- to bylo
@@ -76,19 +76,19 @@ final class BloodlustTest extends TestCase
         //   NA HRISTI ZUSTAVA. Presne v tom je ta oprava: kousnuti neposila
         //   Thralla pryc, jen ho zrani.
         $thrall = $newState->requirePlayer(2);
-        $this->assertSame(
+        self::assertSame(
             PlayerState::STUNNED,
             $thrall->getState(),
             'hod 2+2=4 je Stunned (r. 7939-7941)',
         );
-        $this->assertNotNull(
+        self::assertNotNull(
             $thrall->getPosition(),
             'omraceny Thrall zustava na hristi',
         );
 
         // Vampire still moved
         $vampirePos = $newState->requirePlayer(1)->requirePosition();
-        $this->assertEquals(5, $vampirePos->getX());
+        self::assertEquals(5, $vampirePos->getX());
     }
 
     /**
@@ -114,17 +114,17 @@ final class BloodlustTest extends TestCase
         // ⛔ PREPSANO 11.09.2026 (PHP22): drive se tu tvrdil `isSuccess()`
         //   -- tedy ZADNY turnover. r. 7942-7943: „**Failure to bite a Thrall
         //   is a turnover** and requires you to feed on a spectator."
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'upir bez Thralla = turnover (r. 7942-7943)',
         );
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bloodlust_fail', $types);
+        self::assertContains('bloodlust_fail', $types);
 
         $newState = $result->getNewState();
         $vampire = $newState->requirePlayer(1);
-        $this->assertEquals(PlayerState::OFF_PITCH, $vampire->getState());
-        $this->assertNull($vampire->getPosition());
+        self::assertEquals(PlayerState::OFF_PITCH, $vampire->getState());
+        self::assertNull($vampire->getPosition());
     }
 
     /**
@@ -148,8 +148,8 @@ final class BloodlustTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bloodlust_fail', $types);
-        $this->assertNotContains('bloodlust_bite', $types);
+        self::assertContains('bloodlust_fail', $types);
+        self::assertNotContains('bloodlust_bite', $types);
     }
 
     /**
@@ -176,17 +176,17 @@ final class BloodlustTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bloodlust_bite', $types);
-        $this->assertContains('block', $types);
+        self::assertContains('bloodlust_bite', $types);
+        self::assertContains('block', $types);
 
         // Thrall dostal hod na zraneni -- a z kousnuti se NEUMIRA.
         $thrall = $result->getNewState()->requirePlayer(2);
-        $this->assertNotSame(
+        self::assertNotSame(
             PlayerState::DEAD,
             $thrall->getState(),
             'z kousnuti se neumira (r. 7940-7941)',
         );
-        $this->assertNotSame(
+        self::assertNotSame(
             PlayerState::STANDING,
             $thrall->getState(),
             'kousnuti neco udelat MELO',
@@ -211,7 +211,7 @@ final class BloodlustTest extends TestCase
         );
 
         // SEBEKONTROLA: Thrall OPRAVDU lezi -- jinak by test nemeril vyjimku.
-        $this->assertSame(
+        self::assertSame(
             PlayerState::PRONE,
             $state->requirePlayer(2)->getState(),
             'fixtura je vadna: Thrall stoji',
@@ -224,12 +224,12 @@ final class BloodlustTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'bloodlust_bite',
             $types,
             'lezici Thrall se kousnout DA (r. 7938-7939)',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'Thrall bez mice turnover nedela (r. 7941-7942)',
         );
@@ -245,7 +245,7 @@ final class BloodlustTest extends TestCase
             ->withBallCarried(2)
             ->build();
 
-        $this->assertSame(
+        self::assertSame(
             2,
             $state->getBall()->getCarrierId(),
             'fixtura je vadna: mic nenese Thrall',
@@ -257,7 +257,7 @@ final class BloodlustTest extends TestCase
             'playerId' => 1, 'x' => 4, 'y' => 7,
         ]);
 
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'kousnuty Thrall drzel mic => turnover (r. 7941-7942)',
         );
@@ -272,7 +272,7 @@ final class BloodlustTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $this->assertSame(
+        self::assertSame(
             1,
             $state->getBall()->getCarrierId(),
             'fixtura je vadna: mic nenese upir',
@@ -285,17 +285,17 @@ final class BloodlustTest extends TestCase
         ]);
 
         $after = $result->getNewState();
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(
+        self::assertTrue($result->isTurnover());
+        self::assertSame(
             PlayerState::OFF_PITCH,
             $after->requirePlayer(1)->getState(),
             'upir jde do rezerv',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $after->getBall()->isHeld(),
             'mic se ma odrazit, ne odejit s upirem',
         );
-        $this->assertTrue(
+        self::assertTrue(
             $after->getBall()->isOnPitch(),
             'mic zustava na hristi',
         );
@@ -314,9 +314,9 @@ final class BloodlustTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 2, 2])))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 7]);
 
         $types = array_map(fn($e) => $e->getType(), $r->getEvents());
-        $this->assertContains('bloodlust_bite', $types);
-        $this->assertFalse($r->isTurnover());
-        $this->assertFalse($r->getNewState()->requirePlayer(1)->isBloodlustHungry());
+        self::assertContains('bloodlust_bite', $types);
+        self::assertFalse($r->isTurnover());
+        self::assertFalse($r->getNewState()->requirePlayer(1)->isBloodlustHungry());
     }
 
     /** ... a kdo od Thralla ODEJDE, nakrmit se nema kde: rezervy + turnover. */
@@ -330,8 +330,8 @@ final class BloodlustTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([1])))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 2, 'y' => 7]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     /** Ohlaseny BLOCK bez Thralla vedle: blok se neprovede, upir smi misto nej tahnout (r. 7927-7928). */
@@ -347,9 +347,9 @@ final class BloodlustTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 3]);
 
         $types = array_map(fn($e) => $e->getType(), $r->getEvents());
-        $this->assertNotContains('block', $types);
+        self::assertNotContains('block', $types);
         $upir = $r->getNewState()->requirePlayer(1);
-        $this->assertTrue($upir->isBloodlustHungry());
-        $this->assertFalse($upir->hasActed(), 'muze jeste tahnout k Thrallovi');
+        self::assertTrue($upir->isBloodlustHungry());
+        self::assertFalse($upir->hasActed(), 'muze jeste tahnout k Thrallovi');
     }
 }

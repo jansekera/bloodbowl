@@ -66,9 +66,9 @@ final class KickTargetChoiceTest extends TestCase
         $pomaly = $r->chooseKickTarget($this->stav(false, [4, 4, 4], TeamSide::HOME), TeamSide::HOME);
         $rychly = $r->chooseKickTarget($this->stav(false, [8, 8, 8], TeamSide::HOME), TeamSide::HOME);
 
-        $this->assertSame(6, $pomaly->getX(), 'bez Kick existuje jen x=6');
-        $this->assertSame(6, $rychly->getX(), 'bez Kick se rychlosti nic nemeni -- neni z ceho vybirat');
-        $this->assertSame(7, $pomaly->getY());
+        self::assertSame(6, $pomaly->getX(), 'bez Kick existuje jen x=6');
+        self::assertSame(6, $rychly->getX(), 'bez Kick se rychlosti nic nemeni -- neni z ceho vybirat');
+        self::assertSame(7, $pomaly->getY());
     }
 
     public function testSKickemSeProtiPomalemuKopeHloubejiNezProtiRychlemu(): void
@@ -80,9 +80,9 @@ final class KickTargetChoiceTest extends TestCase
         $protiPomalemu = $r->chooseKickTarget($this->stav(true, [4, 4, 4], TeamSide::HOME), TeamSide::HOME);
         $protiRychlemu = $r->chooseKickTarget($this->stav(true, [8, 8, 8], TeamSide::HOME), TeamSide::HOME);
 
-        $this->assertSame(3, $protiPomalemu->getX(), 'proti pomalemu se kope hluboko');
-        $this->assertSame(9, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
-        $this->assertNotSame(
+        self::assertSame(3, $protiPomalemu->getX(), 'proti pomalemu se kope hluboko');
+        self::assertSame(9, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
+        self::assertNotSame(
             $protiPomalemu->getX(),
             $protiRychlemu->getX(),
             'POZITIVNI KONTROLA: kdyby vyber nic nedelal, byla by tahle dve cisla stejna',
@@ -97,8 +97,8 @@ final class KickTargetChoiceTest extends TestCase
         $protiPomalemu = $r->chooseKickTarget($this->stav(true, [4, 4, 4], TeamSide::AWAY), TeamSide::AWAY);
         $protiRychlemu = $r->chooseKickTarget($this->stav(true, [8, 8, 8], TeamSide::AWAY), TeamSide::AWAY);
 
-        $this->assertSame(22, $protiPomalemu->getX(), 'proti pomalemu hluboko = k jejich koncove zone');
-        $this->assertSame(16, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
+        self::assertSame(22, $protiPomalemu->getX(), 'proti pomalemu hluboko = k jejich koncove zone');
+        self::assertSame(16, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
     }
 
     public function testZadnyCilNedovoliTouchbackAniPriNejhorsimRozptylu(): void
@@ -113,10 +113,10 @@ final class KickTargetChoiceTest extends TestCase
                     $cil = $r->chooseKickTarget($this->stav($maKick, $ma, $prijima), $prijima);
                     [$lo, $hi] = $prijima === TeamSide::HOME ? [0, 12] : [13, 25];
 
-                    $this->assertGreaterThanOrEqual($lo + $rozptyl, $cil->getX());
-                    $this->assertLessThanOrEqual($hi - $rozptyl, $cil->getX());
-                    $this->assertGreaterThanOrEqual($rozptyl, $cil->getY());
-                    $this->assertLessThanOrEqual(14 - $rozptyl, $cil->getY());
+                    self::assertGreaterThanOrEqual($lo + $rozptyl, $cil->getX());
+                    self::assertLessThanOrEqual($hi - $rozptyl, $cil->getX());
+                    self::assertGreaterThanOrEqual($rozptyl, $cil->getY());
+                    self::assertLessThanOrEqual(14 - $rozptyl, $cil->getY());
                 }
             }
         }

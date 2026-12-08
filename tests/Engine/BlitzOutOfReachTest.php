@@ -40,9 +40,9 @@ final class BlitzOutOfReachTest extends TestCase
         // a neměřil by nic.
         $att = $state->requirePlayer(1);
         $def = $state->requirePlayer(2);
-        $this->assertNotNull($att->getPosition());
-        $this->assertNotNull($def->getPosition());
-        $this->assertGreaterThan(
+        self::assertNotNull($att->getPosition());
+        self::assertNotNull($def->getPosition());
+        self::assertGreaterThan(
             $att->getStats()->getMovement() + 2,          // +2 = maximum GFI
             $att->requirePosition()->distanceTo($def->requirePosition()) - 1,
             'fixtura je vadná: cíl je v dosahu, do opravované větve se nedojde',
@@ -56,13 +56,13 @@ final class BlitzOutOfReachTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess(), 'blitz mimo dosah nesmí házet výjimku');
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess(), 'blitz mimo dosah nesmí házet výjimku');
+        self::assertFalse($result->isTurnover());
 
         // A hráč se má PŘIBLÍŽIT, ne stát -- v tom je celý smysl deklarace.
         $after = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($after->getPosition());
-        $this->assertLessThan(
+        self::assertNotNull($after->getPosition());
+        self::assertLessThan(
             $att->requirePosition()->distanceTo($def->requirePosition()),
             $after->requirePosition()->distanceTo($def->requirePosition()),
             'hráč se k cíli nepřiblížil',
@@ -70,7 +70,7 @@ final class BlitzOutOfReachTest extends TestCase
 
         // Blok se konat NESMÍ -- na cíl se nedosáhlo.
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('block', $types, 'blok bez dosažení cíle je nesmysl');
+        self::assertNotContains('block', $types, 'blok bez dosažení cíle je nesmysl');
     }
 
     public function testBlitzOutOfReachAndImmobileStillDoesNotThrow(): void
@@ -98,14 +98,14 @@ final class BlitzOutOfReachTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(
             5,
             $result->getNewState()->requirePlayer(1)->requirePosition()->getX(),
             'nemá se kam hnout, tak se hnout nemá',
         );
-        $this->assertSame(7, $result->getNewState()->requirePlayer(1)->requirePosition()->getY());
+        self::assertSame(7, $result->getNewState()->requirePlayer(1)->requirePosition()->getY());
     }
 
     /**
@@ -135,11 +135,11 @@ final class BlitzOutOfReachTest extends TestCase
 
         // SEBEKONTROLA FIXTURY: ten soused Tentacles OPRAVDU má a stojí
         // v cestě -- jinak se do opravované větve nedojde.
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(3)->hasSkill(SkillName::Tentacles),
             'fixtura je vadná: nikdo nemá Tentacles',
         );
-        $this->assertSame(
+        self::assertSame(
             1,
             $state->requirePlayer(1)->requirePosition()
             ->distanceTo($state->requirePlayer(3)->requirePosition()),
@@ -155,7 +155,7 @@ final class BlitzOutOfReachTest extends TestCase
         ]);
 
         // Ať už chapadla zaberou nebo ne, výjimka letět NESMÍ.
-        $this->assertTrue(
+        self::assertTrue(
             $result->isSuccess() || $result->isTurnover(),
             'blitz zastavený chapadly nesmí házet výjimku',
         );
@@ -184,7 +184,7 @@ final class BlitzOutOfReachTest extends TestCase
         // SEBEKONTROLA: cíl je mimo dosah (MA6 + 2 GFI = 8 < 15-1).
         $att = $state->requirePlayer(1);
         $def = $state->requirePlayer(2);
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             $att->getStats()->getMovement() + 2,
             $att->requirePosition()->distanceTo($def->requirePosition()) - 1,
             'fixtura je vadná: cíl je v dosahu',
@@ -199,9 +199,9 @@ final class BlitzOutOfReachTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $after = $result->getNewState()->requirePlayer(1);
-        $this->assertLessThan(
+        self::assertLessThan(
             $att->requirePosition()->distanceTo($def->requirePosition()),
             $after->requirePosition()->distanceTo($def->requirePosition()),
             'Rat Ogre se na dvojce pohnout MĚL -- kvůli tomu se blitz vyhlašuje',
@@ -234,10 +234,10 @@ final class BlitzOutOfReachTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wild_animal', $types);
-        $this->assertSame(
+        self::assertContains('wild_animal', $types);
+        self::assertSame(
             5,
             $result->getNewState()->requirePlayer(1)->requirePosition()->getX(),
             'na jedničce se hráč hnout NESMÍ',

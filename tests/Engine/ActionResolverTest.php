@@ -31,14 +31,14 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $movedPlayer = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($movedPlayer->getPosition());
-        $this->assertSame(6, $movedPlayer->requirePosition()->getX());
-        $this->assertSame(5, $movedPlayer->requirePosition()->getY());
-        $this->assertTrue($movedPlayer->hasMoved());
+        self::assertNotNull($movedPlayer->getPosition());
+        self::assertSame(6, $movedPlayer->requirePosition()->getX());
+        self::assertSame(5, $movedPlayer->requirePosition()->getY());
+        self::assertTrue($movedPlayer->hasMoved());
     }
 
     public function testMoveMultipleSquares(): void
@@ -56,10 +56,10 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($player->getPosition());
-        $this->assertSame(8, $player->requirePosition()->getX());
+        self::assertNotNull($player->getPosition());
+        self::assertSame(8, $player->requirePosition()->getX());
     }
 
     public function testSuccessfulDodge(): void
@@ -79,8 +79,8 @@ final class ActionResolverTest extends TestCase
             'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $events = $result->getEvents();
         $dodgeEvent = null;
@@ -90,7 +90,7 @@ final class ActionResolverTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($dodgeEvent);
+        self::assertNotNull($dodgeEvent);
     }
 
     public function testFailedDodgeCausesTurnover(): void
@@ -110,11 +110,11 @@ final class ActionResolverTest extends TestCase
             'y' => 6,
         ]);
 
-        $this->assertFalse($result->isSuccess());
-        $this->assertTrue($result->isTurnover());
+        self::assertFalse($result->isSuccess());
+        self::assertTrue($result->isTurnover());
 
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $player->getState());
+        self::assertSame(PlayerState::PRONE, $player->getState());
     }
 
     public function testSuccessfulGFI(): void
@@ -134,7 +134,7 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testFailedGFICausesTurnover(): void
@@ -153,11 +153,11 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertFalse($result->isSuccess());
-        $this->assertTrue($result->isTurnover());
+        self::assertFalse($result->isSuccess());
+        self::assertTrue($result->isTurnover());
 
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $player->getState());
+        self::assertSame(PlayerState::PRONE, $player->getState());
     }
 
     public function testBallMovesWithCarrier(): void
@@ -177,10 +177,10 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertSame(1, $ball->getCarrierId());
-        $this->assertNotNull($ball->getPosition());
-        $this->assertSame(7, $ball->requirePosition()->getX());
+        self::assertTrue($ball->isHeld());
+        self::assertSame(1, $ball->getCarrierId());
+        self::assertNotNull($ball->getPosition());
+        self::assertSame(7, $ball->requirePosition()->getX());
     }
 
     public function testBallDropsOnFailedDodge(): void
@@ -201,8 +201,8 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $ball = $result->getNewState()->getBall();
-        $this->assertFalse($ball->isHeld());
-        $this->assertNull($ball->getCarrierId());
+        self::assertFalse($ball->isHeld());
+        self::assertNull($ball->getCarrierId());
     }
 
     public function testEndTurnSwitchesActiveTeam(): void
@@ -218,8 +218,8 @@ final class ActionResolverTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::END_TURN, []);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertSame(TeamSide::AWAY, $result->getNewState()->getActiveTeam());
+        self::assertTrue($result->isSuccess());
+        self::assertSame(TeamSide::AWAY, $result->getNewState()->getActiveTeam());
     }
 
     public function testEndTurnResetsPlayerMovement(): void
@@ -242,8 +242,8 @@ final class ActionResolverTest extends TestCase
 
         // Away player should be reset for the new turn
         $awayPlayer = $result->getNewState()->requirePlayer(2);
-        $this->assertFalse($awayPlayer->hasMoved());
-        $this->assertSame(5, $awayPlayer->getMovementRemaining());
+        self::assertFalse($awayPlayer->hasMoved());
+        self::assertSame(5, $awayPlayer->getMovementRemaining());
     }
 
     public function testSetupPlayerPlacesOnPitch(): void
@@ -263,9 +263,9 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($player->getPosition());
-        $this->assertSame(10, $player->requirePosition()->getX());
-        $this->assertSame(7, $player->requirePosition()->getY());
+        self::assertNotNull($player->getPosition());
+        self::assertSame(10, $player->requirePosition()->getX());
+        self::assertSame(7, $player->requirePosition()->getY());
     }
 
     public function testSetupPlayerRejectsWrongSide(): void
@@ -303,11 +303,11 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $events = $result->getEvents();
-        $this->assertNotEmpty($events);
+        self::assertNotEmpty($events);
 
         // Should have player_move events
         $moveEvents = array_filter($events, fn($e) => $e->getType() === 'player_move');
-        $this->assertNotEmpty($moveEvents);
+        self::assertNotEmpty($moveEvents);
     }
 
     public function testMoveInvalidPlayerThrows(): void
@@ -344,11 +344,11 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testBlockPushNoKnockdown(): void
@@ -367,14 +367,14 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
         // Defender pushed to (7,4) - smart push picks closest to sideline
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(7, $defender->requirePosition()->getX());
-        $this->assertSame(4, $defender->requirePosition()->getY());
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(7, $defender->requirePosition()->getX());
+        self::assertSame(4, $defender->requirePosition()->getY());
     }
 
     public function testBlockAttackerFollowsUp(): void
@@ -395,9 +395,9 @@ final class ActionResolverTest extends TestCase
 
         // Attacker should follow up to defender's old position (6,5)
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($attacker->getPosition());
-        $this->assertSame(6, $attacker->requirePosition()->getX());
-        $this->assertSame(5, $attacker->requirePosition()->getY());
+        self::assertNotNull($attacker->getPosition());
+        self::assertSame(6, $attacker->requirePosition()->getX());
+        self::assertSame(5, $attacker->requirePosition()->getY());
     }
 
     public function testBlockAttackerDownCausesTurnover(): void
@@ -417,11 +417,11 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertFalse($result->isSuccess());
-        $this->assertTrue($result->isTurnover());
+        self::assertFalse($result->isSuccess());
+        self::assertTrue($result->isTurnover());
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $attacker->getState());
+        self::assertSame(PlayerState::PRONE, $attacker->getState());
     }
 
     public function testBlockBothDownWithoutBlockSkill(): void
@@ -442,12 +442,12 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover()); // attacker went down
+        self::assertTrue($result->isTurnover()); // attacker went down
 
         $attacker = $result->getNewState()->requirePlayer(1);
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $attacker->getState());
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $attacker->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testBlockBothDownWithBlockSkillAttacker(): void
@@ -467,12 +467,12 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertFalse($result->isTurnover()); // attacker has Block, stays up
+        self::assertFalse($result->isTurnover()); // attacker has Block, stays up
 
         $attacker = $result->getNewState()->requirePlayer(1);
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $attacker->getState());
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $attacker->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testBlockDefenderStumblesWithDodge(): void
@@ -491,12 +491,12 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState()); // Dodge prevents knockdown
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(7, $defender->requirePosition()->getX()); // pushed
+        self::assertSame(PlayerState::STANDING, $defender->getState()); // Dodge prevents knockdown
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(7, $defender->requirePosition()->getX()); // pushed
     }
 
     public function testBlockDefenderStumblesWithoutDodge(): void
@@ -517,7 +517,7 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testBlock2DiceAttackerChoosesBest(): void
@@ -538,11 +538,11 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testBlock2DiceDefenderChoosesWorst(): void
@@ -563,10 +563,10 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $attacker->getState());
+        self::assertSame(PlayerState::PRONE, $attacker->getState());
     }
 
     public function testBlockWithArmourBreak(): void
@@ -588,12 +588,12 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $defender->getState());
+        self::assertSame(PlayerState::STUNNED, $defender->getState());
 
         // Check events contain armour and injury rolls
         $eventTypes = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('armour_roll', $eventTypes);
-        $this->assertContains('injury_roll', $eventTypes);
+        self::assertContains('armour_roll', $eventTypes);
+        self::assertContains('injury_roll', $eventTypes);
     }
 
     public function testBlockWithMightyBlow(): void
@@ -615,7 +615,7 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $defender->getState());
+        self::assertSame(PlayerState::STUNNED, $defender->getState());
     }
 
     public function testBlockBallDropsOnDefenderDown(): void
@@ -638,8 +638,8 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $ball = $result->getNewState()->getBall();
-        $this->assertFalse($ball->isHeld());
-        $this->assertNull($ball->getCarrierId());
+        self::assertFalse($ball->isHeld());
+        self::assertNull($ball->getCarrierId());
     }
 
     public function testBlockCrowdSurf(): void
@@ -662,11 +662,11 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->getPlayer(2);
-        $this->assertNotNull($defender);
-        $this->assertNull($defender->getPosition()); // removed from pitch
+        self::assertNotNull($defender);
+        self::assertNull($defender->getPosition()); // removed from pitch
 
         $eventTypes = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $eventTypes);
+        self::assertContains('crowd_surf', $eventTypes);
     }
 
     // ⭐ BALIK G, 24.09.2026 -- CELA CESTA, ne jen resolver: blok => vytlaceni z hriste
@@ -689,12 +689,12 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->getPlayer(2);
-        $this->assertNotNull($defender);
-        $this->assertSame(PlayerState::OFF_PITCH, $defender->getState(), 'Stunned po surfu = rezervy');
-        $this->assertNull($defender->getPosition());
+        self::assertNotNull($defender);
+        self::assertSame(PlayerState::OFF_PITCH, $defender->getState(), 'Stunned po surfu = rezervy');
+        self::assertNull($defender->getPosition());
 
         $eventTypes = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $eventTypes);
+        self::assertContains('crowd_surf', $eventTypes);
     }
 
     // ⭐ ROZLISUJICI PROTEJSEK: tataz scena, jine kostky. Casualty NESMI skoncit v rezervach.
@@ -717,7 +717,7 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::INJURED, $defender->getState());
+        self::assertSame(PlayerState::INJURED, $defender->getState());
     }
 
     public function testBlockInvalidNotAdjacent(): void
@@ -754,7 +754,7 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($attacker->hasActed());
+        self::assertTrue($attacker->hasActed());
     }
 
     // === Blitz Tests ===
@@ -776,12 +776,12 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         // Check blitz was marked
         $teamState = $result->getNewState()->getTeamState(TeamSide::HOME);
-        $this->assertTrue($teamState->isBlitzUsedThisTurn());
+        self::assertTrue($teamState->isBlitzUsedThisTurn());
     }
 
     public function testBlitzWithMovement(): void
@@ -801,12 +801,12 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Check there are move events followed by block events
         $eventTypes = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('player_move', $eventTypes);
-        $this->assertContains('block', $eventTypes);
+        self::assertContains('player_move', $eventTypes);
+        self::assertContains('block', $eventTypes);
     }
 
     public function testBlitzFailedMoveCausesTurnover(): void
@@ -826,7 +826,7 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testBlitzMarksBlitzUsed(): void
@@ -845,7 +845,7 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $teamState = $result->getNewState()->getTeamState(TeamSide::HOME);
-        $this->assertTrue($teamState->isBlitzUsedThisTurn());
+        self::assertTrue($teamState->isBlitzUsedThisTurn());
     }
 
     // --- Pickup on move tests ---
@@ -867,9 +867,9 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testMoveOntoLooseBallPickupFailsTurnover(): void
@@ -889,8 +889,8 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertFalse($result->getNewState()->getBall()->isHeld());
+        self::assertTrue($result->isTurnover());
+        self::assertFalse($result->getNewState()->getBall()->isHeld());
     }
 
     public function testMoveOntoLooseBallSureHandsReroll(): void
@@ -910,8 +910,8 @@ final class ActionResolverTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertTrue($result->isSuccess());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
     }
 
     // --- Hand-off tests ---
@@ -933,9 +933,9 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testHandOffFailTurnover(): void
@@ -955,8 +955,8 @@ final class ActionResolverTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertFalse($result->getNewState()->getBall()->isHeld());
+        self::assertTrue($result->isTurnover());
+        self::assertFalse($result->getNewState()->getBall()->isHeld());
     }
 
     public function testHandOffMarksGiverAsActed(): void
@@ -976,6 +976,6 @@ final class ActionResolverTest extends TestCase
         ]);
 
         $giver = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($giver->hasActed());
+        self::assertTrue($giver->hasActed());
     }
 }

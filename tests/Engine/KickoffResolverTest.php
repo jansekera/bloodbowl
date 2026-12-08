@@ -47,12 +47,12 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(1, $result['state']->getBall()->getCarrierId());
 
         // Should have kickoff_table event
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('kickoff_table', $types);
+        self::assertContains('kickoff_table', $types);
     }
 
     public function testKickoffLandsEmptySquareBounces(): void
@@ -70,10 +70,10 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
-        $this->assertFalse($result['state']->getBall()->isHeld());
+        self::assertFalse($result['state']->getBall()->isHeld());
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(7, $ballPos->getX());
-        $this->assertEquals(8, $ballPos->getY());
+        self::assertEquals(7, $ballPos->getX());
+        self::assertEquals(8, $ballPos->getY());
     }
 
     public function testKickoffScattersOutOfReceivingHalfTouchback(): void
@@ -90,8 +90,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(10, 7));
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(1, $result['state']->getBall()->getCarrierId());
     }
 
     public function testTouchbackGivesToClosestPlayer(): void
@@ -107,8 +107,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveTouchback($state, TeamSide::HOME);
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(1, $result['state']->getBall()->getCarrierId());
     }
 
     public function testGetDefaultKickTarget(): void
@@ -117,12 +117,12 @@ final class KickoffResolverTest extends TestCase
         $resolver = $this->createResolver($dice);
 
         $homeReceives = $resolver->getDefaultKickTarget(TeamSide::HOME);
-        $this->assertEquals(6, $homeReceives->getX());
-        $this->assertEquals(7, $homeReceives->getY());
+        self::assertEquals(6, $homeReceives->getX());
+        self::assertEquals(7, $homeReceives->getY());
 
         $awayReceives = $resolver->getDefaultKickTarget(TeamSide::AWAY);
-        $this->assertEquals(19, $awayReceives->getX());
-        $this->assertEquals(7, $awayReceives->getY());
+        self::assertEquals(19, $awayReceives->getX());
+        self::assertEquals(7, $awayReceives->getY());
     }
 
     public function testKickoffScattersOffPitchTouchback(): void
@@ -139,8 +139,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(2, 7));
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(1, $result['state']->getBall()->getCarrierId());
     }
 
     // Pravidla ř. 280-282: "If the ball scatters OR BOUNCES off the pitch or into the kicking
@@ -159,8 +159,8 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 3]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu = touchback');
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu = touchback');
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
     }
 
     public function testKickoffBouncingOntoAKickingPlayerOverTheLineIsATouchbackNotACatch(): void
@@ -175,7 +175,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 3, 6]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId(), 'odraz za lajnu = touchback, kopající nechytá');
+        self::assertSame(1, $result['state']->getBall()->getCarrierId(), 'odraz za lajnu = touchback, kopající nechytá');
     }
 
     public function testKickoffBouncingOffThePitchIsATouchbackNotAThrowIn(): void
@@ -190,10 +190,10 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([1, 1, 3, 4, 3, 3, 1, 3, 2, 2, 5, 5, 5]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(6, 1));
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'odraz mimo hřiště = touchback');
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld(), 'odraz mimo hřiště = touchback');
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('throw_in', $types);
+        self::assertNotContains('throw_in', $types);
     }
 
     public function testKickoffFailedCatchBouncingOverTheLineOfScrimmageIsATouchback(): void
@@ -208,10 +208,10 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 1, 3]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu po neúspěšném chytání = touchback');
+        self::assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu po neúspěšném chytání = touchback');
         // komu přijímající kouč míč dá, je jeho volba ("give the ball to any player", ř. 282)
         $carrier = $result['state']->getPlayer((int) $result['state']->getBall()->getCarrierId());
-        $this->assertSame(TeamSide::HOME, $carrier?->getTeamSide());
+        self::assertSame(TeamSide::HOME, $carrier?->getTeamSide());
     }
 
     /**
@@ -246,7 +246,7 @@ final class KickoffResolverTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 13, 7, agility: 3, id: 2)
             ->build();
         $player1 = $state->getPlayer(1);
-        $this->assertNotNull($player1);
+        self::assertNotNull($player1);
         if ($receiver === 'bez zón') {
             $state = $state->withPlayer($player1->withLostTacklezones(true));
         } elseif ($receiver === 'leží') {
@@ -256,9 +256,9 @@ final class KickoffResolverTest extends TestCase
         $result = $this->createResolver(new FixedDiceRoller($rolls))->resolveKickoff($state, new Position(11, $kickY));
 
         $ball = $result['state']->getBall();
-        $this->assertTrue($ball->isHeld(), 'touchback: míč drží přijímající tým');
-        $this->assertNotSame(2, $ball->getCarrierId(), 'kopající za lajnou nechytá');
-        $this->assertSame(TeamSide::HOME, $result['state']->getPlayer((int) $ball->getCarrierId())?->getTeamSide());
+        self::assertTrue($ball->isHeld(), 'touchback: míč drží přijímající tým');
+        self::assertNotSame(2, $ball->getCarrierId(), 'kopající za lajnou nechytá');
+        self::assertSame(TeamSide::HOME, $result['state']->getPlayer((int) $ball->getCarrierId())?->getTeamSide());
     }
 
     // --- Kickoff Table Event Tests ---
@@ -276,8 +276,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertCount(1, $result['events']);
-        $this->assertEquals('kickoff_table', $result['events'][0]->getType());
+        self::assertCount(1, $result['events']);
+        self::assertEquals('kickoff_table', $result['events'][0]->getType());
         $this->assertStringContains('Get the Ref', $result['events'][0]->getDescription());
     }
 
@@ -295,7 +295,7 @@ final class KickoffResolverTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         // Turn 1 → Turn 2 (lost a turn)
-        $this->assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
+        self::assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
         $this->assertStringContains('loses a turn', $result['events'][0]->getDescription());
     }
 
@@ -316,7 +316,7 @@ final class KickoffResolverTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         // Turn 3 → Turn 2 (gained a turn)
-        $this->assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
+        self::assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
         $this->assertStringContains('gains a turn', $result['events'][0]->getDescription());
     }
 
@@ -354,8 +354,8 @@ final class KickoffResolverTest extends TestCase
         // Player 1 should be moved to ball position (8,7)
         $player1 = $result['state']->requirePlayer(1);
         $pos = $player1->requirePosition();
-        $this->assertEquals(8, $pos->getX());
-        $this->assertEquals(7, $pos->getY());
+        self::assertEquals(8, $pos->getX());
+        self::assertEquals(7, $pos->getY());
     }
 
     public function testKickoffTableCheeringHomeWins(): void
@@ -373,7 +373,7 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals($initialRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals($initialRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
     }
 
     // OPRAVENO 10.11.2026 (P290): ř. 1313-1314 „If both teams have the same score, then both teams get a re-roll“ —
@@ -394,8 +394,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals($initialHomeRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
-        $this->assertEquals($initialAwayRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
+        self::assertEquals($initialHomeRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals($initialAwayRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
     }
 
     public function testKickoffTableBrilliantCoachingAwayWins(): void
@@ -413,7 +413,7 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals($initialRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
+        self::assertEquals($initialRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
     }
 
     public function testKickoffTableChangingWeather(): void
@@ -430,7 +430,7 @@ final class KickoffResolverTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         $this->assertStringContains('Changing Weather', $result['events'][0]->getDescription());
-        $this->assertEquals(\App\Enum\Weather::BLIZZARD, $result['state']->getWeather());
+        self::assertEquals(\App\Enum\Weather::BLIZZARD, $result['state']->getWeather());
     }
 
     public function testKickoffTableQuickSnapMovesReceivingTeam(): void
@@ -448,14 +448,14 @@ final class KickoffResolverTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         $p1 = $result['state']->requirePlayer(1);
-        $this->assertEquals(7, $p1->requirePosition()->getX());
+        self::assertEquals(7, $p1->requirePosition()->getX());
 
         $p2 = $result['state']->requirePlayer(2);
-        $this->assertEquals(11, $p2->requirePosition()->getX());
+        self::assertEquals(11, $p2->requirePosition()->getX());
 
         // Away player should not move
         $p3 = $result['state']->requirePlayer(3);
-        $this->assertEquals(15, $p3->requirePosition()->getX());
+        self::assertEquals(15, $p3->requirePosition()->getX());
     }
 
     public function testKickoffTableQuickSnapDoesNotMoveIntoOccupied(): void
@@ -476,7 +476,7 @@ final class KickoffResolverTest extends TestCase
         // But since we iterate the snapshot, player 1 sees (7,5) as occupied
         $p1 = $result['state']->requirePlayer(1);
         // Player 1 couldn't move because (7,5) was occupied in the snapshot
-        $this->assertEquals(6, $p1->requirePosition()->getX());
+        self::assertEquals(6, $p1->requirePosition()->getX());
     }
 
     public function testKickoffTableBlitzMovesKickingTeam(): void
@@ -496,11 +496,11 @@ final class KickoffResolverTest extends TestCase
 
         // Away (kicking) moves -x (toward home half)
         $p2 = $result['state']->requirePlayer(2);
-        $this->assertEquals(14, $p2->requirePosition()->getX());
+        self::assertEquals(14, $p2->requirePosition()->getX());
 
         // Home (receiving) doesn't move
         $p1 = $result['state']->requirePlayer(1);
-        $this->assertEquals(12, $p1->requirePosition()->getX());
+        self::assertEquals(12, $p1->requirePosition()->getX());
     }
 
     // --- Throw a Rock (review P186) ---
@@ -527,11 +527,11 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([5, 6, 5, 2, 1, 1, 4, 5]);
         $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertSame(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState(), 'ř. 1345-1346: tým s vyšším hodem zasažen není');
+        self::assertSame(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState(), 'ř. 1345-1346: tým s vyšším hodem zasažen není');
         $zasazeny = $result['state']->requirePlayer(3);
-        $this->assertSame(PlayerState::KO, $zasazeny->getState(), 'ř. 1349-1350: hází se na zranění, ne rovnou omráčení');
-        $this->assertNull($zasazeny->getPosition());
-        $this->assertSame(8, $dice->getRollCount());
+        self::assertSame(PlayerState::KO, $zasazeny->getState(), 'ř. 1349-1350: hází se na zranění, ne rovnou omráčení');
+        self::assertNull($zasazeny->getPosition());
+        self::assertSame(8, $dice->getRollCount());
     }
 
     public function testThrowARockOnATieHitsBothTeams(): void
@@ -546,11 +546,11 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([5, 6, 3, 3, 1, 1, 1, 1, 1, 1, 4, 4]);
         $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::KO, $result['state']->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::KO, $result['state']->requirePlayer(3)->getState());
         // ř. 704-707: výkop není kolo žádného týmu -- omráčený se otočí na konci PRVNÍHO
         //   kola svého týmu, příznak "omráčen v tomto kole" tu být nesmí.
-        $this->assertFalse($result['state']->requirePlayer(1)->isStunnedThisTurn());
+        self::assertFalse($result['state']->requirePlayer(1)->isStunnedThisTurn());
     }
 
     public function testThrowARockMayHitAPronePlayer(): void
@@ -565,7 +565,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([5, 6, 6, 1, 1, 1, 1, 1]);
         $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(3)->getState());
     }
 
     public function testThrowARockCanHitAnyOfElevenPlayers(): void
@@ -585,7 +585,7 @@ final class KickoffResolverTest extends TestCase
             $result['state']->getPlayersOnPitch(TeamSide::AWAY),
             fn($p) => $p->getState() === PlayerState::STUNNED,
         );
-        $this->assertSame([20], array_values(array_map(fn($p) => $p->getId(), $omraceni)));
+        self::assertSame([20], array_values(array_map(fn($p) => $p->getId(), $omraceni)));
     }
 
     public function testKickoffTablePitchInvasionStunsOnSix(): void
@@ -606,16 +606,16 @@ final class KickoffResolverTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         $p1 = $result['state']->requirePlayer(1);
-        $this->assertEquals(PlayerState::STUNNED, $p1->getState());
+        self::assertEquals(PlayerState::STUNNED, $p1->getState());
 
         $p2 = $result['state']->requirePlayer(2);
-        $this->assertEquals(PlayerState::STANDING, $p2->getState());
+        self::assertEquals(PlayerState::STANDING, $p2->getState());
 
         $p3 = $result['state']->requirePlayer(3);
-        $this->assertEquals(PlayerState::STANDING, $p3->getState());
+        self::assertEquals(PlayerState::STANDING, $p3->getState());
 
         $p4 = $result['state']->requirePlayer(4);
-        $this->assertEquals(PlayerState::STUNNED, $p4->getState());
+        self::assertEquals(PlayerState::STUNNED, $p4->getState());
     }
 
     public function testKickoffTablePitchInvasionNobodyStunned(): void
@@ -632,8 +632,8 @@ final class KickoffResolverTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState());
-        $this->assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(2)->getState());
+        self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState());
+        self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(2)->getState());
         $this->assertStringContains('no one is hurt', $result['events'][0]->getDescription());
     }
 
@@ -641,27 +641,27 @@ final class KickoffResolverTest extends TestCase
 
     public function testKickoffEventEnumValues(): void
     {
-        $this->assertEquals(2, KickoffEvent::GetTheRef->value);
-        $this->assertEquals(3, KickoffEvent::Riot->value);
-        $this->assertEquals(12, KickoffEvent::PitchInvasion->value);
+        self::assertEquals(2, KickoffEvent::GetTheRef->value);
+        self::assertEquals(3, KickoffEvent::Riot->value);
+        self::assertEquals(12, KickoffEvent::PitchInvasion->value);
     }
 
     public function testKickoffEventEnumLabels(): void
     {
-        $this->assertEquals('Get the Ref!', KickoffEvent::GetTheRef->label());
-        $this->assertEquals('Riot!', KickoffEvent::Riot->label());
-        $this->assertEquals('Pitch Invasion!', KickoffEvent::PitchInvasion->label());
+        self::assertEquals('Get the Ref!', KickoffEvent::GetTheRef->label());
+        self::assertEquals('Riot!', KickoffEvent::Riot->label());
+        self::assertEquals('Pitch Invasion!', KickoffEvent::PitchInvasion->label());
     }
 
     public function testKickoffEventFromValue(): void
     {
-        $this->assertEquals(KickoffEvent::ChangingWeather, KickoffEvent::from(7));
-        $this->assertEquals(KickoffEvent::Blitz, KickoffEvent::from(10));
+        self::assertEquals(KickoffEvent::ChangingWeather, KickoffEvent::from(7));
+        self::assertEquals(KickoffEvent::Blitz, KickoffEvent::from(10));
     }
 
     private function assertStringContains(string $needle, string $haystack): void
     {
-        $this->assertTrue(
+        self::assertTrue(
             str_contains($haystack, $needle),
             "Failed asserting that '{$haystack}' contains '{$needle}'",
         );

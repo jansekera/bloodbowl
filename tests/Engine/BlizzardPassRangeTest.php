@@ -41,12 +41,12 @@ final class BlizzardPassRangeTest extends TestCase
 
     public function testVeVaniciNabizeJenQuickAShort(): void
     {
-        $this->assertSame(['quick_pass', 'short_pass'], $this->dosahy(Weather::BLIZZARD));
+        self::assertSame(['quick_pass', 'short_pass'], $this->dosahy(Weather::BLIZZARD));
     }
 
     public function testPozitivniKontrolaZaHezkehoPoasiNabiziVsechnyCtyri(): void
     {
-        $this->assertCount(4, $this->dosahy(Weather::NICE));
+        self::assertCount(4, $this->dosahy(Weather::NICE));
     }
 
     public function testVeVaniciJeDlouhaPrihravkaNeplatna(): void
@@ -54,7 +54,7 @@ final class BlizzardPassRangeTest extends TestCase
         $chyby = (new RulesEngine())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
             'playerId' => 1, 'targetX' => 14, 'targetY' => 5,   // 9 poli = long pass
         ]);
-        $this->assertNotSame([], $chyby);
+        self::assertNotSame([], $chyby);
     }
 
     public function testVeVaniciJeKratkaPrihravkaPlatna(): void
@@ -62,6 +62,6 @@ final class BlizzardPassRangeTest extends TestCase
         $chyby = (new RulesEngine())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
             'playerId' => 1, 'targetX' => 9, 'targetY' => 5,    // 4 pole = short pass
         ]);
-        $this->assertSame([], $chyby);
+        self::assertSame([], $chyby);
     }
 }

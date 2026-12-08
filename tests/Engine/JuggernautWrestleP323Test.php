@@ -40,29 +40,29 @@ final class JuggernautWrestleP323Test extends TestCase
     public function testRychlejsiObranceJePolozenWrestlem(): void
     {
         $r = $this->blitz(5, 7);
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testNerychlejsiObranceJeOdtlacen(): void
     {
         $r = $this->blitz(6, 6);
-        $this->assertNotContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testPomalyNosicJePolozenAMicPada(): void
     {
         $r = $this->blitz(6, 4, nosic: 2);
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertNotSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertNotSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testSurfMaPrednost(): void
     {
         // obránce na horní lajně (6,0), útočník (6,1) pod ním ⇒ odtlačení vede do davu, i když je rychlejší a nese míč
         $r = $this->blitz(5, 8, y: 0, nosic: 2, yUtocnika: 1, xObrance: 5);
-        $this->assertNotContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
     }
 }

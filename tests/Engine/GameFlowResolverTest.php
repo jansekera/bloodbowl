@@ -22,7 +22,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertEquals(TeamSide::HOME, $resolver->checkTouchdown($state));
+        self::assertEquals(TeamSide::HOME, $resolver->checkTouchdown($state));
     }
 
     public function testTouchdownDetectedAwayScoresInHomeEndzone(): void
@@ -34,7 +34,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertEquals(TeamSide::AWAY, $resolver->checkTouchdown($state));
+        self::assertEquals(TeamSide::AWAY, $resolver->checkTouchdown($state));
     }
 
     public function testNoTouchdownWithoutBall(): void
@@ -45,7 +45,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertNull($resolver->checkTouchdown($state));
+        self::assertNull($resolver->checkTouchdown($state));
     }
 
     public function testNoTouchdownWhenProne(): void
@@ -56,7 +56,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertNull($resolver->checkTouchdown($state));
+        self::assertNull($resolver->checkTouchdown($state));
     }
 
     public function testNoTouchdownInWrongEndzone(): void
@@ -68,7 +68,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertNull($resolver->checkTouchdown($state));
+        self::assertNull($resolver->checkTouchdown($state));
     }
 
     public function testResolveTouchdownIncrementsScore(): void
@@ -81,9 +81,9 @@ final class GameFlowResolverTest extends TestCase
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
         $result = $resolver->resolveTouchdown($state, TeamSide::HOME);
 
-        $this->assertEquals(1, $result['state']->getHomeTeam()->getScore());
-        $this->assertCount(1, $result['events']);
-        $this->assertEquals('touchdown', $result['events'][0]->getType());
+        self::assertEquals(1, $result['state']->getHomeTeam()->getScore());
+        self::assertCount(1, $result['events']);
+        self::assertEquals('touchdown', $result['events'][0]->getType());
     }
 
     public function testResolvePostTouchdownResetsForSetup(): void
@@ -97,12 +97,12 @@ final class GameFlowResolverTest extends TestCase
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
         $result = $resolver->resolvePostTouchdown($state);
 
-        $this->assertEquals(GamePhase::SETUP, $result['state']->getPhase());
-        $this->assertFalse($result['state']->getBall()->isOnPitch());
+        self::assertEquals(GamePhase::SETUP, $result['state']->getPhase());
+        self::assertFalse($result['state']->getBall()->isOnPitch());
 
         // Players should be off pitch
         $player1 = $result['state']->requirePlayer(1);
-        $this->assertEquals(PlayerState::OFF_PITCH, $player1->getState());
+        self::assertEquals(PlayerState::OFF_PITCH, $player1->getState());
     }
 
     public function testHalfTimeKoRecovery(): void
@@ -119,11 +119,11 @@ final class GameFlowResolverTest extends TestCase
         $resolver = new GameFlowResolver(new FixedDiceRoller([4]));
         $result = $resolver->resolveHalfTime($state);
 
-        $this->assertEquals(GamePhase::SETUP, $result['state']->getPhase());
-        $this->assertEquals(2, $result['state']->getHalf());
+        self::assertEquals(GamePhase::SETUP, $result['state']->getPhase());
+        self::assertEquals(2, $result['state']->getHalf());
 
         $recovered = $result['state']->requirePlayer(1);
-        $this->assertEquals(PlayerState::OFF_PITCH, $recovered->getState());
+        self::assertEquals(PlayerState::OFF_PITCH, $recovered->getState());
     }
 
     public function testHalfTimeKoRecoveryFails(): void
@@ -140,7 +140,7 @@ final class GameFlowResolverTest extends TestCase
         $result = $resolver->resolveHalfTime($state);
 
         $koPlayer = $result['state']->requirePlayer(1);
-        $this->assertEquals(PlayerState::KO, $koPlayer->getState());
+        self::assertEquals(PlayerState::KO, $koPlayer->getState());
     }
 
     public function testHalfTimeResetsTurnCounters(): void
@@ -150,8 +150,8 @@ final class GameFlowResolverTest extends TestCase
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
         $result = $resolver->resolveHalfTime($state);
 
-        $this->assertEquals(1, $result['state']->getHomeTeam()->getTurnNumber());
-        $this->assertEquals(1, $result['state']->getAwayTeam()->getTurnNumber());
+        self::assertEquals(1, $result['state']->getHomeTeam()->getTurnNumber());
+        self::assertEquals(1, $result['state']->getAwayTeam()->getTurnNumber());
     }
 
     public function testHasRemainingTurns(): void
@@ -159,7 +159,7 @@ final class GameFlowResolverTest extends TestCase
         $state = (new GameStateBuilder())->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $this->assertTrue($resolver->hasRemainingTurns($state));
+        self::assertTrue($resolver->hasRemainingTurns($state));
     }
 
     public function testResetPlayersForSetup(): void
@@ -173,9 +173,9 @@ final class GameFlowResolverTest extends TestCase
         $result = $resolver->resetPlayersForSetup($state);
 
         $player1 = $result->getPlayer(1);
-        $this->assertNotNull($player1);
-        $this->assertEquals(PlayerState::OFF_PITCH, $player1->getState());
-        $this->assertNull($player1->getPosition());
+        self::assertNotNull($player1);
+        self::assertEquals(PlayerState::OFF_PITCH, $player1->getState());
+        self::assertNull($player1->getPosition());
     }
 
     /**
@@ -193,8 +193,8 @@ final class GameFlowResolverTest extends TestCase
 
         $result = (new GameFlowResolver(new FixedDiceRoller([])))->resetPlayersForSetup($state);
 
-        $this->assertFalse($result->requirePlayer(1)->hasMovedThisTurn());
-        $this->assertNull($result->getActivePlayerId());
-        $this->assertNull($result->openMovePlayerId());
+        self::assertFalse($result->requirePlayer(1)->hasMovedThisTurn());
+        self::assertNull($result->getActivePlayerId());
+        self::assertNull($result->openMovePlayerId());
     }
 }

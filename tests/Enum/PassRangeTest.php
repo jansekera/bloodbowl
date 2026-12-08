@@ -57,51 +57,51 @@ final class PassRangeTest extends TestCase
     public function testCelaMrizkaPravitkaSediSTistenouTabulkou(): void
     {
         $mrizka = self::mrizkaZEvidence();
-        $this->assertCount(14, $mrizka, 'evidence: 14 řad (dy 0-13)');
+        self::assertCount(14, $mrizka, 'evidence: 14 řad (dy 0-13)');
 
         $ocekavane = ['Q' => PassRange::QUICK_PASS, 'S' => PassRange::SHORT_PASS, 'L' => PassRange::LONG_PASS, 'B' => PassRange::LONG_BOMB, '.' => null];
         $overeno = 0;
         for ($dy = 0; $dy <= 13; $dy++) {
-            $this->assertCount(14, $mrizka[$dy], "evidence: řada dy={$dy} má 14 polí");
+            self::assertCount(14, $mrizka[$dy], "evidence: řada dy={$dy} má 14 polí");
             for ($dx = 0; $dx <= 13; $dx++) {
                 if ($dx === 0 && $dy === 0) {
                     continue; // pole házejícího
                 }
-                $this->assertSame($ocekavane[$mrizka[$dy][$dx]], self::pasmo($dx, $dy), "posun ({$dx},{$dy})");
+                self::assertSame($ocekavane[$mrizka[$dy][$dx]], self::pasmo($dx, $dy), "posun ({$dx},{$dy})");
                 $overeno++;
             }
         }
-        $this->assertSame(195, $overeno);
+        self::assertSame(195, $overeno);
     }
 
     public function testPravitkoJeSoumerneVeVsechSmerech(): void
     {
         foreach ([[2, 3], [5, 9], [10, 3], [12, 4], [13, 2]] as [$dx, $dy]) {
             $pasmo = self::pasmo($dx, $dy);
-            $this->assertSame($pasmo, self::pasmo($dy, $dx), "({$dx},{$dy}) × ({$dy},{$dx})");
-            $this->assertSame($pasmo, self::pasmo(-$dx, $dy));
-            $this->assertSame($pasmo, self::pasmo($dx, -$dy));
-            $this->assertSame($pasmo, self::pasmo(-$dx, -$dy));
+            self::assertSame($pasmo, self::pasmo($dy, $dx), "({$dx},{$dy}) × ({$dy},{$dx})");
+            self::assertSame($pasmo, self::pasmo(-$dx, $dy));
+            self::assertSame($pasmo, self::pasmo($dx, -$dy));
+            self::assertSame($pasmo, self::pasmo(-$dx, -$dy));
         }
     }
 
     public function testCtyriPoleRovneJeShortPodlePrikladuVPravidlech(): void
     {
         // ř. 774-776: čtyři pole = hranice Quick/Short ⇒ platí delší, Short.
-        $this->assertSame(PassRange::QUICK_PASS, self::pasmo(3, 0));
-        $this->assertSame(PassRange::SHORT_PASS, self::pasmo(4, 0));
+        self::assertSame(PassRange::QUICK_PASS, self::pasmo(3, 0));
+        self::assertSame(PassRange::SHORT_PASS, self::pasmo(4, 0));
     }
 
     public function testSikmePrihravkyJsouDelsiNezPodleCebyseva(): void
     {
-        $this->assertSame(PassRange::SHORT_PASS, self::pasmo(3, 3), 'Čebyšev 3 dával Quick');
-        $this->assertSame(PassRange::LONG_PASS, self::pasmo(6, 6), 'Čebyšev 6 dával Short');
-        $this->assertSame(PassRange::LONG_BOMB, self::pasmo(10, 3), 'Čebyšev 10 dával Long');
-        $this->assertNull(self::pasmo(10, 10), 'Čebyšev 10 dával Long');
-        $this->assertNull(self::pasmo(13, 13), 'Čebyšev 13 dával Long Bomb');
-        $this->assertNull(self::pasmo(5, 12), 'stejně daleko jako (13,0), a pravítko nedosáhne');
-        $this->assertSame(PassRange::LONG_BOMB, self::pasmo(13, 0));
-        $this->assertNull(self::pasmo(14, 0));
+        self::assertSame(PassRange::SHORT_PASS, self::pasmo(3, 3), 'Čebyšev 3 dával Quick');
+        self::assertSame(PassRange::LONG_PASS, self::pasmo(6, 6), 'Čebyšev 6 dával Short');
+        self::assertSame(PassRange::LONG_BOMB, self::pasmo(10, 3), 'Čebyšev 10 dával Long');
+        self::assertNull(self::pasmo(10, 10), 'Čebyšev 10 dával Long');
+        self::assertNull(self::pasmo(13, 13), 'Čebyšev 13 dával Long Bomb');
+        self::assertNull(self::pasmo(5, 12), 'stejně daleko jako (13,0), a pravítko nedosáhne');
+        self::assertSame(PassRange::LONG_BOMB, self::pasmo(13, 0));
+        self::assertNull(self::pasmo(14, 0));
     }
 
     public function testPravidlaNedovoliPrihravkuKamPravitkoNedosahne(): void
@@ -113,8 +113,8 @@ final class PassRangeTest extends TestCase
             ->build();
         $rules = new RulesEngine();
 
-        $this->assertNotSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 12]));
-        $this->assertSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 2]), 'kontrola: (10,0) je Long Pass');
+        self::assertNotSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 12]));
+        self::assertSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 2]), 'kontrola: (10,0) je Long Pass');
     }
 
     public function testNabidkaCiluNesePasmoPodlePravitka(): void
@@ -129,16 +129,16 @@ final class PassRangeTest extends TestCase
             $pasma[$cil['x'] . ',' . $cil['y']] = $cil['range'];
         }
 
-        $this->assertSame('short_pass', $pasma['8,5'] ?? null, 'posun (3,3)');
-        $this->assertSame('long_pass', $pasma['11,8'] ?? null, 'posun (6,6)');
-        $this->assertArrayNotHasKey('15,12', $pasma, 'posun (10,10) pravítko nedosáhne');
+        self::assertSame('short_pass', $pasma['8,5'] ?? null, 'posun (3,3)');
+        self::assertSame('long_pass', $pasma['11,8'] ?? null, 'posun (6,6)');
+        self::assertArrayNotHasKey('15,12', $pasma, 'posun (10,10) pravítko nedosáhne');
     }
 
     public function testModifiers(): void
     {
-        $this->assertEquals(1, PassRange::QUICK_PASS->modifier());
-        $this->assertEquals(0, PassRange::SHORT_PASS->modifier());
-        $this->assertEquals(-1, PassRange::LONG_PASS->modifier());
-        $this->assertEquals(-2, PassRange::LONG_BOMB->modifier());
+        self::assertEquals(1, PassRange::QUICK_PASS->modifier());
+        self::assertEquals(0, PassRange::SHORT_PASS->modifier());
+        self::assertEquals(-1, PassRange::LONG_PASS->modifier());
+        self::assertEquals(-2, PassRange::LONG_BOMB->modifier());
     }
 }

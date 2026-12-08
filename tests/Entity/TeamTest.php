@@ -42,17 +42,17 @@ final class TeamTest extends TestCase
     {
         $team = Team::fromRow($this->createTeamRow());
 
-        $this->assertSame(1, $team->getId());
-        $this->assertSame(1, $team->getCoachId());
-        $this->assertSame(1, $team->getRaceId());
-        $this->assertSame('Reikland Reavers', $team->getName());
-        $this->assertSame(850000, $team->getTreasury()->getGold());
-        $this->assertSame(3, $team->getRerolls());
-        $this->assertSame(1, $team->getFanFactor());
-        $this->assertTrue($team->hasApothecary());
-        $this->assertSame(TeamStatus::ACTIVE, $team->getStatus());
-        $this->assertSame('Human', $team->getRaceName());
-        $this->assertSame('TestCoach', $team->getCoachName());
+        self::assertSame(1, $team->getId());
+        self::assertSame(1, $team->getCoachId());
+        self::assertSame(1, $team->getRaceId());
+        self::assertSame('Reikland Reavers', $team->getName());
+        self::assertSame(850000, $team->getTreasury()->getGold());
+        self::assertSame(3, $team->getRerolls());
+        self::assertSame(1, $team->getFanFactor());
+        self::assertTrue($team->hasApothecary());
+        self::assertSame(TeamStatus::ACTIVE, $team->getStatus());
+        self::assertSame('Human', $team->getRaceName());
+        self::assertSame('TestCoach', $team->getCoachName());
     }
 
     public function testWithPlayers(): void
@@ -75,9 +75,9 @@ final class TeamTest extends TestCase
 
         $teamWithPlayers = $team->withPlayers([$player]);
 
-        $this->assertCount(1, $teamWithPlayers->getPlayers());
-        $this->assertSame(1, $teamWithPlayers->getPlayerCount());
-        $this->assertSame([], $team->getPlayers()); // immutable
+        self::assertCount(1, $teamWithPlayers->getPlayers());
+        self::assertSame(1, $teamWithPlayers->getPlayerCount());
+        self::assertSame([], $team->getPlayers()); // immutable
     }
 
     public function testGetActivePlayersExcludesInactive(): void
@@ -123,9 +123,9 @@ final class TeamTest extends TestCase
 
         $teamWithPlayers = $team->withPlayers([$active, $dead, $retired]);
 
-        $this->assertCount(3, $teamWithPlayers->getPlayers());
-        $this->assertCount(1, $teamWithPlayers->getActivePlayers());
-        $this->assertSame(1, $teamWithPlayers->getPlayerCount());
+        self::assertCount(3, $teamWithPlayers->getPlayers());
+        self::assertCount(1, $teamWithPlayers->getActivePlayers());
+        self::assertSame(1, $teamWithPlayers->getPlayerCount());
     }
 
     public function testToArray(): void
@@ -133,11 +133,11 @@ final class TeamTest extends TestCase
         $team = Team::fromRow($this->createTeamRow());
         $array = $team->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('Reikland Reavers', $array['name']);
-        $this->assertSame(850000, $array['treasury']);
-        $this->assertSame(3, $array['rerolls']);
-        $this->assertSame('Human', $array['race_name']);
-        $this->assertSame('active', $array['status']);
+        self::assertSame(1, $array['id']);
+        self::assertSame('Reikland Reavers', $array['name']);
+        self::assertSame(850000, $array['treasury']);
+        self::assertSame(3, $array['rerolls']);
+        self::assertSame('Human', $array['race_name']);
+        self::assertSame('active', $array['status']);
     }
 }

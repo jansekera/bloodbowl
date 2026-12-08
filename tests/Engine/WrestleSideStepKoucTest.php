@@ -70,7 +70,7 @@ final class WrestleSideStepKoucTest extends TestCase
     private function blokClovek(GameState $s, int $kostka, array $lide = [TeamSide::HOME]): GameState
     {
         $hod = $this->resolver($lide, [$kostka])->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
+        self::assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
 
         return $this->resolver($lide, [])->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState();
     }
@@ -98,12 +98,12 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokAI($this->stav([SkillName::Block], [SkillName::Wrestle]), 2);
 
         $otazka = $q->getPendingWrestle();
-        $this->assertNotNull($otazka);
-        $this->assertSame(2, $otazka->getPlayerId());
-        $this->assertSame(1, $otazka->getOpponentId());
-        $this->assertSame(PlayerState::STANDING, $q->requirePlayer(2)->getState(), 'do odpovědi se nic nestalo');
-        $this->assertSame([ActionType::RESOLVE_WRESTLE->value], array_column((new RulesEngine())->getAvailableActions($q), 'type'));
-        $this->assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_WRESTLE, ['use' => 'ano']));
+        self::assertNotNull($otazka);
+        self::assertSame(2, $otazka->getPlayerId());
+        self::assertSame(1, $otazka->getOpponentId());
+        self::assertSame(PlayerState::STANDING, $q->requirePlayer(2)->getState(), 'do odpovědi se nic nestalo');
+        self::assertSame([ActionType::RESOLVE_WRESTLE->value], array_column((new RulesEngine())->getAvailableActions($q), 'type'));
+        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_WRESTLE, ['use' => 'ano']));
     }
 
     public function testObranceAnoObaNaZemiBezBrneni(): void
@@ -112,11 +112,11 @@ final class WrestleSideStepKoucTest extends TestCase
         $r = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => true]);
         $s = $r->getNewState();
 
-        $this->assertNull($s->getPendingWrestle());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertNotContains('armor_roll', $this->typy($r));
+        self::assertNull($s->getPendingWrestle());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertNotContains('armor_roll', $this->typy($r));
     }
 
     /** Ne ⇒ Both Down platí: útočník s Blockem stojí, obránce bez Blocku je sražen (AI by Wrestle použila). */
@@ -125,19 +125,19 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokAI($this->stav([SkillName::Block], [SkillName::Wrestle]), 2);
         $s = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => false], [1, 1])->getNewState();
 
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
     }
 
     public function testUtocnikClovekAnoObaNaZemiBezTurnoveru(): void
     {
         $q = $this->blokClovek($this->stav([SkillName::Wrestle], []), 2);
-        $this->assertSame(1, $q->getPendingWrestle()?->getPlayerId());
+        self::assertSame(1, $q->getPendingWrestle()?->getPlayerId());
         $r = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => true], [], [TeamSide::HOME]);
 
-        $this->assertFalse($r->isTurnover(), 'Wrestle bez míče turnover nedělá (ř. 8677-8678)');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover(), 'Wrestle bez míče turnover nedělá (ř. 8677-8678)');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Ne ⇒ útočník bez Blocku padá sám: turnover (AI by Wrestle použila vždy). */
@@ -146,9 +146,9 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokClovek($this->stav([SkillName::Wrestle], []), 2);
         $r = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => false], [1, 1, 1, 1], [TeamSide::HOME]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertNotContains('wrestle', $this->typy($r));
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotContains('wrestle', $this->typy($r));
     }
 
     /** Pořadí jako C++: napřed obránce; jeho „ano“ položí oba ⇒ útočníka se už neptá. */
@@ -156,11 +156,11 @@ final class WrestleSideStepKoucTest extends TestCase
     {
         $oba = [TeamSide::HOME, TeamSide::AWAY];
         $q = $this->blokClovek($this->stav([SkillName::Wrestle], [SkillName::Wrestle]), 2, $oba);
-        $this->assertSame(2, $q->getPendingWrestle()?->getPlayerId(), 'napřed obránce');
+        self::assertSame(2, $q->getPendingWrestle()?->getPlayerId(), 'napřed obránce');
         $s = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => true], [], $oba)->getNewState();
 
-        $this->assertNull($s->getPendingWrestle(), 'útočníka se už neptá');
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertNull($s->getPendingWrestle(), 'útočníka se už neptá');
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
 
     public function testObranceNeUtocnikDostaneOtazku(): void
@@ -169,15 +169,15 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokClovek($this->stav([SkillName::Wrestle, SkillName::Block], [SkillName::Wrestle]), 2, $oba);
         $q2 = $this->odpoved($q, ActionType::RESOLVE_WRESTLE, ['use' => false], [], $oba)->getNewState();
 
-        $this->assertSame(1, $q2->getPendingWrestle()?->getPlayerId(), 'po „ne“ obránce se ptá útočníka');
+        self::assertSame(1, $q2->getPendingWrestle()?->getPlayerId(), 'po „ne“ obránce se ptá útočníka');
     }
 
     public function testAiObranceSeNepta(): void
     {
         $s = $this->resolver([], [2])->resolve($this->stav([SkillName::Block], [SkillName::Wrestle]), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
 
-        $this->assertNull($s->getPendingWrestle());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState(), 'AI obránce Wrestle použila (útočník má Block)');
+        self::assertNull($s->getPendingWrestle());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState(), 'AI obránce Wrestle použila (útočník má Block)');
     }
 
     // ── Side Step ──
@@ -187,15 +187,15 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokAI($this->stav([], [SkillName::SideStep]), 3);   // Pushed
 
         $otazka = $q->getPendingSideStep();
-        $this->assertNotNull($otazka);
-        $this->assertSame(2, $otazka->getPlayerId());
+        self::assertNotNull($otazka);
+        self::assertSame(2, $otazka->getPlayerId());
         $pole = array_map(static fn($p): string => $p->getX() . ',' . $p->getY(), $otazka->getSquares());
-        $this->assertContains('5,4', $pole, 'i pole mimo diagram odtlačení (ř. 8474-8476 „any adjacent square“)');
-        $this->assertNotContains('5,5', $pole, 'pole útočníka není volné');
-        $this->assertCount(7, $pole);
-        $this->assertSame(6, $q->requirePlayer(2)->requirePosition()->getX(), 'do odpovědi se nic nepohnulo');
-        $this->assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 9, 'y' => 9]), 'jen nabídnuté pole');
-        $this->assertSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 4]));
+        self::assertContains('5,4', $pole, 'i pole mimo diagram odtlačení (ř. 8474-8476 „any adjacent square“)');
+        self::assertNotContains('5,5', $pole, 'pole útočníka není volné');
+        self::assertCount(7, $pole);
+        self::assertSame(6, $q->requirePlayer(2)->requirePosition()->getX(), 'do odpovědi se nic nepohnulo');
+        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 9, 'y' => 9]), 'jen nabídnuté pole');
+        self::assertSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 4]));
     }
 
     public function testSideStepAnoNaZvolenePole(): void
@@ -203,8 +203,8 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokAI($this->stav([], [SkillName::SideStep]), 3);
         $s = $this->odpoved($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 4])->getNewState();
 
-        $this->assertNull($s->getPendingSideStep());
-        $this->assertSame([5, 4], [$s->requirePlayer(2)->requirePosition()->getX(), $s->requirePlayer(2)->requirePosition()->getY()]);
+        self::assertNull($s->getPendingSideStep());
+        self::assertSame([5, 4], [$s->requirePlayer(2)->requirePosition()->getX(), $s->requirePlayer(2)->requirePosition()->getY()]);
     }
 
     /** Ne ⇒ běžné odtlačení: jedno ze tří polí diagramu (sloupec 7). */
@@ -213,14 +213,14 @@ final class WrestleSideStepKoucTest extends TestCase
         $q = $this->blokAI($this->stav([], [SkillName::SideStep]), 3);
         $s = $this->odpoved($q, ActionType::RESOLVE_SIDE_STEP, ['use' => false])->getNewState();
 
-        $this->assertSame(7, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(7, $s->requirePlayer(2)->requirePosition()->getX());
     }
 
     public function testAiSideStepSeNepta(): void
     {
         $s = $this->resolver([], [3])->resolve($this->stav([], [SkillName::SideStep]), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
 
-        $this->assertNull($s->getPendingSideStep());
+        self::assertNull($s->getPendingSideStep());
     }
 
     /** Grab útočníka a Side Step se ruší (ř. 8151-8153) ⇒ na Side Step se neptá. */
@@ -228,30 +228,30 @@ final class WrestleSideStepKoucTest extends TestCase
     {
         $q = $this->blokAI($this->stav([SkillName::Grab], [SkillName::SideStep]), 3);
 
-        $this->assertNull($q->getPendingSideStep());
+        self::assertNull($q->getPendingSideStep());
     }
 
     /** Stand Firm (otázka bez přehrání) ⇒ „ne“ ⇒ Side Step (otázka s přehráním uvnitř RESOLVE_STAND_FIRM). */
     public function testStandFirmNePakSideStep(): void
     {
         $q = $this->blokAI($this->stav([], [SkillName::StandFirm, SkillName::SideStep]), 3);
-        $this->assertNotNull($q->getPendingStandFirm(), 'napřed Stand Firm');
+        self::assertNotNull($q->getPendingStandFirm(), 'napřed Stand Firm');
         $q2 = $this->odpoved($q, ActionType::RESOLVE_STAND_FIRM, ['use' => false])->getNewState();
-        $this->assertNotNull($q2->getPendingSideStep(), 'po „ne“ Side Step');
+        self::assertNotNull($q2->getPendingSideStep(), 'po „ne“ Side Step');
         $s = $this->odpoved($q2, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 6])->getNewState();
 
-        $this->assertNull($s->getPendingSideStep());
-        $this->assertNull($s->getPendingStandFirm());
-        $this->assertSame([5, 6], [$s->requirePlayer(2)->requirePosition()->getX(), $s->requirePlayer(2)->requirePosition()->getY()]);
+        self::assertNull($s->getPendingSideStep());
+        self::assertNull($s->getPendingStandFirm());
+        self::assertSame([5, 6], [$s->requirePlayer(2)->requirePosition()->getX(), $s->requirePlayer(2)->requirePosition()->getY()]);
     }
 
     public function testUlozeniOtazekDoStavu(): void
     {
         $w = $this->blokAI($this->stav([SkillName::Block], [SkillName::Wrestle]), 2);
-        $this->assertSame(2, GameState::fromArray($w->toArray())->getPendingWrestle()?->getPlayerId());
+        self::assertSame(2, GameState::fromArray($w->toArray())->getPendingWrestle()?->getPlayerId());
         $ss = $this->blokAI($this->stav([], [SkillName::SideStep]), 3);
         $zpet = GameState::fromArray($ss->toArray())->getPendingSideStep();
-        $this->assertNotNull($zpet);
-        $this->assertCount(7, $zpet->getSquares());
+        self::assertNotNull($zpet);
+        self::assertCount(7, $zpet->getSquares());
     }
 }

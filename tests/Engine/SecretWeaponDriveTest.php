@@ -42,10 +42,10 @@ final class SecretWeaponDriveTest extends TestCase
 
         $r = (new GameFlowResolver(new FixedDiceRoller([5, 5, 5, 5])))->resolvePostTouchdown($s);
 
-        $this->assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState(), 'KO hrac v drivu hral');
-        $this->assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(5)->getState(), 'vytlaceny do davu v drivu hral');
-        $this->assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(6)->getState(), 'na hristi = hral');
-        $this->assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(4)->getState(), 'lavicka nehrala');
+        self::assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState(), 'KO hrac v drivu hral');
+        self::assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(5)->getState(), 'vytlaceny do davu v drivu hral');
+        self::assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(6)->getState(), 'na hristi = hral');
+        self::assertSame(PlayerState::OFF_PITCH, $r['state']->requirePlayer(4)->getState(), 'lavicka nehrala');
     }
 
     /** Priznak se musi opravdu nastavit pri vykopu -- jinak by oprava byla mrtva. */
@@ -66,8 +66,8 @@ final class SecretWeaponDriveTest extends TestCase
 
         $r = (new ActionResolver(new RandomDiceRoller()))->resolve($s, ActionType::END_SETUP, []);
 
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->isPlayedThisDrive());
-        $this->assertTrue($r->getNewState()->requirePlayer(20)->isPlayedThisDrive());
-        $this->assertFalse($r->getNewState()->requirePlayer(30)->isPlayedThisDrive(), 'lavicka nehraje');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isPlayedThisDrive());
+        self::assertTrue($r->getNewState()->requirePlayer(20)->isPlayedThisDrive());
+        self::assertFalse($r->getNewState()->requirePlayer(30)->isPlayedThisDrive(), 'lavicka nehraje');
     }
 }

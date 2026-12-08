@@ -36,13 +36,13 @@ final class PassBlockTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pass_block', $types);
+        self::assertContains('pass_block', $types);
 
         // PB player should have moved closer to (7,5)
         $pbPlayer = $result->getNewState()->requirePlayer(10);
-        $this->assertNotNull($pbPlayer->getPosition());
+        self::assertNotNull($pbPlayer->getPosition());
         // Original pos (8,3), target (7,5), should move diag toward target
-        $this->assertLessThan(
+        self::assertLessThan(
             abs(8 - 7) + abs(3 - 5), // original distance
             abs($pbPlayer->requirePosition()->getX() - 7) + abs($pbPlayer->requirePosition()->getY() - 5),
         );
@@ -69,12 +69,12 @@ final class PassBlockTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('pass_block', $types);
+        self::assertNotContains('pass_block', $types);
 
         // PB player unchanged
         $pbPlayer = $result->getNewState()->requirePlayer(10);
-        $this->assertEquals(20, $pbPlayer->requirePosition()->getX());
-        $this->assertEquals(12, $pbPlayer->requirePosition()->getY());
+        self::assertEquals(20, $pbPlayer->requirePosition()->getX());
+        self::assertEquals(12, $pbPlayer->requirePosition()->getY());
     }
 
     public function testPassBlockMovesUpToThreeSquares(): void
@@ -100,12 +100,12 @@ final class PassBlockTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pass_block', $types);
+        self::assertContains('pass_block', $types);
 
         // PB moved at most 3 squares from (5,3) toward (7,10)
         $pbPlayer = $result->getNewState()->requirePlayer(10);
         $originalDist = max(abs(5 - $pbPlayer->requirePosition()->getX()), abs(3 - $pbPlayer->requirePosition()->getY()));
-        $this->assertLessThanOrEqual(3, $originalDist);
+        self::assertLessThanOrEqual(3, $originalDist);
     }
 
     public function testPassBlockBlockedByOccupiedSquare(): void
@@ -131,11 +131,11 @@ final class PassBlockTest extends TestCase
 
         // PB player at (8,5) wants to move to (7,5) but it's occupied — no movement
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('pass_block', $types);
+        self::assertNotContains('pass_block', $types);
 
         $pbPlayer = $result->getNewState()->requirePlayer(10);
-        $this->assertEquals(8, $pbPlayer->requirePosition()->getX());
-        $this->assertEquals(5, $pbPlayer->requirePosition()->getY());
+        self::assertEquals(8, $pbPlayer->requirePosition()->getX());
+        self::assertEquals(5, $pbPlayer->requirePosition()->getY());
     }
 
     public function testOnlyOnePassBlockPlayerMoves(): void
@@ -167,13 +167,13 @@ final class PassBlockTest extends TestCase
             fn($e) => $e->getType() === 'pass_block',
         );
         // Only 1 PB player moves per pass
-        $this->assertCount(1, $passBlockEvents);
+        self::assertCount(1, $passBlockEvents);
 
         // Player 10 moved, player 11 didn't
         $pb10 = $result->getNewState()->requirePlayer(10);
         $pb11 = $result->getNewState()->requirePlayer(11);
-        $this->assertNotEquals(7, $pb10->requirePosition()->getX()); // moved
-        $this->assertEquals(7, $pb11->requirePosition()->getX());    // unchanged
+        self::assertNotEquals(7, $pb10->requirePosition()->getX()); // moved
+        self::assertEquals(7, $pb11->requirePosition()->getX());    // unchanged
     }
 
     public function testPassBlockWithinThreeOfThrowerQualifies(): void
@@ -198,6 +198,6 @@ final class PassBlockTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pass_block', $types);
+        self::assertContains('pass_block', $types);
     }
 }

@@ -32,10 +32,10 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testShortPassAccurateCatch(): void
@@ -58,8 +58,8 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testFumbleOnNaturalOne(): void
@@ -80,8 +80,8 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertFalse($result->getNewState()->getBall()->isHeld());
+        self::assertTrue($result->isTurnover());
+        self::assertFalse($result->getNewState()->getBall()->isHeld());
     }
 
     public function testInaccuratePassScatter(): void
@@ -105,7 +105,7 @@ final class PassResolverTest extends TestCase
         ]);
 
         // Ball not caught by own team = turnover
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testInaccuratePassCaughtByTeammate(): void
@@ -129,8 +129,8 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testPassMarksPassUsedThisTurn(): void
@@ -150,7 +150,7 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->getNewState()->getHomeTeam()->isPassUsedThisTurn());
+        self::assertTrue($result->getNewState()->getHomeTeam()->isPassUsedThisTurn());
     }
 
     public function testInterceptionSuccess(): void
@@ -173,9 +173,9 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(10, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isTurnover());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(10, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testInterceptionFailContinues(): void
@@ -199,8 +199,8 @@ final class PassResolverTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAccuracyTargetCalculation(): void
@@ -224,12 +224,12 @@ final class PassResolverTest extends TestCase
         );
 
         // AG3, no TZ, quick pass (+1): 7 - 3 - 1 = 3
-        $this->assertEquals(3, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::QUICK_PASS));
+        self::assertEquals(3, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::QUICK_PASS));
         // AG3, no TZ, short pass (0): 7 - 3 = 4
-        $this->assertEquals(4, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::SHORT_PASS));
+        self::assertEquals(4, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::SHORT_PASS));
         // AG3, no TZ, long pass (-1): 7 - 3 + 1 = 5
-        $this->assertEquals(5, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::LONG_PASS));
+        self::assertEquals(5, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::LONG_PASS));
         // AG3, no TZ, long bomb (-2): 7 - 3 + 2 = 6
-        $this->assertEquals(6, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::LONG_BOMB));
+        self::assertEquals(6, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::LONG_BOMB));
     }
 }

@@ -45,17 +45,17 @@ final class ApothecaryTest extends TestCase
         // Casualty 6+1 = mrtev · lékárník 1+1 = Badly Hurt ⇒ rezervy
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 6, 1, 1, 1]));
         $obrance = $r->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::OFF_PITCH, $obrance->getState(), 'Badly Hurt po lékárníkovi = rezervy');
-        $this->assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
-        $this->assertNotEmpty(array_filter($r->getEvents(), fn($e) => $e->getType() === 'apothecary'));
+        self::assertSame(PlayerState::OFF_PITCH, $obrance->getState(), 'Badly Hurt po lékárníkovi = rezervy');
+        self::assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertNotEmpty(array_filter($r->getEvents(), fn($e) => $e->getType() === 'apothecary'));
     }
 
     public function testMrtvy_DruhyHodHorsi_PlatiPrvni(): void
     {
         // Casualty 6+1 = mrtev, lékárník 6+2 = mrtev ⇒ zůstává mrtev (lékárník spotřebován)
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 6, 1, 6, 2]));
-        $this->assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 
     public function testBadlyHurt_RovnouDoRezerv(): void
@@ -63,37 +63,37 @@ final class ApothecaryTest extends TestCase
         // ř. 1208-1210 "(even if it was the original Casualty roll)": Badly Hurt + lékárník ⇒ rezervy
         // bez dalšího hodu, který by stál za to; AI ho tu použije (Badly Hurt = jistý návrat).
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 1, 1, 4, 1]));
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 
     public function testStredniPasmo_AiLekarnikaSetri(): void
     {
         // Casualty 4+1 = Miss Next Game: AI lékárníka šetří (stejně jako C++)
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 4, 1]));
-        $this->assertSame(PlayerState::INJURED, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::INJURED, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 
     public function testNahraditelnyZLavicky_AiLekarnikaSetri(): void
     {
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 6, 1]), lavicka: true);
-        $this->assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 
     public function testKo_AiLekarnikaNepouzije(): void
     {
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 4, 4]));
-        $this->assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 
     public function testJenJednouZaZapas(): void
     {
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2)->withApothecaryUsed();
         $r = $this->blok(new FixedDiceRoller([6, 6, 5, 4, 5, 5, 6, 1]), $away);
-        $this->assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::DEAD, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testPlatiIUFaulu(): void
@@ -106,7 +106,7 @@ final class ApothecaryTest extends TestCase
             ->build();
         $r = (new ActionResolver(new FixedDiceRoller([5, 4, 5, 6, 6, 1, 1, 2])))
             ->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->getNewState()->getAwayTeam()->isApothecaryUsed());
     }
 }

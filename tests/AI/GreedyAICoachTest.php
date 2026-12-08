@@ -35,8 +35,8 @@ final class GreedyAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(25, $decision['params']['x']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(25, $decision['params']['x']);
     }
 
     public function testBlitzBallCarrierHighPriority(): void
@@ -51,11 +51,11 @@ final class GreedyAICoachTest extends TestCase
         $decision = $this->ai->decideAction($state, $this->rules);
 
         // Should choose BLITZ or BLOCK targeting the ball carrier
-        $this->assertTrue(
+        self::assertTrue(
             $decision['action'] === ActionType::BLITZ || $decision['action'] === ActionType::BLOCK,
             'Should target ball carrier with blitz or block',
         );
-        $this->assertSame(2, $decision['params']['targetId']);
+        self::assertSame(2, $decision['params']['targetId']);
     }
 
     public function testPickUpBallPriority(): void
@@ -69,9 +69,9 @@ final class GreedyAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(12, $decision['params']['x']);
-        $this->assertSame(7, $decision['params']['y']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(12, $decision['params']['x']);
+        self::assertSame(7, $decision['params']['y']);
     }
 
     public function testPrefers2DiceBlockOver1Dice(): void
@@ -93,7 +93,7 @@ final class GreedyAICoachTest extends TestCase
             }
         }
         // Greedy AI is deterministic, so it should always pick block here
-        $this->assertTrue($gotBlock);
+        self::assertTrue($gotBlock);
     }
 
     public function testEndTurnWhenNoGoodOptions(): void
@@ -108,7 +108,7 @@ final class GreedyAICoachTest extends TestCase
         $state = $state->withPlayer($player->withHasMoved(true)->withHasActed(true));
 
         $decision = $this->ai->decideAction($state, $this->rules);
-        $this->assertSame(ActionType::END_TURN, $decision['action']);
+        self::assertSame(ActionType::END_TURN, $decision['action']);
     }
 
     public function testMoveForwardWhenNoSpecialAction(): void
@@ -124,9 +124,9 @@ final class GreedyAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         // Should move forward (higher x for HOME)
-        $this->assertGreaterThan(5, $decision['params']['x']);
+        self::assertGreaterThan(5, $decision['params']['x']);
     }
 
     public function testSetupFormationPlaces11Players(): void
@@ -141,7 +141,7 @@ final class GreedyAICoachTest extends TestCase
         $state = $builder->build();
         $newState = $this->ai->setupFormation($state, TeamSide::AWAY);
 
-        $this->assertCount(11, $newState->getPlayersOnPitch(TeamSide::AWAY));
+        self::assertCount(11, $newState->getPlayersOnPitch(TeamSide::AWAY));
     }
 
     public function testFoulTargetsWeakestArmour(): void
@@ -161,8 +161,8 @@ final class GreedyAICoachTest extends TestCase
 
         // Should choose foul targeting the weaker armour player
         // (lezici cile se blokovat ani blitzovat nesmi -- `rules_bb2016.txt` r. 540-541)
-        $this->assertSame(ActionType::FOUL, $decision['action']);
-        $this->assertSame(3, $decision['params']['targetId']);
+        self::assertSame(ActionType::FOUL, $decision['action']);
+        self::assertSame(3, $decision['params']['targetId']);
     }
 
     public function testBallAndChainPlayerUsesBallAndChainAction(): void
@@ -183,7 +183,7 @@ final class GreedyAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
+        self::assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
     }
 
     public function testHypnoticGazeTargetsAdjacentEnemy(): void
@@ -213,11 +213,11 @@ final class GreedyAICoachTest extends TestCase
         $decision = $this->ai->decideAction($state, $this->rules);
 
         // Should use Hypnotic Gaze or Block (both are valid, but gaze scores ~120+ vs block)
-        $this->assertTrue(
+        self::assertTrue(
             $decision['action'] === ActionType::HYPNOTIC_GAZE || $decision['action'] === ActionType::BLOCK,
             'Should use Hypnotic Gaze or Block on adjacent enemy',
         );
-        $this->assertSame(2, $decision['params']['targetId']);
+        self::assertSame(2, $decision['params']['targetId']);
     }
 
     public function testBombThrowTargetsEnemyCluster(): void
@@ -246,11 +246,11 @@ final class GreedyAICoachTest extends TestCase
 
         // Should choose BOMB_THROW (high value with 3 enemies) or MOVE.
         // P100: dřív se při jiném rozhodnutí neověřilo nic — teď musí být jedno z těch dvou.
-        $this->assertContains($decision['action'], [ActionType::BOMB_THROW, ActionType::MOVE]);
+        self::assertContains($decision['action'], [ActionType::BOMB_THROW, ActionType::MOVE]);
         if ($decision['action'] === ActionType::BOMB_THROW) {
-            $this->assertSame(1, $decision['params']['playerId']);
-            $this->assertArrayHasKey('targetX', $decision['params']);
-            $this->assertArrayHasKey('targetY', $decision['params']);
+            self::assertSame(1, $decision['params']['playerId']);
+            self::assertArrayHasKey('targetX', $decision['params']);
+            self::assertArrayHasKey('targetY', $decision['params']);
         }
     }
 }

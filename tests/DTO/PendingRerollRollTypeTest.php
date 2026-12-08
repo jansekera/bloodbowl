@@ -27,19 +27,19 @@ final class PendingRerollRollTypeTest extends TestCase
     {
         $a = self::otazka(RollType::DODGE)->toArray(sPrehranim: false);
 
-        $this->assertSame(['Dodge', 'move'], [$a['label'], $a['category']]);
-        $this->assertStringContainsString('falls', (string) $a['consequence']);
+        self::assertSame(['Dodge', 'move'], [$a['label'], $a['category']]);
+        self::assertStringContainsString('falls', (string) $a['consequence']);
     }
 
     public function testNasledkyPodlePravidel(): void
     {
-        $this->assertStringContainsString('turn ends', (string) RollType::PICKUP->consequence());
-        $this->assertStringNotContainsString('turn ends', (string) RollType::CATCH->consequence());
-        $this->assertStringContainsString('loses the declared action', (string) RollType::WILD_ANIMAL->consequence());
-        $this->assertNull(RollType::PASS->consequence());
-        $this->assertSame(RollCategory::BIG_GUY, RollType::REALLY_STUPID->category());
-        $this->assertSame(RollCategory::BALL, RollType::CATCH->category());
-        $this->assertSame(RollCategory::MOVE, RollType::LEAP_GFI->category());
+        self::assertStringContainsString('turn ends', (string) RollType::PICKUP->consequence());
+        self::assertStringNotContainsString('turn ends', (string) RollType::CATCH->consequence());
+        self::assertStringContainsString('loses the declared action', (string) RollType::WILD_ANIMAL->consequence());
+        self::assertNull(RollType::PASS->consequence());
+        self::assertSame(RollCategory::BIG_GUY, RollType::REALLY_STUPID->category());
+        self::assertSame(RollCategory::BALL, RollType::CATCH->category());
+        self::assertSame(RollCategory::MOVE, RollType::LEAP_GFI->category());
     }
 
     public function testNeznamyDruhHoduVUlozenemStavuSpadneHned(): void

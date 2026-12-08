@@ -36,9 +36,9 @@ final class NurglesRotTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
         $result = $injuryResolver->resolve($player, $dice, hasNurglesRot: true);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('nurgles_rot', $types);
+        self::assertContains('nurgles_rot', $types);
     }
 
     public function testNoNurglesRotEventWithoutSkill(): void
@@ -61,9 +61,9 @@ final class NurglesRotTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
         $result = $injuryResolver->resolve($player, $dice, hasNurglesRot: false);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('nurgles_rot', $types);
+        self::assertNotContains('nurgles_rot', $types);
     }
 
     public function testNurglesRotNotOnNonCasualty(): void
@@ -86,8 +86,8 @@ final class NurglesRotTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 3, 3]);
         $result = $injuryResolver->resolve($player, $dice, hasNurglesRot: true);
 
-        $this->assertSame(PlayerState::STUNNED, $result['player']->getState());
+        self::assertSame(PlayerState::STUNNED, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('nurgles_rot', $types);
+        self::assertNotContains('nurgles_rot', $types);
     }
 }

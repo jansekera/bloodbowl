@@ -11,25 +11,25 @@ final class PlayerStateTest extends TestCase
 {
     public function testOnPitch(): void
     {
-        $this->assertTrue(PlayerState::STANDING->isOnPitch());
-        $this->assertTrue(PlayerState::PRONE->isOnPitch());
-        $this->assertTrue(PlayerState::STUNNED->isOnPitch());
-        $this->assertFalse(PlayerState::KO->isOnPitch());
-        $this->assertFalse(PlayerState::INJURED->isOnPitch());
-        $this->assertFalse(PlayerState::OFF_PITCH->isOnPitch());
+        self::assertTrue(PlayerState::STANDING->isOnPitch());
+        self::assertTrue(PlayerState::PRONE->isOnPitch());
+        self::assertTrue(PlayerState::STUNNED->isOnPitch());
+        self::assertFalse(PlayerState::KO->isOnPitch());
+        self::assertFalse(PlayerState::INJURED->isOnPitch());
+        self::assertFalse(PlayerState::OFF_PITCH->isOnPitch());
     }
 
     public function testCanAct(): void
     {
-        $this->assertTrue(PlayerState::STANDING->canAct());
-        $this->assertFalse(PlayerState::PRONE->canAct());
-        $this->assertFalse(PlayerState::STUNNED->canAct());
+        self::assertTrue(PlayerState::STANDING->canAct());
+        self::assertFalse(PlayerState::PRONE->canAct());
+        self::assertFalse(PlayerState::STUNNED->canAct());
     }
 
     public function testExertsTacklezone(): void
     {
-        $this->assertTrue(PlayerState::STANDING->exertsTacklezone());
-        $this->assertFalse(PlayerState::PRONE->exertsTacklezone());
-        $this->assertFalse(PlayerState::STUNNED->exertsTacklezone());
+        self::assertTrue(PlayerState::STANDING->exertsTacklezone());
+        self::assertFalse(PlayerState::PRONE->exertsTacklezone());
+        self::assertFalse(PlayerState::STUNNED->exertsTacklezone());
     }
 }

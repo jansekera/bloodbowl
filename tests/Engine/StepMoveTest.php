@@ -46,17 +46,17 @@ final class StepMoveTest extends TestCase
         $s = $resolver->resolve($this->state(), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
 
         $p = $s->requirePlayer(1);
-        $this->assertSame(4, $p->requirePosition()->getX());
-        $this->assertFalse($p->hasMoved(), 'pohyb není ukončen');
-        $this->assertSame(5, $p->getMovementRemaining());
-        $this->assertSame(1, $s->openMovePlayerId());
-        $this->assertSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5]));
+        self::assertSame(4, $p->requirePosition()->getX());
+        self::assertFalse($p->hasMoved(), 'pohyb není ukončen');
+        self::assertSame(5, $p->getMovementRemaining());
+        self::assertSame(1, $s->openMovePlayerId());
+        self::assertSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5]));
 
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5])->getNewState();
-        $this->assertSame(1, $s->requirePlayer(1)->requirePosition()->getX());
-        $this->assertSame(2, $s->requirePlayer(1)->getMovementRemaining());
-        $this->assertTrue($s->requirePlayer(1)->hasMoved(), 'celá zbylá cesta pohyb ukončí');
-        $this->assertNull($s->openMovePlayerId());
+        self::assertSame(1, $s->requirePlayer(1)->requirePosition()->getX());
+        self::assertSame(2, $s->requirePlayer(1)->getMovementRemaining());
+        self::assertTrue($s->requirePlayer(1)->hasMoved(), 'celá zbylá cesta pohyb ukončí');
+        self::assertNull($s->openMovePlayerId());
     }
 
     public function testPokracovaniNehaziBoneHeadZnovu(): void
@@ -66,8 +66,8 @@ final class StepMoveTest extends TestCase
         $s = $resolver->resolve($this->state([SkillName::BoneHead]), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5, 'partial' => true])->getNewState();
 
-        $this->assertSame(3, $s->requirePlayer(1)->requirePosition()->getX());
-        $this->assertSame(1, $s->openMovePlayerId(), 'i po druhém dílčím kroku pohyb trvá');
+        self::assertSame(3, $s->requirePlayer(1)->requirePosition()->getX());
+        self::assertSame(1, $s->openMovePlayerId(), 'i po druhém dílčím kroku pohyb trvá');
     }
 
     public function testAkceJinehoHraceUzavrePohyb(): void
@@ -77,10 +77,10 @@ final class StepMoveTest extends TestCase
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 3, 'x' => 2, 'y' => 1])->getNewState();
 
         $p = $s->requirePlayer(1);
-        $this->assertTrue($p->hasMoved());
-        $this->assertTrue($p->hasActed(), 'po jiné aktivaci už nepřihraje ani nepředá');
-        $this->assertNull($s->openMovePlayerId());
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5]));
+        self::assertTrue($p->hasMoved());
+        self::assertTrue($p->hasActed(), 'po jiné aktivaci už nepřihraje ani nepředá');
+        self::assertNull($s->openMovePlayerId());
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5]));
     }
 
     public function testPoDilcimKrokuNelzeOhlasitBlitz(): void
@@ -88,8 +88,8 @@ final class StepMoveTest extends TestCase
         $s = (new ActionResolver(new FixedDiceRoller([6])))
             ->resolve($this->state(), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
 
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1]));
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1]));
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testPrehozenyUhybNechaPohybOtevrenyBezNovehoBoneHead(): void
@@ -100,12 +100,12 @@ final class StepMoveTest extends TestCase
         // P294 krok 5b: krok plánu jako z webu (`partial`); přehrání dokončí deklarovaný krok a pohyb nechá otevřený
         //   stejně jako úhyb, který vyjde napoprvé (dřív to zařizoval dialog uprostřed akce)
         $s = $resolver->resolve($this->state([SkillName::BoneHead]), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
-        $this->assertNotNull($s->getPendingReroll());
+        self::assertNotNull($s->getPendingReroll());
         $s = $resolver->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll'])->getNewState();
-        $this->assertSame(1, $s->openMovePlayerId());
+        self::assertSame(1, $s->openMovePlayerId());
 
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5])->getNewState();
-        $this->assertSame(3, $s->requirePlayer(1)->requirePosition()->getX());
+        self::assertSame(3, $s->requirePlayer(1)->requirePosition()->getX());
     }
 
     public function testKonecKolaUzavrePohyb(): void
@@ -114,7 +114,7 @@ final class StepMoveTest extends TestCase
         $s = $resolver->resolve($this->state(), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
         $s = $resolver->resolve($s, ActionType::END_TURN, [])->getNewState();
 
-        $this->assertNull($s->openMovePlayerId());
+        self::assertNull($s->openMovePlayerId());
     }
 
     /**
@@ -138,11 +138,11 @@ final class StepMoveTest extends TestCase
         // uživatel 11.11.: „pokud nastane akce jiného hráče, původnímu se musí akce ukončit“ (ř. 423-429)
         $resolver = new ActionResolver(new FixedDiceRoller([]));
         $s = $resolver->resolve($this->nosic(), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5])->getNewState();
-        $this->assertSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]), 'fixtura: předat ještě smí');
+        self::assertSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]), 'fixtura: předat ještě smí');
 
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 3, 'x' => 2, 'y' => 1])->getNewState();
-        $this->assertTrue($s->requirePlayer(1)->hasActed(), 'akce nosiče skončila');
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]));
+        self::assertTrue($s->requirePlayer(1)->hasActed(), 'akce nosiče skončila');
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]));
     }
 
     public function testPredaniPoVlastnimPohybuNehaziBoneHeadZnovu(): void
@@ -152,8 +152,8 @@ final class StepMoveTest extends TestCase
         $s = $resolver->resolve($this->nosic([SkillName::BoneHead]), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5])->getNewState();
         $r = $resolver->resolve($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]);
 
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(4, $r->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(4, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testPredaniPoDilcimKrokuPohybUzavre(): void
@@ -161,9 +161,9 @@ final class StepMoveTest extends TestCase
         // review P296: po dílčím kroku a předání už hráč jednal — pohyb nesmí zůstat „otevřený“ (web by ho znovu vybral)
         $resolver = new ActionResolver(new FixedDiceRoller([6]));
         $s = $resolver->resolve($this->nosic(), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5, 'partial' => true])->getNewState();
-        $this->assertSame(1, $s->openMovePlayerId(), 'fixtura: pohyb otevřený');
+        self::assertSame(1, $s->openMovePlayerId(), 'fixtura: pohyb otevřený');
         $s = $resolver->resolve($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4])->getNewState();
 
-        $this->assertNull($s->openMovePlayerId());
+        self::assertNull($s->openMovePlayerId());
     }
 }

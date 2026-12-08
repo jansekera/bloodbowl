@@ -44,19 +44,19 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('multiple_block', $types);
+        self::assertContains('multiple_block', $types);
 
         // Both defenders should be prone
         $newState = $result->getNewState();
-        $this->assertSame(PlayerState::PRONE, $newState->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $newState->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::PRONE, $newState->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $newState->requirePlayer(3)->getState());
 
         // Attacker should be standing and have acted
         $attacker = $newState->requirePlayer(1);
-        $this->assertSame(PlayerState::STANDING, $attacker->getState());
-        $this->assertTrue($attacker->hasActed());
+        self::assertSame(PlayerState::STANDING, $attacker->getState());
+        self::assertTrue($attacker->hasActed());
     }
 
     /**
@@ -88,16 +88,16 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Verify block event shows 2 dice and defender choosing
         $blockEvents = array_values(array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'block',
         ));
-        $this->assertCount(1, $blockEvents); // Only 1 block (no second)
-        $this->assertSame(2, $blockEvents[0]->getData()['diceCount']);
-        $this->assertFalse($blockEvents[0]->getData()['attackerChooses']);
+        self::assertCount(1, $blockEvents); // Only 1 block (no second)
+        self::assertSame(2, $blockEvents[0]->getData()['diceCount']);
+        self::assertFalse($blockEvents[0]->getData()['attackerChooses']);
     }
 
     /**
@@ -126,26 +126,26 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
 
         // Attacker should NOT have moved (no follow-up)
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(5, $attacker->requirePosition()->getX());
-        $this->assertSame(5, $attacker->requirePosition()->getY());
+        self::assertSame(5, $attacker->requirePosition()->getX());
+        self::assertSame(5, $attacker->requirePosition()->getY());
 
         // No follow-up events
         $followUpEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'follow_up',
         );
-        $this->assertEmpty($followUpEvents);
+        self::assertEmpty($followUpEvents);
 
         // 2 push events (one per defender)
         $pushEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'push',
         );
-        $this->assertCount(2, $pushEvents);
+        self::assertCount(2, $pushEvents);
     }
 
     /**
@@ -177,17 +177,17 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Only 1 block event (no second block attempted)
         $blockEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'block',
         );
-        $this->assertCount(1, $blockEvents);
+        self::assertCount(1, $blockEvents);
 
         // Attacker should be prone
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
     }
 
     /**
@@ -209,8 +209,8 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertNotEmpty($errors);
-        $this->assertContains('Player must have Multiple Block skill', $errors);
+        self::assertNotEmpty($errors);
+        self::assertContains('Player must have Multiple Block skill', $errors);
     }
 
     /**
@@ -232,8 +232,8 @@ final class MultipleBlockTest extends TestCase
             'playerId' => 1,
             'targetId' => 2,
         ]);
-        $this->assertNotEmpty($errors);
-        $this->assertContains('targetId2 is required', $errors);
+        self::assertNotEmpty($errors);
+        self::assertContains('targetId2 is required', $errors);
 
         // Same target twice
         $errors2 = $rules->validate($state, ActionType::MULTIPLE_BLOCK, [
@@ -241,8 +241,8 @@ final class MultipleBlockTest extends TestCase
             'targetId' => 2,
             'targetId2' => 2,
         ]);
-        $this->assertNotEmpty($errors2);
-        $this->assertContains('Cannot block the same player twice', $errors2);
+        self::assertNotEmpty($errors2);
+        self::assertContains('Cannot block the same player twice', $errors2);
     }
 
     /**
@@ -271,21 +271,21 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
 
         // Should be exactly 2 block events (no frenzy blocks)
         $blockEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'block',
         );
-        $this->assertCount(2, $blockEvents);
+        self::assertCount(2, $blockEvents);
 
         // No frenzy events
         $frenzyEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'frenzy',
         );
-        $this->assertEmpty($frenzyEvents);
+        self::assertEmpty($frenzyEvents);
     }
 
     /**
@@ -305,8 +305,8 @@ final class MultipleBlockTest extends TestCase
         $actions = $rules->getAvailableActions($state);
         $actionTypes = array_map(fn($a) => $a['type'], $actions);
 
-        $this->assertContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes);
-        $this->assertContains(ActionType::BLOCK->value, $actionTypes);
+        self::assertContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes);
+        self::assertContains(ActionType::BLOCK->value, $actionTypes);
 
         // Only 1 adjacent enemy → no MULTIPLE_BLOCK
         $state2 = (new GameStateBuilder())
@@ -318,8 +318,8 @@ final class MultipleBlockTest extends TestCase
         $actions2 = $rules->getAvailableActions($state2);
         $actionTypes2 = array_map(fn($a) => $a['type'], $actions2);
 
-        $this->assertNotContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes2);
-        $this->assertContains(ActionType::BLOCK->value, $actionTypes2);
+        self::assertNotContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes2);
+        self::assertContains(ActionType::BLOCK->value, $actionTypes2);
 
         // No MultipleBlock skill → no MULTIPLE_BLOCK action even with 2 enemies
         $state3 = (new GameStateBuilder())
@@ -332,7 +332,7 @@ final class MultipleBlockTest extends TestCase
         $actions3 = $rules->getAvailableActions($state3);
         $actionTypes3 = array_map(fn($a) => $a['type'], $actions3);
 
-        $this->assertNotContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes3);
+        self::assertNotContains(ActionType::MULTIPLE_BLOCK->value, $actionTypes3);
     }
 
     /**
@@ -354,7 +354,7 @@ final class MultipleBlockTest extends TestCase
             'targetId2' => 3,
         ]);
 
-        $this->assertNotEmpty($errors);
-        $this->assertContains('Target must be adjacent to block', $errors);
+        self::assertNotEmpty($errors);
+        self::assertContains('Target must be adjacent to block', $errors);
     }
 }

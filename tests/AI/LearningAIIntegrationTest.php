@@ -66,7 +66,7 @@ final class LearningAIIntegrationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(5, $actions, 'AI with zero weights should play multiple actions');
+        self::assertGreaterThan(5, $actions, 'AI with zero weights should play multiple actions');
     }
 
     public function testRandomWeightsCompletesMatch(): void
@@ -113,7 +113,7 @@ final class LearningAIIntegrationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(3, $actions);
+        self::assertGreaterThan(3, $actions);
     }
 
     public function testActionSimulatorMoveReturnsNewState(): void
@@ -132,10 +132,10 @@ final class LearningAIIntegrationTest extends TestCase
             'y' => 7,
         ]);
 
-        $this->assertNotNull($result);
+        self::assertNotNull($result);
         $player = $result->requirePlayer(1);
-        $this->assertSame(11, $player->requirePosition()->getX());
-        $this->assertSame(7, $player->requirePosition()->getY());
+        self::assertSame(11, $player->requirePosition()->getX());
+        self::assertSame(7, $player->requirePosition()->getY());
     }
 
     public function testActionSimulatorBlockReturnsState(): void
@@ -171,7 +171,7 @@ final class LearningAIIntegrationTest extends TestCase
         // Zero weights → score = 0
         $zeroAi = new LearningAICoach(null);
         $zeroScore = $zeroAi->evaluateState($state, TeamSide::HOME);
-        $this->assertEqualsWithDelta(0.0, $zeroScore, 0.001);
+        self::assertEqualsWithDelta(0.0, $zeroScore, 0.001);
 
         // Trained weights → different score
         $trainedAi = new LearningAICoach(null);
@@ -183,9 +183,9 @@ final class LearningAIIntegrationTest extends TestCase
         $trainedAi->setWeights($weights);
 
         $trainedScore = $trainedAi->evaluateState($state, TeamSide::HOME);
-        $this->assertNotEquals(0.0, $trainedScore);
+        self::assertNotEquals(0.0, $trainedScore);
         // We have the ball (3.0) + bias (1.0) + carrier_dist*(-2.0) = positive
-        $this->assertGreaterThan(0.0, $trainedScore);
+        self::assertGreaterThan(0.0, $trainedScore);
     }
 
     private function buildFullGameState(): GameState

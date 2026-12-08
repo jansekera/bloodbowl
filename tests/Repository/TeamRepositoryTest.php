@@ -47,17 +47,17 @@ final class TeamRepositoryTest extends TestCase
             'treasury' => 1000000,
         ]);
 
-        $this->assertGreaterThan(0, $team->getId());
-        $this->assertSame('Test_Reavers', $team->getName());
-        $this->assertSame(1000000, $team->getTreasury()->getGold());
-        $this->assertSame(0, $team->getRerolls());
-        $this->assertFalse($team->hasApothecary());
+        self::assertGreaterThan(0, $team->getId());
+        self::assertSame('Test_Reavers', $team->getName());
+        self::assertSame(1000000, $team->getTreasury()->getGold());
+        self::assertSame(0, $team->getRerolls());
+        self::assertFalse($team->hasApothecary());
 
         $found = $this->repository->findById($team->getId());
-        $this->assertNotNull($found);
-        $this->assertSame('Test_Reavers', $found->getName());
-        $this->assertNotNull($found->getRaceName());
-        $this->assertNotNull($found->getCoachName());
+        self::assertNotNull($found);
+        self::assertSame('Test_Reavers', $found->getName());
+        self::assertNotNull($found->getRaceName());
+        self::assertNotNull($found->getCoachName());
     }
 
     public function testFindByCoachId(): void
@@ -77,7 +77,7 @@ final class TeamRepositoryTest extends TestCase
 
         $teams = $this->repository->findByCoachId($this->coachId);
 
-        $this->assertGreaterThanOrEqual(2, count($teams));
+        self::assertGreaterThanOrEqual(2, count($teams));
     }
 
     public function testUpdateTreasury(): void
@@ -92,8 +92,8 @@ final class TeamRepositoryTest extends TestCase
         $this->repository->updateTreasury($team->getId(), 750000);
 
         $updated = $this->repository->findById($team->getId());
-        $this->assertNotNull($updated);
-        $this->assertSame(750000, $updated->getTreasury()->getGold());
+        self::assertNotNull($updated);
+        self::assertSame(750000, $updated->getTreasury()->getGold());
     }
 
     public function testUpdateRerolls(): void
@@ -108,8 +108,8 @@ final class TeamRepositoryTest extends TestCase
         $this->repository->updateRerolls($team->getId(), 2);
 
         $updated = $this->repository->findById($team->getId());
-        $this->assertNotNull($updated);
-        $this->assertSame(2, $updated->getRerolls());
+        self::assertNotNull($updated);
+        self::assertSame(2, $updated->getRerolls());
     }
 
     public function testUpdateApothecary(): void
@@ -121,12 +121,12 @@ final class TeamRepositoryTest extends TestCase
             'treasury' => 1000000,
         ]);
 
-        $this->assertFalse($team->hasApothecary());
+        self::assertFalse($team->hasApothecary());
         $this->repository->updateApothecary($team->getId(), true);
 
         $updated = $this->repository->findById($team->getId());
-        $this->assertNotNull($updated);
-        $this->assertTrue($updated->hasApothecary());
+        self::assertNotNull($updated);
+        self::assertTrue($updated->hasApothecary());
     }
 
     public function testUpdateStatus(): void
@@ -143,7 +143,7 @@ final class TeamRepositoryTest extends TestCase
         // Retired teams shouldn't show in findByCoachId
         $teams = $this->repository->findByCoachId($this->coachId);
         $ids = array_map(fn($t) => $t->getId(), $teams);
-        $this->assertNotContains($team->getId(), $ids);
+        self::assertNotContains($team->getId(), $ids);
     }
 
     public function testNameExistsForCoach(): void
@@ -155,8 +155,8 @@ final class TeamRepositoryTest extends TestCase
             'treasury' => 1000000,
         ]);
 
-        $this->assertTrue($this->repository->nameExistsForCoach($this->coachId, 'Test_Unique'));
-        $this->assertFalse($this->repository->nameExistsForCoach($this->coachId, 'Test_NoExist'));
+        self::assertTrue($this->repository->nameExistsForCoach($this->coachId, 'Test_Unique'));
+        self::assertFalse($this->repository->nameExistsForCoach($this->coachId, 'Test_NoExist'));
     }
 
     protected function tearDown(): void

@@ -51,13 +51,13 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
         // --- SEBEKONTROLA FIXTURY: postavil jsem opravdu ten stav? ---
         // (a) je co hrát -- nabídka MOVE dává.
         $types = array_column($rules->getAvailableActions($state), 'type');
-        $this->assertContains(
+        self::assertContains(
             ActionType::MOVE->value,
             $types,
             'fixtura je vadná: nabídka nemá MOVE, hrát není co',
         );
         // (b) a hráč má kam šlápnout.
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             $rules->getValidMoveTargets($state, 1),
             'fixtura je vadná: hráč nemá kam, vada se nemůže projevit',
@@ -78,24 +78,24 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
                 continue;
             }
             $ohodnoceno++;
-            $this->assertNull(
+            self::assertNull(
                 $ref->invoke($ai, $state, $rules, $t, (int) $pid, TeamSide::HOME),
                 'fixtura je vadná: skórer ohodnotil ' . $t->value
                 . ', do opravované větve se nedojde',
             );
         }
         // P100: dřív smyčka nad nulou nabídek (jen END_TURN) prošla bez jediného tvrzení.
-        $this->assertGreaterThan(0, $ohodnoceno, 'fixtura je vadná: nenabídla se žádná akce kromě END_TURN');
+        self::assertGreaterThan(0, $ohodnoceno, 'fixtura je vadná: nenabídla se žádná akce kromě END_TURN');
 
         $decision = $ai->decideAction($state, $rules);
 
-        $this->assertNotSame(
+        self::assertNotSame(
             ActionType::END_TURN,
             $decision['action'],
             'skórer neohodnotil nic, ale hrát bylo co -- kolo končit nesmí',
         );
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(1, $decision['params']['playerId']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(1, $decision['params']['playerId']);
     }
 
     public function testStillEndsTheTurnWhenNothingIsPlayable(): void
@@ -118,7 +118,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
             $rules->getAvailableActions($state),
             fn(array $a) => $a['type'] !== ActionType::END_TURN->value,
         );
-        $this->assertSame(
+        self::assertSame(
             [],
             $playable,
             'fixtura je vadná: pořád je co hrát, tohle není ten případ',
@@ -126,7 +126,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
 
         $decision = (new GreedyAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::END_TURN, $decision['action']);
+        self::assertSame(ActionType::END_TURN, $decision['action']);
     }
 
     public function testBallAndChainPlayerIsNeverLeftIdle(): void
@@ -148,7 +148,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
 
         $decision = (new GreedyAICoach())->decideAction($state, new RulesEngine());
 
-        $this->assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
-        $this->assertSame(1, $decision['params']['playerId']);
+        self::assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
+        self::assertSame(1, $decision['params']['playerId']);
     }
 }

@@ -28,7 +28,7 @@ final class StrengthCalculatorTest extends TestCase
 
         $player = $state->requirePlayer(1);
         $eff = $this->calc->calculateEffectiveStrength($state, $player, new Position(6, 5));
-        $this->assertSame(3, $eff);
+        self::assertSame(3, $eff);
     }
 
     public function testOneAssist(): void
@@ -41,11 +41,11 @@ final class StrengthCalculatorTest extends TestCase
 
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(1, $assists);
+        self::assertSame(1, $assists);
 
         $player = $state->requirePlayer(1);
         $eff = $this->calc->calculateEffectiveStrength($state, $player, new Position(6, 5));
-        $this->assertSame(4, $eff);
+        self::assertSame(4, $eff);
     }
 
     public function testMultipleAssists(): void
@@ -59,7 +59,7 @@ final class StrengthCalculatorTest extends TestCase
 
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(2, $assists);
+        self::assertSame(2, $assists);
     }
 
     public function testAssistBlockedByEnemyTacklezone(): void
@@ -74,7 +74,7 @@ final class StrengthCalculatorTest extends TestCase
         // Player 3 is in TZ of enemy 4, so cannot assist
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(0, $assists);
+        self::assertSame(0, $assists);
     }
 
     public function testGuardIgnoresEnemyTacklezone(): void
@@ -89,7 +89,7 @@ final class StrengthCalculatorTest extends TestCase
         // Player 3 has Guard, so TZ doesn't block the assist
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(1, $assists);
+        self::assertSame(1, $assists);
     }
 
     public function testPronePlayerCannotAssist(): void
@@ -102,7 +102,7 @@ final class StrengthCalculatorTest extends TestCase
 
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(0, $assists);
+        self::assertSame(0, $assists);
     }
 
     public function testFarPlayerCannotAssist(): void
@@ -115,21 +115,21 @@ final class StrengthCalculatorTest extends TestCase
 
         $blocker = $state->requirePlayer(1);
         $assists = $this->calc->countAssists($state, $blocker, new Position(6, 5));
-        $this->assertSame(0, $assists);
+        self::assertSame(0, $assists);
     }
 
     public function testBlockDiceEqualStrength(): void
     {
         $info = $this->calc->getBlockDiceInfo(3, 3);
-        $this->assertSame(1, $info['count']);
-        $this->assertTrue($info['attackerChooses']);
+        self::assertSame(1, $info['count']);
+        self::assertTrue($info['attackerChooses']);
     }
 
     public function testBlockDiceAttackerStronger(): void
     {
         $info = $this->calc->getBlockDiceInfo(4, 3);
-        $this->assertSame(2, $info['count']);
-        $this->assertTrue($info['attackerChooses']);
+        self::assertSame(2, $info['count']);
+        self::assertTrue($info['attackerChooses']);
     }
 
     // ⛔⛔ OPRAVENO 15.09.2026 -- testy kodovaly "dvojnasobek = 3 kostky".
@@ -138,35 +138,35 @@ final class StrengthCalculatorTest extends TestCase
     public function testBlockDiceAttackerPresneDvojnasobekJsouDve(): void
     {
         $info = $this->calc->getBlockDiceInfo(6, 3);
-        $this->assertSame(2, $info['count']);
-        $this->assertTrue($info['attackerChooses']);
+        self::assertSame(2, $info['count']);
+        self::assertTrue($info['attackerChooses']);
     }
 
     public function testBlockDiceAttackerViceNezDvojnasobekJsouTri(): void
     {
         $info = $this->calc->getBlockDiceInfo(7, 3);
-        $this->assertSame(3, $info['count']);
-        $this->assertTrue($info['attackerChooses']);
+        self::assertSame(3, $info['count']);
+        self::assertTrue($info['attackerChooses']);
     }
 
     public function testBlockDiceDefenderStronger(): void
     {
         $info = $this->calc->getBlockDiceInfo(3, 4);
-        $this->assertSame(2, $info['count']);
-        $this->assertFalse($info['attackerChooses']);
+        self::assertSame(2, $info['count']);
+        self::assertFalse($info['attackerChooses']);
     }
 
     public function testBlockDiceDefenderPresneDvojnasobekJsouDve(): void
     {
         $info = $this->calc->getBlockDiceInfo(3, 6);
-        $this->assertSame(2, $info['count']);
-        $this->assertFalse($info['attackerChooses']);
+        self::assertSame(2, $info['count']);
+        self::assertFalse($info['attackerChooses']);
     }
 
     public function testBlockDiceDefenderViceNezDvojnasobekJsouTri(): void
     {
         $info = $this->calc->getBlockDiceInfo(3, 7);
-        $this->assertSame(3, $info['count']);
-        $this->assertFalse($info['attackerChooses']);
+        self::assertSame(3, $info['count']);
+        self::assertFalse($info['attackerChooses']);
     }
 }

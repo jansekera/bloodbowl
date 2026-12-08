@@ -18,7 +18,7 @@ final class AssetUrlTest extends TestCase
         $verejne = dirname(__DIR__, 2) . '/public';
         $url = (new AssetUrl($verejne))('/dist/match.js');
 
-        $this->assertSame('/dist/match.js?v=' . filemtime($verejne . '/dist/match.js'), $url);
+        self::assertSame('/dist/match.js?v=' . filemtime($verejne . '/dist/match.js'), $url);
     }
 
     public function testChybejiciSouborJeChyba(): void
@@ -30,10 +30,10 @@ final class AssetUrlTest extends TestCase
     public function testSablonyNeodkazujiNaDistBezVerze(): void
     {
         foreach (glob(dirname(__DIR__, 2) . '/templates/**/*.twig') ?: [] as $f) {
-            $this->assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
+            self::assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
         }
         foreach (glob(dirname(__DIR__, 2) . '/templates/*.twig') ?: [] as $f) {
-            $this->assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
+            self::assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
         }
     }
 }

@@ -32,14 +32,14 @@ final class HypnoticGazeTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('hypnotic_gaze', $types);
+        self::assertContains('hypnotic_gaze', $types);
 
         $newState = $result->getNewState();
-        $this->assertTrue($newState->requirePlayer(2)->hasLostTacklezones());
+        self::assertTrue($newState->requirePlayer(2)->hasLostTacklezones());
     }
 
     /**
@@ -68,15 +68,15 @@ final class HypnoticGazeTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'neuspesny gaze neni turnover -- r. 8188-8189 a katalog r. 368-384',
         );
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('hypnotic_gaze', $types, 'hod se ma ozvat');
-        $this->assertNotContains('turnover', $types);
+        self::assertContains('hypnotic_gaze', $types, 'hod se ma ozvat');
+        self::assertNotContains('turnover', $types);
         // Akce se presto VYCERPA -- gaze se dela na konci Move Action.
-        $this->assertTrue($result->getNewState()->requirePlayer(1)->hasActed());
+        self::assertTrue($result->getNewState()->requirePlayer(1)->hasActed());
     }
 
     /**
@@ -103,8 +103,8 @@ final class HypnoticGazeTest extends TestCase
         // Test meri MODIFIKATOR, ne turnover: pri 1 TZ je prah 3+, takze
         // dvojka NEUSPEJE -- cil si tacklezony ponecha. (Drive se tu tvrdil
         // turnover; ten sem nikdy nepatril, viz test vys.)
-        $this->assertFalse($result->isTurnover());
-        $this->assertFalse(
+        self::assertFalse($result->isTurnover());
+        self::assertFalse(
             $result->getNewState()->requirePlayer(2)->hasLostTacklezones(),
             'gaze neuspel, cil tacklezony ztratit nesmi',
         );
@@ -129,8 +129,8 @@ final class HypnoticGazeTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertTrue(
+        self::assertFalse($result->isTurnover());
+        self::assertTrue(
             $result->getNewState()->requirePlayer(2)->hasLostTacklezones(),
             'trojka pri prahu 3+ uspet MA',
         );
@@ -156,8 +156,8 @@ final class HypnoticGazeTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
     }
 
     /**
@@ -179,7 +179,7 @@ final class HypnoticGazeTest extends TestCase
         ]);
 
         $gazer = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($gazer->hasActed());
+        self::assertTrue($gazer->hasActed());
     }
 
     /** Je to Agility roll (r. 8182): AG2 bez zon potrebuje 5+ -- hod 4 neuspeje (drive fixni 2+). */
@@ -192,7 +192,7 @@ final class HypnoticGazeTest extends TestCase
 
         $result = (new ActionResolver(new FixedDiceRoller([4])))->resolve($state, ActionType::HYPNOTIC_GAZE, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->getNewState()->requirePlayer(2)->hasLostTacklezones());
+        self::assertFalse($result->getNewState()->requirePlayer(2)->hasLostTacklezones());
     }
 
     /** Efekt plati "until the start of his next action" (r. 8187-8188): akci se zony vraci, neaktivace ne. */
@@ -208,9 +208,9 @@ final class HypnoticGazeTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([]));
 
         $stoji = $resolver->resolve($state, ActionType::STAND_PAT, ['playerId' => 1]);
-        $this->assertTrue($stoji->getNewState()->requirePlayer(1)->hasLostTacklezones(), 'neaktivace akci neni');
+        self::assertTrue($stoji->getNewState()->requirePlayer(1)->hasLostTacklezones(), 'neaktivace akci neni');
 
         $pohyb = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]);
-        $this->assertFalse($pohyb->getNewState()->requirePlayer(1)->hasLostTacklezones());
+        self::assertFalse($pohyb->getNewState()->requirePlayer(1)->hasLostTacklezones());
     }
 }

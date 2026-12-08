@@ -41,9 +41,9 @@ final class MissedPassScatterTest extends TestCase
             'playerId' => 1, 'targetX' => 7, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(3, $result->getNewState()->getBall()->getCarrierId());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(3, $result->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testBallScatteringThroughPlayerSquareIsNotCaughtThere(): void
@@ -61,12 +61,12 @@ final class MissedPassScatterTest extends TestCase
             'playerId' => 1, 'targetX' => 7, 'targetY' => 5,
         ]);
 
-        $this->assertSame(
+        self::assertSame(
             2,
             $result->getNewState()->getBall()->getCarrierId(),
             'hrac na poli, pres ktere mic jen proletel, chytat nesmi (r. 739-741)',
         );
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testMissedPassOffPitchStopsScatteringAndThrowsInFromLastSquare(): void
@@ -87,9 +87,9 @@ final class MissedPassScatterTest extends TestCase
         ]);
 
         $throwIns = array_values(array_filter($result->getEvents(), fn($e) => $e->getType() === 'throw_in'));
-        $this->assertCount(1, $throwIns);
-        $this->assertSame('(7,0)', $throwIns[0]->getData()['from']);
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertCount(1, $throwIns);
+        self::assertSame('(7,0)', $throwIns[0]->getData()['from']);
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testHailMaryOffPitchStopsScatteringAndThrowsInFromLastSquare(): void
@@ -111,9 +111,9 @@ final class MissedPassScatterTest extends TestCase
         ]);
 
         $throwIns = array_values(array_filter($result->getEvents(), fn($e) => $e->getType() === 'throw_in'));
-        $this->assertCount(1, $throwIns);
-        $this->assertSame('(20,0)', $throwIns[0]->getData()['from']);
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertCount(1, $throwIns);
+        self::assertSame('(20,0)', $throwIns[0]->getData()['from']);
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testDumpOffMissedPassScattersThreeTimesOneSquareEach(): void
@@ -131,6 +131,6 @@ final class MissedPassScatterTest extends TestCase
         $dice = new FixedDiceRoller([2, 3, 5, 7, 6, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(4, $result->getNewState()->getBall()->getCarrierId());
+        self::assertSame(4, $result->getNewState()->getBall()->getCarrierId());
     }
 }

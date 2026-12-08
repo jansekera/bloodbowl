@@ -24,7 +24,7 @@ final class SetupTest extends TestCase
 
         $state = $builder->build();
         $original = $state->requirePlayer(1);
-        $this->assertSame(PlayerState::OFF_PITCH, $original->getState());
+        self::assertSame(PlayerState::OFF_PITCH, $original->getState());
 
         $resolver = new ActionResolver(new FixedDiceRoller([]));
         $result = $resolver->resolve($state, ActionType::SETUP_PLAYER, [
@@ -35,9 +35,9 @@ final class SetupTest extends TestCase
 
         $player = $result->getNewState()->requirePlayer(1);
         $pos = $player->requirePosition();
-        $this->assertSame(PlayerState::STANDING, $player->getState());
-        $this->assertSame(5, $pos->getX());
-        $this->assertSame(7, $pos->getY());
+        self::assertSame(PlayerState::STANDING, $player->getState());
+        self::assertSame(5, $pos->getX());
+        self::assertSame(7, $pos->getY());
     }
 
     public function testEndSetupAutoSetsUpOpponent(): void
@@ -68,11 +68,11 @@ final class SetupTest extends TestCase
         $result = $resolver->resolve($state, ActionType::END_SETUP, []);
 
         // Should proceed to PLAY (auto-setup + kickoff happened)
-        $this->assertSame(GamePhase::PLAY, $result->getNewState()->getPhase());
+        self::assertSame(GamePhase::PLAY, $result->getNewState()->getPhase());
 
         // All 11 away players should be on pitch
         $awayOnPitch = $result->getNewState()->getPlayersOnPitch(TeamSide::AWAY);
-        $this->assertCount(11, $awayOnPitch);
+        self::assertCount(11, $awayOnPitch);
     }
 
     public function testAutoSetupPlaces3OnLoS(): void
@@ -106,7 +106,7 @@ final class SetupTest extends TestCase
                 $losCount++;
             }
         }
-        $this->assertSame(3, $losCount);
+        self::assertSame(3, $losCount);
     }
 
     public function testAutoSetupRespectsWideZoneLimits(): void
@@ -145,8 +145,8 @@ final class SetupTest extends TestCase
                 $bottomWide++;
             }
         }
-        $this->assertLessThanOrEqual(2, $topWide, 'Max 2 players in top wide zone');
-        $this->assertLessThanOrEqual(2, $bottomWide, 'Max 2 players in bottom wide zone');
+        self::assertLessThanOrEqual(2, $topWide, 'Max 2 players in top wide zone');
+        self::assertLessThanOrEqual(2, $bottomWide, 'Max 2 players in bottom wide zone');
     }
 
     public function testAutoSetupHomeFormation(): void
@@ -174,7 +174,7 @@ final class SetupTest extends TestCase
         $newState = $result->getNewState();
 
         $homeOnPitch = $newState->getPlayersOnPitch(TeamSide::HOME);
-        $this->assertCount(11, $homeOnPitch);
+        self::assertCount(11, $homeOnPitch);
 
         $losCount = 0;
         foreach ($homeOnPitch as $player) {
@@ -183,7 +183,7 @@ final class SetupTest extends TestCase
                 $losCount++;
             }
         }
-        $this->assertSame(3, $losCount);
+        self::assertSame(3, $losCount);
     }
 
     public function testSetupPlayerMoveExistingPlayer(): void
@@ -204,9 +204,9 @@ final class SetupTest extends TestCase
 
         $player = $result->getNewState()->requirePlayer(1);
         $pos = $player->requirePosition();
-        $this->assertSame(10, $pos->getX());
-        $this->assertSame(3, $pos->getY());
-        $this->assertSame(PlayerState::STANDING, $player->getState());
+        self::assertSame(10, $pos->getX());
+        self::assertSame(3, $pos->getY());
+        self::assertSame(PlayerState::STANDING, $player->getState());
     }
 
     // ============================================================
@@ -230,7 +230,7 @@ final class SetupTest extends TestCase
         $builder->addOffPitchPlayer(TeamSide::HOME, id: 12);
 
         $state = $builder->build();
-        $this->assertCount(11, $state->getPlayersOnPitch(TeamSide::HOME));
+        self::assertCount(11, $state->getPlayersOnPitch(TeamSide::HOME));
 
         $resolver = new ActionResolver(new FixedDiceRoller([]));
 
@@ -264,8 +264,8 @@ final class SetupTest extends TestCase
             'playerId' => 11, 'x' => 8, 'y' => 7,
         ]);
 
-        $this->assertCount(11, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
-        $this->assertSame(
+        self::assertCount(11, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
+        self::assertSame(
             PlayerState::STANDING,
             $result->getNewState()->getPlayer(11)?->getState(),
         );
@@ -292,11 +292,11 @@ final class SetupTest extends TestCase
             'playerId' => 1, 'x' => 9, 'y' => 13,
         ]);
 
-        $this->assertCount(11, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
+        self::assertCount(11, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
         $pos = $result->getNewState()->getPlayer(1)?->getPosition();
-        $this->assertNotNull($pos);
-        $this->assertSame(9, $pos->getX());
-        $this->assertSame(13, $pos->getY());
+        self::assertNotNull($pos);
+        self::assertSame(9, $pos->getX());
+        self::assertSame(13, $pos->getY());
     }
 
     /**
@@ -320,7 +320,7 @@ final class SetupTest extends TestCase
         }
 
         $state = $builder->build();
-        $this->assertCount(12, $state->getPlayersOnPitch(TeamSide::HOME));
+        self::assertCount(12, $state->getPlayersOnPitch(TeamSide::HOME));
 
         $resolver = new ActionResolver(new FixedDiceRoller([1, 1, 4, 4, 3, 3, 6]));
 
@@ -353,13 +353,13 @@ final class SetupTest extends TestCase
         }
 
         $state = $builder->build();
-        $this->assertCount(9, $state->getPlayersOnPitch(TeamSide::HOME));
+        self::assertCount(9, $state->getPlayersOnPitch(TeamSide::HOME));
 
         $resolver = new ActionResolver(new FixedDiceRoller([1, 1, 4, 4, 3, 3, 6]));
         $result = $resolver->resolve($state, ActionType::END_SETUP, []);
 
-        $this->assertSame(GamePhase::PLAY, $result->getNewState()->getPhase());
-        $this->assertCount(9, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
+        self::assertSame(GamePhase::PLAY, $result->getNewState()->getPhase());
+        self::assertCount(9, $result->getNewState()->getPlayersOnPitch(TeamSide::HOME));
     }
 
     // ------------------------------------------------------------
@@ -384,8 +384,8 @@ final class SetupTest extends TestCase
             'playerId' => 12, 'x' => 8, 'y' => 7,
         ]);
 
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('more than 11 players', implode(' | ', $errors));
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('more than 11 players', implode(' | ', $errors));
     }
 
     /** ⭐⭐⭐ POZITIVNI KONTROLA: pri desiti musi validace jedenacteho PUSTIT. */
@@ -403,7 +403,7 @@ final class SetupTest extends TestCase
             'playerId' => 11, 'x' => 8, 'y' => 7,
         ]);
 
-        $this->assertSame([], $errors);
+        self::assertSame([], $errors);
     }
 
     public function testValidateEndSetupRejectsTwelveOnPitch(): void
@@ -420,7 +420,7 @@ final class SetupTest extends TestCase
 
         $errors = (new RulesEngine())->validate($builder->build(), ActionType::END_SETUP, []);
 
-        $this->assertStringContainsString('more than 11 players', implode(' | ', $errors));
+        self::assertStringContainsString('more than 11 players', implode(' | ', $errors));
     }
 
     /**
@@ -443,7 +443,7 @@ final class SetupTest extends TestCase
 
         $errors = (new RulesEngine())->validate($builder->build(), ActionType::END_SETUP, []);
 
-        $this->assertSame([], $errors, 'Deviticlenny tym musi rozestaveni ukoncit: ' . implode(' | ', $errors));
+        self::assertSame([], $errors, 'Deviticlenny tym musi rozestaveni ukoncit: ' . implode(' | ', $errors));
     }
 
     // ------------------------------------------------------------
@@ -464,7 +464,7 @@ final class SetupTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertStringContainsString('Sweltering Heat', implode(' | ', $errors));
+        self::assertStringContainsString('Sweltering Heat', implode(' | ', $errors));
     }
 
     /** ⭐⭐⭐ POZITIVNI KONTROLA: tentyz hrac BEZ priznaku projit musi. */
@@ -479,7 +479,7 @@ final class SetupTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertSame([], $errors);
+        self::assertSame([], $errors);
     }
 
     /**
@@ -510,11 +510,11 @@ final class SetupTest extends TestCase
         $newState = $resolver->resolve($state, ActionType::END_SETUP, [])->getNewState();
 
         // Zkolabovany zustal v rezervach...
-        $this->assertSame(PlayerState::OFF_PITCH, $newState->requirePlayer(100)->getState());
+        self::assertSame(PlayerState::OFF_PITCH, $newState->requirePlayer(100)->getState());
         // ...ale jedenact ostatnich stoji, takze rozestaveni probehlo.
-        $this->assertCount(11, $newState->getPlayersOnPitch(TeamSide::AWAY));
+        self::assertCount(11, $newState->getPlayersOnPitch(TeamSide::AWAY));
         // ...a priznak je spotrebovany, takze priste uz nastoupi.
-        $this->assertFalse(
+        self::assertFalse(
             $newState->requirePlayer(100)->isOutNextSetup(),
             'Priznak musi vydrzet presne jedno rozestaveni',
         );

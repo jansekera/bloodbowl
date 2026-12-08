@@ -13,9 +13,9 @@ final class DiceRollerTest extends TestCase
     public function testFixedDiceRollerReturnsSequence(): void
     {
         $roller = new FixedDiceRoller([3, 5, 2]);
-        $this->assertSame(3, $roller->rollD6());
-        $this->assertSame(5, $roller->rollD6());
-        $this->assertSame(2, $roller->rollD6());
+        self::assertSame(3, $roller->rollD6());
+        self::assertSame(5, $roller->rollD6());
+        self::assertSame(2, $roller->rollD6());
     }
 
     public function testFixedDiceRollerThrowsWhenExhausted(): void
@@ -30,30 +30,30 @@ final class DiceRollerTest extends TestCase
     public function testFixedDiceRoller2D6UsesTwoRolls(): void
     {
         $roller = new FixedDiceRoller([3, 4]);
-        $this->assertSame(7, $roller->roll2D6());
-        $this->assertSame(2, $roller->getRollCount());
+        self::assertSame(7, $roller->roll2D6());
+        self::assertSame(2, $roller->getRollCount());
     }
 
     public function testFixedDiceRollerD8(): void
     {
         $roller = new FixedDiceRoller([7]);
-        $this->assertSame(7, $roller->rollD8());
+        self::assertSame(7, $roller->rollD8());
     }
 
     public function testFixedDiceRollerTracksCounts(): void
     {
         $roller = new FixedDiceRoller([1, 2, 3]);
-        $this->assertTrue($roller->hasRemainingRolls());
-        $this->assertSame(0, $roller->getRollCount());
+        self::assertTrue($roller->hasRemainingRolls());
+        self::assertSame(0, $roller->getRollCount());
 
         $roller->rollD6();
-        $this->assertSame(1, $roller->getRollCount());
-        $this->assertTrue($roller->hasRemainingRolls());
+        self::assertSame(1, $roller->getRollCount());
+        self::assertTrue($roller->hasRemainingRolls());
 
         $roller->rollD6();
         $roller->rollD6();
-        $this->assertSame(3, $roller->getRollCount());
-        $this->assertFalse($roller->hasRemainingRolls());
+        self::assertSame(3, $roller->getRollCount());
+        self::assertFalse($roller->hasRemainingRolls());
     }
 
     public function testRandomDiceRollerD6InRange(): void
@@ -61,8 +61,8 @@ final class DiceRollerTest extends TestCase
         $roller = new RandomDiceRoller();
         for ($i = 0; $i < 100; $i++) {
             $roll = $roller->rollD6();
-            $this->assertGreaterThanOrEqual(1, $roll);
-            $this->assertLessThanOrEqual(6, $roll);
+            self::assertGreaterThanOrEqual(1, $roll);
+            self::assertLessThanOrEqual(6, $roll);
         }
     }
 
@@ -71,8 +71,8 @@ final class DiceRollerTest extends TestCase
         $roller = new RandomDiceRoller();
         for ($i = 0; $i < 100; $i++) {
             $roll = $roller->roll2D6();
-            $this->assertGreaterThanOrEqual(2, $roll);
-            $this->assertLessThanOrEqual(12, $roll);
+            self::assertGreaterThanOrEqual(2, $roll);
+            self::assertLessThanOrEqual(12, $roll);
         }
     }
 
@@ -81,8 +81,8 @@ final class DiceRollerTest extends TestCase
         $roller = new RandomDiceRoller();
         for ($i = 0; $i < 100; $i++) {
             $roll = $roller->rollD8();
-            $this->assertGreaterThanOrEqual(1, $roll);
-            $this->assertLessThanOrEqual(8, $roll);
+            self::assertGreaterThanOrEqual(1, $roll);
+            self::assertLessThanOrEqual(8, $roll);
         }
     }
 }

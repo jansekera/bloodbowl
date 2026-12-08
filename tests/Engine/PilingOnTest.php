@@ -77,7 +77,7 @@ final class PilingOnTest extends TestCase
     {
         $hod = $this->clovek([$kostky[0]])->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $kostky = array_slice($kostky, 1);
-        $this->assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
+        self::assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
 
         return $this->clovek($kostky)->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
     }
@@ -95,13 +95,13 @@ final class PilingOnTest extends TestCase
         $s = $this->clovekBlok($this->stav(), [2, 1, 1])->getNewState();   // Both Down, brnění 1+1 drží
 
         $q = $s->getPendingPilingOn();
-        $this->assertNotNull($q);
-        $this->assertSame(1, $q->getPlayerId());
-        $this->assertSame(2, $q->getDefenderId());
-        $this->assertTrue($q->isArmour());
-        $this->assertSame([ActionType::RESOLVE_PILING_ON->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::RESOLVE_PILING_ON, ['use' => 1]), 'use musí být bool');
+        self::assertNotNull($q);
+        self::assertSame(1, $q->getPlayerId());
+        self::assertSame(2, $q->getDefenderId());
+        self::assertTrue($q->isArmour());
+        self::assertSame([ActionType::RESOLVE_PILING_ON->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::RESOLVE_PILING_ON, ['use' => 1]), 'use musí být bool');
     }
 
     public function testClovekAnoPrehodiBrneniALehne(): void
@@ -110,13 +110,13 @@ final class PilingOnTest extends TestCase
         $r = $this->clovek([6, 6, 4, 4])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true]);   // přehoz 12, KO
         $s = $r->getNewState();
 
-        $this->assertNull($s->getPendingPilingOn());
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
-        $this->assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertFalse($s->getTeamState(TeamSide::HOME)->canUseReroll());
-        $this->assertContains('piling_on', $this->typy($r));
+        self::assertNull($s->getPendingPilingOn());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($s->getTeamState(TeamSide::HOME)->canUseReroll());
+        self::assertContains('piling_on', $this->typy($r));
     }
 
     public function testClovekNeNicSeNeprehodi(): void
@@ -124,19 +124,19 @@ final class PilingOnTest extends TestCase
         $q = $this->clovekBlok($this->stav(), [2, 1, 1])->getNewState();
         $s = $this->clovek([])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => false])->getNewState();
 
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
-        $this->assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     public function testClovekStunnedPrehodiZraneni(): void
     {
         $q = $this->clovekBlok($this->stav(), [2, 6, 6, 1, 1])->getNewState();   // brnění padlo, zranění 2 = Stunned
-        $this->assertFalse($q->getPendingPilingOn()?->isArmour() ?? true, 'otázka na zranění');
+        self::assertFalse($q->getPendingPilingOn()?->isArmour() ?? true, 'otázka na zranění');
         $s = $this->clovek([4, 4])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true])->getNewState();
 
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
 
     /** „re-roll the Armour roll OR Injury roll“: po přehozeném brnění se Stunned znovu nepřehazuje. */
@@ -145,22 +145,22 @@ final class PilingOnTest extends TestCase
         $q = $this->clovekBlok($this->stav(2), [2, 1, 1])->getNewState();
         $s = $this->clovek([6, 6, 1, 1])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true])->getNewState();
 
-        $this->assertNull($s->getPendingPilingOn());
-        $this->assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
-        $this->assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertNull($s->getPendingPilingOn());
+        self::assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
+        self::assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     public function testBezPrehozuSeNepta(): void
     {
         $s = $this->clovekBlok($this->stav(0), [2, 1, 1])->getNewState();
-        $this->assertNull($s->getPendingPilingOn());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertNull($s->getPendingPilingOn());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
     }
 
     public function testPrehozVTahuUzPouzitSeNepta(): void
     {
         $s = $this->clovekBlok($this->stav(2, prehozPouzit: true), [2, 1, 1])->getNewState();
-        $this->assertNull($s->getPendingPilingOn());
+        self::assertNull($s->getPendingPilingOn());
     }
 
     /** „standing adjacent to the victim“: Defender Down bez follow-upu ⇒ obránce o pole dál. */
@@ -169,9 +169,9 @@ final class PilingOnTest extends TestCase
         $hod = $this->clovek([6])->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $s = $this->clovek([1, 1])->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0, 'followUp' => false])->getNewState();
 
-        $this->assertSame(7, $s->requirePlayer(2)->requirePosition()->getX());
-        $this->assertNull($s->getPendingPilingOn());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(7, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertNull($s->getPendingPilingOn());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
     }
 
     /** Loner 1-3: „the team re-roll is spent, but they remain standing and cannot re-roll“. */
@@ -180,9 +180,9 @@ final class PilingOnTest extends TestCase
         $q = $this->clovekBlok($this->stav(navic: [SkillName::Loner]), [2, 1, 1])->getNewState();
         $s = $this->clovek([3])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true])->getNewState();
 
-        $this->assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
     }
 
     /** „does not cause a turnover unless the Piling On player is carrying the ball“. */
@@ -193,9 +193,9 @@ final class PilingOnTest extends TestCase
         $q = $this->clovekBlok($s0, [2, 1, 1])->getNewState();
         $r = $this->clovek([1, 1, 1, 1, 1, 1])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertNotSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotSame(1, $r->getNewState()->getBall()->getCarrierId());
     }
 
     // ── AI ──
@@ -203,8 +203,8 @@ final class PilingOnTest extends TestCase
     public function testAiStunnedPrehodiZraneni(): void
     {
         $s = $this->ai($this->stav(2), [2, 6, 6, 1, 1, 4, 4])->getNewState();   // po Piling On zbude přehoz
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
 
     /** Otázka 2: dokud náš nosič nedohrál, přehoz se šetří. */
@@ -218,27 +218,27 @@ final class PilingOnTest extends TestCase
             ->withBallCarried(4)
             ->build();
         $s = $this->ai($s0, [2, 6, 6, 1, 1])->getNewState();
-        $this->assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
 
         $dohral = $s0->withPlayer($s0->requirePlayer(4)->withHasActed(true));
         $s = $this->ai($dohral, [2, 6, 6, 1, 1, 4, 4])->getNewState();
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState(), 'nosič dohrál ⇒ přehoz smí jít');
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState(), 'nosič dohrál ⇒ přehoz smí jít');
     }
 
     public function testAiVolnyMicSetri(): void
     {
         $s0 = $this->stav(2)->withBall(\App\DTO\BallState::onGround(new \App\ValueObject\Position(3, 3)));
         $s = $this->ai($s0, [2, 6, 6, 1, 1])->getNewState();
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
     }
 
     /** (a) brnění vydrželo: AV9 bez soupeřů vedle přehodí (zisk 0,116 > faul 0,069) … */
     public function testAiBrneniBezHrozbyFaulu(): void
     {
         $s = $this->ai($this->stav(2, avUtocnika: 9), [2, 1, 1, 6, 6, 4, 4])->getNewState();
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
 
     /** … se dvěma stojícími soupeři vedle (asistence k faulu, 0,174) ne — „cíl pro faul“. */
@@ -250,16 +250,16 @@ final class PilingOnTest extends TestCase
         $r = $this->ai($s0, [2, 2, 1, 1]);   // dva asistenti obránce ⇒ dvě kostky bloku (obě Both Down)
         $s = $r->getNewState();
 
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     /** Uživatel 24.11. (2): „zvlášť na tah s možností dát TD šetřit aspoň jeden reroll“ — poslední přehoz ne … */
     public function testAiPosledniPrehozSetriNaTahSTd(): void
     {
         $s = $this->ai($this->stav(1), [2, 6, 6, 1, 1])->getNewState();
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(1, $s->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     /** … v našem posledním tahu poločasu ano (přehozy se o poločase obnovují). */
@@ -268,8 +268,8 @@ final class PilingOnTest extends TestCase
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 1)->withTurnNumber(8);
         $s0 = $this->stav(1)->withTeamState(TeamSide::HOME, $home);
         $s = $this->ai($s0, [2, 6, 6, 1, 1, 4, 4])->getNewState();
-        $this->assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
 
     /** „2 ano“ (neotevřít cestu k míči): útočník vedle soupeřova nosiče ho kryje — ležící by ho pustil. */
@@ -278,8 +278,8 @@ final class PilingOnTest extends TestCase
         $s0 = $this->stav(2);
         $s0 = $s0->withPlayer($s0->requirePlayer(3)->withPosition(new \App\ValueObject\Position(4, 5)))->withBall(\App\DTO\BallState::carried(new \App\ValueObject\Position(4, 5), 3));
         $s = $this->ai($s0, [2, 2, 6, 6, 1, 1])->getNewState();   // nosič vedle útočníka asistuje ⇒ dvě kostky
-        $this->assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
     }
 
     public function testSanceZraneniStuntyAThickSkull(): void
@@ -289,8 +289,8 @@ final class PilingOnTest extends TestCase
             ->addPlayer(TeamSide::HOME, 1, 2, skills: [SkillName::Stunty], id: 2)
             ->addPlayer(TeamSide::HOME, 1, 3, skills: [SkillName::ThickSkull], id: 3)
             ->build();
-        $this->assertEqualsWithDelta(15 / 36, PilingOn::zraneniVen($p->requirePlayer(1), 0), 1e-9);
-        $this->assertEqualsWithDelta(21 / 36, PilingOn::zraneniVen($p->requirePlayer(2), 0), 1e-9);
-        $this->assertEqualsWithDelta(10 / 36, PilingOn::zraneniVen($p->requirePlayer(3), 0), 1e-9);
+        self::assertEqualsWithDelta(15 / 36, PilingOn::zraneniVen($p->requirePlayer(1), 0), 1e-9);
+        self::assertEqualsWithDelta(21 / 36, PilingOn::zraneniVen($p->requirePlayer(2), 0), 1e-9);
+        self::assertEqualsWithDelta(10 / 36, PilingOn::zraneniVen($p->requirePlayer(3), 0), 1e-9);
     }
 }

@@ -39,11 +39,11 @@ final class TtmLandingRulesTest extends TestCase
         ]);
 
         $s = $r->getNewState();
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(3)->getState(), 'na koho dopadl, je sražen');
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState(), 'hozený bez hodu na přistání leží');
-        $this->assertSame(8, $s->requirePlayer(2)->requirePosition()->getX());
-        $this->assertFalse($dice->hasRemainingRolls());
-        $this->assertFalse($r->isTurnover(), 'sražen soupeř, hozený bez míče');
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(3)->getState(), 'na koho dopadl, je sražen');
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState(), 'hozený bez hodu na přistání leží');
+        self::assertSame(8, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertFalse($dice->hasRemainingRolls());
+        self::assertFalse($r->isTurnover(), 'sražen soupeř, hozený bez míče');
     }
 
     public function testP279NepovedenePristaniSMicemJeTurnover(): void
@@ -61,8 +61,8 @@ final class TtmLandingRulesTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertNull($r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->isTurnover());
+        self::assertNull($r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testP283TymovyPrehozZachraniPristani(): void
@@ -79,10 +79,10 @@ final class TtmLandingRulesTest extends TestCase
         ]);
 
         $s = $r->getNewState();
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
-        $this->assertSame(9, $s->requirePlayer(2)->requirePosition()->getX());
-        $this->assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
+        self::assertSame(9, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testP283TymovyPrehozZachraniFumbleHodu(): void
@@ -99,8 +99,8 @@ final class TtmLandingRulesTest extends TestCase
         ]);
 
         $s = $r->getNewState();
-        $this->assertSame(9, $s->requirePlayer(2)->requirePosition()->getX());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(9, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 }

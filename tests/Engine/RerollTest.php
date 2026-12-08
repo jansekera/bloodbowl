@@ -35,16 +35,16 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(5, $player->getPosition()?->getX());
-        $this->assertEquals(6, $player->getPosition()?->getY());
+        self::assertEquals(5, $player->getPosition()?->getX());
+        self::assertEquals(6, $player->getPosition()?->getY());
 
         // Check reroll event was emitted
         $rerollEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'reroll');
-        $this->assertCount(1, $rerollEvents);
+        self::assertCount(1, $rerollEvents);
         $rerollEvent = array_values($rerollEvents)[0];
-        $this->assertEquals('Dodge', $rerollEvent->getData()['source']);
+        self::assertEquals('Dodge', $rerollEvent->getData()['source']);
     }
 
     public function testDodgeSkillRerollFailNoTeamReroll(): void
@@ -63,12 +63,12 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Team rerolls should NOT be decremented (was 3, still 3)
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(3, $homeTeam->getRerolls());
-        $this->assertFalse($homeTeam->isRerollUsedThisTurn());
+        self::assertEquals(3, $homeTeam->getRerolls());
+        self::assertFalse($homeTeam->isRerollUsedThisTurn());
     }
 
     public function testDodgeFailTeamRerollSucceeds(): void
@@ -87,18 +87,18 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Team rerolls decremented: was 3, now 2
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
-        $this->assertTrue($homeTeam->isRerollUsedThisTurn());
+        self::assertEquals(2, $homeTeam->getRerolls());
+        self::assertTrue($homeTeam->isRerollUsedThisTurn());
 
         // Check reroll event
         $rerollEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'reroll');
-        $this->assertCount(1, $rerollEvents);
+        self::assertCount(1, $rerollEvents);
         $rerollEvent = array_values($rerollEvents)[0];
-        $this->assertEquals('Team Reroll', $rerollEvent->getData()['source']);
+        self::assertEquals('Team Reroll', $rerollEvent->getData()['source']);
     }
 
     public function testDodgeFailTeamRerollFails(): void
@@ -119,13 +119,13 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::PRONE, $player->getState());
+        self::assertEquals(PlayerState::PRONE, $player->getState());
 
         // Team rerolls decremented even though it failed
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     // === GFI Rerolls ===
@@ -145,11 +145,11 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 7, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
-        $this->assertTrue($homeTeam->isRerollUsedThisTurn());
+        self::assertEquals(2, $homeTeam->getRerolls());
+        self::assertTrue($homeTeam->isRerollUsedThisTurn());
     }
 
     public function testGfiFailTeamRerollFails(): void
@@ -166,9 +166,9 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 7, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     // === Pickup Rerolls ===
@@ -188,12 +188,12 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertTrue($result->getNewState()->getBall()->isHeld());
-        $this->assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertTrue($result->getNewState()->getBall()->isHeld());
+        self::assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
 
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     public function testPickupSureHandsUsedNoTeamReroll(): void
@@ -212,12 +212,12 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Team rerolls NOT used (still 3)
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(3, $homeTeam->getRerolls());
-        $this->assertFalse($homeTeam->isRerollUsedThisTurn());
+        self::assertEquals(3, $homeTeam->getRerolls());
+        self::assertFalse($homeTeam->isRerollUsedThisTurn());
     }
 
     // === Catch Rerolls (Hand-Off) ===
@@ -238,11 +238,11 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
 
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     public function testCatchSkillUsedNoTeamReroll(): void
@@ -262,11 +262,11 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Team rerolls NOT used
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(3, $homeTeam->getRerolls());
+        self::assertEquals(3, $homeTeam->getRerolls());
     }
 
     // === Pass Rerolls ===
@@ -288,12 +288,12 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'targetX' => 10, 'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
 
         // Team rerolls NOT used (Pass skill reroll was used)
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(3, $homeTeam->getRerolls());
+        self::assertEquals(3, $homeTeam->getRerolls());
     }
 
     public function testPassTeamRerollOnFailedAccuracy(): void
@@ -314,11 +314,11 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'targetX' => 10, 'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
 
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     // === Edge Cases ===
@@ -339,9 +339,9 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(0, $homeTeam->getRerolls());
+        self::assertEquals(0, $homeTeam->getRerolls());
     }
 
     public function testOnlyOneTeamRerollPerTurn(): void
@@ -363,11 +363,11 @@ final class RerollTest extends TestCase
             'playerId' => 1, 'x' => 9, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Team reroll was used (decremented from 3 to 2)
         $homeTeam = $result->getNewState()->getHomeTeam();
-        $this->assertEquals(2, $homeTeam->getRerolls());
+        self::assertEquals(2, $homeTeam->getRerolls());
     }
 
     // === BallResolver Direct Tests ===
@@ -387,10 +387,10 @@ final class RerollTest extends TestCase
 
         $result = $resolver->resolvePickup($state, $player, teamRerollAvailable: true);
 
-        $this->assertTrue($result['success']);
+        self::assertTrue($result['success']);
         // týmový přehoz se odečte ve stavu hned (P294 /simplify; dřív příznak pro volajícího)
-        $this->assertFalse($result['state']->getHomeTeam()->canUseReroll());
-        $this->assertTrue($result['state']->getBall()->isHeld());
+        self::assertFalse($result['state']->getHomeTeam()->canUseReroll());
+        self::assertTrue($result['state']->getBall()->isHeld());
     }
 
     public function testBallResolverCatchTeamReroll(): void
@@ -408,7 +408,7 @@ final class RerollTest extends TestCase
 
         $result = $resolver->resolveCatch($state, $player, teamRerollAvailable: true);
 
-        $this->assertTrue($result['success']);
-        $this->assertFalse($result['state']->getHomeTeam()->canUseReroll());
+        self::assertTrue($result['success']);
+        self::assertFalse($result['state']->getHomeTeam()->canUseReroll());
     }
 }

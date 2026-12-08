@@ -44,9 +44,9 @@ final class BlokTymovyPrehozAiTest extends TestCase
     {
         $s = $this->blok($this->stav(), [1, 1, 6, 6, 1, 1]);   // lebky; přehoz 6,6 = Defender Down; brnění 2
 
-        $this->assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz nevzat (dřív nikdy)');
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz nevzat (dřív nikdy)');
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
     }
 
     /** Pozitivní kontrola: dobrá kostka se nepřehazuje. */
@@ -54,8 +54,8 @@ final class BlokTymovyPrehozAiTest extends TestCase
     {
         $s = $this->blok($this->stav(), [6, 1, 1, 1]);
 
-        $this->assertSame(3, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(3, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
     }
 
     /** Pro 2 neuspěje ⇒ týmový přehoz přehodí HOD PRO (5), ten pustí nové kostky 6,6. */
@@ -63,20 +63,20 @@ final class BlokTymovyPrehozAiTest extends TestCase
     {
         $s = $this->blok($this->stav([SkillName::Pro]), [1, 1, 2, 5, 6, 6, 1, 1]);
 
-        $this->assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertTrue($s->requirePlayer(1)->isProUsedThisTurn());
-        $this->assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertTrue($s->requirePlayer(1)->isProUsedThisTurn());
+        self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
     }
 
     /** Pushed na soupeřova nosiče je špatný výsledek (P249c), mimo nosiče ne. */
     public function testPushedNaNosicePrehodi(): void
     {
         $naNosice = $this->blok($this->stav(obranceNese: true), [3, 3, 6, 6, 1, 1, 1, 1, 1, 1]);
-        $this->assertSame(2, $naNosice->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::PRONE, $naNosice->requirePlayer(2)->getState());
+        self::assertSame(2, $naNosice->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::PRONE, $naNosice->requirePlayer(2)->getState());
 
         $mimo = $this->blok($this->stav(), [3, 3, 1, 1, 1, 1]);
-        $this->assertSame(3, $mimo->getTeamState(TeamSide::HOME)->getRerolls(), 'Pushed mimo nosiče se nepřehazuje');
+        self::assertSame(3, $mimo->getTeamState(TeamSide::HOME)->getRerolls(), 'Pushed mimo nosiče se nepřehazuje');
     }
 }

@@ -38,7 +38,7 @@ final class SrazeniHraceTest extends TestCase
         // přesnost 5; střed (8,7): brnění 2+2 drží
         $r = $this->bomba($s, [5, 2, 2, 1, 1, 1]);
 
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testNosicSrazenyVybuchemPustiMic(): void
@@ -51,8 +51,8 @@ final class SrazeniHraceTest extends TestCase
         // přesnost 5; střed (8,7) prázdný; (9,7): D6 4 ⇒ zasažen, brnění 2+2 drží; míč odskočí D8 3
         $r = $this->bomba($s, [5, 4, 2, 2, 3, 1, 1, 1, 1]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertNotSame(2, $r->getNewState()->getBall()->getCarrierId(), 'sražený nosič míč nedrží');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertNotSame(2, $r->getNewState()->getBall()->getCarrierId(), 'sražený nosič míč nedrží');
     }
 
     public function testNosicNaKterehoDopadneHozenyHracPustiMic(): void
@@ -68,7 +68,7 @@ final class SrazeniHraceTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([4, 3, 7, 7, 2, 2, 1, 3, 2, 2, 1, 1, 1, 1])))
             ->resolve($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
-        $this->assertNotSame(3, $r->getNewState()->getBall()->getCarrierId(), 'sražený nosič míč nedrží');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
+        self::assertNotSame(3, $r->getNewState()->getBall()->getCarrierId(), 'sražený nosič míč nedrží');
     }
 }

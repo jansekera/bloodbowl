@@ -26,13 +26,13 @@ final class CoachRepositoryTest extends TestCase
         $hash = password_hash('password123', PASSWORD_DEFAULT);
         $coach = $this->repository->save('TestCoach', 'save@test.bloodbowl', $hash);
 
-        $this->assertGreaterThan(0, $coach->getId());
-        $this->assertSame('TestCoach', $coach->getName());
-        $this->assertSame('save@test.bloodbowl', $coach->getEmail());
+        self::assertGreaterThan(0, $coach->getId());
+        self::assertSame('TestCoach', $coach->getName());
+        self::assertSame('save@test.bloodbowl', $coach->getEmail());
 
         $found = $this->repository->findById($coach->getId());
-        $this->assertNotNull($found);
-        $this->assertSame('TestCoach', $found->getName());
+        self::assertNotNull($found);
+        self::assertSame('TestCoach', $found->getName());
     }
 
     public function testFindByEmail(): void
@@ -41,14 +41,14 @@ final class CoachRepositoryTest extends TestCase
         $this->repository->save('EmailCoach', 'email@test.bloodbowl', $hash);
 
         $found = $this->repository->findByEmail('email@test.bloodbowl');
-        $this->assertNotNull($found);
-        $this->assertSame('EmailCoach', $found->getName());
+        self::assertNotNull($found);
+        self::assertSame('EmailCoach', $found->getName());
     }
 
     public function testFindByEmailNotFound(): void
     {
         $found = $this->repository->findByEmail('nonexistent@test.bloodbowl');
-        $this->assertNull($found);
+        self::assertNull($found);
     }
 
     public function testEmailExists(): void
@@ -56,8 +56,8 @@ final class CoachRepositoryTest extends TestCase
         $hash = password_hash('password123', PASSWORD_DEFAULT);
         $this->repository->save('ExistsCoach', 'exists@test.bloodbowl', $hash);
 
-        $this->assertTrue($this->repository->emailExists('exists@test.bloodbowl'));
-        $this->assertFalse($this->repository->emailExists('nope@test.bloodbowl'));
+        self::assertTrue($this->repository->emailExists('exists@test.bloodbowl'));
+        self::assertFalse($this->repository->emailExists('nope@test.bloodbowl'));
     }
 
     public function testFindAll(): void
@@ -67,7 +67,7 @@ final class CoachRepositoryTest extends TestCase
         $this->repository->save('AllCoach2', 'all2@test.bloodbowl', $hash);
 
         $all = $this->repository->findAll();
-        $this->assertGreaterThanOrEqual(2, count($all));
+        self::assertGreaterThanOrEqual(2, count($all));
     }
 
     protected function tearDown(): void

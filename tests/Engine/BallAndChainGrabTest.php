@@ -73,25 +73,25 @@ final class BallAndChainGrabTest extends TestCase
     {
         $r = $this->krok($this->fanatik(true));
 
-        $this->assertNotNull($this->pole($r, 2));
-        $this->assertNotSame(7, $this->pole($r, 2)[0], 'Grab: volné pole vedle obránce, ne řetěz');
-        $this->assertTrue($this->nikdoNeretezen($r));
-        $this->assertSame([6, 7], $this->pole($r, 1), 'povinný follow-up');
+        self::assertNotNull($this->pole($r, 2));
+        self::assertNotSame(7, $this->pole($r, 2)[0], 'Grab: volné pole vedle obránce, ne řetěz');
+        self::assertTrue($this->nikdoNeretezen($r));
+        self::assertSame([6, 7], $this->pole($r, 1), 'povinný follow-up');
     }
 
     public function testBezGrabuTentyzBlokRetezi(): void
     {
         $r = $this->krok($this->fanatik(false));
 
-        $this->assertSame(7, $this->pole($r, 2)[0] ?? null);
-        $this->assertFalse($this->nikdoNeretezen($r));
+        self::assertSame(7, $this->pole($r, 2)[0] ?? null);
+        self::assertFalse($this->nikdoNeretezen($r));
     }
 
     public function testGrabRusiSideStepObrance(): void
     {
         $r = $this->krok($this->fanatik(true, [SkillName::SideStep]));
 
-        $this->assertSame(7, $this->pole($r, 2)[0] ?? null, 'Grab × Side Step se ruší ⇒ řetěz');
+        self::assertSame(7, $this->pole($r, 2)[0] ?? null, 'Grab × Side Step se ruší ⇒ řetěz');
     }
 
     public function testGrabNepouzijeKdyzBezneOdtlaceniVedeDoDavu(): void
@@ -102,14 +102,14 @@ final class BallAndChainGrabTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $this->assertNull($this->pole($this->krok($state), 2), 'Grab nepoužit ⇒ do davu');
+        self::assertNull($this->pole($this->krok($state), 2), 'Grab nepoužit ⇒ do davu');
     }
 
     public function testOdtlaceniLezicihoNeniBlokTakzeBezGrabu(): void
     {
         $r = $this->krok($this->fanatik(true, [], true));
 
-        $this->assertSame(7, $this->pole($r, 2)[0] ?? null, 'bez bloku Grab neplatí ⇒ řetěz');
+        self::assertSame(7, $this->pole($r, 2)[0] ?? null, 'bez bloku Grab neplatí ⇒ řetěz');
     }
 
     /**
@@ -139,9 +139,9 @@ final class BallAndChainGrabTest extends TestCase
     {
         $r = $this->krok($this->fanatikNaSpoluhrace());
 
-        $this->assertSame([6, 7], $this->pole($r, 1), 'fixtura: B&C šel rovně na spoluhráče a následoval');
-        $this->assertSame(7, $this->pole($r, 2)[0] ?? null, 'spoluhráč: běžné odtlačení ⇒ řetěz, ne Grab');
-        $this->assertFalse($this->nikdoNeretezen($r));
+        self::assertSame([6, 7], $this->pole($r, 1), 'fixtura: B&C šel rovně na spoluhráče a následoval');
+        self::assertSame(7, $this->pole($r, 2)[0] ?? null, 'spoluhráč: běžné odtlačení ⇒ řetěz, ne Grab');
+        self::assertFalse($this->nikdoNeretezen($r));
     }
 
     public function testKoucSeNaGrabProtiSpoluhraciNepta(): void
@@ -150,7 +150,7 @@ final class BallAndChainGrabTest extends TestCase
         $resolver->setInteractiveBlocks(true);
         $r = $resolver->resolve($this->fanatikNaSpoluhrace(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
-        $this->assertSame([6, 7], $this->pole($r, 1), 'fixtura: B&C šel rovně na spoluhráče a následoval');
+        self::assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
+        self::assertSame([6, 7], $this->pole($r, 1), 'fixtura: B&C šel rovně na spoluhráče a následoval');
     }
 }
