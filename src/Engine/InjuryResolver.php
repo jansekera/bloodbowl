@@ -13,7 +13,7 @@ use App\Enum\SkillName;
 final class InjuryResolver
 {
     /** Chainsaw: +3 k hodu na brneni (`rules_bb2016.txt` r. 8002-8003, 8009-8011). */
-    public const CHAINSAW_ARMOUR_BONUS = 3;
+    public const int CHAINSAW_ARMOUR_BONUS = 3;
 
     /**
      * Resolve armor roll and potentially injury for a knocked-down player.

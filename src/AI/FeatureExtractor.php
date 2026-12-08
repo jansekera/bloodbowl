@@ -12,7 +12,7 @@ use App\Enum\Weather;
 
 final class FeatureExtractor
 {
-    public const NUM_FEATURES = 73;  // fix #3: +3 loose-ball field-position features (70-72)
+    public const int NUM_FEATURES = 73;  // fix #3: +3 loose-ball field-position features (70-72)
 
     /**
      * Extract normalized features from game state for a given perspective.

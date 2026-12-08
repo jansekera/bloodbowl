@@ -42,7 +42,7 @@ enum PassRange: string
      * tabulka přepsaná v `evidence/pass_range_grid_20260810.txt`. Shodu všech polí s tím
      * souborem hlídá `tests/Enum/PassRangeTest.php`.
      */
-    private const RULER = [
+    private const array RULER = [
         'QQQQSSSLLLLBBB', // |dy| = 0
         'QQQQSSSLLLLBBB', // |dy| = 1
         'QQQSSSSLLLLBBB', // |dy| = 2

@@ -24,7 +24,7 @@ final class BallResolver
      * i pod stojícím nebo ležícím hráčem. Ř. 903-906: odráží se, „until it is either caught or bounces into
      * an empty square or off the pitch“.
      */
-    private const MAX_BOUNCES = 200;
+    private const int MAX_BOUNCES = 200;
 
 
     public function __construct(

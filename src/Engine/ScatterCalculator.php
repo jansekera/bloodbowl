@@ -10,7 +10,7 @@ use App\ValueObject\Position;
 final class ScatterCalculator
 {
     /** @var array<int, array{int, int}> D8 direction offsets: 1=N, 2=NE, 3=E, 4=SE, 5=S, 6=SW, 7=W, 8=NW */
-    private const DIRECTION_OFFSETS = [
+    private const array DIRECTION_OFFSETS = [
         1 => [0, -1],
         2 => [1, -1],
         3 => [1, 0],

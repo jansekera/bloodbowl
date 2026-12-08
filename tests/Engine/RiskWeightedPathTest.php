@@ -34,8 +34,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RiskWeightedPathTest extends TestCase
 {
-    private const CIL_X = 14;
-    private const CIL_Y = 7;
+    private const int CIL_X = 14;
+    private const int CIL_Y = 7;
 
     private function stav(int $agility): GameState
     {

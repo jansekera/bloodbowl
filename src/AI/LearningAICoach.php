@@ -18,14 +18,14 @@ use App\ValueObject\Position;
 final class LearningAICoach implements AICoachInterface
 {
     /** ⭐ PHP33: obsazeny ROH klece. */
-    private const CAGE_CORNER_BONUS = 1.5;
+    private const float CAGE_CORNER_BONUS = 1.5;
     /**
      * ⭐ PRITAZLIVOST KLECE: hrac, ktery na roh v tomhle kole nedosahne, ma
      * mit duvod se k nemu PRIBLIZIT. Bez toho ho tam netahne nic -- bonus
      * dostaval jen za pole, ktere rohem UZ JE, takze posadka klece stala.
      * Klesa se vzdalenosti a nikdy neprebije samotny roh.
      */
-    private const CAGE_APPROACH_BONUS = 2.0;
+    private const float CAGE_APPROACH_BONUS = 2.0;
     /**
      * ⛔ MERENI 12.09.: klec se sejde jen v 7 kolech z 317 (2,2 %), pritom
      * nosic sam existuje v 82 kolech. Duvod: hrac bez mice dostava
@@ -34,7 +34,7 @@ final class LearningAICoach implements AICoachInterface
      * ⇒ Kdyz mic drzi NAS tym, obecny postup vpred se pro hrace bez mice
      * tlumi: jeho ukol je klec, ne zavod do koncove zony.
      */
-    private const ADVANCE_DAMP_WITH_CAGE = 0.3;
+    private const float ADVANCE_DAMP_WITH_CAGE = 0.3;
     /**
      * ⭐⭐ Uzivatel 12.09.: "kolem rohu nesmi byt sousedi souperi" a "muze se
      * posunout i do boku, nejen ciste dopredu."
@@ -42,7 +42,7 @@ final class LearningAICoach implements AICoachInterface
      * ocenuje se kazdy roh ciloveho pole, ktery je volny (nebo nas) a nema
      * vedle sebe stojiciho soupere. Ctyri ciste rohy tedy daji +1,0.
      */
-    private const CARRIER_CLEAN_CORNER_BONUS = 0.6;
+    private const float CARRIER_CLEAN_CORNER_BONUS = 0.6;
     /**
      * ⭐⭐ PRIVEST ASISTENTA (uzivatel 13.09.: "a privezt asistenta by mel uz
      * umet taky -- ale neprivadej rohy klece nebo nosice").
@@ -51,7 +51,7 @@ final class LearningAICoach implements AICoachInterface
      * ⛔ Nesmi to delat nosic (ten k souperi vubec nesmi) ani hrac drzici roh
      * klece (ten ma vlastni ukol).
      */
-    private const ASSIST_BONUS = 1.2;   // musi prebit i plny sprint vpred (0,6 + 0,4)
+    private const float ASSIST_BONUS = 1.2;   // musi prebit i plny sprint vpred (0,6 + 0,4)
     /**
      * ⭐⭐ BLOK SE VYBIRA PODLE KOSTEK, NE PAUSALEM (uzivatel 12.09.:
      * "na blitz mame mit lepsi kandidaty a asistenty").
@@ -80,9 +80,9 @@ final class LearningAICoach implements AICoachInterface
      *   rozdil 0,6, Guard ho neprebije). Velikost jako krajni cara u bloku; nosic ma vic (0,5 / 0,8).
      *   C++ protejsek: `p240GuardTarget` (macro_mcts.cpp), prior aspon 0,20 jako nosic.
      */
-    private const P240_GUARD_BONUS = 0.3;
+    private const float P240_GUARD_BONUS = 0.3;
 
-    private const BLOCK_DICE_VALUE = [
+    private const array BLOCK_DICE_VALUE = [
         // ⏰ Zaporne polozky DOCASNE ZPET (14.09.2026): PHP38 je mel nahradit
         //   turnoverovou branou, ale `oceneniBloku()` je cte dal a chybejici
         //   klic v PHP vraci `null` -- odtud 4 TypeError. Az bude brana
@@ -95,11 +95,11 @@ final class LearningAICoach implements AICoachInterface
      * srazi rohoveho hrace a je u nosice. Proto je pokuta za roh se souperem
      * vedle tezka, ne kosmeticka.
      */
-    private const CAGE_DIRTY_HARD_PENALTY = 2.0;
+    private const float CAGE_DIRTY_HARD_PENALTY = 2.0;
     /** ⭐ Uz stojim v rohu => DRZ POZICI. Musi prebit presun na jiny roh. */
-    private const CAGE_HOLD_BONUS = 1.8;
+    private const float CAGE_HOLD_BONUS = 1.8;
     /** ⛔ Nosic NESMI utect vlastni kleci -- pokuta za kazde pole navic. */
-    private const CAGE_OUTRUN_PENALTY = 0.9;
+    private const float CAGE_OUTRUN_PENALTY = 0.9;
     /**
      * ⭐ Uzivatel 12.09.: "kdyz je jen jeden z peti MA 4 a ostatni MA 5, tak
      * je jeho pohyb POSLEDNI s GFI -- riziko na konec."
@@ -107,8 +107,8 @@ final class LearningAICoach implements AICoachInterface
      * navic tedy neni zakazane, jen RIZIKOVE -- mensi pokuta, a diky
      * `RISK_FREE_BONUS` se takovy tah zahraje az na konci kola.
      */
-    private const CAGE_GFI_REACH = 2;
-    private const CAGE_GFI_PENALTY = 0.25;
+    private const int CAGE_GFI_REACH = 2;
+    private const float CAGE_GFI_PENALTY = 0.25;
     /**
      * ⛔⛔ Uzivatel 12.09.: "a postavit nosice vedle soupere nesmime uz vubec."
      * Nosic, ktery skonci v zone zachyceni soupere, muze byt blokovan,
@@ -117,7 +117,7 @@ final class LearningAICoach implements AICoachInterface
      * takove pole prohraje se vsim krome touchdownu (ten ma vlastni vetev
      * a sem se nedostane).
      */
-    private const CARRIER_NEXT_TO_ENEMY_PENALTY = 5.0;
+    private const float CARRIER_NEXT_TO_ENEMY_PENALTY = 5.0;
     /**
      * ⭐⭐ Uzivatel 12.09.: "pokud je mic na zemi a nejsou kolem souperi --
      * musi runner nebo thrower k mici a zvednout = nejen v prvnim kole,
@@ -126,9 +126,9 @@ final class LearningAICoach implements AICoachInterface
      * nikdo o nej nesoupeu a tym z nej ma cely zbytek tahu. Bonus je proto
      * vyssi nez cokoli krome touchdownu.
      */
-    private const PICKUP_UNCONTESTED_BONUS = 4.0;
+    private const float PICKUP_UNCONTESTED_BONUS = 4.0;
     /** A jde pro nej hrac, ktery ho udrzi -- runner nebo thrower. */
-    private const PICKUP_SPECIALIST_BONUS = 1.0;
+    private const float PICKUP_SPECIALIST_BONUS = 1.0;
 
     private readonly \App\Engine\BallResolver $ballResolver;
     private readonly \App\Engine\PassResolver $passResolver;
@@ -149,8 +149,8 @@ final class LearningAICoach implements AICoachInterface
      *   predavame), ztracime tah I MIC -- proto 5,0. Jinak jen tah -- 1,5.
      *   Cisla jsou puvodni `RISK_WEIGHT` / `RISK_WEIGHT_CARRIER`.
      */
-    private const CENA_TURNOVERU = 1.5;
-    private const CENA_TURNOVERU_MIC = 5.0;
+    private const float CENA_TURNOVERU = 1.5;
+    private const float CENA_TURNOVERU_MIC = 5.0;
     /**
      * ⏰ DOCASNE ZPET (14.09.2026): tvrde odmitnuti pod prahem.
      *   PHP38 ho ma nahradit VRSTVOU NOUZE, jenze vrstvy zatim NIKDO NEVOLA
@@ -163,11 +163,11 @@ final class LearningAICoach implements AICoachInterface
      *   PHP38 mel obe nahradit jednou cenou turnoveru (`pT * cenaTurnoveru()`),
      *   ale prevod volajicich mist se neudelal. Do te doby plati puvodni vahy.
      */
-    private const PICKUP_FAIL_WEIGHT = 4.0;
-    private const CATCH_FAIL_WEIGHT = 4.0;
-    private const RISK_REFUSE_BELOW = 50;
-    private const RISK_REFUSE_PENALTY = 2.0;
-    private const RISK_REFUSE_PENALTY_CARRIER = 4.0;
+    private const float PICKUP_FAIL_WEIGHT = 4.0;
+    private const float CATCH_FAIL_WEIGHT = 4.0;
+    private const int RISK_REFUSE_BELOW = 50;
+    private const float RISK_REFUSE_PENALTY = 2.0;
+    private const float RISK_REFUSE_PENALTY_CARRIER = 4.0;
     /**
      * ⛔ CENA VYHOZENI ZA FAUL. `FoulHandler.php:110`: "Foul is NEVER
      *   a turnover (even with ejection)" -- faul tedy do turnoverove brany
@@ -177,14 +177,14 @@ final class LearningAICoach implements AICoachInterface
      */
     //   ⏰ Hodnota `CENA_VYHOZENI = 1.2` ceka na zapojeni (zadne volajici misto; PHPStan 25.09.).
     /** Od kolika obsazenych rohu se to uz pocita za klec, kterou ma cenu drzet. */
-    private const CAGE_MIN_CORNERS = 2;
+    private const int CAGE_MIN_CORNERS = 2;
     /**
      * ⭐ PORADI AKTIVACI: NEJDRIV BEZ RIZIKA (uzivatel 12.09.).
      * Bonus dostane tah, ktery nepotrebuje ANI JEDEN hod -- zadny dodge,
      * zadne GFI. Tim se bezpecne aktivace udelaji DRIV a rizikove zbydou
      * na konec kola, kdy uz turnover stoji min.
      */
-    private const RISK_FREE_BONUS = 0.4;
+    private const float RISK_FREE_BONUS = 0.4;
 
     /**
      * ⭐⭐⭐ PHP38 -- VRSTVY MISTO ZAPORNYCH KONSTANT (uzivatel 13.09.:
