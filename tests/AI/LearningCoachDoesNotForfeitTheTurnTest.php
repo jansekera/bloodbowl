@@ -94,7 +94,7 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
             if ($t === ActionType::END_TURN || $pid === null) {
                 continue;
             }
-            $built = $build->invoke($ai, $state, $rules, $t, (int) $pid, TeamSide::HOME, $baseScore);
+            $built = $build->invoke($ai, $state, $rules, $t, $pid, TeamSide::HOME, $baseScore);
             if ($built === null) {
                 continue;
             }

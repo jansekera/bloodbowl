@@ -520,7 +520,7 @@ final class KickoffResolver
     {
         $players = $state->getPlayersOnPitch($receivingTeam);
 
-        if (empty($players)) {
+        if ($players === []) {
             // No players on pitch - ball stays off
             return ['state' => $state->withBall(BallState::offPitch()), 'events' => []];
         }

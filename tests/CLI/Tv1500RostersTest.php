@@ -26,7 +26,7 @@ final class Tv1500RostersTest extends TestCase
     public function testEveryTeamFieldsElevenPlayers(): void
     {
         foreach (array_keys(TV1500_ROSTERS) as $race) {
-            self::assertCount(11, getTv1500RaceRoster(TeamSide::HOME, $race), (string) $race);
+            self::assertCount(11, getTv1500RaceRoster(TeamSide::HOME, $race), $race);
         }
     }
 
@@ -35,7 +35,7 @@ final class Tv1500RostersTest extends TestCase
         $players = getTv1500RaceRoster(TeamSide::HOME, 'Dwarf');
         $standFirm = array_filter($players, static fn(MatchPlayerDTO $p): bool => $p->hasSkill(SkillName::StandFirm));
         self::assertCount(6, $standFirm);
-        $byPosition = array_count_values(array_map(static fn(MatchPlayerDTO $p): string => (string) $p->getPositionalName(), $standFirm));
+        $byPosition = array_count_values(array_map(static fn(MatchPlayerDTO $p): string => $p->getPositionalName(), $standFirm));
         self::assertSame(2, $byPosition['Blitzer'] ?? 0, 'prorážeči');
         self::assertSame(2, $byPosition['Troll Slayer'] ?? 0, 'prorážeči');
         self::assertSame(2, $byPosition['Blocker'] ?? 0, 'dva rohoví Longbeardi s Guardem');

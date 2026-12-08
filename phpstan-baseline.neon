@@ -1005,7 +1005,7 @@ parameters:
 		-
 			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
 			identifier: bb.booleanNot
-			count: 81
+			count: 77
 			path: src/Engine/Action/BlockHandler.php
 
 		-
@@ -1167,7 +1167,7 @@ parameters:
 		-
 			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
 			identifier: bb.booleanNot
-			count: 15
+			count: 12
 			path: src/Engine/ActionResolver.php
 
 		-
@@ -1269,7 +1269,7 @@ parameters:
 		-
 			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
 			identifier: bb.implicitBoolean
-			count: 4
+			count: 3
 			path: src/Engine/KickoffResolver.php
 
 		-
@@ -1761,7 +1761,7 @@ parameters:
 		-
 			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
 			identifier: bb.implicitBoolean
-			count: 4
+			count: 3
 			path: src/Service/SPPService.php
 
 		-
@@ -1987,12 +1987,6 @@ parameters:
 			path: tests/AI/GameLoggerTest.php
 
 		-
-			message: '#^Cannot access offset ''perspective'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/AI/GameLoggerTest.php
-
-		-
 			message: '#^Cannot access offset ''type'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -2005,13 +1999,13 @@ parameters:
 			path: tests/AI/GameLoggerTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/AI/GameLoggerTest.php
 
 		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/AI/GameLoggerTest.php
@@ -2155,12 +2149,6 @@ parameters:
 			path: tests/Architecture/LayerDependenciesTest.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Architecture/LayerDependenciesTest.php
-
-		-
 			message: '#^Cannot call method getPositionalName\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -2185,7 +2173,7 @@ parameters:
 			path: tests/CLI/DevelopedRostersTest.php
 
 		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/CLI/DevelopedRostersTest.php
@@ -2209,18 +2197,6 @@ parameters:
 			path: tests/Controller/ApiControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Controller/ApiControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''positionals'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Controller/ApiControllerTest.php
-
-		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -2239,13 +2215,13 @@ parameters:
 			path: tests/Controller/ApiControllerTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 2
 			path: tests/Controller/ApiControllerTest.php
 
 		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Controller/ApiControllerTest.php
@@ -2269,7 +2245,7 @@ parameters:
 			path: tests/DTO/StavProKlientaTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/DTO/StavProKlientaTest.php
@@ -2287,7 +2263,7 @@ parameters:
 			path: tests/Engine/BallAndChainGrabTest.php
 
 		-
-			message: '#^Parameter \#2 \$string of method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, mixed given\.$#'
+			message: '#^Parameter \#2 \$string of static method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 2
 			path: tests/Engine/BlitzSurfingTest.php
@@ -2311,7 +2287,7 @@ parameters:
 			path: tests/Engine/BlockDieObranceKoucTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/BlockDieObranceKoucTest.php
@@ -2545,7 +2521,7 @@ parameters:
 			path: tests/Engine/StunnedTurnsFaceUpTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/StunnedTurnsFaceUpTest.php

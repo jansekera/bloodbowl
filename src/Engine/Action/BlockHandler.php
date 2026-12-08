@@ -668,7 +668,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         // P82: rana v blitzu stoji pole pohybu (pripadne GFI).
-        if (!empty($params['isBlitz'])) {
+        if (($params['isBlitz'] ?? false) === true) {
             $paid = $this->payBlitzBlock($state, $attacker, $events);
             $state = $paid['state'];
             if ($paid['outcome'] === 'fell') {
@@ -712,7 +712,7 @@ final class BlockHandler implements ActionHandlerInterface
                 //   r. 8669). V blitzu smi tedy dal bezet (r. 551-552); pole za ranu uz je zaplacene
                 //   (P82 vyse; rozhodl uzivatel 15.10.). Mimo blitz akce Block konci jako drive.
                 $attacker = $state->getPlayer($attackerId) ?? $attacker;
-                $state = $this->ukoncitRanu($state, $attacker, !empty($params['isBlitz']));
+                $state = $this->ukoncitRanu($state, $attacker, ($params['isBlitz'] ?? false) === true);
                 return ActionResult::success($state, $events);
             }
         }
@@ -729,7 +729,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         // Sily pro blok: Horns (+1 v blitzu), Dauntless, asistence -- viz `blockStrengths`
-        [$attStr, $defStr] = $this->blockStrengths($state, $attacker, $defender, !empty($params['hornsBonus']) ? 1 : 0, 0);
+        [$attStr, $defStr] = $this->blockStrengths($state, $attacker, $defender, ($params['hornsBonus'] ?? false) === true ? 1 : 0, 0);
 
         // Determine dice
         $diceInfo = $this->strCalc->getBlockDiceInfo($attStr, $defStr);
@@ -742,7 +742,7 @@ final class BlockHandler implements ActionHandlerInterface
             $faces[] = $this->rollBlockDie();
         }
 
-        $isBlitz = !empty($params['isBlitz']);
+        $isBlitz = ($params['isBlitz'] ?? false) === true;
         $activeSide = $state->getActiveTeam();
 
         // Create pending block for interactive resolution
@@ -845,7 +845,7 @@ final class BlockHandler implements ActionHandlerInterface
                         $attacker->getId(),
                         $defender->getId(),
                         $squares,
-                        faceIndex: (int) $index,
+                        faceIndex: $index,
                         standFirm: $odpovedi,
                     )), []);
                 }
@@ -875,7 +875,7 @@ final class BlockHandler implements ActionHandlerInterface
                 $defender->getId(),
                 $chosenFace,
                 ...$this->otazkaNaStandFirm($state, $attacker, $defender, $isBlitz, $odpovedi, $grabVolba, true, $kdo),
-                faceIndex: (int) $index,
+                faceIndex: $index,
                 answers: $odpovedi,
                 followUp: $followUpChoice,
                 grab: $grabVolba,
@@ -1740,7 +1740,7 @@ final class BlockHandler implements ActionHandlerInterface
             if ($currentState->getBall()->getCarrierId() === $attacker->getId()) {
                 $currentState = $currentState->withBall(BallState::carried($defenderPos, $attacker->getId()));
             } elseif ($this->odlozenyStrip === null && $this->odlozenyDav === null
-                && !$currentState->getBall()->isHeld() && $currentState->getBall()->getPosition()?->equals($defenderPos)) {
+                && !$currentState->getBall()->isHeld() && $currentState->getBall()->getPosition()?->equals($defenderPos) === true) {
                 // (odložený odraz po Strip Ballu / vhazování z davu se hází až po follow-upu níž)
                 // OPRAVENO 16.10.2026 (audit parity 08.10. bod (c), rozhodl uzivatel: „follow up chyta“;
                 //   C++ od 13.10., P194/6). Mic se odrazil na uvolnene pole behem odtlaceni -- hodem,
@@ -1984,7 +1984,7 @@ final class BlockHandler implements ActionHandlerInterface
             // tři pole odtlačení napřed: při shodě zón zůstává hráč "od útočníka"
             $sideStepSquares = $emptySquares;
             foreach ($kde->getAdjacentPositions() as $pos) {
-                if ($state->getPlayerAtPosition($pos) === null && !in_array($pos, $sideStepSquares, false)) {
+                if ($state->getPlayerAtPosition($pos) === null && !array_any($sideStepSquares, static fn(Position $q): bool => $q->equals($pos))) {
                     $sideStepSquares[] = $pos;
                 }
             }

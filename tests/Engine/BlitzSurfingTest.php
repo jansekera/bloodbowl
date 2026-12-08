@@ -102,7 +102,7 @@ final class BlitzSurfingTest extends TestCase
         // Just verify it completes — the scoring ensures safe paths win
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         self::assertTrue(
-            in_array('stab', $types) || in_array('block', $types),
+            in_array('stab', $types, true) || in_array('block', $types, true),
             'Expected either stab or block event',
         );
     }

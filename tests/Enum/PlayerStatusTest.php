@@ -9,13 +9,17 @@ use PHPUnit\Framework\TestCase;
 
 final class PlayerStatusTest extends TestCase
 {
+    // R2 (8.12.2026): hodnoty se ukládají do databáze — test hlídá, že se uložený řetězec přeloží na svůj případ (dřív
+    //   assertSame('x', Case->value): PHPStan je zná staticky, „vždy pravda“; `from()` při změně hodnoty hodí ValueError).
+    //   Úplnost případů hlídá PHPStan sám (přesné typy konstantního pole) — runtime kontrola počtu byla tautologie.
+    /** @var array<string, PlayerStatus> */
+    private const array STORED = ['active' => PlayerStatus::ACTIVE, 'injured' => PlayerStatus::INJURED, 'dead' => PlayerStatus::DEAD, 'retired' => PlayerStatus::RETIRED];
+
     public function testValues(): void
     {
-        self::assertSame('active', PlayerStatus::ACTIVE->value);
-        self::assertSame('injured', PlayerStatus::INJURED->value);
-        self::assertSame('dead', PlayerStatus::DEAD->value);
-        self::assertSame('retired', PlayerStatus::RETIRED->value);
-        self::assertCount(4, PlayerStatus::cases());
+        foreach (self::STORED as $value => $case) {
+            self::assertSame($case, PlayerStatus::from($value), $value);
+        }
     }
 
     public function testIsAvailable(): void
