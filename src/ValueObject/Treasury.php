@@ -28,7 +28,7 @@ final class Treasury
 
     public function spend(int $amount): self
     {
-        if (!$this->canAfford($amount)) {
+        if ($this->canAfford($amount) === false) {
             throw new InsufficientFundsException(
                 "Cannot spend {$amount}g, only {$this->gold}g available",
             );

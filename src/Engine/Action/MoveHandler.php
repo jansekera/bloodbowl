@@ -83,7 +83,7 @@ final class MoveHandler implements ActionHandlerInterface
         // Nosic pousti mic "in the square where they fall" (r. 678-679) -- mic se s nim
         //   presouva na pole padu driv, nez ho zraneni pripadne odnese ze hriste.
         $wasBallCarrier = $state->getBall()->getCarrierId() === $fallenPlayer->getId();
-        if ($wasBallCarrier) {
+        if ($wasBallCarrier === true) {
             $state = $state->withBall(BallState::carried($pole, $fallenPlayer->getId()));
         }
 
@@ -92,7 +92,7 @@ final class MoveHandler implements ActionHandlerInterface
         $state = $state->withPlayer($fallenPlayer);
         $events = array_merge($events, $injResult['events']);
 
-        if ($wasBallCarrier) {
+        if ($wasBallCarrier === true) {
             [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $fallenPlayer, $events);
         } else {
             // Spadl na pole, kde lezi volny mic (sel si pro nej a neuhnul / nedobehl):
@@ -133,7 +133,7 @@ final class MoveHandler implements ActionHandlerInterface
             $events = array_merge($events, $standUpResult['events']);
             $state = $standUpResult['state'];
 
-            if (!$standUpResult['success']) {
+            if ($standUpResult['success'] === false) {
                 // Failed stand-up: player stays prone, action done (not a turnover)
                 return ActionResult::success($state, $events);
             }
@@ -165,7 +165,7 @@ final class MoveHandler implements ActionHandlerInterface
 
             // Leap (ř. 8264-8277). OPRAVENO 10.11.2026 (P277, audit goblinů; parita s C++ move_handler.cpp resolveLeap):
             //   dřív bez GFI, bez Tentacles / Shadowing, bez přehozu, zóny u cíle v hodu a skok jen v rámci jedné cesty.
-            if ($step->isLeap()) {
+            if ($step->isLeap() === true) {
                 // Tentacles platí, když soupeř „attempts to dodge OR LEAP out of any of his tackle zones“ (ř. 8586-8587)
                 if ($from !== null && $this->chapadlaDrzi($currentState, $currentPlayer, $from, $events)) {
                     return ActionResult::success($currentState->withPlayer($currentPlayer->withHasMoved(true)), $events);
@@ -179,7 +179,7 @@ final class MoveHandler implements ActionHandlerInterface
                 $roll = $this->dice->rollD6();
                 $success = $roll >= $leapTarget;
                 $events[] = GameEvent::leap($playerId, $leapTarget, $roll, $success);
-                if (!$success) {
+                if ($success === false) {
                     // P294 krok 5c: Pro → týmový přehoz (ř. 929-931); kouče-člověka se zeptá přehráním (dřív dialog P289)
                     $success = $this->prehoz(
                         $currentState,
@@ -192,7 +192,7 @@ final class MoveHandler implements ActionHandlerInterface
                         static fn(int $r, bool $ok) => GameEvent::leap($playerId, $leapTarget, $r, $ok),
                     );
                 }
-                if (!$success) {
+                if ($success === false) {
                     return $this->skokSelhal($currentState, $currentPlayer, $to, $events);
                 }
                 $konec = $this->dokoncitSkok($currentState, $currentPlayer, $from, $to, $gfiSkoku, $events);
@@ -216,7 +216,7 @@ final class MoveHandler implements ActionHandlerInterface
             }
 
             // Dodge roll
-            if ($step->requiresDodge()) {
+            if ($step->requiresDodge() === true) {
                 // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break
                 //   Tackle je 1x za kolo, takze cil uhybu uz nelze brat
                 //   predpocitany z cesty -- ta se pocita pred prvnim krokem,
@@ -227,7 +227,7 @@ final class MoveHandler implements ActionHandlerInterface
                     ? $this->tzCalc->calculateDodgeTarget($currentState, $currentPlayer, $to, $from)
                     : $step->getDodgeTarget();
 
-                if ($breakTackleTed) {
+                if ($breakTackleTed === true) {
                     $currentPlayer = $currentPlayer->withBreakTackleUsedThisTurn(true);
                     $currentState = $currentState->withPlayer($currentPlayer);
                 }
@@ -236,24 +236,24 @@ final class MoveHandler implements ActionHandlerInterface
                 $success = $roll >= $target;
                 $events[] = GameEvent::dodgeAttempt($playerId, $target, $roll, $success);
 
-                if (!$success) {
+                if ($success === false) {
                     // Try Dodge skill reroll (negated by adjacent enemy with Tackle)
                     // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 960-962, 8089-8090):
                     //   "the player may only re-roll one failed Dodge roll per turn".
                     //   Do ted slo Dodgem zachranit kazdy uhyb v tahu.
                     $skillRerollUsed = false;
-                    if ($currentPlayer->hasSkill(SkillName::Dodge) && !$currentPlayer->isDodgeUsedThisTurn()) {
+                    if ($currentPlayer->hasSkill(SkillName::Dodge) && $currentPlayer->isDodgeUsedThisTurn() === false) {
                         $tackleNegatesDodge = false;
                         if ($from !== null) {
                             foreach ($this->tzCalc->getMarkingPlayers($currentState, $from, $currentPlayer->getTeamSide()) as $marker) {
-                                if ($marker->hasSkill(SkillName::Tackle)) {
+                                if ($marker->hasSkill(SkillName::Tackle) === true) {
                                     $tackleNegatesDodge = true;
                                     break;
                                 }
                             }
                         }
 
-                        if (!$tackleNegatesDodge) {
+                        if ($tackleNegatesDodge === false) {
                             $skillRerollUsed = true;
                             $currentPlayer = $currentPlayer->withDodgeUsedThisTurn(true);
                             $currentState = $currentState->withPlayer($currentPlayer);
@@ -267,7 +267,7 @@ final class MoveHandler implements ActionHandlerInterface
                     // P294 krok 5b: Pro → týmový přehoz (Loner) jedním žebříčkem; kouče-člověka se zeptá přehráním
                     //   (dřív dialog uprostřed akce a vlastní kopie žebříčku). ⛔ 18.09.2026: r. 926 — po Dodge přehozu
                     //   už ani Pro, ani týmový (jedna kostka nejvýš jednou).
-                    if (!$success && !$skillRerollUsed) {
+                    if ($success === false && $skillRerollUsed === false) {
                         $success = $this->prehoz(
                             $currentState,
                             $currentPlayer,
@@ -281,7 +281,7 @@ final class MoveHandler implements ActionHandlerInterface
                     }
                 }
 
-                if (!$success) {
+                if ($success === false) {
                     // Failed dodge - player falls, turnover
                     $events[] = GameEvent::playerFell($playerId);
                     $events[] = GameEvent::turnover('Failed dodge');
@@ -298,7 +298,7 @@ final class MoveHandler implements ActionHandlerInterface
                 // Diving Tackle: after successful dodge, DT player goes prone
                 if ($from !== null) {
                     foreach ($this->tzCalc->getMarkingPlayers($currentState, $from, $currentPlayer->getTeamSide()) as $marker) {
-                        if (!$marker->hasSkill(SkillName::DivingTackle)) {
+                        if ($marker->hasSkill(SkillName::DivingTackle) === false) {
                             continue;
                         }
                         $dtPlayer = $marker->withState(PlayerState::PRONE);
@@ -316,7 +316,7 @@ final class MoveHandler implements ActionHandlerInterface
             }
 
             // GFI roll
-            if ($step->isGfi()) {
+            if ($step->isGfi() === true) {
                 $gfiThreshold = $currentState->getWeather() === Weather::BLIZZARD ? 3 : 2;
                 $roll = $this->dice->rollD6();
                 $success = $roll >= $gfiThreshold;
@@ -326,7 +326,7 @@ final class MoveHandler implements ActionHandlerInterface
                 // ⛔ OPRAVA 18.09.2026: `rules_bb2016.txt` r. 8540-8541 -- "A player may
                 //   only use the Sure Feet skill once per turn." Limit chybel.
                 $skillRerollUsedGfi = false;
-                if (!$success && $currentPlayer->hasSkill(SkillName::SureFeet) && !$currentPlayer->isSureFeetUsedThisTurn()) {
+                if ($success === false && $currentPlayer->hasSkill(SkillName::SureFeet) && $currentPlayer->isSureFeetUsedThisTurn() === false) {
                     $skillRerollUsedGfi = true;
                     $currentPlayer = $currentPlayer->withSureFeetUsedThisTurn(true);
                     $currentState = $currentState->withPlayer($currentPlayer);
@@ -337,7 +337,7 @@ final class MoveHandler implements ActionHandlerInterface
                 }
 
                 // P294 krok 5b: jako úhyb — po Sure Feet už nic (ř. 926), jinak Pro → týmový přehoz, kouč přehráním
-                if (!$success && !$skillRerollUsedGfi) {
+                if ($success === false && $skillRerollUsedGfi === false) {
                     $success = $this->prehoz(
                         $currentState,
                         $currentPlayer,
@@ -350,7 +350,7 @@ final class MoveHandler implements ActionHandlerInterface
                     );
                 }
 
-                if (!$success) {
+                if ($success === false) {
                     // Failed GFI - player falls, turnover
                     $events[] = GameEvent::playerFell($playerId);
                     $events[] = GameEvent::turnover('Failed Going For It');
@@ -422,7 +422,7 @@ final class MoveHandler implements ActionHandlerInterface
         $total = $roll + $hrac->getStats()->getStrength() - $grabber->getStats()->getStrength();
         $escaped = $total > 5;
         $events[] = GameEvent::tentacles($hrac->getId(), $grabber->getId(), $roll, $total, $escaped);
-        return !$escaped;
+        return $escaped === false;
     }
 
     /**
@@ -434,13 +434,13 @@ final class MoveHandler implements ActionHandlerInterface
     private function stin(GameState $state, MatchPlayerDTO $hrac, Position $from, array &$events): GameState
     {
         foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if (!$marker->hasSkill(SkillName::Shadowing)) {
+            if ($marker->hasSkill(SkillName::Shadowing) === false) {
                 continue;
             }
             $shadowRoll = $this->dice->rollD6() + $this->dice->rollD6();
             $followed = ($shadowRoll + $hrac->getStats()->getMovement() - $marker->getStats()->getMovement()) <= 7;
             $events[] = GameEvent::shadowing($marker->getId(), $hrac->getId(), $shadowRoll, $followed);
-            if ($followed) {
+            if ($followed === true) {
                 $state = $state->withPlayer($marker->withPosition($from));
             }
             break; // jen jeden pokus
@@ -457,7 +457,7 @@ final class MoveHandler implements ActionHandlerInterface
     private function zvednoutNaPoli(GameState &$state, MatchPlayerDTO &$hrac, Position $to, array &$events): ?ActionResult
     {
         $ball = $state->getBall();
-        if ($ball->isHeld() || $ball->getPosition() === null || !$ball->getPosition()->equals($to)) {
+        if ($ball->isHeld() || $ball->getPosition() === null || $ball->getPosition()->equals($to) === false) {
             return null;
         }
         $playerId = $hrac->getId();
@@ -466,7 +466,7 @@ final class MoveHandler implements ActionHandlerInterface
         $pickupResult = $this->ballResolver->resolvePickup($state, $hrac, true);
         $events = array_merge($events, $pickupResult['events']);
         $state = $pickupResult['state'];
-        if (!$pickupResult['success']) {
+        if ($pickupResult['success'] === false) {
             $events[] = GameEvent::turnover('Failed pickup');
             $state = $state->withPlayer(($state->getPlayer($playerId) ?? $hrac)->withHasMoved(true)->withHasActed(true));
 
@@ -505,14 +505,14 @@ final class MoveHandler implements ActionHandlerInterface
             $roll = $this->dice->rollD6();
             $success = $roll >= $gfiCil;
             $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-            if (!$success && $hrac->hasSkill(SkillName::SureFeet) && !$hrac->isSureFeetUsedThisTurn()) {
+            if ($success === false && $hrac->hasSkill(SkillName::SureFeet) && $hrac->isSureFeetUsedThisTurn() === false) {
                 $hrac = $hrac->withSureFeetUsedThisTurn(true);
                 $state = $state->withPlayer($hrac);
                 $roll = $this->dice->rollD6();
                 $success = $roll >= $gfiCil;
                 $events[] = GameEvent::rerollUsed($playerId, 'Sure Feet');
                 $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-            } elseif (!$success) {
+            } elseif ($success === false) {
                 $success = $this->prehoz(
                     $state,
                     $hrac,
@@ -524,7 +524,7 @@ final class MoveHandler implements ActionHandlerInterface
                     static fn(int $r, bool $ok) => GameEvent::gfiAttempt($playerId, $r, $ok),
                 );
             }
-            if (!$success) {
+            if ($success === false) {
                 return $this->skokSelhal($state, $hrac, $to, $events);
             }
         }
@@ -604,7 +604,7 @@ final class MoveHandler implements ActionHandlerInterface
             //   Týž žebříček jako úhyb a GFI (Pro → týmový přehoz, Loner; kouče-člověka se zeptá). Vzor: C++ `attemptRoll`.
             // `$aiNeprehazuje` (rozhodnutí uživatele 20.11., P86 otázka 9): blitz na cíl mimo dosah i po vstání -- AI
             //   přehoz neutratí; kouče-člověka se zeptá vždy (ř. 929-933: přehoz je volba kouče).
-            if (!$success && !($aiNeprehazuje && !$this->coach->decides($player->getTeamSide()))) {
+            if ($success === false && ($aiNeprehazuje && $this->coach->decides($player->getTeamSide()) === false) === false) {
                 $success = $this->prehoz(
                     $state,
                     $player,
@@ -616,7 +616,7 @@ final class MoveHandler implements ActionHandlerInterface
                     static fn(int $r, bool $o): GameEvent => GameEvent::standUp($playerId, $r, $o),
                 );
             }
-            if (!$success) {
+            if ($success === false) {
                 // nevstal: leží dál, akce končí, turnover to není (ř. 694-695)
                 $state = $state->withPlayer($player->withHasMoved(true)->withHasActed(true));
                 return ['state' => $state, 'events' => $events, 'success' => false];

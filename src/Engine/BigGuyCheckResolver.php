@@ -62,9 +62,9 @@ final class BigGuyCheckResolver
         ActionType $action,
         DiceRollerInterface $dice,
     ): ?array {
-        if (self::hasRerollableCheck($player)) {
+        if (self::hasRerollableCheck($player) === true) {
             $r = $this->judgeRerollableCheck($state, $player, $action, $dice->rollD6());
-            if (!isset($r['reroll'])) {
+            if (isset($r['reroll']) === false) {
                 return $r;
             }
 
@@ -76,11 +76,11 @@ final class BigGuyCheckResolver
         //   Action** with this player, roll a D6." Tedy i na BLOCK, BLITZ,
         //   PASS, HAND-OFF a FOUL -- Treeman doted blokoval bez rizika.
         //   A hazi se jen dokud nezakorenil (pak uz je stav dany).
-        if ($player->hasSkill(SkillName::TakeRoot) && !$player->isRooted()) {
+        if ($player->hasSkill(SkillName::TakeRoot) && $player->isRooted() === false) {
             return $this->resolveTakeRoot($state, $player, $action, $dice);
         }
 
-        if ($player->hasSkill(SkillName::Bloodlust) && !$player->isBloodlustHungry()) {
+        if ($player->hasSkill(SkillName::Bloodlust) && $player->isBloodlustHungry() === false) {
             return $this->resolveBloodlust($state, $player, $action, $dice);
         }
 
@@ -105,17 +105,17 @@ final class BigGuyCheckResolver
     private function judgeRerollableCheck(GameState $state, MatchPlayerDTO $player, ActionType $action, int $roll, bool $zapsatUspech = false): ?array
     {
         // P306 A1: událost úspěchu vzniká, jen když se zapíše — log akce bere události podle vzniku (dřív vznikla vždy)
-        if ($player->hasSkill(SkillName::BoneHead)) {
+        if ($player->hasSkill(SkillName::BoneHead) === true) {
             $r = $this->resolveBoneHead($state, $player, $roll);
             $uspech = static fn(): GameEvent => GameEvent::boneHeadPass($player->getId(), $roll);
-        } elseif ($player->hasSkill(SkillName::ReallyStupid)) {
+        } elseif ($player->hasSkill(SkillName::ReallyStupid) === true) {
             $r = $this->resolveReallyStupid($state, $player, $roll);
             $uspech = fn(): GameEvent => GameEvent::reallyStupidPass($player->getId(), $roll, $this->hasReallyStupidSupport($state, $player));
         } else {
             $r = $this->resolveWildAnimal($state, $player, $action, $roll);
             $uspech = static fn(): GameEvent => GameEvent::wildAnimalPass($player->getId(), $roll);
         }
-        if (!$zapsatUspech || isset($r['reroll'])) {
+        if ($zapsatUspech === false || isset($r['reroll'])) {
             return $r;
         }
 
@@ -137,13 +137,13 @@ final class BigGuyCheckResolver
         $kontrola = $neuspech['reroll'];
         $udalosti = $neuspech['events'];
         $res = ThrowReroll::proThenTeam($dice, $state, $player, $player->getTeamSide(), true, $udalosti, $this->coach, $kontrola['type'], $kontrola['roll'], $kontrola['target'], $player->getPosition());
-        if (!$res['rerolled'] && $res['state'] === $state) {
+        if ($res['rerolled'] === false && $res['state'] === $state) {
             // nic se neutratilo (AI, kouč odmítl, není čím) ⇒ platí původní vyhodnocení beze změny (/simplify P306)
             unset($neuspech['reroll']);
 
             return $neuspech;
         }
-        if (!$res['rerolled']) {
+        if ($res['rerolled'] === false) {
             // Pro nevyšel (stav se změnil): platí původní hod; událost neúspěchu už je v `$udalosti` (u otázky) ⇒ události druhého vyhodnocení se
             //   zahodí, mimo log akce (P306 A1)
             $znovu = GameEvent::bezLogu(fn(): ?array => $this->judgeRerollableCheck($res['state'], $res['thrower'], $action, $kontrola['roll'])) ?? [];
@@ -169,7 +169,7 @@ final class BigGuyCheckResolver
         if ($roll >= 2) {
             // r. 7985-7986: „**until he manages to roll a 2 or better** at the
             //   start of a future Action" -- uspesny hod stav UKONCUJE.
-            if ($player->isBigGuyStupefied()) {
+            if ($player->isBigGuyStupefied() === true) {
                 $state = $state->withPlayer(
                     $player->withBigGuyStupefied(false)->withLostTacklezones(false),
                 );
@@ -353,7 +353,7 @@ final class BigGuyCheckResolver
         $state = $state->withPlayer($player);
         $events = [GameEvent::takeRoot($player->getId(), $roll, true)];
 
-        if ($mayStillAct) {
+        if ($mayStillAct === true) {
             // Zakorenil, ale akci smi dokoncit -- jen se nehne.
             return [
                 'state' => $state,
@@ -398,7 +398,7 @@ final class BigGuyCheckResolver
         $events = [GameEvent::bloodlustHungry($player->getId(), $roll)];
         $blokBezThralla = $action === ActionType::BLOCK && $this->findAdjacentThrall($state, $player) === null;
 
-        return ['state' => $state, 'events' => $events, 'proceed' => !$blokBezThralla];
+        return ['state' => $state, 'events' => $events, 'proceed' => $blokBezThralla === false];
     }
 
     /**
@@ -426,7 +426,7 @@ final class BigGuyCheckResolver
             }
             $state = $state->withPlayer($bitten);
             $events = array_merge([GameEvent::bloodlustBite($vampire->getId(), $thrall->getId(), 1)], $inj['events']);
-            if ($thrallHadBall) {
+            if ($thrallHadBall === true) {
                 [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $bitten, $events);
             }
 
@@ -460,7 +460,7 @@ final class BigGuyCheckResolver
                 continue;
             }
             // Thrall = any teammate without Bloodlust (non-Vampire)
-            if ($teammate->hasSkill(SkillName::Bloodlust)) {
+            if ($teammate->hasSkill(SkillName::Bloodlust) === true) {
                 continue;
             }
             $teammatePos = $teammate->getPosition();
@@ -507,10 +507,10 @@ final class BigGuyCheckResolver
             // ⚠️ C++ to ma spravne (`big_guy_handler.cpp:44-62`) a je tam
             //   i vlastni poznamka M3b, ze `lostTacklezones` se tu naopak
             //   kontrolovat NEMA -- pravidlo o tacklezonach nic nerika.
-            if (!$teammate->getState()->canAct()) {
+            if ($teammate->getState()->canAct() === false) {
                 continue;
             }
-            if ($teammate->hasSkill(SkillName::ReallyStupid)) {
+            if ($teammate->hasSkill(SkillName::ReallyStupid) === true) {
                 continue;
             }
             $teammatePos = $teammate->getPosition();

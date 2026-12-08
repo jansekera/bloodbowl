@@ -31,7 +31,7 @@ final class ThrowTeamMateAiTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 3, 1, id: 12)
             ->withBallCarried(2);
         $s = $b->build();
-        if ($prihravkaPouzita) {
+        if ($prihravkaPouzita === true) {
             $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withPassUsed());
         }
         return $s;

@@ -115,7 +115,7 @@ final class Coach
      */
     public function juggernaut(TeamSide $strana, int $attackerId, int $defenderId, bool $aiPush, GameState $stav): bool
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return $aiPush;
         }
 
@@ -131,7 +131,7 @@ final class Coach
      */
     public function pilingOn(TeamSide $strana, int $attackerId, int $defenderId, bool $armour, bool $ai, GameState $stav): bool
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return $ai;
         }
 
@@ -147,7 +147,7 @@ final class Coach
      */
     public function wrestle(TeamSide $strana, int $playerId, int $opponentId, bool $ai, GameState $stav): bool
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return $ai;
         }
         $a = array_shift($this->wrestle) ?? throw (new WrestleQuestion($playerId, $opponentId))->naStavu($stav);
@@ -165,7 +165,7 @@ final class Coach
      */
     public function sideStep(TeamSide $strana, int $playerId, array $squares, Position $ai, GameState $stav): Position|false
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return $ai;
         }
         if ($this->sideStep === []) {
@@ -204,7 +204,7 @@ final class Coach
      */
     public function bombTarget(TeamSide $strana, int $playerId, \Closure $targets, array $suggested, GameState $stav): array
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return $suggested;   // P306 A5: AI hodí, kam radí engine
         }
 
@@ -221,7 +221,7 @@ final class Coach
      */
     public function referee(TeamSide $strana, int $playerId, bool $canBribe, bool $canArgue, GameState $stav): array
     {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             return ['bribe' => true, 'argue' => true];   // P306 A5: AI použije, co jde
         }
 
@@ -263,7 +263,7 @@ final class Coach
         GameState $stav,
         ?Position $kam = null,
     ): string {
-        if (!$this->decides($strana)) {
+        if ($this->decides($strana) === false) {
             // P306 A5: odpověď AI na jednom místě — Pro (dokud nepadl), jinak týmový přehoz (dřív druhá uzávěra
             //   v ThrowReroll); kontroly velkých hráčů AI nepřehazuje (parita s C++ P130; review P306: dřív větev
             //   v BigGuyCheckResolver)
@@ -271,7 +271,7 @@ final class Coach
                 return 'decline';
             }
 
-            return ($pro && !$proFailed) ? 'pro' : 'team_reroll';
+            return ($pro && $proFailed === false) ? 'pro' : 'team_reroll';
         }
         $a = array_shift($this->rerolls)
             ?? throw (new RerollQuestion($playerId, $rollType, $roll, $target, $pro, $team, $proFailed, $kam))->naStavu($stav);

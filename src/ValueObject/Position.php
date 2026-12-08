@@ -32,7 +32,7 @@ final class Position
 
     public function isInEndZone(bool $home): bool
     {
-        if (!$this->isOnPitch()) {
+        if ($this->isOnPitch() === false) {
             return false;
         }
 
@@ -41,7 +41,7 @@ final class Position
 
     public function isInWideZone(): bool
     {
-        if (!$this->isOnPitch()) {
+        if ($this->isOnPitch() === false) {
             return false;
         }
 
@@ -72,7 +72,7 @@ final class Position
                 }
 
                 $pos = new self($this->x + $dx, $this->y + $dy);
-                if ($pos->isOnPitch()) {
+                if ($pos->isOnPitch() === true) {
                     $positions[] = $pos;
                 }
             }

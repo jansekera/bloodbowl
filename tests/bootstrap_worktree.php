@@ -7,12 +7,12 @@ declare(strict_types=1);
 // zdejšího `src/`. Použití: phpunit --bootstrap tests/bootstrap_worktree.php
 require __DIR__ . '/../vendor/autoload.php';
 spl_autoload_register(static function (string $class): void {
-    if (!str_starts_with($class, 'App\\')) {
+    if (str_starts_with($class, 'App\\') === false) {
         return;
     }
     $rel = str_replace('\\', '/', substr($class, 4)) . '.php';
     $file = __DIR__ . '/../src/' . $rel;
-    if (is_file($file)) {
+    if (is_file($file) === true) {
         require $file;
     }
 }, true, true);

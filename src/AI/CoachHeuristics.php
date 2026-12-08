@@ -99,7 +99,7 @@ final class CoachHeuristics
     public static function nosic(GameState $state, TeamSide $side): ?MatchPlayerDTO
     {
         $ball = $state->getBall();
-        if (!$ball->isHeld() || $ball->getCarrierId() === null) {
+        if ($ball->isHeld() === false || $ball->getCarrierId() === null) {
             return null;
         }
         $nosic = $state->getPlayer($ball->getCarrierId());
@@ -228,7 +228,7 @@ final class CoachHeuristics
         ?Position $odkud = null,
         int $bonusUtocnika = 0,
     ): array {
-        if ($odkud !== null && $utocnik->getPosition() !== null && !$odkud->equals($utocnik->getPosition())) {
+        if ($odkud !== null && $utocnik->getPosition() !== null && $odkud->equals($utocnik->getPosition()) === false) {
             $utocnik = $utocnik->withPosition($odkud);
             $state = $state->withPlayer($utocnik);
         }
@@ -273,10 +273,10 @@ final class CoachHeuristics
         $naNosice = $state->getBall()->isHeld() && $state->getBall()->getCarrierId() === $obrance->getId();
         $projde = static fn(int $signed): bool => $signed > -2 || ($signed === -2 && $naNosice);
         $horns = $utocnik->hasSkill(SkillName::Horns) ? 1 : 0;
-        if ($projde(self::kostkyBloku($str, $state, $utocnik, $obrance, 0, $dopad, $horns)['signed'])) {
+        if ($projde(self::kostkyBloku($str, $state, $utocnik, $obrance, 0, $dopad, $horns)['signed']) === true) {
             return true;
         }
-        if (!$utocnik->hasSkill(SkillName::Dauntless)) {
+        if ($utocnik->hasSkill(SkillName::Dauntless) === false) {
             return false;
         }
         $rozdil = $obrance->getStats()->getStrength() - ($utocnik->getStats()->getStrength() + $horns);
@@ -311,7 +311,7 @@ final class CoachHeuristics
         $pocet = max(1, $kostky['count']);
 
         // Utocnik si vybira => turnover jen kdyz jsou SPATNE VSECHNY kostky.
-        if ($kostky['attackerChooses']) {
+        if ($kostky['attackerChooses'] === true) {
             return $naKostku ** $pocet;
         }
 
@@ -382,11 +382,11 @@ final class CoachHeuristics
             if ($kdo === null || $kdo->getState() !== PlayerState::STANDING) {
                 continue;
             }
-            if ($kdo->getTeamSide() !== $strana || !$posledni
+            if ($kdo->getTeamSide() !== $strana || $posledni === false
                 || self::doKoncoveZony($strana, $t['x']) >= self::doKoncoveZony($strana, $odkud->getX())) {
                 continue;
             }
-            if (!$state->maHraceDo($strana->opponent(), $pos, self::HAIL_MARY_VOLNO, true)) {
+            if ($state->maHraceDo($strana->opponent(), $pos, self::HAIL_MARY_VOLNO, true) === false) {
                 $cile[] = $t;
             }
         }
@@ -412,7 +412,7 @@ final class CoachHeuristics
         $np = $nosic?->getPosition();
         // kdo smí koho hodit: RulesEngine::getThrowTeamMateTargets (simplify 9.11.: dřív tu vlastní kopie podmínek)
         if ($odkud === null || $nosic === null || $np === null || $state->getTeamState($strana)->isPassUsedThisTurn()
-            || !in_array($nosic, $rules->getThrowTeamMateTargets($state, $hazec), true)) {
+            || in_array($nosic, $rules->getThrowTeamMateTargets($state, $hazec), true) === false) {
             return null;
         }
         $nejDal = self::doKoncoveZony($strana, $np->getX()) - self::TTM_MIN_ZISK + 1;
@@ -422,7 +422,7 @@ final class CoachHeuristics
             for ($dy = -7; $dy <= 7; $dy++) {
                 $t = new Position($odkud->getX() + $dx, $odkud->getY() + $dy);
                 // levné kontroly napřed; zóny jen kandidátovi, který se s nejlepším porovná
-                if (!$t->isOnPitch() || ThrowTarget::ttm($odkud, $t) === null) {
+                if ($t->isOnPitch() === false || ThrowTarget::ttm($odkud, $t) === null) {
                     continue;
                 }
                 $d = self::doKoncoveZony($strana, $t->getX());

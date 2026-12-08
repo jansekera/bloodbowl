@@ -60,10 +60,10 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         }
 
         // Validate
-        if (!$thrower->hasSkill(SkillName::ThrowTeamMate)) {
+        if ($thrower->hasSkill(SkillName::ThrowTeamMate) === false) {
             throw new \InvalidArgumentException('Thrower must have Throw Team-Mate skill');
         }
-        if (!$projectile->hasSkill(SkillName::RightStuff)) {
+        if ($projectile->hasSkill(SkillName::RightStuff) === false) {
             throw new \InvalidArgumentException('Target must have Right Stuff skill');
         }
 
@@ -94,17 +94,17 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         $events = [];
 
         // Always Hungry: roll D6, on 1 = eat thrown player (removed, Injured)
-        if ($thrower->hasSkill(SkillName::AlwaysHungry)) {
+        if ($thrower->hasSkill(SkillName::AlwaysHungry) === true) {
             $hungryRoll = $this->dice->rollD6();
             $eaten = $hungryRoll === 1;
 
             // P259 (review dávky 7.11.2026): napřed Pro, teprve pak týmový přehoz s Lonerem — jako C++ (attemptRoll);
             //   společný žebříček ThrowReroll (jeden hod = jeden přehoz, r. 925-927).
-            if ($eaten) {
+            if ($eaten === true) {
                 $res = ThrowReroll::proThenTeam($this->dice, $state, $thrower, $activeSide, true, $events, $this->coach, RollType::ALWAYS_HUNGRY, $hungryRoll, 2);
                 $state = $res['state'];
                 $thrower = $res['thrower'];
-                if ($res['rerolled']) {
+                if ($res['rerolled'] === true) {
                     $hungryRoll = $this->dice->rollD6();
                     $eaten = $hungryRoll === 1;
                 }
@@ -112,7 +112,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
 
             $events[] = GameEvent::alwaysHungry($thrower->getId(), $targetId, $hungryRoll, $eaten);
 
-            if ($eaten) {
+            if ($eaten === true) {
                 // `rules_bb2016.txt` r. 7786-7795: na 1 se ho POKUSI sezrat a hazi se
                 //   znovu. Druha 1 = snezen: MRTVY bez lekarnika a Regeneration, mic se
                 //   rozptyli jednou z JEHO pole. 2-6 = vysmekne se a hod je fumble.
@@ -123,7 +123,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
                 $projectilePos = $projectile->getPosition();
                 $meMic = $state->getBall()->getCarrierId() === $targetId;
 
-                if (!$snezen) {
+                if ($snezen === false) {
                     // Fumble: hozeny dopada na pole, kde stal (r. 8613).
                     $puvodni = $projectilePos ?? $throwerPos;
                     return $this->resolveLanding($state, $projectile, $puvodni, $meMic, $events, $puvodni);
@@ -161,17 +161,17 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         // P283 (audit goblinů 10.11.2026): ř. 929-931 týmový přehoz smí přehodit kterýkoli hod. Přesný hod je tu vždy
         //   nepřesný (ř. 8609-8612), takže přehazuje se jen fumble — Pass, jinak Pro → týmový (Loner). Parita
         //   s C++ ttm_handler.cpp (rerollThrow).
-        if ($fumble) {
+        if ($fumble === true) {
             $res = ThrowReroll::reroll($this->dice, $state, $thrower, $activeSide, true, $events, $this->coach, RollType::TTM, $roll, max(2, 2 - $modifikator), SkillName::Pass);
             $state = $res['state'];
             $thrower = $res['thrower'];
             $prehozeno = $res['rerolled'];
-            if ($prehozeno) {
+            if ($prehozeno === true) {
                 $roll = $this->dice->rollD6();
                 $fumble = $roll === 1 || ($roll + $modifikator) <= 1;
             }
         }
-        $accurate = !$fumble && $roll >= $accuracyTarget;
+        $accurate = $fumble === false && $roll >= $accuracyTarget;
 
         $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
         $events[] = GameEvent::throwTeamMate($throwerId, $targetId, $roll, $resultStr);
@@ -179,7 +179,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         // Remove projectile from pitch temporarily
         $projectileHadBall = $state->getBall()->getCarrierId() === $targetId;
 
-        if ($fumble) {
+        if ($fumble === true) {
             // ⛔ OPRAVA 21.09.2026 (3/3): r. 8613 -- "**A fumbled team-mate will
             //   land in the square he originally occupied.**" Do ted se
             //   rozptyloval o jedno pole od hazece.
@@ -213,7 +213,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         $pos = $target;
         for ($i = 0; $i < 3; $i++) {
             $next = $this->rozptylHozeneho($pos, $target, $projectile);
-            if (!$next->isOnPitch()) {
+            if ($next->isOnPitch() === false) {
                 return [$next, $pos];
             }
             $pos = $next;
@@ -231,7 +231,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
      */
     private function rozptylHozeneho(Position $pos, Position $cil, MatchPlayerDTO $projectile): Position
     {
-        if (!$projectile->hasSkill(SkillName::Swoop)) {
+        if ($projectile->hasSkill(SkillName::Swoop) === false) {
             return $this->scatterCalc->scatterOnce($pos, $this->dice->rollD8());
         }
         $vpred = $projectile->getTeamSide() === \App\Enum\TeamSide::HOME ? 1 : -1;
@@ -268,7 +268,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         bool $srazenSpoluhrac = false,
     ): ActionResult {
         // Off pitch → crowd surf
-        if (!$landingPos->isOnPitch()) {
+        if ($landingPos->isOnPitch() === false) {
             $events[] = GameEvent::crowdSurf($projectile->getId());
             $projectile = $projectile->withPosition(null);
             $state = $state->withPlayer($projectile);
@@ -281,7 +281,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
             //   player was in before he was pushed off the pitch."
             //   Do ted tady mic ZMIZEL (`BallState::offPitch()`).
             $throwInFrom = $scatterOrigin;
-            if ($hadBall) {
+            if ($hadBall === true) {
                 if ($throwInFrom !== null && $throwInFrom->isOnPitch()) {
                     $state = $state->withBall(BallState::onGround($throwInFrom));
                     $throwIn = $this->ballResolver->resolveThrowIn($state, $throwInFrom, $landingPos);
@@ -308,7 +308,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
             //   „A player **with the ball** is thrown ... and fails to land
             //   successfully."
             // ⇒ Hozeny hrac bez mice, ktery skonci u davu, kolo nekonci.
-            if (!$hadBall && !$srazenSpoluhrac) {
+            if ($hadBall === false && $srazenSpoluhrac === false) {
                 return ActionResult::success($state, $events);
             }
 
@@ -321,7 +321,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         //   being thrown will scatter one more square … he cannot land on more than one player“. C++ ttm_handler.cpp.
         $occupant = $state->getPlayerAtPosition($landingPos);
         if ($occupant !== null && $occupant->getId() !== $projectile->getId()) {
-            if (!$naHraci) {
+            if ($naHraci === false) {
                 // P281: sražený spoluhráč = turnover (ř. 366-367) — vyhlásí se až na konci dopadu
                 $srazenSpoluhrac = $occupant->getTeamSide() === $state->getActiveTeam();
                 $events[] = GameEvent::playerFell($occupant->getId());
@@ -339,7 +339,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         $state = $state->withPlayer($projectile);
 
         // Move ball with player if carried
-        if ($hadBall) {
+        if ($hadBall === true) {
             $state = $state->withBall(BallState::carried($landingPos, $projectile->getId()));
         }
 
@@ -351,12 +351,12 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
 
         // Right Stuff ř. 8421-8431: na přistání se nehází, když dopadl na hráče — pak rovnou leží (P278)
         $landingSuccess = false;
-        if (!$naHraci) {
+        if ($naHraci === false) {
             $landingRoll = $this->dice->rollD6();
             $landingSuccess = $landingRoll >= $landingTarget;
             // P283: týmový přehoz i na přistání (ř. 929-931) — Pro → týmový (Loner), parita s C++ attemptRoll
             $events[] = GameEvent::ttmLanding($projectile->getId(), $landingRoll, $landingSuccess);
-            if (!$landingSuccess) {
+            if ($landingSuccess === false) {
                 $id = $projectile->getId();
                 $res = ThrowReroll::prehoditNaCil($this->dice, $state, $projectile, true, $events, $this->coach, RollType::TTM_LANDING, $landingRoll, $landingTarget, udalost: static fn(int $r, bool $ok): GameEvent => GameEvent::ttmLanding($id, $r, $ok));
                 $state = $res['state'];
@@ -365,7 +365,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
             }
         }
 
-        if (!$landingSuccess) {
+        if ($landingSuccess === false) {
             // Failed landing: prone + armor roll
             $projectile = $projectile->withState(PlayerState::PRONE);
             $state = $state->withPlayer($projectile);
@@ -376,7 +376,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
             $events = array_merge($events, $injResult['events']);
 
             // Ball drops if carried
-            if ($hadBall) {
+            if ($hadBall === true) {
                 $state = $state->withBall(BallState::onGround($landingPos));
                 $bounceResult = $this->ballResolver->resolveBounce($state, $landingPos);
                 $events = array_merge($events, $bounceResult['events']);
@@ -390,11 +390,11 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
 
         // Hozeny dopadl na pole s volnym micem: zvednout ho nesmi, mic odskoci a turnover
         //   to neni (`rules_bb2016.txt` r. 441-444) -- viz `bounceLooseBallUnderPlayer`.
-        if (!$hadBall) {
+        if ($hadBall === false) {
             [$state, $events] = $this->ballResolver->bounceLooseBallUnderPlayer($state, $landingPos, $events);
         }
 
-        if ($srazenSpoluhrac) {
+        if ($srazenSpoluhrac === true) {
             $events[] = GameEvent::turnover('Thrown player knocked down a team-mate');
             return ActionResult::turnover($state->withTurnoverPending(true), $events);
         }

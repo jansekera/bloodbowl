@@ -39,7 +39,7 @@ final class PilingOnTest extends TestCase
     private function stav(int $prehozy = 1, array $navic = [], int $avUtocnika = 8, bool $prehozPouzit = false): GameState
     {
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, $prehozy);
-        if ($prehozPouzit) {
+        if ($prehozPouzit === true) {
             $home = $home->withRerollUsed();
         }
 

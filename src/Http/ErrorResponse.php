@@ -47,7 +47,7 @@ final readonly class ErrorResponse
         if ($this->status === 500) {
             error_log((string) $e);
         }
-        if (!headers_sent()) {
+        if (headers_sent() === false) {
             http_response_code($this->status);
             header('Content-Type: ' . $this->contentType . '; charset=utf-8');
             foreach ($this->headers as $name => $value) {

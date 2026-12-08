@@ -53,7 +53,7 @@ final class SetupHandler implements ActionHandlerInterface
 
         // ⭐ BALIK G 24.09.2026 -- Sweltering Heat (r. 1477-1481): kdo zkolaboval
         //   na konci minuleho drivu, NESMI byt rozestaven pri tomhle vykopu.
-        if ($player->isOutNextSetup()) {
+        if ($player->isOutNextSetup() === true) {
             throw new \InvalidArgumentException(
                 'Player collapsed from Sweltering Heat and may not be set up for this kick-off',
             );
@@ -62,7 +62,7 @@ final class SetupHandler implements ActionHandlerInterface
         // ⭐ BALIK G 24.09.2026 -- strop 11 na hristi (r. 308-309); zbytek
         //   soupisky (az 16) ceka v rezervach. Prestaveni hrace, ktery uz
         //   na hristi stoji, pocet nezvysuje, takze se na nej strop nevztahuje.
-        if (!$player->getState()->isOnPitch()
+        if ($player->getState()->isOnPitch() === false
             && count($state->getPlayersOnPitch($side)) >= RulesEngine::MAX_PLAYERS_ON_PITCH) {
             throw new \InvalidArgumentException(
                 'Cannot set up more than ' . RulesEngine::MAX_PLAYERS_ON_PITCH
@@ -90,7 +90,7 @@ final class SetupHandler implements ActionHandlerInterface
             // ⭐ Zkolabovany z Sweltering Heat se nepocita mezi dostupne --
             //   jinak by se od nej cekalo, ze se postavi, a rozestaveni by neslo
             //   ukoncit (`min(11, dostupni)` by vyslo prilis vysoko).
-            if ($p->isOutNextSetup()) {
+            if ($p->isOutNextSetup() === true) {
                 continue;
             }
             if ($p->getState() === PlayerState::OFF_PITCH || $p->getState()->isOnPitch()) {
@@ -143,14 +143,14 @@ final class SetupHandler implements ActionHandlerInterface
         //   zkolabovany vynecha PRESNE JEDNO rozestaveni. Tady je to tentyz
         //   okamzik: obe strany uz stoji, priznak splnil ucel.
         foreach ($state->getPlayers() as $p) {
-            if ($p->isOutNextSetup()) {
+            if ($p->isOutNextSetup() === true) {
                 $state = $state->withPlayer($p->withOutNextSetup(false));
             }
         }
 
         // ⭐ Secret Weapon (r. 8451-8454): kdo stoji na hristi pri vykopu, v drivu HRAL.
         foreach ($state->getPlayers() as $p) {
-            if ($p->getState()->isOnPitch()) {
+            if ($p->getState()->isOnPitch() === true) {
                 $state = $state->withPlayer($p->withPlayedThisDrive(true));
             }
         }
@@ -197,7 +197,7 @@ final class SetupHandler implements ActionHandlerInterface
         $offPitchPlayers = [];
         foreach ($state->getTeamPlayers($side) as $player) {
             // ⭐ Sweltering Heat: zkolabovany tenhle vykop vynechava.
-            if ($player->getState() === PlayerState::OFF_PITCH && !$player->isOutNextSetup()) {
+            if ($player->getState() === PlayerState::OFF_PITCH && $player->isOutNextSetup() === false) {
                 $offPitchPlayers[] = $player;
             }
         }

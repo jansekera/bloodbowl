@@ -23,7 +23,7 @@ final class BombTarget
     /** Bombu smí chytit / zachytit stojící hráč se zónou a s rukama (r. 7959-7961, jako míč). */
     public static function mozeChytit(MatchPlayerDTO $p): bool
     {
-        return $p->getState() === PlayerState::STANDING && !$p->hasLostTacklezones() && !$p->hasSkill(SkillName::NoHands);
+        return $p->getState() === PlayerState::STANDING && $p->hasLostTacklezones() === false && $p->hasSkill(SkillName::NoHands) === false;
     }
 
     /**
@@ -69,7 +69,7 @@ final class BombTarget
                 if ($stred && self::mozeChytit($p)) {
                     self::$tz ??= new TacklezoneCalculator();
                     $nechyti = (BallResolver::cilChyceni(self::$tz, $state, $p, 1, true) - 1) / 6.0;
-                    if ($p->hasSkill(SkillName::Catch)) {
+                    if ($p->hasSkill(SkillName::Catch) === true) {
                         $nechyti *= $nechyti;
                     }
                     $w *= $nechyti;
@@ -98,13 +98,13 @@ final class BombTarget
         $obsazeni = [];
         foreach ($state->getPlayers() as $p) {
             $pp = $p->getPosition();
-            if ($pp !== null && !isset($obsazeni[$pp->getX()][$pp->getY()])) {   // jako getPlayerAtPosition
+            if ($pp !== null && isset($obsazeni[$pp->getX()][$pp->getY()]) === false) {   // jako getPlayerAtPosition
                 $obsazeni[$pp->getX()][$pp->getY()] = $p;
             }
         }
         // AI: cena ≥ 1 jde jen na poli se soupeřem v dosahu výbuchu (prázdné pole 0, naši jen ubírají)
         $uSoupere = [];
-        if (!$musi) {
+        if ($musi === false) {
             foreach ($obsazeni as $ox => $sloupec) {
                 foreach ($sloupec as $oy => $e) {
                     if ($e->getTeamSide() === $strana) {
@@ -123,11 +123,11 @@ final class BombTarget
         $nejDal = -1;
         for ($x = 0; $x < Position::PITCH_WIDTH; $x++) {
             for ($y = 0; $y < Position::PITCH_HEIGHT; $y++) {
-                if (!$musi && !isset($uSoupere[$x][$y])) {
+                if ($musi === false && isset($uSoupere[$x][$y]) === false) {
                     continue;
                 }
                 $c = new Position($x, $y);
-                if ($c->equals($odkud)) {
+                if ($c->equals($odkud) === true) {
                     continue;
                 }
                 $posudek = ThrowTarget::posud($state, $hazec, $odkud, $c);
@@ -135,7 +135,7 @@ final class BombTarget
                     continue;
                 }
                 [$v, $nas] = self::cena($state, $c, $strana, $obsazeni);
-                if ($musi) {
+                if ($musi === true) {
                     if ($v < $nejCena[0]) {
                         continue;
                     }

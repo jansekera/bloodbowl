@@ -76,7 +76,7 @@ final class RulesEngine
             if ($action !== ActionType::RESOLVE_SIDE_STEP) {
                 return ['Must answer the Side Step question first'];
             }
-            if (!isset($params['use']) || !is_bool($params['use'])) {
+            if (isset($params['use']) === false || is_bool($params['use']) === false) {
                 return ['use must be a boolean'];
             }
             if ($params['use'] === false) {
@@ -107,7 +107,7 @@ final class RulesEngine
             if ($action !== ActionType::RESOLVE_BOMB_RETHROW) {
                 return ['Must choose where to throw the caught bomb first'];
             }
-            if (!is_int($params['targetX'] ?? null) || !is_int($params['targetY'] ?? null)) {
+            if (is_int($params['targetX'] ?? null) === false || is_int($params['targetY'] ?? null) === false) {
                 return ['targetX and targetY must be integers'];
             }
             return $bomba->isTarget($params['targetX'], $params['targetY']) ? [] : ['Bomb cannot be thrown to that square'];
@@ -132,13 +132,13 @@ final class RulesEngine
             if ($action !== ActionType::RESOLVE_REFEREE) {
                 return ['Must answer the referee first'];
             }
-            if (!is_bool($params['bribe'] ?? null) || !is_bool($params['argue'] ?? null)) {
+            if (is_bool($params['bribe'] ?? null) === false || is_bool($params['argue'] ?? null) === false) {
                 return ['bribe and argue must be booleans'];
             }
-            if ($params['bribe'] && !$rozhodci->canBribe()) {
+            if ($params['bribe'] && $rozhodci->canBribe() === false) {
                 return ['No bribe available'];
             }
-            return $params['argue'] && !$rozhodci->canArgue() ? ['Head coach was sent off and cannot argue'] : [];
+            return $params['argue'] && $rozhodci->canArgue() === false ? ['Head coach was sent off and cannot argue'] : [];
         }
         if ($action === ActionType::RESOLVE_REFEREE) {
             return ['No pending referee question'];
@@ -162,7 +162,7 @@ final class RulesEngine
 
         // Check game phase
         if ($action === ActionType::SETUP_PLAYER || $action === ActionType::END_SETUP || $action === ActionType::AUTO_SETUP) {
-            if (!$state->getPhase()->isSetup()) {
+            if ($state->getPhase()->isSetup() === false) {
                 $errors[] = 'Can only set up players during setup phase';
             }
         } elseif ($action === ActionType::CHOOSE_BLOCK_DIE || $action === ActionType::REROLL_BLOCK) {
@@ -180,7 +180,7 @@ final class RulesEngine
         } elseif ($action === ActionType::RESOLVE_STAND_FIRM) {
             if ($state->getPendingStandFirm() === null) {
                 $errors[] = 'No pending Stand Firm question';
-            } elseif (!isset($params['use']) || !is_bool($params['use'])) {
+            } elseif (isset($params['use']) === false || is_bool($params['use']) === false) {
                 $errors[] = 'use must be a boolean';
             }
         } elseif ($action === ActionType::RESOLVE_REROLL) {
@@ -192,7 +192,7 @@ final class RulesEngine
         } elseif ($state->getPendingReroll() !== null) {
             $errors[] = 'Must resolve pending reroll first';
         } elseif ($action !== ActionType::END_TURN) {
-            if (!$state->getPhase()->isPlayable()) {
+            if ($state->getPhase()->isPlayable() === false) {
                 $errors[] = 'Game is not in a playable phase';
             }
         }
@@ -301,7 +301,7 @@ final class RulesEngine
             return $actions;
         }
 
-        if ($state->getPhase()->isPlayable()) {
+        if ($state->getPhase()->isPlayable() === true) {
             $teamState = $state->getTeamState($side);
 
             $declaredId = $state->getDeclaredBlitzerId();
@@ -311,7 +311,7 @@ final class RulesEngine
                     if ($player->canMove() && $this->canPlayerMoveAnywhere($state, $player)) {
                         $actions[] = ['type' => ActionType::MOVE->value, 'playerId' => $player->getId()];
                     }
-                    if ($player->canDeclareNonBlockAction()) {
+                    if ($player->canDeclareNonBlockAction() === true) {
                         $actions[] = ['type' => ActionType::BLITZ->value, 'playerId' => $player->getId()];
                     }
                     continue;
@@ -330,34 +330,34 @@ final class RulesEngine
                 // ⭐ A je to casto nejlepsi tah: neaktivovany Fanatic drzi
                 //   misto, dava asistence a ma zonu zachycenі, ale koule se
                 //   neroztoci -- takze nemuze vrazit do vlastnich hracu.
-                if ($player->canStandPat()) {
+                if ($player->canStandPat() === true) {
                     $actions[] = ['type' => ActionType::STAND_PAT->value, 'playerId' => $player->getId()];
                 }
 
                 // Ball & Chain players can ONLY use BALL_AND_CHAIN action
-                if ($player->hasSkill(SkillName::BallAndChain)) {
-                    if ($player->canAct()) {
+                if ($player->hasSkill(SkillName::BallAndChain) === true) {
+                    if ($player->canAct() === true) {
                         $actions[] = ['type' => ActionType::BALL_AND_CHAIN->value, 'playerId' => $player->getId()];
                     }
                     continue;
                 }
 
-                if ($player->canMove()) {
+                if ($player->canMove() === true) {
                     // Quick check: can the player move at all? (any adjacent empty square)
-                    if ($this->canPlayerMoveAnywhere($state, $player)) {
+                    if ($this->canPlayerMoveAnywhere($state, $player) === true) {
                         $actions[] = ['type' => ActionType::MOVE->value, 'playerId' => $player->getId()];
                     }
                 }
 
                 // Block: hráč, který se v tomto kole nepohnul (ř. 674-676), vedle stojícího soupeře
-                if ($player->canTakeBlockAction()) {
+                if ($player->canTakeBlockAction() === true) {
                     $targets = $this->getBlockTargets($state, $player);
                     if ($targets !== []) {
                         $actions[] = ['type' => ActionType::BLOCK->value, 'playerId' => $player->getId()];
                     }
                     // Multiple Block: player with skill and 2+ adjacent enemies
                     // Pila nejde s Multiple Block (`rules_bb2016.txt` r. 8014-8015).
-                    if ($player->hasSkill(SkillName::MultipleBlock) && !$player->hasSkill(SkillName::Chainsaw) && count($targets) >= 2) {
+                    if ($player->hasSkill(SkillName::MultipleBlock) && $player->hasSkill(SkillName::Chainsaw) === false && count($targets) >= 2) {
                         $actions[] = ['type' => ActionType::MULTIPLE_BLOCK->value, 'playerId' => $player->getId()];
                     }
                 }
@@ -374,21 +374,21 @@ final class RulesEngine
             // Blitz: once per turn, any unmoved player (excluding B&C). P210: ohlasuje se na zacatku
             //   aktivace -- kdo uz ohlasil pohyb (MOVE), blitz nedostane (r. 346-349, 414-427).
             //   P86: i lezici (r. 676), `canDeclareNonBlockAction`.
-            if (!$teamState->isBlitzUsedThisTurn()) {
+            if ($teamState->isBlitzUsedThisTurn() === false) {
                 foreach ($state->getTeamPlayers($side) as $player) {
-                    if ($player->canDeclareNonBlockAction() && !$player->hasMovedThisTurn() && !$player->hasSkill(SkillName::BallAndChain)) {
+                    if ($player->canDeclareNonBlockAction() && $player->hasMovedThisTurn() === false && $player->hasSkill(SkillName::BallAndChain) === false) {
                         $actions[] = ['type' => ActionType::BLITZ->value, 'playerId' => $player->getId()];
                     }
                 }
             }
 
             // Pass: once per turn, ball carrier (excluding B&C)
-            if (!$teamState->isPassUsedThisTurn()) {
+            if ($teamState->isPassUsedThisTurn() === false) {
                 $ball = $state->getBall();
                 if ($ball->isHeld() && $ball->getCarrierId() !== null) {
                     $carrier = $state->getPlayer($ball->getCarrierId());
                     if ($carrier !== null && $carrier->getTeamSide() === $side && $carrier->canAct()
-                        && !$carrier->hasSkill(SkillName::BallAndChain)) {
+                        && $carrier->hasSkill(SkillName::BallAndChain) === false) {
                         $actions[] = ['type' => ActionType::PASS->value, 'playerId' => $carrier->getId()];
                     }
                 }
@@ -397,8 +397,8 @@ final class RulesEngine
             // Bomb throw: NESDILI akci Pass (`rules_bb2016.txt` r. 7950-7951) a hrac
             //   se pred hodem nesmi hnout (r. 7953-7954).
             foreach ($state->getTeamPlayers($side) as $player) {
-                if ($player->canAct() && !$player->hasMovedThisTurn() && $player->hasSkill(SkillName::Bombardier)
-                    && !$player->hasSkill(SkillName::BallAndChain)) {
+                if ($player->canAct() && $player->hasMovedThisTurn() === false && $player->hasSkill(SkillName::Bombardier)
+                    && $player->hasSkill(SkillName::BallAndChain) === false) {
                     $actions[] = ['type' => ActionType::BOMB_THROW->value, 'playerId' => $player->getId()];
                 }
             }
@@ -410,11 +410,11 @@ final class RulesEngine
             //   => mic putoval RETEZEM pres cele hriste. BB2016 dava tymu
             //   jednu Hand-off Action za kolo, stejne jako Blitz/Pass/Foul.
             $ball = $state->getBall();
-            if (!$teamState->isHandOffUsedThisTurn()
+            if ($teamState->isHandOffUsedThisTurn() === false
                 && $ball->isHeld() && $ball->getCarrierId() !== null) {
                 $carrier = $state->getPlayer($ball->getCarrierId());
                 if ($carrier !== null && $carrier->getTeamSide() === $side && $carrier->canAct()
-                    && !$carrier->hasSkill(SkillName::BallAndChain)) {
+                    && $carrier->hasSkill(SkillName::BallAndChain) === false) {
                     $handOffTargets = $this->getHandOffTargets($state, $carrier);
                     if ($handOffTargets !== []) {
                         $actions[] = ['type' => ActionType::HAND_OFF->value, 'playerId' => $carrier->getId()];
@@ -423,9 +423,9 @@ final class RulesEngine
             }
 
             // Throw Team-Mate: player with TTM skill adjacent to RightStuff teammate
-            if (!$teamState->isPassUsedThisTurn()) {
+            if ($teamState->isPassUsedThisTurn() === false) {
                 foreach ($state->getTeamPlayers($side) as $player) {
-                    if (!$player->canDeclareNonBlockAction() || !$player->hasSkill(SkillName::ThrowTeamMate)) {
+                    if ($player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::ThrowTeamMate) === false) {
                         continue;
                     }
                     $ttmTargets = $this->getThrowTeamMateTargets($state, $player);
@@ -438,9 +438,9 @@ final class RulesEngine
             // Foul: once per turn, standing player with adjacent prone/stunned enemy (excluding B&C)
             // P316 (24.11.2026): i ležící (ř. 670-676) — `ActionResolver` ho napřed postaví; totéž Pass, Hand-off,
             //   Throw Team-Mate, Hypnotic Gaze (`canDeclareNonBlockAction`). Bomba ne (ř. 7953-7954).
-            if (!$teamState->isFoulUsedThisTurn()) {
+            if ($teamState->isFoulUsedThisTurn() === false) {
                 foreach ($state->getTeamPlayers($side) as $player) {
-                    if ($player->canDeclareNonBlockAction() && !$player->hasSkill(SkillName::BallAndChain)) {
+                    if ($player->canDeclareNonBlockAction() && $player->hasSkill(SkillName::BallAndChain) === false) {
                         $foulTargets = $this->getFoulTargets($state, $player);
                         if ($foulTargets !== []) {
                             $actions[] = ['type' => ActionType::FOUL->value, 'playerId' => $player->getId()];
@@ -452,7 +452,7 @@ final class RulesEngine
             $actions[] = ['type' => ActionType::END_TURN->value];
         }
 
-        if ($state->getPhase()->isSetup()) {
+        if ($state->getPhase()->isSetup() === true) {
             foreach ($state->getTeamPlayers($side) as $player) {
                 $actions[] = ['type' => ActionType::SETUP_PLAYER->value, 'playerId' => $player->getId()];
             }
@@ -471,7 +471,7 @@ final class RulesEngine
     public function getValidMoveTargets(GameState $state, int $playerId): array
     {
         $player = $state->getPlayer($playerId);
-        if ($player === null || !$player->canMove()) {
+        if ($player === null || $player->canMove() === false) {
             return [];
         }
 
@@ -508,10 +508,10 @@ final class RulesEngine
             }
             $chance = $vstani;
             foreach ($path->getSteps() as $step) {
-                if ($step->requiresDodge()) {
+                if ($step->requiresDodge() === true) {
                     $chance *= (7 - $step->getDodgeTarget()) / 6.0;
                 }
-                if ($step->isGfi()) {
+                if ($step->isGfi() === true) {
                     $chance *= 5.0 / 6.0;
                 }
             }
@@ -536,7 +536,7 @@ final class RulesEngine
     {
         $errors = [];
 
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             $errors[] = 'playerId is required';
             return $errors;
         }
@@ -554,18 +554,18 @@ final class RulesEngine
             return $errors;
         }
 
-        if (!$player->canMove()) {
+        if ($player->canMove() === false) {
             $errors[] = 'Player cannot move (already moved or not standing)';
             return $errors;
         }
 
-        if (!isset($params['x']) || !isset($params['y'])) {
+        if (isset($params['x']) === false || isset($params['y']) === false) {
             $errors[] = 'Target position (x, y) is required';
             return $errors;
         }
 
         $destination = new Position((int) $params['x'], (int) $params['y']);
-        if (!$destination->isOnPitch()) {
+        if ($destination->isOnPitch() === false) {
             $errors[] = 'Target position is off the pitch';
             return $errors;
         }
@@ -574,7 +574,7 @@ final class RulesEngine
         $isProne = $player->getState() === PlayerState::PRONE;
         $isStandInPlace = $isProne && $player->getPosition() !== null && $player->getPosition()->equals($destination);
 
-        if (!$isStandInPlace) {
+        if ($isStandInPlace === false) {
             $path = $this->pathfinder->findPathTo($state, $player, $destination);
             if ($path === null) {
                 $errors[] = 'No valid path to target position';
@@ -592,7 +592,7 @@ final class RulesEngine
     {
         $errors = [];
 
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             $errors[] = 'playerId is required';
             return $errors;
         }
@@ -610,7 +610,7 @@ final class RulesEngine
             return $errors;
         }
 
-        if (!isset($params['x']) || !isset($params['y'])) {
+        if (isset($params['x']) === false || isset($params['y']) === false) {
             $errors[] = 'Position (x, y) is required';
             return $errors;
         }
@@ -619,7 +619,7 @@ final class RulesEngine
         $y = (int) $params['y'];
         $position = new Position($x, $y);
 
-        if (!$position->isOnPitch()) {
+        if ($position->isOnPitch() === false) {
             $errors[] = 'Position is off the pitch';
             return $errors;
         }
@@ -639,7 +639,7 @@ final class RulesEngine
 
         // ⭐ BALIK G 24.09.2026 -- Sweltering Heat (r. 1477-1481): kdo zkolaboval,
         //   nesmi byt rozestaven pri tomhle vykopu.
-        if ($player->isOutNextSetup()) {
+        if ($player->isOutNextSetup() === true) {
             $errors[] = 'Player collapsed from Sweltering Heat and may not be set up for this kick-off';
         }
 
@@ -650,7 +650,7 @@ final class RulesEngine
         //   Zbytek zustava v rezervach = LAVICKA.
         //   ⚠️ Hrac, ktery uz na hristi STOJI, se smi prestavet -- tim se
         //   pocet nezvysi, takze strop se na nej nevztahuje.
-        if (!$player->getState()->isOnPitch()
+        if ($player->getState()->isOnPitch() === false
             && count($state->getPlayersOnPitch($side)) >= self::MAX_PLAYERS_ON_PITCH) {
             $errors[] = 'Cannot set up more than ' . self::MAX_PLAYERS_ON_PITCH
                 . ' players on the pitch (rest stay in Reserves)';
@@ -667,10 +667,10 @@ final class RulesEngine
     {
         $errors = [];
 
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
 
@@ -686,7 +686,7 @@ final class RulesEngine
             return ['Can only block with players from the active team'];
         }
 
-        if (!$player->canTakeBlockAction()) {
+        if ($player->canTakeBlockAction() === false) {
             return ['Player cannot block (already acted, moved this turn or not standing)'];
         }
 
@@ -699,11 +699,11 @@ final class RulesEngine
             return ['Cannot block a friendly player'];
         }
 
-        if (!$target->getState()->isOnPitch()) {
+        if ($target->getState()->isOnPitch() === false) {
             return ['Target is not on the pitch'];
         }
         // Blokovat lze jen STOJICIHO hrace (`rules_bb2016.txt` r. 540-541).
-        if (!$target->getState()->canAct()) {
+        if ($target->getState()->canAct() === false) {
             return ['Can only block a standing player'];
         }
 
@@ -729,7 +729,7 @@ final class RulesEngine
     {
         $errors = [];
 
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
         $playerId = (int) $params['playerId'];
@@ -744,30 +744,30 @@ final class RulesEngine
         }
 
         // P86: i ležící, který ještě nejednal (vstane na začátku akce, ř. 670-676)
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
 
         // P210 (16.10.2026): ohlaseny blitzujici uz blitz ma -- jeho rana je soucast teze akce.
         $declared = $state->getDeclaredBlitzerId() === $playerId;
-        if (!$declared) {
+        if ($declared === false) {
             $teamState = $state->getTeamState($player->getTeamSide());
-            if ($teamState->isBlitzUsedThisTurn()) {
+            if ($teamState->isBlitzUsedThisTurn() === true) {
                 return ['Blitz already used this turn'];
             }
             // Blitz se ohlasuje na zacatku aktivace; kdo ohlasil pohyb, z neho blitz neudela.
             // OPRAVENO 11.11.2026 (P296) -- stalo tu `hasMoved()` ("pohyb ukoncen"): po dilcim kroku nebo
             //   prehozenem uhybu sel blitz ohlasit uprostred pohybu (r. 420-422: akce se ohlasuje napred).
-            if ($player->hasMovedThisTurn()) {
+            if ($player->hasMovedThisTurn() === true) {
                 return ['A player who has moved cannot declare a Blitz'];
             }
-            if ($player->hasSkill(SkillName::BallAndChain)) {
+            if ($player->hasSkill(SkillName::BallAndChain) === true) {
                 return ['Ball & Chain can only move'];
             }
         }
 
         // Ohlaseni bez cile (r. 346-349: cil se nerika, rana je volitelna).
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return $declared ? ['Blitz already declared'] : [];
         }
         $targetId = (int) $params['targetId'];
@@ -781,11 +781,11 @@ final class RulesEngine
             return ['Cannot blitz a friendly player'];
         }
 
-        if (!$target->getState()->isOnPitch()) {
+        if ($target->getState()->isOnPitch() === false) {
             return ['Target is not on the pitch'];
         }
         // Blokovat lze jen STOJICIHO hrace (`rules_bb2016.txt` r. 540-541).
-        if (!$target->getState()->canAct()) {
+        if ($target->getState()->canAct() === false) {
             return ['Can only block a standing player'];
         }
 
@@ -817,7 +817,7 @@ final class RulesEngine
     public function getBlitzTargets(GameState $state, MatchPlayerDTO $player): array
     {
         $declared = $state->getDeclaredBlitzerId() === $player->getId();   // P210: ohlášený blitz
-        if (!$player->canDeclareNonBlockAction() || (!$declared && ($player->hasMovedThisTurn()
+        if ($player->canDeclareNonBlockAction() === false || ($declared === false && ($player->hasMovedThisTurn()
                 || $state->getTeamState($player->getTeamSide())->isBlitzUsedThisTurn()))) {
             return [];   // bez ohlášení: blitz jen na začátku aktivace (P210)
         }
@@ -879,10 +879,10 @@ final class RulesEngine
      */
     private function validatePass(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetX']) || !isset($params['targetY'])) {
+        if (isset($params['targetX']) === false || isset($params['targetY']) === false) {
             return ['Target position (targetX, targetY) is required'];
         }
 
@@ -897,18 +897,18 @@ final class RulesEngine
             return ['Can only pass with players from the active team'];
         }
 
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
 
         // Must be carrying the ball
         $ball = $state->getBall();
-        if (!$ball->isHeld() || $ball->getCarrierId() !== $playerId) {
+        if ($ball->isHeld() === false || $ball->getCarrierId() !== $playerId) {
             return ['Player must be carrying the ball to pass'];
         }
 
         $teamState = $state->getTeamState($player->getTeamSide());
-        if ($teamState->isPassUsedThisTurn()) {
+        if ($teamState->isPassUsedThisTurn() === true) {
             return ['Pass already used this turn'];
         }
 
@@ -919,7 +919,7 @@ final class RulesEngine
             return ['Player must be on the pitch'];
         }
 
-        if (!$target->isOnPitch()) {
+        if ($target->isOnPitch() === false) {
             return ['Target position is off the pitch'];
         }
 
@@ -936,10 +936,10 @@ final class RulesEngine
      */
     private function validateHandOff(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
 
@@ -955,12 +955,12 @@ final class RulesEngine
             return ['Can only hand-off with players from the active team'];
         }
 
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
 
         $ball = $state->getBall();
-        if (!$ball->isHeld() || $ball->getCarrierId() !== $playerId) {
+        if ($ball->isHeld() === false || $ball->getCarrierId() !== $playerId) {
             return ['Player must be carrying the ball to hand-off'];
         }
 
@@ -973,7 +973,7 @@ final class RulesEngine
             return ['Can only hand-off to a teammate'];
         }
 
-        if (!$target->getState()->canAct()) {
+        if ($target->getState()->canAct() === false) {
             return ['Target must be standing'];
         }
 
@@ -1035,13 +1035,13 @@ final class RulesEngine
      */
     private function validateThrowTeamMate(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
-        if (!isset($params['targetX']) || !isset($params['targetY'])) {
+        if (isset($params['targetX']) === false || isset($params['targetY']) === false) {
             return ['Target position (targetX, targetY) is required'];
         }
 
@@ -1055,10 +1055,10 @@ final class RulesEngine
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
             return ['Can only throw with players from the active team'];
         }
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
-        if (!$player->hasSkill(SkillName::ThrowTeamMate)) {
+        if ($player->hasSkill(SkillName::ThrowTeamMate) === false) {
             return ['Player must have Throw Team-Mate skill'];
         }
 
@@ -1069,7 +1069,7 @@ final class RulesEngine
         if ($target->getTeamSide() !== $player->getTeamSide()) {
             return ['Can only throw a teammate'];
         }
-        if (!$target->hasSkill(SkillName::RightStuff)) {
+        if ($target->hasSkill(SkillName::RightStuff) === false) {
             return ['Target must have Right Stuff skill'];
         }
         if ($target->getState() !== PlayerState::STANDING) {
@@ -1086,7 +1086,7 @@ final class RulesEngine
         }
 
         $teamState = $state->getTeamState($player->getTeamSide());
-        if ($teamState->isPassUsedThisTurn()) {
+        if ($teamState->isPassUsedThisTurn() === true) {
             return ['Pass/TTM already used this turn'];
         }
 
@@ -1107,7 +1107,7 @@ final class RulesEngine
     public function getThrowTeamMateTargets(GameState $state, MatchPlayerDTO $player): array
     {
         $pos = $player->getPosition();
-        if ($pos === null || !$player->canDeclareNonBlockAction() || !$player->hasSkill(SkillName::ThrowTeamMate)) {
+        if ($pos === null || $player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::ThrowTeamMate) === false) {
             return [];
         }
 
@@ -1146,7 +1146,7 @@ final class RulesEngine
         //   players as they have in Reserves".
         $availablePlayers = 0;
         foreach ($state->getTeamPlayers($side) as $p) {
-            if ($p->isOutNextSetup()) {
+            if ($p->isOutNextSetup() === true) {
                 continue;
             }
             if ($p->getState() === PlayerState::OFF_PITCH || $p->getState()->isOnPitch()) {
@@ -1212,10 +1212,10 @@ final class RulesEngine
      */
     private function validateFoul(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
 
@@ -1231,12 +1231,12 @@ final class RulesEngine
             return ['Can only foul with players from the active team'];
         }
 
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
 
         $teamState = $state->getTeamState($player->getTeamSide());
-        if ($teamState->isFoulUsedThisTurn()) {
+        if ($teamState->isFoulUsedThisTurn() === true) {
             return ['Foul already used this turn'];
         }
 
@@ -1312,7 +1312,7 @@ final class RulesEngine
     public function getFoulTargets(GameState $state, MatchPlayerDTO $player): array
     {
         $pos = $player->getPosition();
-        if ($pos === null || !$player->canDeclareNonBlockAction()) {
+        if ($pos === null || $player->canDeclareNonBlockAction() === false) {
             return [];
         }
 
@@ -1341,7 +1341,7 @@ final class RulesEngine
     public function getHypnoticGazeTargets(GameState $state, MatchPlayerDTO $player): array
     {
         $pos = $player->getPosition();
-        if ($pos === null || !$player->canDeclareNonBlockAction() || !$player->hasSkill(SkillName::HypnoticGaze)) {
+        if ($pos === null || $player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::HypnoticGaze) === false) {
             return [];
         }
 
@@ -1364,10 +1364,10 @@ final class RulesEngine
      */
     private function validateBombThrow(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetX']) || !isset($params['targetY'])) {
+        if (isset($params['targetX']) === false || isset($params['targetY']) === false) {
             return ['Target position (targetX, targetY) is required'];
         }
 
@@ -1380,10 +1380,10 @@ final class RulesEngine
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
             return ['Can only bomb throw with players from the active team'];
         }
-        if (!$player->canAct()) {
+        if ($player->canAct() === false) {
             return ['Player cannot act'];
         }
-        if (!$player->hasSkill(SkillName::Bombardier)) {
+        if ($player->hasSkill(SkillName::Bombardier) === false) {
             return ['Player must have Bombardier skill'];
         }
 
@@ -1391,7 +1391,7 @@ final class RulesEngine
         //   ale hrac se pred hodem nesmi hnout ani zvednout (`rules_bb2016.txt` r. 7949-7955).
         // OPRAVENO 09.10.2026 (review P186, H1) -- stalo tu `hasMoved()` ("pohyb ukoncen"):
         //   po uhybu / GFI prehozenem v dialogu sel hod bombou i po pohybu.
-        if ($player->hasMovedThisTurn()) {
+        if ($player->hasMovedThisTurn() === true) {
             return ['Bombardier may not move before throwing a bomb'];
         }
 
@@ -1401,7 +1401,7 @@ final class RulesEngine
         if ($from === null) {
             return ['Player must be on the pitch'];
         }
-        if (!$target->isOnPitch()) {
+        if ($target->isOnPitch() === false) {
             return ['Target position is off the pitch'];
         }
 
@@ -1420,7 +1420,7 @@ final class RulesEngine
      */
     private function validateStandPat(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
         $playerId = (int) $params['playerId'];
@@ -1431,7 +1431,7 @@ final class RulesEngine
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
             return ['Can only stand pat with players from the active team'];
         }
-        if (!$player->canStandPat()) {
+        if ($player->canStandPat() === false) {
             return ['Player cannot act'];
         }
         return [];
@@ -1461,7 +1461,7 @@ final class RulesEngine
                 : [];
         }
 
-        if (!isset($params['faceIndex'])) {
+        if (isset($params['faceIndex']) === false) {
             return ['faceIndex is required'];
         }
         $faceIndex = (int) $params['faceIndex'];
@@ -1485,19 +1485,19 @@ final class RulesEngine
         if ($pending === null) {
             return ['No pending Grab question'];
         }
-        if (!isset($params['use']) || !is_bool($params['use'])) {
+        if (isset($params['use']) === false || is_bool($params['use']) === false) {
             return ['use must be a boolean'];
         }
-        if (isset($params['followUp']) && !is_bool($params['followUp'])) {
+        if (isset($params['followUp']) && is_bool($params['followUp']) === false) {
             return ['followUp must be a boolean'];
         }
         if ($params['use'] === false) {
             return [];
         }
-        if (!isset($params['x'], $params['y']) || !is_int($params['x']) || !is_int($params['y'])) {
+        if (isset($params['x'], $params['y']) === false || is_int($params['x']) === false || is_int($params['y']) === false) {
             return ['x and y are required when using Grab'];
         }
-        if (!$pending->offers($params['x'], $params['y'])) {
+        if ($pending->offers($params['x'], $params['y']) === false) {
             return ['Grab square must be an empty square adjacent to the opponent'];
         }
 
@@ -1510,10 +1510,10 @@ final class RulesEngine
      */
     private function validateHypnoticGaze(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
 
@@ -1527,10 +1527,10 @@ final class RulesEngine
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
             return ['Can only use Hypnotic Gaze with players from the active team'];
         }
-        if (!$player->canDeclareNonBlockAction()) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return ['Player cannot act'];
         }
-        if (!$player->hasSkill(SkillName::HypnoticGaze)) {
+        if ($player->hasSkill(SkillName::HypnoticGaze) === false) {
             return ['Player must have Hypnotic Gaze skill'];
         }
 
@@ -1564,13 +1564,13 @@ final class RulesEngine
      */
     private function validateMultipleBlock(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             return ['targetId is required'];
         }
-        if (!isset($params['targetId2'])) {
+        if (isset($params['targetId2']) === false) {
             return ['targetId2 is required'];
         }
 
@@ -1591,14 +1591,14 @@ final class RulesEngine
             return ['Can only block with players from the active team'];
         }
 
-        if (!$player->canTakeBlockAction()) {
+        if ($player->canTakeBlockAction() === false) {
             return ['Player cannot block (already acted, moved this turn or not standing)'];
         }
 
-        if (!$player->hasSkill(SkillName::MultipleBlock)) {
+        if ($player->hasSkill(SkillName::MultipleBlock) === false) {
             return ['Player must have Multiple Block skill'];
         }
-        if ($player->hasSkill(SkillName::Chainsaw)) {
+        if ($player->hasSkill(SkillName::Chainsaw) === true) {
             return ['Chainsaw cannot be used with Multiple Block'];
         }
 
@@ -1616,7 +1616,7 @@ final class RulesEngine
             if ($target->getTeamSide() === $player->getTeamSide()) {
                 return ['Cannot block a friendly player'];
             }
-            if (!$target->getState()->canAct()) {
+            if ($target->getState()->canAct() === false) {
                 return ['Target must be standing'];
             }
             $targetPos = $target->getPosition();
@@ -1637,7 +1637,7 @@ final class RulesEngine
      */
     private function validateBallAndChain(GameState $state, array $params): array
     {
-        if (!isset($params['playerId'])) {
+        if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
 
@@ -1650,10 +1650,10 @@ final class RulesEngine
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
             return ['Can only use Ball & Chain with players from the active team'];
         }
-        if (!$player->canAct()) {
+        if ($player->canAct() === false) {
             return ['Player cannot act'];
         }
-        if (!$player->hasSkill(SkillName::BallAndChain)) {
+        if ($player->hasSkill(SkillName::BallAndChain) === false) {
             return ['Player must have Ball & Chain skill'];
         }
 

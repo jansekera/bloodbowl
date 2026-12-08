@@ -43,40 +43,10 @@ parameters:
 			path: src/AI/CoachHeuristics.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 7
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: src/AI/CoachHeuristics.php
-
-		-
 			message: '#^Konstanta NUM_FEATURES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/AI/FeatureExtractor.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 9
-			path: src/AI/FeatureExtractor.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 9
-			path: src/AI/FeatureExtractor.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/AI/GameLogger.php
 
 		-
 			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
@@ -91,12 +61,6 @@ parameters:
 			path: src/AI/GreedyAICoach.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 8
-			path: src/AI/GreedyAICoach.php
-
-		-
 			message: '#^Parameter \#1 \$x of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -106,12 +70,6 @@ parameters:
 			message: '#^Parameter \#2 \$y of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/AI/GreedyAICoach.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 3
 			path: src/AI/GreedyAICoach.php
 
 		-
@@ -283,12 +241,6 @@ parameters:
 			path: src/AI/LearningAICoach.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 18
-			path: src/AI/LearningAICoach.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, ''floatval'' given\.$#'
 			identifier: argument.type
 			count: 1
@@ -310,12 +262,6 @@ parameters:
 			message: '#^Parameter \#2 \$y of class App\\ValueObject\\Position constructor expects int, mixed given\.$#'
 			identifier: argument.type
 			count: 7
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 15
 			path: src/AI/LearningAICoach.php
 
 		-
@@ -343,28 +289,10 @@ parameters:
 			path: src/AI/LearningAICoach.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Container/Container.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Container/Container.php
-
-		-
 			message: '#^Property App\\Container\\Container\:\:\$instances \(array\<string, object\>\) does not accept array\<string, mixed\>\.$#'
 			identifier: assign.propertyType
 			count: 1
 			path: src/Container/Container.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Container/ServiceProvider.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -415,12 +343,6 @@ parameters:
 			path: src/Controller/PageController.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 3
-			path: src/Controller/PageController.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 3
@@ -463,12 +385,6 @@ parameters:
 			path: src/DTO/BallState.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/DTO/GameEvent.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 5
@@ -478,12 +394,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 5
-			path: src/DTO/GameState.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 3
 			path: src/DTO/GameState.php
 
 		-
@@ -631,12 +541,6 @@ parameters:
 			path: src/DTO/MatchPlayerDTO.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 4
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(string\)\: App\\Enum\\SkillName given\.$#'
 			identifier: argument.type
 			count: 1
@@ -652,12 +556,6 @@ parameters:
 			message: '#^Parameter \$raceName of class App\\DTO\\MatchPlayerDTO constructor expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/DTO/MatchPlayerDTO.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
 			path: src/DTO/MatchPlayerDTO.php
 
 		-
@@ -811,12 +709,6 @@ parameters:
 			path: src/DTO/PendingRerollDTO.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 3
-			path: src/DTO/PendingRerollDTO.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\ReplayContext\:\:fromArray\(\) expects array\<string, mixed\>, array\<mixed, mixed\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -843,12 +735,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 2
-			path: src/DTO/PendingStandFirmDTO.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
 			count: 2
 			path: src/DTO/PendingStandFirmDTO.php
 
@@ -943,50 +829,14 @@ parameters:
 			path: src/DTO/TeamStateDTO.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/DTO/TeamStateDTO.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: src/Database.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
 			path: src/Engine/Action/BallAndChainHandler.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 9
-			path: src/Engine/Action/BallAndChainHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 6
-			path: src/Engine/Action/BallAndChainHandler.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
-			count: 2
-			path: src/Engine/Action/BlitzHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 4
-			path: src/Engine/Action/BlitzHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
 			count: 2
 			path: src/Engine/Action/BlitzHandler.php
 
@@ -1000,18 +850,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
-			path: src/Engine/Action/BlockHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 77
-			path: src/Engine/Action/BlockHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 30
 			path: src/Engine/Action/BlockHandler.php
 
 		-
@@ -1027,33 +865,9 @@ parameters:
 			path: src/Engine/Action/BombThrowHandler.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 11
-			path: src/Engine/Action/BombThrowHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 4
-			path: src/Engine/Action/BombThrowHandler.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 2
-			path: src/Engine/Action/FoulHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 4
-			path: src/Engine/Action/FoulHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 4
 			path: src/Engine/Action/FoulHandler.php
 
 		-
@@ -1063,51 +877,15 @@ parameters:
 			path: src/Engine/Action/HandOffHandler.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/Engine/Action/HandOffHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Engine/Action/HandOffHandler.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 2
-			path: src/Engine/Action/HypnoticGazeHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Engine/Action/HypnoticGazeHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
 			path: src/Engine/Action/HypnoticGazeHandler.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 3
-			path: src/Engine/Action/MoveHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 27
-			path: src/Engine/Action/MoveHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 8
 			path: src/Engine/Action/MoveHandler.php
 
 		-
@@ -1123,33 +901,9 @@ parameters:
 			path: src/Engine/Action/SetupHandler.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/Engine/Action/SetupHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 4
-			path: src/Engine/Action/SetupHandler.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 4
-			path: src/Engine/Action/ThrowTeamMateHandler.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 14
-			path: src/Engine/Action/ThrowTeamMateHandler.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 11
 			path: src/Engine/Action/ThrowTeamMateHandler.php
 
 		-
@@ -1162,18 +916,6 @@ parameters:
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 2
-			path: src/Engine/ActionResolver.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 12
-			path: src/Engine/ActionResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 4
 			path: src/Engine/ActionResolver.php
 
 		-
@@ -1183,75 +925,9 @@ parameters:
 			path: src/Engine/BallResolver.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 14
-			path: src/Engine/BallResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 13
-			path: src/Engine/BallResolver.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 8
-			path: src/Engine/BigGuyCheckResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 8
-			path: src/Engine/BigGuyCheckResolver.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 6
-			path: src/Engine/BombTarget.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 3
-			path: src/Engine/BombTarget.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 8
-			path: src/Engine/Coach.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 4
-			path: src/Engine/GameFlowResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 4
-			path: src/Engine/GameFlowResolver.php
-
-		-
 			message: '#^Konstanta CHAINSAW_ARMOUR_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
-			path: src/Engine/InjuryResolver.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 8
-			path: src/Engine/InjuryResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 11
 			path: src/Engine/InjuryResolver.php
 
 		-
@@ -1261,33 +937,9 @@ parameters:
 			path: src/Engine/KickoffResolver.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 9
-			path: src/Engine/KickoffResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 3
-			path: src/Engine/KickoffResolver.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 3
-			path: src/Engine/PassResolver.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 21
-			path: src/Engine/PassResolver.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 15
 			path: src/Engine/PassResolver.php
 
 		-
@@ -1309,30 +961,6 @@ parameters:
 			path: src/Engine/Pathfinder.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 6
-			path: src/Engine/Pathfinder.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 6
-			path: src/Engine/Pathfinder.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/Engine/PilingOn.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Engine/PilingOn.php
-
-		-
 			message: '#^Konstanta CANCELLED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -1351,18 +979,6 @@ parameters:
 			path: src/Engine/RefereeCall.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 5
-			path: src/Engine/RefereeCall.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Engine/RefereeCall.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 33
@@ -1375,76 +991,10 @@ parameters:
 			path: src/Engine/RulesEngine.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 107
-			path: src/Engine/RulesEngine.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 21
-			path: src/Engine/RulesEngine.php
-
-		-
 			message: '#^Konstanta DIRECTION_OFFSETS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Engine/ScatterCalculator.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Engine/ScatterCalculator.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 4
-			path: src/Engine/StrengthCalculator.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Engine/StrengthCalculator.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 12
-			path: src/Engine/TacklezoneCalculator.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 5
-			path: src/Engine/TacklezoneCalculator.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 9
-			path: src/Engine/ThrowReroll.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: src/Engine/ThrowReroll.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 3
-			path: src/Engine/ThrowTarget.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Engine/ThrowTarget.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -1523,12 +1073,6 @@ parameters:
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/Enum/PassRange.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Http/ErrorResponse.php
 
 		-
 			message: '#^Konstanta MAX_DB_INTEGER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
@@ -1681,18 +1225,6 @@ parameters:
 			path: src/Repository/TeamRepository.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Service/AITurnService.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Service/AITurnService.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 1
@@ -1705,30 +1237,6 @@ parameters:
 			path: src/Service/AuthService.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Service/AuthService.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Service/AuthService.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/Service/GameOrchestrator.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: src/Service/GameOrchestrator.php
-
-		-
 			message: '#^Cannot cast mixed to int\.$#'
 			identifier: cast.int
 			count: 5
@@ -1737,12 +1245,6 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
-			path: src/Service/MatchService.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
 			count: 1
 			path: src/Service/MatchService.php
 
@@ -1759,26 +1261,8 @@ parameters:
 			path: src/Service/SPPService.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 3
-			path: src/Service/SPPService.php
-
-		-
 			message: '#^Konstanta STARTING_TREASURY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
-			count: 1
-			path: src/Service/TeamService.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 3
-			path: src/Service/TeamService.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
 			count: 1
 			path: src/Service/TeamService.php
 
@@ -1813,18 +1297,6 @@ parameters:
 			path: src/Validation/RosterValidator.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
 			message: '#^Konstanta PITCH_HEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -1835,30 +1307,6 @@ parameters:
 			identifier: bb.untypedConstant
 			count: 1
 			path: src/ValueObject/Position.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: src/ValueObject/Position.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: src/ValueObject/Position.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: src/ValueObject/Treasury.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/AI/AIIntegrationTest.php
 
 		-
 			message: '#^Cannot access offset ''params'' on mixed\.$#'
@@ -1963,12 +1411,6 @@ parameters:
 			path: tests/AI/CageFormationTest.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 2
-			path: tests/AI/CagePlaybookTest.php
-
-		-
 			message: '#^Cannot access offset ''away_score'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -2011,18 +1453,6 @@ parameters:
 			path: tests/AI/GameLoggerTest.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/AI/HailMaryAiTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/AI/HailMaryAiTest.php
-
-		-
 			message: '#^Part \$decision\[''params''\]\[''targetId''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 1
@@ -2038,12 +1468,6 @@ parameters:
 			message: '#^Part \$decision\[''params''\]\[''y''\] \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 1
-			path: tests/AI/LearningAICoachTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
 			path: tests/AI/LearningAICoachTest.php
 
 		-
@@ -2125,12 +1549,6 @@ parameters:
 			path: tests/AI/ThrowTeamMateAiTest.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/AI/ThrowTeamMateAiTest.php
-
-		-
 			message: '#^Konstanta ALLOWED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -2139,12 +1557,6 @@ parameters:
 		-
 			message: '#^Konstanta SRC nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Architecture/LayerDependenciesTest.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
 			count: 1
 			path: tests/Architecture/LayerDependenciesTest.php
 
@@ -2183,12 +1595,6 @@ parameters:
 			identifier: encapsedStringPart.nonString
 			count: 1
 			path: tests/CLI/DevelopedRostersTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: tests/CLI/Tv1500RostersTest.php
 
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
@@ -2251,18 +1657,6 @@ parameters:
 			path: tests/DTO/StavProKlientaTest.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/ApothecaryTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/BallAndChainGrabTest.php
-
-		-
 			message: '#^Parameter \#2 \$string of static method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 2
@@ -2291,12 +1685,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/BlockDieObranceKoucTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 2
-			path: tests/Engine/BombThrowTest.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
@@ -2335,52 +1723,10 @@ parameters:
 			path: tests/Engine/DivingCatchKoucTest.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/FallSquareAndInjuryOnFailedMoveTest.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/Engine/FanFavouriteTest.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/Engine/FollowUpCatchesTheBallTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/FollowUpPredHodyTest.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/Engine/KnockDownDuringMoveTest.php
-
-		-
 			message: '#^Method App\\Tests\\Engine\\PassFumbleRulesTest\:\:prvniVysledekHodu\(\) should return string\|null but returns mixed\.$#'
 			identifier: return.type
 			count: 1
 			path: tests/Engine/PassFumbleRulesTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/PassFumbleRulesTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/PilingOnTest.php
 
 		-
 			message: '#^Cannot call method getAgility\(\) on mixed\.$#'
@@ -2431,18 +1777,6 @@ parameters:
 			path: tests/Engine/ReallyStupidSupportTest.php
 
 		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/RefereeCallTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/RefereeQuestionTest.php
-
-		-
 			message: '#^Konstanta CIL_X nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
 			identifier: bb.untypedConstant
 			count: 1
@@ -2459,12 +1793,6 @@ parameters:
 			identifier: bb.untypedConstant
 			count: 1
 			path: tests/Engine/SideStepAnyAdjacentSquareTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/Engine/StandFirmFrenzyPastTest.php
 
 		-
 			message: '#^Binary operation "\." between mixed and ''\>'' results in an error\.$#'
@@ -2527,20 +1855,8 @@ parameters:
 			path: tests/Engine/StunnedTurnsFaceUpTest.php
 
 		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/Engine/ThrowRerollCoachTest.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: tests/Engine/ThrowRerollCoachTest.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
 			count: 1
 			path: tests/Engine/ThrowRerollCoachTest.php
 
@@ -2561,15 +1877,3 @@ parameters:
 			identifier: method.nonObject
 			count: 5
 			path: tests/Engine/WeatherTest.php
-
-		-
-			message: '#^Operátor `\!` je zakázaný — napiš `\=\=\= false`\.$#'
-			identifier: bb.booleanNot
-			count: 1
-			path: tests/bootstrap_worktree.php
-
-		-
-			message: '#^Podmínka bez výslovného porovnání — napiš `\=\=\= true` / `\=\=\= false` / `\!\=\= null`\.$#'
-			identifier: bb.implicitBoolean
-			count: 1
-			path: tests/bootstrap_worktree.php

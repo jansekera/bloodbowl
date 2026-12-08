@@ -58,7 +58,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         if ($thrower === null) {
             throw new \InvalidArgumentException('Player not found');
         }
-        if (!$thrower->hasSkill(SkillName::Bombardier)) {
+        if ($thrower->hasSkill(SkillName::Bombardier) === false) {
             throw new \InvalidArgumentException('Player must have Bombardier skill');
         }
 
@@ -115,7 +115,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         // P264 (uživatel 9.11.2026: „přidej možnost intercept“) — r. 7959-7963: bombu lze zachytit jako míč a kdo ji
         //   zachytí, hned ji hodí dál. Zachycení před hodem (r. 1773-1774); Hail Mary ne (r. 8167). Zkusí jen hráč,
         //   jehož týmu výbuch v cíli hrozí. Nepovedené ⇒ bomba letí dál (uživatel). Zachycená není turnover (r. 7955).
-        if (!$hailMary) {
+        if ($hailMary === false) {
             $z = $this->passResolver->najdiZachycujiciho($state, $thrower, $throwerPos, $targetPos);
             if ($z !== null && BombTarget::zachytit($state, $z->getTeamSide(), $targetPos)
                 && $this->passResolver->hodZachyceni($state, $thrower, $z, $events)) {
@@ -127,7 +127,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         $accuracyTarget = max(2, min(6, 7 - $thrower->getStats()->getAgility() - $modifier));
         $roll = $this->dice->rollD6();
         $fumble = $roll === 1 || $roll + $modifier <= 1;
-        $accurate = !$hailMary && !$fumble && $roll >= $accuracyTarget;
+        $accurate = $hailMary === false && $fumble === false && $roll >= $accuracyTarget;
         $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
         $events[] = GameEvent::bombThrow($throwerId, $roll, $resultStr);
 
@@ -141,13 +141,13 @@ final class BombThrowHandler implements ActionHandlerInterface
         //   prikloň k neprehozeni ani fumble“); Pass a Pro (zdarma) mu zustavaji.
         //   P264: hod chycené bomby hráčem týmu, který není na tahu, týmový přehoz nesmí.
         //   Parita s C++ (bomb_handler.cpp, rerollThrow).
-        if ($fumble) {
+        if ($fumble === true) {
             $res = ThrowReroll::reroll(
                 $this->dice,
                 $state,
                 $thrower,
                 $thrower->getTeamSide(),
-                !$thrower->hasSkill(SkillName::Loner) && $thrower->getTeamSide() === $activeSide,
+                $thrower->hasSkill(SkillName::Loner) === false && $thrower->getTeamSide() === $activeSide,
                 $events,
                 $this->coach,
                 RollType::BOMB,
@@ -158,22 +158,22 @@ final class BombThrowHandler implements ActionHandlerInterface
             $state = $res['state'];
             $thrower = $res['thrower'];
             $skillRerolled = $res['rerolled'];
-            if ($skillRerolled) {
+            if ($skillRerolled === true) {
                 $roll = $this->dice->rollD6();
                 $fumble = $roll === 1 || $roll + $modifier <= 1;
-                $accurate = !$hailMary && !$fumble && $roll >= $accuracyTarget;
+                $accurate = $hailMary === false && $fumble === false && $roll >= $accuracyTarget;
                 $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
                 $events[] = GameEvent::bombThrow($throwerId, $roll, $resultStr);
             }
         }
 
-        if ($fumble) {
+        if ($fumble === true) {
             // r. 7967-7968: fumble vybuchne v poli házeče
             // turnover = sražený hráč týmu na tahu (r. 7956-7958); házeč ve středu výbuchu padne vždy (jako C++)
             return $this->vybuch($state, $throwerPos, $events);
         }
         $landingPos = $targetPos;
-        if (!$accurate) {
+        if ($accurate === false) {
             // Nepresne (a Hail Mary vzdy, P263): tri rozptyly od cile, jako u prihravky
             for ($i = 0; $i < 3; $i++) {
                 $landingPos = $this->scatterCalc->scatterOnce($landingPos, $this->dice->rollD8());
@@ -181,7 +181,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         }
 
         // Do davu: vybuchne bez ucinku
-        if (!$landingPos->isOnPitch()) {
+        if ($landingPos->isOnPitch() === false) {
             return [$state, $events, false];
         }
 
@@ -200,7 +200,7 @@ final class BombThrowHandler implements ActionHandlerInterface
             );
             $state = $hod['state'];
             $events = array_merge($events, $hod['events']);
-            if ($hod['success']) {
+            if ($hod['success'] === true) {
                 return $this->hodDal($state, $chytajici->getId(), $events, $skok + 1);
             }
         }
@@ -268,7 +268,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         for ($dx = -1; $dx <= 1; $dx++) {
             for ($dy = -1; $dy <= 1; $dy++) {
                 $pos = new Position($center->getX() + $dx, $center->getY() + $dy);
-                if (!$pos->isOnPitch()) {
+                if ($pos->isOnPitch() === false) {
                     continue;
                 }
                 $player = $state->getPlayerAtPosition($pos);
@@ -276,7 +276,7 @@ final class BombThrowHandler implements ActionHandlerInterface
                     continue;
                 }
                 $vCentru = $dx === 0 && $dy === 0;
-                if (!$vCentru && $this->dice->rollD6() < 4) {
+                if ($vCentru === false && $this->dice->rollD6() < 4) {
                     continue;
                 }
 

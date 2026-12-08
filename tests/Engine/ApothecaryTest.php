@@ -33,7 +33,7 @@ final class ApothecaryTest extends TestCase
         if ($away !== null) {
             $b = $b->withAwayTeam($away);
         }
-        if ($lavicka) {
+        if ($lavicka === true) {
             $b = $b->addOffPitchPlayer(TeamSide::AWAY, armour: 7, id: 3);   // stejný hráč (Lineman) v rezervách
         }
 

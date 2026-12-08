@@ -33,7 +33,7 @@ final class PassFumbleRulesTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, skills: $skills, id: 1)
             ->addPlayer(TeamSide::HOME, $cilX, 5, agility: 3, id: 2)
             ->withBallCarried(1);
-        if ($dveZony) {
+        if ($dveZony === true) {
             $b = $b->addPlayer(TeamSide::AWAY, 5, 4, id: 10)->addPlayer(TeamSide::AWAY, 5, 6, id: 11);
         }
         $s = $b->build();

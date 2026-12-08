@@ -72,7 +72,7 @@ final class GameLogger
     {
         if ($this->handle === null) {
             $dir = dirname($this->outputPath);
-            if (!is_dir($dir)) {
+            if (is_dir($dir) === false) {
                 mkdir($dir, 0777, true);
             }
             $h = fopen($this->outputPath, 'a');

@@ -50,7 +50,7 @@ final class StrengthCalculator
             //   asistoval. Pravidla ř. 1662-1669: "In order to make an assist, the player:
             //   ... 3. Must be standing, and 4. Must have his tackle zones." Platí i pro
             //   Guard -- ten promíjí jen cizí zónu (ř. 8159-8160).
-            if (!$friend->getState()->canAct() || $friend->hasLostTacklezones()) {
+            if ($friend->getState()->canAct() === false || $friend->hasLostTacklezones()) {
                 continue;
             }
 
@@ -60,7 +60,7 @@ final class StrengthCalculator
             }
 
             // Must not be in an enemy TZ (excluding the block target), unless has Guard
-            if (!$friend->hasSkill(SkillName::Guard) && $this->isInTackleZoneExcluding($state, $friend, $targetId)) {
+            if ($friend->hasSkill(SkillName::Guard) === false && $this->isInTackleZoneExcluding($state, $friend, $targetId)) {
                 continue;
             }
 
@@ -110,14 +110,14 @@ final class StrengthCalculator
     ): int {
         $pocet = 0;
         foreach ($state->getPlayersOnPitch($strana) as $hrac) {
-            if ($hrac->getId() === $kromeId || !$hrac->getState()->canAct() || $hrac->hasLostTacklezones()) {
+            if ($hrac->getId() === $kromeId || $hrac->getState()->canAct() === false || $hrac->hasLostTacklezones()) {
                 continue;
             }
             $pos = $hrac->getPosition();
             if ($pos === null || $pos->distanceTo($cil) !== 1) {
                 continue;
             }
-            if ($this->isInTackleZoneExcluding($state, $hrac, $vyjimkaId)) {
+            if ($this->isInTackleZoneExcluding($state, $hrac, $vyjimkaId) === true) {
                 continue;
             }
             $pocet++;
@@ -145,7 +145,7 @@ final class StrengthCalculator
             //   jako by zónu měl, a rušil asistence u bloku i u faulu (ř. 1666-1667,
             //   1849-1851: asistenci ruší "the tackle zone" soupeře -- kdo zóny ztratil,
             //   žádnou nemá, ř. 7983).
-            if (!$enemy->getState()->exertsTacklezone() || $enemy->hasLostTacklezones()) {
+            if ($enemy->getState()->exertsTacklezone() === false || $enemy->hasLostTacklezones()) {
                 continue;
             }
             $enemyPos = $enemy->getPosition();

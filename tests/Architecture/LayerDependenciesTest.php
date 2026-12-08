@@ -44,7 +44,7 @@ final class LayerDependenciesTest extends TestCase
         $violations = [];
         foreach (self::phpFiles($layer) as $file) {
             foreach (self::referencedLayers($file) as $used) {
-                if (!in_array($used, $allowed, true)) {
+                if (in_array($used, $allowed, true) === false) {
                     $violations[] = self::rel($file) . " → App\\$used";
                 }
             }

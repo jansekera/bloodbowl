@@ -381,7 +381,7 @@ final class LearningAICoach implements AICoachInterface
         $naMici = $player->withPosition($ballPos);
         $prah = $this->ballResolver->getPickupTarget($state, $naMici);
         $p = max(0.0, min(1.0, (7 - $prah) / 6));
-        if ($player->hasSkill(SkillName::SureHands)) {
+        if ($player->hasSkill(SkillName::SureHands) === true) {
             $p = 1 - (1 - $p) ** 2;
         }
 
@@ -474,7 +474,7 @@ final class LearningAICoach implements AICoachInterface
      */
     private function dveGfiNosiceSmi(GameState $state, TeamSide $side, Position $cil): bool
     {
-        if ($this->souperNedosahne($state, $side, $cil)) {
+        if ($this->souperNedosahne($state, $side, $cil) === true) {
             return true;
         }
         foreach ($state->getPlayersOnPitch($side->opponent()) as $souper) {
@@ -520,7 +520,7 @@ final class LearningAICoach implements AICoachInterface
         //   silnejsimu tymu je to jedina cesta, jak se dostat k mici.
         //   Ted se pokuta jen zapocita a bonus za nosice (+0,5 blok / +0,8
         //   blitz) ji muze prebit, kdyz to stoji za to.
-        if (!$kostky['attackerChooses']) {
+        if ($kostky['attackerChooses'] === false) {
             // ⛔⛔ OPRAVA 13.09. (simplify): SLIBENA VYJIMKA NEFUNGOVALA.
             //   Komentar tvrdil, ze pokutu "muze prebit bonus za nosice"
             //   (+0,5 blok / +0,8 blitz) -- jenze -3,0 neprebije +0,8 NIKDY,
@@ -592,7 +592,7 @@ final class LearningAICoach implements AICoachInterface
     {
         $prah = $this->ballResolver->getCatchTarget($state, $prijemce, $modifikator);
         $p = max(0.0, min(1.0, (7 - $prah) / 6));
-        if ($prijemce->hasSkill(SkillName::Catch)) {
+        if ($prijemce->hasSkill(SkillName::Catch) === true) {
             $p = 1 - (1 - $p) ** 2;   // Catch dava opakovani hodu
         }
 
@@ -603,7 +603,7 @@ final class LearningAICoach implements AICoachInterface
     private function ownCarrierPosition(GameState $state, TeamSide $side): ?Position
     {
         $ball = $state->getBall();
-        if (!$ball->isHeld() || $ball->getCarrierId() === null) {
+        if ($ball->isHeld() === false || $ball->getCarrierId() === null) {
             return null;
         }
         $carrier = $state->getPlayer($ball->getCarrierId());
@@ -622,17 +622,17 @@ final class LearningAICoach implements AICoachInterface
      */
     private function moznaPole(GameState $state, RulesEngine $rules, int $playerId): array
     {
-        if ($this->cacheVypnuta) {
+        if ($this->cacheVypnuta === true) {
             return $rules->getValidMoveTargets($state, $playerId);
         }
 
-        if (!isset($this->poleCache[$playerId])) {
+        if (isset($this->poleCache[$playerId]) === false) {
             $this->poleCache[$playerId] = $rules->getValidMoveTargets($state, $playerId);
 
             return $this->poleCache[$playerId];
         }
 
-        if ($this->kontrolaCache) {
+        if ($this->kontrolaCache === true) {
             $cerstve = $rules->getValidMoveTargets($state, $playerId);
             if ($cerstve !== $this->poleCache[$playerId]) {
                 throw new \RuntimeException(
@@ -746,7 +746,7 @@ final class LearningAICoach implements AICoachInterface
 
             // Deduplicate: only evaluate one action per type+player
             $key = $type->value . '_' . $playerId;
-            if (isset($seenActions[$key])) {
+            if (isset($seenActions[$key]) === true) {
                 continue;
             }
             $seenActions[$key] = true;
@@ -1005,9 +1005,9 @@ final class LearningAICoach implements AICoachInterface
             }
 
             // Touchdown: carrier reaching endzone
-            if ($isCarrier) {
+            if ($isCarrier === true) {
                 $pos = new Position($target['x'], $target['y']);
-                if ($pos->isInEndZone($side !== TeamSide::HOME)) {
+                if ($pos->isInEndZone($side !== TeamSide::HOME) === true) {
                     $tdScore = $this->shouldStall($state, $side) ? 1.0 : 10.0;
                     $score = $tdScore - $riskPenalty;
                     if ($score > $bestScore) {
@@ -1020,12 +1020,12 @@ final class LearningAICoach implements AICoachInterface
 
             // P241: nosic pres 2x GFI jen jako vyjimka (z dosahu / levny pad) -- `dveGfiNosiceSmi`
             if ($isCarrier && (int) ($target['gfis'] ?? 0) >= 2
-                && !$this->dveGfiNosiceSmi($state, $side, new Position($target['x'], $target['y']))) {
+                && $this->dveGfiNosiceSmi($state, $side, new Position($target['x'], $target['y'])) === false) {
                 continue;
             }
 
             // Pick up ball
-            if (!$ball->isHeld() && $ball->isOnPitch()) {
+            if ($ball->isHeld() === false && $ball->isOnPitch()) {
                 $ballPos = $ball->getPosition();
                 if ($ballPos !== null && $target['x'] === $ballPos->getX() && $target['y'] === $ballPos->getY()) {
                     $score = 5.0 - $riskPenalty;
@@ -1066,7 +1066,7 @@ final class LearningAICoach implements AICoachInterface
                     }
                     $score -= (1 - $sanceZvednuti) * self::PICKUP_FAIL_WEIGHT;
 
-                    if (!$uMiceStojiSouper) {
+                    if ($uMiceStojiSouper === false) {
                         $score += self::PICKUP_UNCONTESTED_BONUS;
 
                         // ⭐ A jde pro nej ten, kdo ho udrzi: runner nebo
@@ -1094,7 +1094,7 @@ final class LearningAICoach implements AICoachInterface
                 $postup = $advancement * 0.1;
                 // ⛔ Hrac bez mice, kdyz mic drzi NAS tym: tlumit zavod dopredu,
                 //   jinak prebije skladani klece (mereni 12.09., viz konstanta).
-                if (!$isCarrier && $ball->isHeld() && $ball->getCarrierId() !== null) {
+                if ($isCarrier === false && $ball->isHeld() && $ball->getCarrierId() !== null) {
                     $nosic = $state->getPlayer($ball->getCarrierId());
                     if ($nosic !== null && $nosic->getTeamSide() === $side) {
                         $postup *= self::ADVANCE_DAMP_WITH_CAGE;
@@ -1112,8 +1112,8 @@ final class LearningAICoach implements AICoachInterface
             }
 
             // Carrier movement strategy
-            if ($isCarrier) {
-                if ($this->shouldStall($state, $side)) {
+            if ($isCarrier === true) {
+                if ($this->shouldStall($state, $side) === true) {
                     // ⭐⭐ UZIVATEL 12.09.: "kdyz je klec s nosicem vepredu tak,
                     //   ze PRVNI DVA ROHY JSOU V TD ZONE, tak se pocka na
                     //   posledni kolo a v tom nosic dojde dat TD."
@@ -1152,7 +1152,7 @@ final class LearningAICoach implements AICoachInterface
                 $cilKlec = new Position($target['x'], $target['y']);
                 foreach ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [$dx, $dy]) {
                     $roh = new Position($cilKlec->getX() + $dx, $cilKlec->getY() + $dy);
-                    if (!$roh->isOnPitch()) {
+                    if ($roh->isOnPitch() === false) {
                         continue;
                     }
                     $volny = true;
@@ -1169,7 +1169,7 @@ final class LearningAICoach implements AICoachInterface
                             break;
                         }
                     }
-                    if ($volny) {
+                    if ($volny === true) {
                         $score += self::CARRIER_CLEAN_CORNER_BONUS;
                     }
                 }
@@ -1199,8 +1199,8 @@ final class LearningAICoach implements AICoachInterface
                 //   s micem TD ... cokoliv nam pomuze se posunout BEZ OHROZENI,
                 //   se hodi." ⇒ Kdyz na cilove pole nedosahne ani nejblizsi
                 //   stojici souper (jeho MA + 2 GFI), neni pred cim klec drzet.
-                if ($currentPos !== null && !$vyrazitSam
-                    && !$this->souperNedosahne($state, $side, new Position($target['x'], $target['y']))) {
+                if ($currentPos !== null && $vyrazitSam === false
+                    && $this->souperNedosahne($state, $side, new Position($target['x'], $target['y'])) === false) {
                     $rohovi = $this->cornerPlayers($state, $side, $currentPos, $playerId);
                     // ⛔⛔ NAPRED SESTAVIT, PAK HNOUT (uzivatel 12.09.).
                     //   Kdyz klec JESTE nestoji, nosic nema kam spechat:
@@ -1255,14 +1255,14 @@ final class LearningAICoach implements AICoachInterface
             //   nas ma vedle sebe. Tim se druhemu hraci zlepsi kostky.
             //   ⛔ Nosic sem nesmi (resi se vys) a hrac, ktery UZ DRZI roh
             //   klece, se taky neodvolava -- ma vlastni ukol.
-            if (!$isCarrier) {
+            if ($isCarrier === false) {
                 $cilA = new Position($target['x'], $target['y']);
                 $drziRoh = false;
                 $carrierPosA = $this->ownCarrierPosition($state, $side);
                 if ($carrierPosA !== null && $currentPos !== null) {
                     $drziRoh = self::isCageCorner($carrierPosA, $currentPos);
                 }
-                if (!$drziRoh) {
+                if ($drziRoh === false) {
                     foreach ($state->getPlayersOnPitch($side->opponent()) as $souperA) {
                         if ($souperA->getState() !== PlayerState::STANDING) {
                             continue;
@@ -1296,7 +1296,7 @@ final class LearningAICoach implements AICoachInterface
                                         break;
                                     }
                                 }
-                                if (!$jinySouperVedle) {
+                                if ($jinySouperVedle === false) {
                                     $score += self::ASSIST_BONUS;
                                     break 2;
                                 }
@@ -1312,12 +1312,12 @@ final class LearningAICoach implements AICoachInterface
             //   ne klec: ortogonalni soused nosice nechrani -- souper na nej
             //   dosahne stejne, a jeste tim pole zabere sam sobe.
             //   Uzivatel 12.09.: klec = nosic + ctyri DIAGONALNI rohy.
-            if (!$isCarrier && $ball->isHeld() && $ball->getCarrierId() !== null) {
+            if ($isCarrier === false && $ball->isHeld() && $ball->getCarrierId() !== null) {
                 $carrier = $state->getPlayer($ball->getCarrierId());
                 if ($carrier !== null && $carrier->getTeamSide() === $side && $carrier->getPosition() !== null) {
                     $carrierPos = $carrier->getPosition();
                     $pos = new Position($target['x'], $target['y']);
-                    if (self::isCageCorner($carrierPos, $pos)) {
+                    if (self::isCageCorner($carrierPos, $pos) === true) {
                         $score += self::CAGE_CORNER_BONUS;
                         // ⚠️ Roh se souperem vedle je spinavy -- drzi se hur
                         //   a souper na nej dosahne bez blitzu.
@@ -1338,7 +1338,7 @@ final class LearningAICoach implements AICoachInterface
                         $doRohu = PHP_INT_MAX;
                         foreach ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [$dx, $dy]) {
                             $roh = new Position($carrierPos->getX() + $dx, $carrierPos->getY() + $dy);
-                            if (!$roh->isOnPitch()) {
+                            if ($roh->isOnPitch() === false) {
                                 continue;
                             }
                             $doRohu = min($doRohu, $roh->distanceTo($pos));
@@ -1405,7 +1405,7 @@ final class LearningAICoach implements AICoachInterface
                 $score += 0.5;
             }
 
-            if ($target->hasSkill(SkillName::Guard)) {
+            if ($target->hasSkill(SkillName::Guard) === true) {
                 $score += self::P240_GUARD_BONUS;
             }
 
@@ -1477,7 +1477,7 @@ final class LearningAICoach implements AICoachInterface
             //   stoji, a blitz se volil; `BlitzHandler::resolve` pak jen priblizi (P82: rana stoji pole, dobeh
             //   s plnym GFI uz na ni nezbyde) a blok se nekona. `sanceDojitK` takova pole pocita.
             $dopad = $dopady[$enemy->getId()] ?? null;
-            if ($dopad === null || !CoachHeuristics::blitzKostkamiPovolen($this->strCalc, $state, $player, $enemy, $dopad)) {
+            if ($dopad === null || CoachHeuristics::blitzKostkamiPovolen($this->strCalc, $state, $player, $enemy, $dopad) === false) {
                 continue;
             }
 
@@ -1506,7 +1506,7 @@ final class LearningAICoach implements AICoachInterface
                 $score += 0.8;
             }
 
-            if ($enemy->hasSkill(SkillName::Guard)) {
+            if ($enemy->hasSkill(SkillName::Guard) === true) {
                 $score += self::P240_GUARD_BONUS;
             }
 
@@ -1642,7 +1642,7 @@ final class LearningAICoach implements AICoachInterface
             }
         }
 
-        if (!$naslo) {
+        if ($naslo === false) {
             return null;   // nikdo k nahrani => prihravka se nenabizi
         }
 
@@ -1852,7 +1852,7 @@ final class LearningAICoach implements AICoachInterface
     private function buildBombThrowAction(GameState $state, int $playerId, float $baseScore): ?array
     {
         $player = $state->getPlayer($playerId);
-        if ($player === null || !$player->hasSkill(SkillName::Bombardier)) {
+        if ($player === null || $player->hasSkill(SkillName::Bombardier) === false) {
             return null;
         }
         // Review 9.11. (M4): cíl ze sdíleného BombTarget::vyber — parita s C++ makrem BOMB (viz GreedyAICoach).
@@ -1893,7 +1893,7 @@ final class LearningAICoach implements AICoachInterface
                 $score = $baseScore + 0.03;
 
                 // Ball carrier bonus
-                if ($ball->isHeld()) {
+                if ($ball->isHeld() === true) {
                     if ($ball->getCarrierId() === $targets[$i]->getId()) {
                         $score += 0.4;
                     }

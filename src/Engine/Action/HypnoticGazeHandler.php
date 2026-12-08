@@ -33,7 +33,7 @@ final class HypnoticGazeHandler implements ActionHandlerInterface
         if ($gazer === null || $target === null) {
             throw new \InvalidArgumentException('Player not found');
         }
-        if (!$gazer->hasSkill(SkillName::HypnoticGaze)) {
+        if ($gazer->hasSkill(SkillName::HypnoticGaze) === false) {
             throw new \InvalidArgumentException('Player must have Hypnotic Gaze skill');
         }
 
@@ -80,7 +80,7 @@ final class HypnoticGazeHandler implements ActionHandlerInterface
 
         $events = [GameEvent::hypnoticGaze($gazerId, $targetId, $roll, $success)];
 
-        if ($success) {
+        if ($success === true) {
             // Target loses tackle zones
             $target = $target->withLostTacklezones(true);
             $state = $state->withPlayer($target);

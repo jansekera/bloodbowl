@@ -37,7 +37,7 @@ final class ThrowRerollCoachTest extends TestCase
     private function prihravka(array $skills = [], bool $divingCatch = false): GameState
     {
         $b = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 5, agility: 3, skills: $skills, id: 1);
-        if ($divingCatch) {
+        if ($divingCatch === true) {
             $b->addPlayer(TeamSide::HOME, 10, 7, agility: 3, skills: [SkillName::DivingCatch], id: 2);
         }
 
@@ -79,7 +79,7 @@ final class ThrowRerollCoachTest extends TestCase
     {
         $otazka = $this->resolver([2])->resolve($this->prihravka(), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
         $prehazet = static function (mixed $v) use (&$prehazet): mixed {
-            if (!is_array($v)) {
+            if (is_array($v) === false) {
                 return $v;
             }
             $v = array_map($prehazet, $v);

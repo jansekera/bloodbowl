@@ -44,7 +44,7 @@ final class AITurnService
         $maxActions = 100;
 
         for ($i = 0; $i < $maxActions; $i++) {
-            if ($state->getActiveTeam() !== $aiTeam || !$state->getPhase()->isPlayable()
+            if ($state->getActiveTeam() !== $aiTeam || $state->getPhase()->isPlayable() === false
                 || $state->getPendingApothecary() !== null || $state->getPendingStandFirm() !== null
                 || $state->hasPendingReplayQuestion()) {
                 break;
@@ -73,7 +73,7 @@ final class AITurnService
                 break;
             }
 
-            if ($result->isTurnover()) {
+            if ($result->isTurnover() === true) {
                 $endTurnResult = $resolver->resolve($state, ActionType::END_TURN, []);
                 $state = $endTurnResult->getNewState();
                 $allEvents = array_merge($allEvents, $endTurnResult->getEvents());

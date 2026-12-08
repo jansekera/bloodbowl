@@ -100,7 +100,7 @@ final class HandOffHandler implements ActionHandlerInterface
             $animRoll = $this->dice->rollD6();
             $animSuccess = $animRoll >= 2;
             $events[] = GameEvent::animosity($playerId, $targetId, $animRoll, $animSuccess);
-            if (!$animSuccess) {
+            if ($animSuccess === false) {
                 // Ball stays with giver, mark acted, not a turnover
                 $state = $state->withPlayer($giver->withHasActed(true)->withHasMoved(true));
                 return ActionResult::success($state, $events);
@@ -141,12 +141,12 @@ final class HandOffHandler implements ActionHandlerInterface
         //   je pryc". Tym tak prisel o kolo i ve chvili, kdy mic udrzel.
         //
         // ⇒ Rozhoduje STAV MICE PO ODRAZU, ne vysledek jednoho hodu.
-        if (!$catchResult['success']) {
+        if ($catchResult['success'] === false) {
             // ⭐ `isBallHeldBy` je TYZ predikat, jaky uz spravne pouzival
             //   `PassResolver` (`ballCaughtByTeam`). Pri oprave 11.09. jsem ho
             //   napsal podruhe inline -- slouceno na `GameState`, at nevzniknou
             //   dve kopie jednoho vzorce (tahle past uz projekt kousla 3x).
-            if ($state->isBallHeldBy($activeSide)) {
+            if ($state->isBallHeldBy($activeSide) === true) {
                 // Odraz chytil nekdo nas => mic je porad nas, kolo bezi dal.
                 return ActionResult::success($state, $events);
             }

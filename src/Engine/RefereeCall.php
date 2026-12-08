@@ -35,7 +35,7 @@ final class RefereeCall
 
     public static function canArgue(GameState $state, TeamSide $side): bool
     {
-        return !$state->getTeamState($side)->isHeadCoachEjected();
+        return $state->getTeamState($side)->isHeadCoachEjected() === false;
     }
 
     /**
@@ -74,7 +74,7 @@ final class RefereeCall
         }
         $bribe = static function () use (&$state, $side, $playerId, $dice, &$events, $volba): bool {
             $team = $state->getTeamState($side);
-            if (!self::canBribe($state, $side) || ($volba !== null && !$volba['bribe'])) {
+            if (self::canBribe($state, $side) === false || ($volba !== null && $volba['bribe'] === false)) {
                 return false;
             }
             $state = $state->withTeamState($side, $team->withBribes($team->getBribes() - 1));
@@ -85,7 +85,7 @@ final class RefereeCall
         };
         $argue = static function () use (&$state, $side, $playerId, $dice, &$events, $volba): bool {
             $team = $state->getTeamState($side);
-            if (!self::canArgue($state, $side) || ($volba !== null && !$volba['argue'])) {
+            if (self::canArgue($state, $side) === false || ($volba !== null && $volba['argue'] === false)) {
                 return false;
             }
             $roll = $dice->rollD6();
@@ -97,7 +97,7 @@ final class RefereeCall
             return $roll === 6;
         };
 
-        if ($foul) {
+        if ($foul === true) {
             $outcome = $bribe() ? self::CANCELLED : ($argue() ? self::RESERVES : self::SENT_OFF);
         } else {
             $outcome = $argue() ? self::RESERVES : ($bribe() ? self::CANCELLED : self::SENT_OFF);

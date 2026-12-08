@@ -68,14 +68,14 @@ final class FoulHandler implements ActionHandlerInterface
         //   na 1 pila zasahne NOSITELE (+3 za vlastni pilu prida resolver) a obet
         //   zustane netknuta. Jinak faul s +3 k brneni.
         $maPilu = $attacker->hasSkill(SkillName::Chainsaw);
-        if ($maPilu) {
+        if ($maPilu === true) {
             $events[] = GameEvent::chainsaw($attackerId, $targetId);
             if ($this->dice->rollD6() === 1) {
                 $events[] = GameEvent::chainsawKickback($attackerId);
                 $injResult = $this->injuryResolver->resolve($state->requirePlayer($attackerId), $this->dice);
                 $state = $state->withPlayer($injResult['player']);
                 $events = array_merge($events, $injResult['events']);
-                if (!$injResult['player']->getState()->canAct()) {
+                if ($injResult['player']->getState()->canAct() === false) {
                     [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $injResult['player'], $events);
                     return ActionResult::turnover($state, $events);
                 }
@@ -108,7 +108,7 @@ final class FoulHandler implements ActionHandlerInterface
 
         $bezBonusu = $die1 + $die2 + $modifier;
         $bonusNaBrneni = $maDirtyPlayer && $bezBonusu <= $armourValue && ($bezBonusu + 1) > $armourValue;
-        if ($bonusNaBrneni) {
+        if ($bonusNaBrneni === true) {
             $modifier++;
         }
 
@@ -116,13 +116,13 @@ final class FoulHandler implements ActionHandlerInterface
         $armourBroken = $total > $armourValue;
 
         // Kdyz se bonus na brneni nepouzil a hod na zraneni bude, patri tam.
-        $bonusNaZraneni = ($maDirtyPlayer && !$bonusNaBrneni) ? 1 : 0;
+        $bonusNaZraneni = ($maDirtyPlayer && $bonusNaBrneni === false) ? 1 : 0;
 
         $events[] = GameEvent::foulAttempt($attackerId, $targetId, $die1, $die2, $armourValue, $armourBroken, $modifier);
 
         // Handle armor broken -> injury roll (no Mighty Blow for fouls)
         $dubletNaZraneni = false;
-        if ($armourBroken) {
+        if ($armourBroken === true) {
             $hasStakes = $attacker->hasSkill(SkillName::Stakes);
             $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
             $injResult = $this->injuryResolver->resolveInjuryOnly($defender, $this->dice, $bonusNaZraneni, $hasStakes, $hasNurglesRot);
@@ -141,7 +141,7 @@ final class FoulHandler implements ActionHandlerInterface
         //   ROLL WAS SUCCESSFUL“ ⇒ chrání jen dublet na brnění, které vydrželo; dublet na zranění skill
         //   nezmiňuje (běžné vyloučení ř. 1877-1878) a zranění se hází jen po proraženém brnění.
         $vyloucen = false;
-        if (($die1 === $die2 || $dubletNaZraneni) && (!$attacker->hasSkill(SkillName::SneakyGit) || $armourBroken)) {
+        if (($die1 === $die2 || $dubletNaZraneni) && ($attacker->hasSkill(SkillName::SneakyGit) === false || $armourBroken)) {
             // P287 (10.11.2026): úplatek / Argue the call (RefereeCall, parita s C++ refereeSendOff). Úplatek ⇒ zůstává
             //   a bez turnoveru; protest 6 ⇒ do rezerv, turnover zůstává (ř. 1100-1101).
             // P291: kouče-člověka se rozhodčí zeptá (jen když je co volit; P294 krok 6 přímo v `sendOff`); bez odpovědi
@@ -151,7 +151,7 @@ final class FoulHandler implements ActionHandlerInterface
             $state = $vyrok['state'];
             $vyloucen = $vyrok['outcome'] !== RefereeCall::CANCELLED;
             $doRezerv = $vyrok['outcome'] === RefereeCall::RESERVES;
-            if ($vyloucen && !$doRezerv) {
+            if ($vyloucen && $doRezerv === false) {
                 $events[] = GameEvent::playerEjected($attackerId);
             }
 
@@ -179,7 +179,7 @@ final class FoulHandler implements ActionHandlerInterface
         // ⛔ OPRAVENO 16.09.2026 -- vylouceni faulujiciho JE turnover.
         //   r. 1879-1881: "the player taking the Foul Action is sent off ... In addition,
         //   his team suffers a turnover and their turn ends immediately."
-        if ($vyloucen) {
+        if ($vyloucen === true) {
             return ActionResult::turnover($state->withTurnoverPending(true), $events);
         }
 

@@ -71,13 +71,13 @@ final class BallResolver
         $odmitli = 0; // recenze 30.10. D/2: kdo už odmítl, do „dalších kandidátů“ v otázce nepatří
         foreach ([$naTahu, $naTahu->opponent()] as $strana) {
             $svoji = array_values(array_filter($kandidati, static fn(MatchPlayerDTO $p) => $p->getTeamSide() === $strana));
-            if ($this->coach->decides($strana)) {
+            if ($this->coach->decides($strana) === true) {
                 foreach ($svoji as $hrac) {
                     if (count($skacou) >= 2) {
                         break;
                     }
                     $odpoved = $this->coach->divingCatch($hrac->getId(), $landing, count($kandidati) - 1 - $odmitli, ($skacou[0] ?? null)?->getId(), $state);
-                    if ($odpoved) {
+                    if ($odpoved === true) {
                         $skacou[] = $hrac;
                     } else {
                         $odmitli++;
@@ -88,12 +88,12 @@ final class BallResolver
             $nejlepsi = null;
             $nejlepsiSance = ['sance' => 0.0, 'tymovy' => false];
             foreach ($svoji as $hrac) {
-                if (!$aiJumps($hrac, $skacou !== [])) {
+                if ($aiJumps($hrac, $skacou !== []) === false) {
                     continue;
                 }
                 $sance = $this->divingCatchChance($state, $hrac, $rerollSide, $catchModifier);
                 $lepsi = $sance['sance'] > $nejlepsiSance['sance'] + 1e-9
-                    || ($sance['sance'] > $nejlepsiSance['sance'] - 1e-9 && $nejlepsiSance['tymovy'] && !$sance['tymovy']);
+                    || ($sance['sance'] > $nejlepsiSance['sance'] - 1e-9 && $nejlepsiSance['tymovy'] && $sance['tymovy'] === false);
                 if ($nejlepsi === null || $lepsi) {
                     $nejlepsi = $hrac;
                     $nejlepsiSance = $sance;
@@ -122,10 +122,10 @@ final class BallResolver
     private function divingCatchChance(GameState $state, MatchPlayerDTO $hrac, ?TeamSide $rerollSide, int $modifikator): array
     {
         $jednou = (7 - max(2, min(6, $this->getCatchTarget($state, $hrac, $modifikator)))) / 6;
-        if ($hrac->hasSkill(SkillName::Catch)) {
+        if ($hrac->hasSkill(SkillName::Catch) === true) {
             return ['sance' => $jednou + (1 - $jednou) * $jednou, 'tymovy' => false];
         }
-        if (!self::tymovyPrehozPoRuce($state, $hrac->getTeamSide(), $rerollSide)) {
+        if (self::tymovyPrehozPoRuce($state, $hrac->getTeamSide(), $rerollSide) === false) {
             return ['sance' => $jednou, 'tymovy' => false];
         }
         $brana = $hrac->hasSkill(SkillName::Loner) ? 0.5 : 1.0;
@@ -156,7 +156,7 @@ final class BallResolver
         }
 
         // No Hands: cannot pick up the ball at all
-        if ($player->hasSkill(SkillName::NoHands)) {
+        if ($player->hasSkill(SkillName::NoHands) === true) {
             $events = [GameEvent::noHands($player->getId())];
             $bounceResult = $this->resolveBounce($state, $pos);
             $events = array_merge($events, $bounceResult['events']);
@@ -171,7 +171,7 @@ final class BallResolver
         // Sure Hands zdarma (ř. 8533), jinak Pro → týmový přehoz (Loner); kouč-člověk přehráním — `ThrowReroll::prehoditNaCil`.
         //   P294 krok 5d OPRAVENO 17.11.2026 — dřív vlastní kopie žebříčku, která přehazovala i za člověka (dialog 'pickup'
         //   se nikdy nenabídl), ř. 929-931: přehoz je volba kouče. Po Sure Hands nic (ř. 926, oprava 18.09.2026).
-        if (!$success) {
+        if ($success === false) {
             $res = ThrowReroll::prehoditNaCil(
                 $this->dice,
                 $state,
@@ -191,7 +191,7 @@ final class BallResolver
             $success = $res['ok'];
         }
 
-        if ($success) {
+        if ($success === true) {
             $state = $state->withBall(BallState::carried($pos, $player->getId()));
             return ['state' => $state, 'events' => $events, 'success' => true];
         }
@@ -220,7 +220,7 @@ final class BallResolver
         //   P294 krok 5d OPRAVENO 17.11.2026 — dřív vlastní kopie žebříčku (třetí ve `resolveCatchFromBounce`), přehazovala
         //   i za člověka a týmový přehoz jen ohlásila příznakem; volající ho odečetl až po odrazu nechyceného míče ⇒
         //   spoluhráč chytal odraz s DRUHÝM týmovým přehozem v tahu (ř. 934-935).
-        if (!$success) {
+        if ($success === false) {
             $res = ThrowReroll::prehoditNaCil(
                 $this->dice,
                 $state,
@@ -273,7 +273,7 @@ final class BallResolver
         // ⛔ DOPLNENO 16.10.2026 (audit parity, nalez 19; C++ `f64cb396`): hrac bez tackle zon
         //   (Bone-head, Really Stupid, Hypnotic Gaze) nechyta -- `rules_bb2016.txt` r. 7983-7986:
         //   „loses his tackle zones and may not catch, intercept or pass“. Hlidalo se jen u zachyceni.
-        if (!$catcher->getState()->canAct() || $catcher->hasLostTacklezones()) {
+        if ($catcher->getState()->canAct() === false || $catcher->hasLostTacklezones()) {
             $bounceResult = $this->resolveBounce($state, $pos, $depth, $kickoffReceiving);
 
             return [
@@ -284,7 +284,7 @@ final class BallResolver
         }
 
         // No Hands: cannot catch the ball
-        if ($catcher->hasSkill(SkillName::NoHands)) {
+        if ($catcher->hasSkill(SkillName::NoHands) === true) {
             $events = [GameEvent::noHands($catcher->getId())];
             $bounceResult = $this->resolveBounce($state, $pos, $depth, $kickoffReceiving);
             $events = array_merge($events, $bounceResult['events']);
@@ -296,7 +296,7 @@ final class BallResolver
         $events = $hod['events'];
         $success = $hod['success'];
 
-        if ($success) {
+        if ($success === true) {
             $state = $state->withBall(BallState::carried($pos, $catcher->getId()));
             return ['state' => $state, 'events' => $events, 'success' => true];
         }
@@ -353,7 +353,7 @@ final class BallResolver
             return $this->resolveBounce($state, $landing, $depth, $kickoffReceiving);
         }
 
-        if ($diving) {
+        if ($diving === true) {
             $events[] = GameEvent::divingCatch($catcher->getId());
         }
         $side = $catcher->getTeamSide();
@@ -363,7 +363,7 @@ final class BallResolver
             $catcher,
             modifier: $accuratePass ? 1 : 0,
             teamRerollAvailable: self::tymovyPrehozPoRuce($state, $side, $rerollSide),
-            accuratePass: $accuratePass && !$diving,
+            accuratePass: $accuratePass && $diving === false,
             kickoffReceiving: $kickoffReceiving,
             // OPRAVENO 30. 10. 2026 (P223 review LOW) — hloubka se tu ztrácela (odraz po neúspěchu
             //   začínal od 0) ⇒ řetěz „vhazování → nechytí → odraz ven“ obcházel pojistku MAX_BOUNCES.
@@ -400,7 +400,7 @@ final class BallResolver
             if ($playerPos !== null
                 && $player->hasSkill(SkillName::DivingCatch)
                 && $player->getState() === PlayerState::STANDING
-                && !$player->hasLostTacklezones()
+                && $player->hasLostTacklezones() === false
                 && $playerPos->distanceTo($landingPos) === 1) {
                 $candidates[] = $player;
             }
@@ -436,12 +436,12 @@ final class BallResolver
         //   team's half, the receiving coach is awarded a 'touchback'"; FAQ ř. 9315-9318: "any event
         //   that causes the ball to go out of bounds or over the line of scrimmage during a kick-off
         //   results in a touchback".
-        if ($kickoffReceiving !== null && !$this->scatterCalc->isInReceivingHalf($landingPos, $kickoffReceiving)) {
+        if ($kickoffReceiving !== null && $this->scatterCalc->isInReceivingHalf($landingPos, $kickoffReceiving) === false) {
             return ['state' => $state->withBall(BallState::onGround($landingPos)), 'events' => $events];
         }
 
         // Off pitch? Throw-in
-        if (!$landingPos->isOnPitch()) {
+        if ($landingPos->isOnPitch() === false) {
             $throwInResult = $this->resolveThrowIn($state, $from, $landingPos, $depth);
             $events = array_merge($events, $throwInResult['events']);
             return ['state' => $throwInResult['state'], 'events' => $events];
@@ -449,7 +449,7 @@ final class BallResolver
 
         // Player on landing square? Try to catch
         $playerAtLanding = $state->getPlayerAtPosition($landingPos);
-        if ($playerAtLanding !== null && $playerAtLanding->getState()->canAct() && !$playerAtLanding->hasLostTacklezones()) {
+        if ($playerAtLanding !== null && $playerAtLanding->getState()->canAct() && $playerAtLanding->hasLostTacklezones() === false) {
             $state = $state->withBall(BallState::onGround($landingPos));
             $catchResult = $this->resolveCatchFromBounce($state, $playerAtLanding, $depth, $kickoffReceiving);
             $events = array_merge($events, $catchResult['events']);
@@ -498,7 +498,7 @@ final class BallResolver
             // se míč posune o JEDNO pole.
             for ($step = 0; $step < $distance - 1; $step++) {
                 $dest = new Position($dest->getX() + $dx, $dest->getY() + $dy);
-                if (!$dest->isOnPitch()) {
+                if ($dest->isOnPitch() === false) {
                     $leftPitch = true;
                     break;
                 }
@@ -507,7 +507,7 @@ final class BallResolver
 
             $events[] = GameEvent::throwIn((string) $origin, (string) $dest, $templateRoll, $distance);
 
-            if ($leftPitch) {
+            if ($leftPitch === true) {
                 $origin = $lastInside;
                 $exitAt = $dest;
                 continue;
@@ -551,7 +551,7 @@ final class BallResolver
         $target = 7 - $ag - 1 + $tz;
 
         // Extra Arms: -1 to pickup target
-        if ($player->hasSkill(SkillName::ExtraArms)) {
+        if ($player->hasSkill(SkillName::ExtraArms) === true) {
             $target--;
         }
 
@@ -560,7 +560,7 @@ final class BallResolver
         //   a omezeni dosahu prihravky, zadny modifikator k chytani ani zvedani).
         // ⛔ A Big Hand ignoruje pri zvedani i dest (r. 7837-7839: "ignores
         //   modifier(s) for enemy tackle zones OR POURING RAIN weather").
-        if ($state->getWeather() === Weather::POURING_RAIN && !$player->hasSkill(SkillName::BigHand)) {
+        if ($state->getWeather() === Weather::POURING_RAIN && $player->hasSkill(SkillName::BigHand) === false) {
             $target++;
         }
 
@@ -594,7 +594,7 @@ final class BallResolver
         $target = 7 - $ag + $tz - $modifier;
 
         // Extra Arms: -1 to catch target
-        if ($catcher->hasSkill(SkillName::ExtraArms)) {
+        if ($catcher->hasSkill(SkillName::ExtraArms) === true) {
             $target--;
         }
 
@@ -632,7 +632,7 @@ final class BallResolver
         }
 
         // No Hands: cannot catch, bounce again
-        if ($catcher->hasSkill(SkillName::NoHands)) {
+        if ($catcher->hasSkill(SkillName::NoHands) === true) {
             $events = [GameEvent::noHands($catcher->getId())];
             $bounceResult = $this->resolveBounce($state, $pos, $depth + 1, $kickoffReceiving);
             $events = array_merge($events, $bounceResult['events']);
@@ -654,7 +654,7 @@ final class BallResolver
         $events = $hod['events'];
         $success = $hod['success'];
 
-        if ($success) {
+        if ($success === true) {
             $state = $state->withBall(BallState::carried($pos, $catcher->getId()));
             return ['state' => $state, 'events' => $events];
         }
@@ -684,7 +684,7 @@ final class BallResolver
     {
         $ball = $state->getBall();
         $ballPos = $ball->getPosition();
-        if ($ball->isHeld() || $ballPos === null || !$ballPos->equals($pos)) {
+        if ($ball->isHeld() || $ballPos === null || $ballPos->equals($pos) === false) {
             return [$state, $events];
         }
 

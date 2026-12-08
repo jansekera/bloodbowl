@@ -100,9 +100,9 @@ final class LearningAICoachTest extends TestCase
         for ($i = 0; $i < 50; $i++) {
             $decision = $ai->decideAction($state, $rules);
             $key = $decision['action']->value;
-            if (isset($decision['params']['x'])) {
+            if (isset($decision['params']['x']) === true) {
                 $key .= "_{$decision['params']['x']}_{$decision['params']['y']}";
-            } elseif (isset($decision['params']['targetId'])) {
+            } elseif (isset($decision['params']['targetId']) === true) {
                 $key .= "_{$decision['params']['targetId']}";
             }
             $actionTypes[$key] = true;

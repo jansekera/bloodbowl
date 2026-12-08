@@ -204,7 +204,7 @@ final class MatchService
         $weatherRoll = $this->dice->rollD6() + $this->dice->rollD6();
         $gameState = $gameState->withWeather(Weather::fromRoll($weatherRoll));
 
-        if ($vsAi) {
+        if ($vsAi === true) {
             $gameState = $gameState->withAiTeam(TeamSide::AWAY);
         }
 
