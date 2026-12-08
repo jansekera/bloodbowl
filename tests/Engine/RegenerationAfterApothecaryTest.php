@@ -38,7 +38,7 @@ final class RegenerationAfterApothecaryTest extends TestCase
 
         $typy = array_map(static fn($e) => $e->getType(), $r->getEvents());
         self::assertContains('apothecary', $typy, 'lekarnik se rozhoduje PRVNI');
-        self::assertSame(1, count(array_keys($typy, 'regeneration', true)), 'Regeneration se hazi jednou');
+        self::assertCount(1, array_keys($typy, 'regeneration', true), 'Regeneration se hazi jednou');
         self::assertLessThan(array_search('regeneration', $typy, true), array_search('apothecary', $typy, true), 'lekarnik PRED Regeneration');
         self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
     }

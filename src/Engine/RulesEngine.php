@@ -1497,7 +1497,7 @@ final class RulesEngine
         if (!isset($params['x'], $params['y']) || !is_int($params['x']) || !is_int($params['y'])) {
             return ['x and y are required when using Grab'];
         }
-        if (!$pending->offers((int) $params['x'], (int) $params['y'])) {
+        if (!$pending->offers($params['x'], $params['y'])) {
             return ['Grab square must be an empty square adjacent to the opponent'];
         }
 

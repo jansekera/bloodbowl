@@ -24,7 +24,10 @@ final class GameLoggerTest extends TestCase
     protected function tearDown(): void
     {
         // Clean up
-        $files = glob($this->tmpDir . '/*') ?: [];
+        $files = glob($this->tmpDir . '/*');
+        if ($files === false) {
+            $files = [];
+        }
         foreach ($files as $file) {
             unlink($file);
         }

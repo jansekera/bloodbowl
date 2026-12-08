@@ -96,6 +96,7 @@ final class SeededDiceRollerTest extends TestCase
 
         self::assertSame([1, 2, 3, 4, 5, 6], $this->hodnoty($d6), 'D6 padne 1..6 a nic jiného');
         self::assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->hodnoty($d8), 'D8 padne 1..8');
+        self::assertNotEmpty($dd);
         self::assertSame(2, min($dd));
         self::assertSame(12, max($dd));
     }
@@ -108,11 +109,7 @@ final class SeededDiceRollerTest extends TestCase
         self::assertSame($b->rollD6() + $b->rollD6(), $a->roll2D6(), '2D6 spotřebuje právě dva hody');
     }
 
-    public function testJeZaminitelnyZaOstryRoller(): void
-    {
-        self::assertInstanceOf(DiceRollerInterface::class, new SeededDiceRoller(1));
-        self::assertInstanceOf(DiceRollerInterface::class, new RandomDiceRoller());
-    }
+    // testJeZaminitelnyZaOstryRoller odstraněn 8.12.2026 (R2): `implements DiceRollerInterface` ověřuje PHPStan, assert byl „vždy pravda“
 
     /**
      * @param list<int> $hody

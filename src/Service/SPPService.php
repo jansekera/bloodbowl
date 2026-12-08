@@ -71,7 +71,7 @@ final class SPPService
      */
     public function awardMvp(array $playerIds, array $stats, int $randomIndex): array
     {
-        if (empty($playerIds)) {
+        if ($playerIds === []) {
             return $stats;
         }
 

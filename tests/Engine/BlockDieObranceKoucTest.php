@@ -180,7 +180,7 @@ final class BlockDieObranceKoucTest extends TestCase
         self::assertNull($c->getNewState()->getPendingBlockDie());
         self::assertSame(PlayerState::PRONE, $c->getNewState()->requirePlayer(2)->getState());
         self::assertNotContains('frenzy', $this->typy($c->getEvents()), 'události 1. rány kouč už viděl');
-        self::assertCount(1, array_keys($this->typy($c->getEvents()), 'block'), 'jen 2. rána');
+        self::assertCount(1, array_keys($this->typy($c->getEvents()), 'block', true), 'jen 2. rána');
     }
 
     public function testProPrehodiDrivNezSeObranceZeptá(): void

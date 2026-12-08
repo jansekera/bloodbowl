@@ -32,7 +32,9 @@ final class RandomAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        self::assertInstanceOf(ActionType::class, $decision['action']);
+        // R2 (8.12.2026): platná = nabízená pravidly (dřív assertInstanceOf na typ, který zaručuje signatura)
+        $offered = array_map(static fn(array $a): string => $a['type'], $this->rules->getAvailableActions($state));
+        self::assertContains($decision['action']->value, $offered);
     }
 
     public function testDecideActionReturnsEndTurnWhenNoActions(): void

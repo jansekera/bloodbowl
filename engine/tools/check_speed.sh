@@ -9,7 +9,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 out=engine/build/test_times.txt
-base=evidence/test_times_baseline.txt
+base=${CHECK_SPEED_BASE:-evidence/test_times_baseline.txt}   # jiná základna jen pro pozitivní kontrolu skriptu
 log=engine/build/test_times.log
 
 engine/build/bb_tests > "$log" 2>&1

@@ -35,7 +35,7 @@ final class ContainerTest extends TestCase
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Service not found: unknown');
-        $container->get('unknown'); // @phpstan-ignore argument.type
+        $container->get('unknown');
     }
 
     public function testSetOverridesPrevious(): void
@@ -60,9 +60,11 @@ final class ContainerTest extends TestCase
             return (object) ['dep' => $dep];
         });
 
-        $svc = $container->get('svc'); // @phpstan-ignore argument.type
-        /** @var object{dep: object{name: string}} $svc */
-        self::assertSame('dependency', $svc->dep->name);
+        $svc = $container->get('svc');
+        self::assertInstanceOf(\stdClass::class, $svc);
+        $dep = $svc->dep;
+        self::assertInstanceOf(\stdClass::class, $dep);
+        self::assertSame('dependency', $dep->name);
     }
 
     public function testMultipleServicesAreIndependent(): void
@@ -71,7 +73,6 @@ final class ContainerTest extends TestCase
         $container->set('a', fn() => new \stdClass());
         $container->set('b', fn() => new \stdClass());
 
-        // @phpstan-ignore argument.type, argument.type
         self::assertNotSame($container->get('a'), $container->get('b'));
     }
 }

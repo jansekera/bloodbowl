@@ -61,7 +61,7 @@ final class LayerDependenciesTest extends TestCase
                 continue; // Container jen skládá repozitáře s připojením
             }
             $code = self::codeWithoutComments($file);
-            if (preg_match('/\\\\?\bPDO\b|App\\\\Database\b|\bDatabase::/', $code)) {
+            if (preg_match('/\\\\?\bPDO\b|App\\\\Database\b|\bDatabase::/', $code) === 1) {
                 $violations[] = $rel;
             }
         }

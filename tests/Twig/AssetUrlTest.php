@@ -29,11 +29,18 @@ final class AssetUrlTest extends TestCase
 
     public function testSablonyNeodkazujiNaDistBezVerze(): void
     {
-        foreach (glob(dirname(__DIR__, 2) . '/templates/**/*.twig') ?: [] as $f) {
+        foreach (self::globOrEmpty(dirname(__DIR__, 2) . '/templates/**/*.twig') as $f) {
             self::assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
         }
-        foreach (glob(dirname(__DIR__, 2) . '/templates/*.twig') ?: [] as $f) {
+        foreach (self::globOrEmpty(dirname(__DIR__, 2) . '/templates/*.twig') as $f) {
             self::assertDoesNotMatchRegularExpression('#src="/dist/#', (string) file_get_contents($f), $f);
         }
+    }
+
+    /** @return list<string> */
+    private static function globOrEmpty(string $pattern): array
+    {
+        $files = glob($pattern);
+        return $files === false ? [] : $files;
     }
 }

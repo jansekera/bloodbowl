@@ -40,7 +40,7 @@ final class RandomAICoach implements AICoachInterface
                 continue;
             }
             // Akce bez hrace tenhle kouc postavit neumi -- jen vyradit.
-            $playerId = (int) ($a['playerId'] ?? 0);
+            $playerId = $a['playerId'] ?? 0;
             if ($playerId === 0) {
                 continue;
             }

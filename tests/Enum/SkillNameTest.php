@@ -9,22 +9,19 @@ use PHPUnit\Framework\TestCase;
 
 final class SkillNameTest extends TestCase
 {
+    // R2 (8.12.2026): hodnoty se ukládají do databáze — test hlídá, že se uložený řetězec přeloží na svůj případ (dřív
+    //   assertSame('x', Case->value): PHPStan je zná staticky, „vždy pravda“; tohle selže i při chybějící hodnotě)
+    /** @var array<string, SkillName> */
+    private const array STORED = [
+        'Block' => SkillName::Block, 'Dodge' => SkillName::Dodge, 'Mighty Blow' => SkillName::MightyBlow, 'Sure Hands' => SkillName::SureHands,
+        'Side Step' => SkillName::SideStep, 'Stand Firm' => SkillName::StandFirm, 'Strip Ball' => SkillName::StripBall,
+    ];
+
     public function testBackingValues(): void
     {
-        self::assertSame('Block', SkillName::Block->value);
-        self::assertSame('Dodge', SkillName::Dodge->value);
-        self::assertSame('Mighty Blow', SkillName::MightyBlow->value);
-        self::assertSame('Sure Hands', SkillName::SureHands->value);
-        self::assertSame('Side Step', SkillName::SideStep->value);
-        self::assertSame('Stand Firm', SkillName::StandFirm->value);
-        self::assertSame('Strip Ball', SkillName::StripBall->value);
-    }
-
-    public function testFromString(): void
-    {
-        self::assertSame(SkillName::Block, SkillName::from('Block'));
-        self::assertSame(SkillName::MightyBlow, SkillName::from('Mighty Blow'));
-        self::assertSame(SkillName::SureHands, SkillName::from('Sure Hands'));
+        foreach (self::STORED as $value => $case) {
+            self::assertSame($case, SkillName::from($value), $value);
+        }
     }
 
     public function testTryFromInvalid(): void

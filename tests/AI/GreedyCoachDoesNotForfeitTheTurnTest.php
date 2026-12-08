@@ -79,7 +79,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
             }
             $ohodnoceno++;
             self::assertNull(
-                $ref->invoke($ai, $state, $rules, $t, (int) $pid, TeamSide::HOME),
+                $ref->invoke($ai, $state, $rules, $t, $pid, TeamSide::HOME),
                 'fixtura je vadná: skórer ohodnotil ' . $t->value
                 . ', do opravované větve se nedojde',
             );
