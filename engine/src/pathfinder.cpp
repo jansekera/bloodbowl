@@ -25,6 +25,13 @@ static constexpr int GRID_SIZE = GRID_W * GRID_H;
 static constexpr int kNodeCount = 2 * GRID_SIZE;
 
 static inline int gridIdx(int x, int y) { return y * GRID_W + x; }
+// P346 (8.12.2026): obsazenost polí jednou na hledání. Hledání se ptala `getPlayerAtPosition` (průchod všemi hráči) u každého
+//   souseda každého uzlu; stav je po dobu hledání neměnný ⇒ tytéž odpovědi. `occupied[gridIdx]` = na poli stojí/leží hráč.
+static inline void markOccupied(const GameState& state, bool* occupied) {
+    for (int i = 0; i < GRID_SIZE; ++i) occupied[i] = false;
+    for (const Player& q : state.players)
+        if (q.isOnPitch() && q.position.isOnPitch()) occupied[gridIdx(q.position.x, q.position.y)] = true;
+}
 
 // ============================================================================
 // PRVNI KROK PO NEJKRATSI CESTE  (M14, 01.09.2026)
@@ -197,6 +204,8 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
     const int startIdx = gridIdx(player.position.x, player.position.y);
     key[startIdx] = 0;      // start je ve vrstve 0: reroll netknuty
     steps[startIdx] = 0;
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
 
     for (;;) {
         int cur = -1, best = kInfCost;
@@ -209,11 +218,12 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
         Position curPos{static_cast<int8_t>(curSq % GRID_W),
                         static_cast<int8_t>(curSq / GRID_W)};
         if (steps[cur] >= budget) continue;
+        const bool leavesZone = countTacklezones(state, curPos, player.teamSide) > 0;   // P346: jednou na uzel, ne na souseda
 
         for (auto& np : curPos.getAdjacent()) {
             if (!np.isOnPitch()) continue;
             if (np == blockedSquare) continue;    // blokovane pole se neprochazi
-            if (state.getPlayerAtPosition(np) != nullptr) continue;
+            if (occupied[gridIdx(np.x, np.y)]) continue;
             const int nSq = gridIdx(np.x, np.y);
             const int nStep = steps[cur] + 1;
             int risk = 0;
@@ -240,7 +250,7 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
             // ⚠️ Meni to nasazenou cestu M14b, ale je to PRAVIDLOVA oprava
             //   (FRONTA A: „vady prubezne, bez ohledu na deltu"), ne taktika.
             //   `estimateApproachFailChance` uz to melo spravne (`cur`).
-            if (countTacklezones(state, curPos, player.teamSide) > 0) {
+            if (leavesZone) {
                 // `calculateDodgeTarget` uz vraci cil clampnuty do [2,6],
                 // takze P_fail sama od sebe padne do [1/6, 5/6].
                 const int dodgeTarget = calculateDodgeTarget(state, (btLayer && curLayer == 1) ? spentBt : player,
@@ -680,6 +690,33 @@ double pathFailProb(const GameState& state, const Player& player,
     return chainFailProb(state, player, parent, targetIdx);
 }
 
+PathFailProbe::PathFailProbe(const GameState& state, const Player& player, int budget)
+    : state_(state), player_(player), budget_(budget) {}
+
+double PathFailProbe::failProb(Position target) {
+    if (budget_ <= 0) return -1.0;
+    if (target == player_.position) return 0.0;
+    const int sq = gridIdx(target.x, target.y);
+    // Totéž co searchRoutes: napřed bezpečná cena (podle kFeatPathRisk), a když cíl nedosáhla, stará cena.
+    if (runs_ < 1) {
+        key1_.resize(kNodeCount); steps1_.resize(kNodeCount); parent1_.resize(kNodeCount);
+        riskWeightedDijkstra(state_, player_, budget_, Position{-1, -1}, key1_.data(), steps1_.data(), parent1_.data(),
+                             /*preferStraight=*/true, (cageFeatureOn(kFeatPathRisk) ? kRiskSafeFirst : kRiskShortFirst));
+        runs_ = 1;
+    }
+    int idx = bestLayerIdx(key1_.data(), sq);
+    if (idx >= 0) return chainFailProb(state_, player_, parent1_.data(), idx);
+    if (runs_ < 2) {
+        key2_.resize(kNodeCount); steps2_.resize(kNodeCount); parent2_.resize(kNodeCount);
+        riskWeightedDijkstra(state_, player_, budget_, Position{-1, -1}, key2_.data(), steps2_.data(), parent2_.data(),
+                             /*preferStraight=*/true, kRiskShortFirst);
+        runs_ = 2;
+    }
+    idx = bestLayerIdx(key2_.data(), sq);
+    if (idx < 0) return -1.0;
+    return chainFailProb(state_, player_, parent2_.data(), idx);
+}
+
 static double chainFailProb(const GameState& state, const Player& player, const int16_t* parent,
                             int targetIdx) {
     const int startIdx = gridIdx(player.position.x, player.position.y);
@@ -943,6 +980,8 @@ bool canReachAdjacentTo(const GameState& state, const Player& player,
     // Rozpocet je pritom jeden: pohyb po vstani + GFI, minus 1 na blok.
     const int startCost = 0;
 
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
     int startIdx = gridIdx(player.position.x, player.position.y);
     visited[startIdx] = true;
     costAt[startIdx] = startCost;
@@ -973,7 +1012,7 @@ bool canReachAdjacentTo(const GameState& state, const Player& player,
             if (visited[nIdx]) continue;
 
             // Can't move through occupied squares (except target itself for adjacent check)
-            if (np != target && state.getPlayerAtPosition(np) != nullptr) continue;
+            if (np != target && occupied[nIdx]) continue;
             if (np == target) continue; // don't enter the target's square
 
             int newCost = cur.cost + 1;
@@ -1018,6 +1057,8 @@ int optimalPathStepsToAdjacent(const GameState& state, const Player& player,
     int8_t dist[GRID_SIZE];
     std::memset(dist, -1, sizeof(dist));
     PathNode q[GRID_SIZE]; int h = 0, t = 0;
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
     const int s0 = gridIdx(player.position.x, player.position.y);
     dist[s0] = 0;
     q[t++] = {player.position.x, player.position.y, 0, false};
@@ -1033,8 +1074,8 @@ int optimalPathStepsToAdjacent(const GameState& state, const Player& player,
         if (dist[gridIdx(cur.x, cur.y)] >= budget) continue;
         for (auto& np : cp.getAdjacent()) {
             if (!np.isOnPitch() || np == target) continue;
-            if (state.getPlayerAtPosition(np) != nullptr) continue;
             const int ni = gridIdx(np.x, np.y);
+            if (occupied[ni]) continue;
             if (dist[ni] >= 0) continue;
             dist[ni] = static_cast<int8_t>(dist[gridIdx(cur.x, cur.y)] + 1);
             q[t++] = {np.x, np.y, dist[ni], false};

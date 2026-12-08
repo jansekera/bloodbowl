@@ -5,7 +5,7 @@
 ```bash
 make check          # formát PHP + ESLint · PHPStan + PHPUnit · tsc + vitest · C++ bb_tests (+ přestaví mcts_cli a bb_engine_py) · 6 her greedy
 ```
-Musí skončit **„== check: vše zelené“** (~1,5 min). Delší `make check-all` (+ Python testy a e2e v prohlížeči, ~4 min) před dávkou commitů a jednou denně. Jednotlivě `make check-lint`, `check-php`, `check-front`, `check-cpp`, `check-smoke`.
+Musí skončit **„== check: vše zelené“** (~14 min, z toho C++ `bb_tests` ~10 min jedním procesem — změřeno 8. 12. po P346). Delší `make check-all` (+ Python testy a e2e v prohlížeči) před dávkou commitů a jednou denně. Jednotlivě `make check-lint`, `check-php`, `check-front`, `check-cpp`, `check-smoke`.
 Po zelené: **commit + push bez ptaní**.
 
 ## Pravidelně — spouští se RUČNĚ (uživatel 01.10.: „naplánování neřeš — mělo by se spustit např. každé pondělí, pak spustíme ručně“)
