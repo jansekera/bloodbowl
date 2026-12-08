@@ -32,6 +32,9 @@ final class MatchPlayerDTO
         private bool $hasActed,
         private int $movementRemaining,
         private bool $usedBlitz,
+        // P351 (8.12.2026): hodnota hráče ve zlaťácích (cena pozice + naučené skilly, rules_bb2016.txt ř. 2513-2522)
+        //   — bomba podle ní váží zásah (uživatel: „cena pole se měří podle ceny hráče“).
+        private int $cost,
         private bool $lostTacklezones = false,
         private bool $proUsedThisTurn = false,
         private bool $rooted = false,
@@ -78,6 +81,7 @@ final class MatchPlayerDTO
         array $skills,
         TeamSide $teamSide,
         Position $position,
+        int $cost,
         ?string $raceName = null,
         array $learnedSkills = [],
     ): self {
@@ -96,6 +100,7 @@ final class MatchPlayerDTO
             hasActed: false,
             movementRemaining: $stats->getMovement(),
             usedBlitz: false,
+            cost: $cost,
             raceName: $raceName,
             learnedSkills: $learnedSkills,
         );
@@ -112,6 +117,12 @@ final class MatchPlayerDTO
     public function getName(): string
     {
         return $this->name;
+    }
+
+    /** Hodnota hráče ve zlaťácích (P351). */
+    public function getCost(): int
+    {
+        return $this->cost;
     }
     public function getNumber(): int
     {
@@ -518,6 +529,14 @@ final class MatchPlayerDTO
         return $clone;
     }
 
+    /** P351: hodnota hráče po změně výbavy (CLI soupisky s dokoupenými skilly, developed_rosters.php). */
+    public function withCost(int $cost): self
+    {
+        $clone = clone $this;
+        $clone->cost = $cost;
+        return $clone;
+    }
+
     /** @param list<SkillName> $skills */
     public function withSkills(array $skills): self
     {
@@ -536,11 +555,13 @@ final class MatchPlayerDTO
             hasActed: $this->hasActed,
             movementRemaining: $this->movementRemaining,
             usedBlitz: $this->usedBlitz,
+            cost: $this->cost,
             lostTacklezones: $this->lostTacklezones,
             proUsedThisTurn: $this->proUsedThisTurn,
             rooted: $this->rooted,
             bigGuyStupefied: $this->bigGuyStupefied,
             raceName: $this->raceName,
+            learnedSkills: $this->learnedSkills,   // OPRAVENO 8.12.2026 (P351) — dřív se naučené skilly ztratily
             sureFeetUsedThisTurn: $this->sureFeetUsedThisTurn,
             dodgeUsedThisTurn: $this->dodgeUsedThisTurn,
             breakTackleUsedThisTurn: $this->breakTackleUsedThisTurn,
@@ -564,6 +585,7 @@ final class MatchPlayerDTO
             'name' => $this->name,
             'number' => $this->number,
             'positionalName' => $this->positionalName,
+            'cost' => $this->cost,
             'stats' => $this->stats->toArray(),
             'skills' => array_map(fn(SkillName $s) => $s->value, $this->skills),
             'teamSide' => $this->teamSide->value,
@@ -615,6 +637,7 @@ final class MatchPlayerDTO
             hasActed: (bool) $data['hasActed'],
             movementRemaining: Raw::intOr($data, 'movementRemaining', 0),
             usedBlitz: (bool) ($data['usedBlitz'] ?? false),
+            cost: Raw::int($data, 'cost'),
             lostTacklezones: (bool) ($data['lostTacklezones'] ?? false),
             proUsedThisTurn: (bool) ($data['proUsedThisTurn'] ?? false),
             rooted: (bool) ($data['rooted'] ?? false),

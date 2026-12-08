@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\Roster\PlayerValue;
 
 require_once __DIR__ . '/race_rosters.php';
 
@@ -211,10 +212,10 @@ const DEVELOPED_ROSTERS = [
         [3, [[SkillName::Dodge], [SkillName::Dodge], [SkillName::Kick]]],
     ],
     'High Elf' => [
-        // Blitzer (4): 2×Dodge, 2×Tackle
-        [4, [[SkillName::Dodge], [SkillName::Dodge], [SkillName::Tackle], [SkillName::Tackle]]],
-        // Catcher (2): Block
-        [2, [[SkillName::Block], [SkillName::Block]]],
+        // Blitzer (2): Dodge, Tackle   (8.12.2026, P351: Blitzers 0-2, ř. 8849 — dva Catcheři navíc)
+        [2, [[SkillName::Dodge], [SkillName::Tackle]]],
+        // Catcher (4): 2×Block
+        [4, [[SkillName::Block], [SkillName::Block], [], []]],
         // Thrower (2): Accurate
         [2, [[SkillName::Accurate], [SkillName::Accurate]]],
         // Lineman (3): 2×Dodge, 1×Kick
@@ -261,16 +262,16 @@ const DEVELOPED_ROSTERS = [
         [2, [[SkillName::Wrestle], [SkillName::Wrestle]]],
     ],
     'Underworld' => [
-        // Troll (1): —
+        // Warpstone Troll (1): —   (8.12.2026, P351: soupiska podle pravidel — 4 Goblini, 2 Skaven Linemani)
         [1, [[]]],
         // Skaven Blitzer (2): Guard
         [2, [[SkillName::Guard], [SkillName::Guard]]],
         // Skaven Thrower (2): Block
         [2, [[SkillName::Block], [SkillName::Block]]],
-        // Underworld Goblin (2): SideStep
-        [2, [[SkillName::SideStep], [SkillName::SideStep]]],
-        // Skaven Lineman (4): 1×Kick
-        [4, [[SkillName::Kick], [], [], []]],
+        // Underworld Goblin (4): 2×SideStep
+        [4, [[SkillName::SideStep], [SkillName::SideStep], [], []]],
+        // Skaven Lineman (2): 1×Kick
+        [2, [[SkillName::Kick], []]],
     ],
 ];
 
@@ -306,7 +307,10 @@ function getDevelopedRaceRoster(TeamSide $side, string $race): array
 
             if (!empty($extraSkills)) {
                 $mergedSkills = array_merge($player->getSkills(), $extraSkills);
-                $players[$id] = $player->withSkills($mergedSkills);
+                // P351: dokoupené skilly zvyšují hodnotu hráče (ř. 2521-2522)
+                $players[$id] = $player->withSkills($mergedSkills)->withCost(
+                    PlayerValue::of($race, $player->getPositionalName(), $mergedSkills, $player->getStats()),
+                );
             }
 
             $playerIdx++;

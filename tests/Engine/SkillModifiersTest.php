@@ -135,6 +135,7 @@ final class SkillModifiersTest extends TestCase
             skills: $skilly,
             teamSide: TeamSide::HOME,
             position: new Position(5, 7),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
     }
 

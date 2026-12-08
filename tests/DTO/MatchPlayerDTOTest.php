@@ -26,6 +26,7 @@ final class MatchPlayerDTOTest extends TestCase
             skills: [SkillName::Block, SkillName::Dodge],
             teamSide: TeamSide::HOME,
             position: new Position(5, 5),
+            cost: 50000,
         );
     }
 
@@ -94,5 +95,26 @@ final class MatchPlayerDTOTest extends TestCase
         self::assertSame($player->getState(), $restored->getState());
         self::assertSame($player->getTeamSide(), $restored->getTeamSide());
         self::assertCount(2, $restored->getSkills());
+    }
+
+    /** P351 (8.12.2026): withSkills postavil hráče znovu bez naučených skillů a bez nich ho pak viděl i kouč. */
+    public function testWithSkillsKeepsLearnedSkillsAndValue(): void
+    {
+        $p = MatchPlayerDTO::create(
+            id: 1,
+            playerId: 1,
+            name: 'P',
+            number: 1,
+            positionalName: 'Lineman',
+            stats: new PlayerStats(6, 3, 3, 8),
+            skills: [SkillName::Block],
+            teamSide: TeamSide::HOME,
+            position: new Position(5, 5),
+            cost: 70000,
+            learnedSkills: ['Block'],
+        );
+        $q = $p->withSkills([SkillName::Block, SkillName::KickOffReturn]);
+        self::assertSame(['Block'], $q->getLearnedSkills());
+        self::assertSame(70000, $q->getCost());
     }
 }
