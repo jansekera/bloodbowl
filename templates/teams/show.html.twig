@@ -54,7 +54,7 @@
         </form>
     {% endif %}
     <form method="POST" action="/teams/{{ team.id }}/retire" class="inline-form"
-          onsubmit="return confirm('Are you sure you want to retire this team?')">
+          data-confirm="Are you sure you want to retire this team?">
         <button type="submit" class="btn btn--danger btn--small">Retire Team</button>
     </form>
 </div>
@@ -105,7 +105,7 @@
                     {% if player.status.value == 'active' %}
                     <form method="POST" action="/teams/{{ team.id }}/players/{{ player.id }}/fire"
                           class="inline-form"
-                          onsubmit="return confirm('Fire {{ player.name|e('js') }}?')">
+                          data-confirm="Fire {{ player.name }}?">
                         <button type="submit" class="btn btn--danger btn--tiny">Fire</button>
                     </form>
                     {% endif %}

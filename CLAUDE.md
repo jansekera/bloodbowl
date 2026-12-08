@@ -7,6 +7,7 @@ make check          # formát PHP + ESLint · PHPStan + PHPUnit · tsc + vitest 
 ```
 Musí skončit **„== check: vše zelené“** (~14 min, z toho C++ `bb_tests` ~10 min jedním procesem — změřeno 8. 12. po P346). Delší `make check-all` (+ Python testy a e2e v prohlížeči) před dávkou commitů a jednou denně. Jednotlivě `make check-lint`, `check-php`, `check-front`, `check-cpp`, `check-smoke`.
 Po zelené: **commit + push bez ptaní**.
+Na novém klonu: `make install-hooks` (pre-commit: formát + PHPStan + ESLint změněných souborů, R29).
 
 ## Pravidelně — spouští se RUČNĚ (uživatel 01.10.: „naplánování neřeš — mělo by se spustit např. každé pondělí, pak spustíme ručně“)
 

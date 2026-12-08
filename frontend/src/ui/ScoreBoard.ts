@@ -45,7 +45,7 @@ export class ScoreBoard {
                 <span class="scoreboard__rerolls">RR: ${state.homeTeam.rerolls}${state.homeTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
             </div>
             <div class="scoreboard__center">
-                <div class="scoreboard__weather">${weatherIcon} <span style="color: ${weather.color}">${weather.label}</span></div>
+                <div class="scoreboard__weather">${weatherIcon} <span class="scoreboard__weather-label">${weather.label}</span></div>
                 <div class="scoreboard__turn-row">
                     <span class="scoreboard__half">Half ${state.half}</span>
                     <span class="scoreboard__turn-label">Turn ${team.turnNumber}/8</span>
@@ -62,6 +62,9 @@ export class ScoreBoard {
                 <span class="scoreboard__rerolls">RR: ${state.awayTeam.rerolls}${state.awayTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
             </div>
         `;
+        // R34 (CSP style-src 'self'): barva přes CSSOM, ne atributem style v HTML
+        const label = this.element.querySelector<HTMLElement>('.scoreboard__weather-label');
+        if (label) label.style.color = weather.color;
     }
 
     private weatherIcon(weather: string): string {
