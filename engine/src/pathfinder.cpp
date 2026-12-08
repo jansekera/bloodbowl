@@ -1,6 +1,7 @@
 #include "bb/pathfinder.h"
 #include "bb/helpers.h"
 #include "bb/macro_actions.h"   // gfiSequenceFailProb -- JEDNA definice ceny GFI
+#include <cassert>
 #include <cstring>
 #include <cmath>
 #include <algorithm>
@@ -219,6 +220,10 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
                         static_cast<int8_t>(curSq / GRID_W)};
         if (steps[cur] >= budget) continue;
         const bool leavesZone = countTacklezones(state, curPos, player.teamSide) > 0;   // P346: jednou na uzel, ne na souseda
+        // Přehoz Dodge smí jen ve vrstvě 0 a jen když ho soused s Tackle u OPOUŠTĚNÉHO pole neruší — závisí jen na curPos
+        //   (P346 review: dřív u každého souseda).
+        const bool dodgeRerollLive = leavesZone && hasDodge && curLayer == 0 &&
+                                     !tackleNegatesDodgeReroll(state, player, curPos);
 
         for (auto& np : curPos.getAdjacent()) {
             if (!np.isOnPitch()) continue;
@@ -265,8 +270,7 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
                 // s Tackle u OPOUSTENEHO pole nerusi (`curPos`, ne `np` --
                 // dodge se hazi pri VYSTUPU z tacklezony, r. 8566-8571).
                 double priced = pFail;
-                if (hasDodge && curLayer == 0 &&
-                    !tackleNegatesDodgeReroll(state, player, curPos)) {
+                if (dodgeRerollLive) {
                     priced = pFail * pFail;
                     nLayer = 1;                 // pravo se tu povazuje za utracene
                 }
@@ -694,6 +698,9 @@ PathFailProbe::PathFailProbe(const GameState& state, const Player& player, int b
     : state_(state), player_(player), budget_(budget) {}
 
 double PathFailProbe::failProb(Position target) {
+    // Hledání se počítá líně a z kopie hráče — volající, který hráče na desce posouvá (hitByOpponent), ho musí před
+    //   každým dotazem vrátit (review P346). Ladicí sestavy to hlídají.
+    assert(player_.id < 1 || player_.id > GameState::PLAYERS_TOTAL || state_.getPlayer(player_.id).position == player_.position);
     if (budget_ <= 0) return -1.0;
     if (target == player_.position) return 0.0;
     const int sq = gridIdx(target.x, target.y);
@@ -815,11 +822,13 @@ void diceFreeReach(const GameState& state, const Player& player, std::vector<Pos
     int16_t parent[kNodeCount];
     searchRoutes(state, player, budget, Position{-1, -1}, key, steps, parent, /*preferStraight=*/true,
                  [](const int*, const int8_t*) { return true; });
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
     for (int sq = 0; sq < GRID_SIZE; ++sq) {
         const int idx = bestLayerIdx(key, sq);
         if (idx < 0 || steps[idx] > budget) continue;
         const Position p2{static_cast<int8_t>(sq % GRID_W), static_cast<int8_t>(sq / GRID_W)};
-        if (p2 == player.position || state.getPlayerAtPosition(p2)) continue;
+        if (p2 == player.position || occupied[sq]) continue;
         if (chainFailProb(state, player, parent, idx) > 0.0) continue;
         out.push_back(p2);
     }
@@ -894,12 +903,14 @@ CarrierOutlook carrierNextTurnOutlook(const GameState& state, const Player& carr
     out.bestDistance = std::abs(w.position.x - ezX);
     const double act = nextTurnMoveChance(state, w);
     int tdIdx = -1, distIdx = -1;
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
     for (int sq = 0; sq < GRID_SIZE; ++sq) {
         const int idx = bestLayerIdx(key, sq);
         if (idx < 0) continue;
         const int x = sq % GRID_W, y = sq / GRID_W;
         const Position p2{static_cast<int8_t>(x), static_cast<int8_t>(y)};
-        if (p2 != w.position && state.getPlayerAtPosition(p2)) continue;
+        if (p2 != w.position && occupied[sq]) continue;
         const int dist = std::abs(x - ezX);
         if (dist >= out.bestDistance && x != ezX) continue;   // nic nezlepší ⇒ cestu ani nepočítat
         // P304 bod 5 (týž princip jako `opponentPickupChance`): nosič s hodem velkého hráče nevyrazí vždy
