@@ -5,7 +5,7 @@
 
 JOBS ?= 6
 
-.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed install-hooks
+.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed install-hooks check-cov
 
 # R29 (8.12.2026): pre-commit hook z gitu (tools/git-hooks) — rychlé kontroly souborů ve stagingu
 install-hooks:
@@ -54,6 +54,24 @@ check-asan:
 	grep -hE "PASSED|FAILED|runtime error|ERROR: (Address|Leak)Sanitizer" engine/build-asan/shard_*.log; \
 	if [ $$fail -ne 0 ]; then echo "== check-asan: NÁLEZ (viz engine/build-asan/shard_*.log)"; exit 1; fi; \
 	echo "== check-asan: vše zelené"
+
+# R14 (8.12.2026): pokrytí C++ testy (gcov + gcovr) ve zvláštním buildu engine/build-cov, $(JOBS) shardů paralelně.
+#   Měsíčně / po větší změně. Pokrytí řádků nesmí klesnout pod evidence/cpp_coverage_baseline.txt (první běh ji založí).
+#   HTML přehled: engine/build-cov/coverage.html
+check-cov:
+	cmake -S engine -B engine/build-cov -DCMAKE_BUILD_TYPE=Debug -DBB_COVERAGE=ON -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=ON
+	$(MAKE) -C engine/build-cov -j$(JOBS) bb_tests
+	find engine/build-cov -name '*.gcda' -delete
+	@fail=0; pids=""; \
+	for i in $$(seq 0 $$(($(JOBS)-1))); do \
+	  GTEST_TOTAL_SHARDS=$(JOBS) GTEST_SHARD_INDEX=$$i engine/build-cov/bb_tests --gtest_brief=1 > engine/build-cov/shard_$$i.log 2>&1 & pids="$$pids $$!"; \
+	done; \
+	for p in $$pids; do wait $$p || fail=1; done; \
+	if [ $$fail -ne 0 ]; then echo "== check-cov: testy NEPROŠLY (engine/build-cov/shard_*.log)"; exit 1; fi
+	venv/bin/gcovr --root engine --filter engine/src --object-directory engine/build-cov -j $(JOBS) \
+	  --html-details engine/build-cov/coverage.html --txt-summary --print-summary > engine/build-cov/coverage.txt
+	@tail -3 engine/build-cov/coverage.txt
+	@bash engine/tools/check_cov.sh engine/build-cov/coverage.txt
 
 # P349 (8.12.2026): kontrola zpomalení — měsíčně (první pátek). Časy C++ testů proti evidence/test_times_baseline.txt
 #   a hlídač „počítá místo čtení“ (OffTurnSearch.*) s výpisem jeho výjimek. Podrobnosti v engine/tools/check_speed.sh.
