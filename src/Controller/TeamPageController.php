@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Exception\NotFoundException;
+use App\Http\Input;
 use App\Exception\ValidationException;
 use App\Repository\RaceRepository;
 use App\Repository\TeamRepository;
@@ -71,8 +72,8 @@ final class TeamPageController
     {
         $coach = $this->authService->requireAuth();
 
-        $raceId = (int) ($_POST['race_id'] ?? 0);
-        $name = (string) ($_POST['name'] ?? '');
+        $raceId = Input::intOr($_POST, 'race_id', 0);
+        $name = Input::stringOr($_POST, 'name', '');
 
         try {
             $team = $this->teamService->createTeam($coach->getId(), $raceId, $name);
@@ -100,8 +101,8 @@ final class TeamPageController
             return;
         }
 
-        $templateId = (int) ($_POST['template_id'] ?? 0);
-        $playerName = (string) ($_POST['player_name'] ?? '');
+        $templateId = Input::intOr($_POST, 'template_id', 0);
+        $playerName = Input::stringOr($_POST, 'player_name', '');
 
         try {
             $this->teamService->hirePlayer($teamId, $templateId, $playerName);

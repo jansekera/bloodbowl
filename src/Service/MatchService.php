@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\AI\AICoachInterface;
+use App\ValueObject\Raw;
 use App\AI\GameLogger;
 use App\DTO\ActionResult;
 use App\DTO\BallState;
@@ -104,7 +105,7 @@ final class MatchService
             'home_coach_id' => $coachId,
             'away_coach_id' => $awayCoachId,
         ]);
-        $matchId = (int) $matchRow['id'];
+        $matchId = Raw::int($matchRow, 'id');
 
         // Create match players and build game state
         $players = [];
@@ -127,7 +128,7 @@ final class MatchService
 
             $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
             $mp = MatchPlayerDTO::create(
-                id: (int) $mpRow['id'],
+                id: Raw::int($mpRow, 'id'),
                 playerId: $player->getId(),
                 name: $player->getName(),
                 number: $player->getNumber(),
@@ -159,7 +160,7 @@ final class MatchService
 
             $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
             $mp = MatchPlayerDTO::create(
-                id: (int) $mpRow['id'],
+                id: Raw::int($mpRow, 'id'),
                 playerId: $player->getId(),
                 name: $player->getName(),
                 number: $player->getNumber(),
@@ -230,7 +231,7 @@ final class MatchService
         }
 
         /** @var array<string, mixed> */
-        $data = json_decode((string) $matchRow['game_state'], true);
+        $data = json_decode(Raw::string($matchRow, 'game_state'), true);
         return GameState::fromArray($data);
     }
 
@@ -287,8 +288,8 @@ final class MatchService
     private function assertMayAct(int $matchId, GameState $state, int $coachId): void
     {
         $row = $this->matchRepo->findById($matchId) ?? throw new NotFoundException('Match not found');
-        $home = (int) $row['home_coach_id'];
-        $away = $row['away_coach_id'] === null ? $home : (int) $row['away_coach_id'];
+        $home = Raw::int($row, 'home_coach_id');
+        $away = $row['away_coach_id'] === null ? $home : Raw::int($row, 'away_coach_id');
 
         if ($coachId !== $home && $coachId !== $away) {
             throw new ForbiddenException('Not a participant of this match');

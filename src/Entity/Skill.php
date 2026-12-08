@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\SkillCategory;
+use App\ValueObject\Raw;
 
 final class Skill
 {
@@ -21,10 +22,10 @@ final class Skill
     public static function fromRow(array $row): self
     {
         return new self(
-            id: (int) $row['id'],
-            name: (string) $row['name'],
-            category: SkillCategory::from((string) $row['category']),
-            description: (string) $row['description'],
+            id: Raw::int($row, 'id'),
+            name: Raw::string($row, 'name'),
+            category: SkillCategory::from(Raw::string($row, 'category')),
+            description: Raw::string($row, 'description'),
         );
     }
 

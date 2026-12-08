@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
@@ -154,7 +155,7 @@ final class ActionResolver
      */
     private function resolveStandPat(GameState $state, array $params): ActionResult
     {
-        $playerId = (int) ($params['playerId'] ?? 0);
+        $playerId = Raw::intOr($params, 'playerId', 0);
         $player = $state->getPlayer($playerId);
         if ($player === null) {
             throw new \InvalidArgumentException('Player not found');
@@ -231,7 +232,7 @@ final class ActionResolver
         if ($action === ActionType::RESOLVE_SIDE_STEP) {
             $pending = $state->getPendingSideStep() ?? throw new \InvalidArgumentException('No pending Side Step question');
             $r = $pending->getReplay();
-            $pole = ($params['use'] ?? false) === true ? ['x' => (int) $params['x'], 'y' => (int) $params['y']] : null;
+            $pole = ($params['use'] ?? false) === true ? ['x' => Raw::int($params, 'x'), 'y' => Raw::int($params, 'y')] : null;
 
             return $this->resolveSPrehranim($state->withPendingSideStep(null), $r->withAnswers($r->answers->withSideStep($pole)));
         }
@@ -252,7 +253,7 @@ final class ActionResolver
 
             return $this->resolveSPrehranim(
                 $state->withPendingBombRethrow(null),
-                $r->withAnswers($r->answers->withBombTarget(['x' => (int) ($params['targetX'] ?? -1), 'y' => (int) ($params['targetY'] ?? -1)])),
+                $r->withAnswers($r->answers->withBombTarget(['x' => Raw::intOr($params, 'targetX', -1), 'y' => Raw::intOr($params, 'targetY', -1)])),
             );
         }
 
@@ -274,7 +275,7 @@ final class ActionResolver
         //   P294 krok 5f: jediný způsob — dialog uprostřed akce (`RerollHandler`, `resume*`) smazán
         if ($action === ActionType::RESOLVE_REROLL) {
             $prehoz = $state->getPendingReroll() ?? throw new \InvalidArgumentException('No pending reroll to resolve');
-            $volba = (string) ($params['choice'] ?? 'decline');
+            $volba = Raw::stringOr($params, 'choice', 'decline');
             $prehoz->assertChoice($volba);
             $r = $prehoz->getReplay();
 
@@ -288,7 +289,7 @@ final class ActionResolver
 
             return $this->resolveSPrehranim(
                 $state->withPendingBlockDie(null),
-                $r->withAnswers($r->answers->withBlockDie((int) ($params['faceIndex'] ?? -1))),
+                $r->withAnswers($r->answers->withBlockDie(Raw::intOr($params, 'faceIndex', -1))),
             );
         }
 
@@ -475,7 +476,7 @@ final class ActionResolver
         //   nehazi. STAND_PAT („hrac se vedome neaktivuje“) aktivaci neotevira, jen uzavre tu probihajici.
         //   Akce, ktere jen dohravaji odlozenou volbu (RESOLVE_*), nic neuzaviraji.
         //   Nahrazuje tri odvozovani (pokracovani P81, uzavirani P210, smycka P297 pres `movedThisTurn`).
-        $actorId = isset($params['playerId']) ? (int) $params['playerId'] : null;
+        $actorId = Raw::nullableInt($params, 'playerId');
         $activeId = $state->getActivePlayerId();
         $opensActivation = $action->requiresPlayer() && $action !== ActionType::SETUP_PLAYER && $action !== ActionType::STAND_PAT;
         $isContinuation = $opensActivation && $actorId !== null && $actorId === $activeId;
@@ -499,7 +500,7 @@ final class ActionResolver
         //   se rozhodl nehrat.
         if ($action !== ActionType::STAND_PAT && $isContinuation === false
             && $action->requiresPlayer() && isset($params['playerId'])) {
-            $player = $state->getPlayer((int) $params['playerId']);
+            $player = $state->getPlayer(Raw::int($params, 'playerId'));
             // Ztracene zony (Hypnotic Gaze, Bone Head, Really Stupid) plati "until the
             //   start of his next action" (`rules_bb2016.txt` r. 8187-8188) -- zacatkem
             //   akce se vraci; kontrola pred akci je pripadne vezme znovu.
@@ -539,7 +540,7 @@ final class ActionResolver
         // Blood Lust: pred PRIHRAVKOU a PREDANIM se hladovy upir krmi hned
         //   ("before actually passing, handing off", r. 7935-7936).
         if (($action === ActionType::PASS || $action === ActionType::HAND_OFF) && isset($params['playerId'])) {
-            $hladovy = $state->getPlayer((int) $params['playerId']);
+            $hladovy = $state->getPlayer(Raw::int($params, 'playerId'));
             if ($hladovy !== null && $hladovy->isBloodlustHungry()) {
                 $krmeni = $this->bigGuyCheckResolver->nakrmitUpira($state, $hladovy, $this->dice);
                 $state = $krmeni['state'];
@@ -556,7 +557,7 @@ final class ActionResolver
         //   Parita s C++ `standsUpFirst`. Bomba ne (ř. 7953-7954), Block jen s Jump Up (BlockHandler).
         if (in_array($action, [ActionType::PASS, ActionType::HAND_OFF, ActionType::FOUL, ActionType::THROW_TEAM_MATE, ActionType::HYPNOTIC_GAZE], true)
             && isset($params['playerId'])) {
-            $lezici = $state->getPlayer((int) $params['playerId']);
+            $lezici = $state->getPlayer(Raw::int($params, 'playerId'));
             $pole = $lezici?->getPosition();
             if ($lezici !== null && $pole !== null && $lezici->getState() === PlayerState::PRONE) {
                 $vstani = $this->moveHandler->resolve($state, ['playerId' => $lezici->getId(), 'x' => $pole->getX(), 'y' => $pole->getY(), 'partial' => true]);
@@ -691,7 +692,7 @@ final class ActionResolver
             throw new \InvalidArgumentException('No pending Grab question');
         }
         $volba = $params['use'] === true
-            ? new Position((int) $params['x'], (int) $params['y'])
+            ? new Position(Raw::int($params, 'x'), Raw::int($params, 'y'))
             : false;
         $this->coach->predradit($pending->getCoach());   // P312: odpovědi z přerušené akce
 
@@ -776,7 +777,7 @@ final class ActionResolver
         };
 
         if ($pending->getStage() === 'choose') {
-            $volba = CasualtyResult::from((string) ($params['result'] ?? ''));
+            $volba = CasualtyResult::from(Raw::stringOr($params, 'result', ''));
             if (in_array($volba->value, $pending->getOptions(), true) === false) {
                 throw new \InvalidArgumentException('Result not offered');
             }
@@ -793,7 +794,7 @@ final class ActionResolver
             return $hotovo($state->withPlayer($hrac));
         }
 
-        $id = (int) ($params['playerId'] ?? 0);
+        $id = Raw::intOr($params, 'playerId', 0);
         if ($id === 0) {
             return $hotovo($state);   // lékárník se nepoužil
         }

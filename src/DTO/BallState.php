@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\ValueObject\Position;
+use App\ValueObject\Raw;
 
 final class BallState
 {
@@ -72,13 +73,13 @@ final class BallState
     public static function fromArray(array $data): self
     {
         $position = isset($data['position'])
-            ? new Position((int) $data['position']['x'], (int) $data['position']['y'])
+            ? new Position(Raw::int(Raw::arr($data, 'position'), 'x'), Raw::int(Raw::arr($data, 'position'), 'y'))
             : null;
 
         return new self(
             position: $position,
             isHeld: (bool) $data['isHeld'],
-            carrierId: isset($data['carrierId']) ? (int) $data['carrierId'] : null,
+            carrierId: Raw::nullableInt($data, 'carrierId'),
         );
     }
 }

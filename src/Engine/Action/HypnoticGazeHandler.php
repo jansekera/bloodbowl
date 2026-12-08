@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\ValueObject\Raw;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\Enum\PlayerState;
@@ -24,8 +25,8 @@ final class HypnoticGazeHandler implements ActionHandlerInterface
      */
     public function resolve(GameState $state, array $params): ActionResult
     {
-        $gazerId = (int) $params['playerId'];
-        $targetId = (int) $params['targetId'];
+        $gazerId = Raw::int($params, 'playerId');
+        $targetId = Raw::int($params, 'targetId');
 
         $gazer = $state->getPlayer($gazerId);
         $target = $state->getPlayer($targetId);

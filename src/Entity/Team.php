@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\TeamStatus;
+use App\ValueObject\Raw;
 use App\ValueObject\Treasury;
 
 final class Team
@@ -37,21 +38,21 @@ final class Team
     public static function fromRow(array $row): self
     {
         return new self(
-            id: (int) $row['id'],
-            coachId: (int) $row['coach_id'],
-            raceId: (int) $row['race_id'],
-            name: (string) $row['name'],
-            treasury: new Treasury((int) $row['treasury']),
-            rerolls: (int) $row['rerolls'],
-            fanFactor: (int) $row['fan_factor'],
+            id: Raw::int($row, 'id'),
+            coachId: Raw::int($row, 'coach_id'),
+            raceId: Raw::int($row, 'race_id'),
+            name: Raw::string($row, 'name'),
+            treasury: new Treasury(Raw::int($row, 'treasury')),
+            rerolls: Raw::int($row, 'rerolls'),
+            fanFactor: Raw::int($row, 'fan_factor'),
             hasApothecary: (bool) $row['has_apothecary'],
-            assistantCoaches: (int) $row['assistant_coaches'],
-            cheerleaders: (int) $row['cheerleaders'],
-            status: TeamStatus::from((string) $row['status']),
-            createdAt: (string) $row['created_at'],
-            updatedAt: (string) $row['updated_at'],
-            raceName: isset($row['race_name']) ? (string) $row['race_name'] : null,
-            coachName: isset($row['coach_name']) ? (string) $row['coach_name'] : null,
+            assistantCoaches: Raw::int($row, 'assistant_coaches'),
+            cheerleaders: Raw::int($row, 'cheerleaders'),
+            status: TeamStatus::from(Raw::string($row, 'status')),
+            createdAt: Raw::string($row, 'created_at'),
+            updatedAt: Raw::string($row, 'updated_at'),
+            raceName: Raw::nullableString($row, 'race_name'),
+            coachName: Raw::nullableString($row, 'coach_name'),
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\DTO\GameEvent;
+use App\ValueObject\Raw;
 use App\DTO\MatchStatsDTO;
 use App\Entity\Skill;
 use App\Enum\SkillCategory;
@@ -31,21 +32,21 @@ final class SPPService
 
             switch ($type) {
                 case 'touchdown':
-                    $playerId = (int) $data['playerId'];
+                    $playerId = Raw::int($data, 'playerId');
                     $stats[$playerId] = $this->getOrCreate($stats, $playerId)->withTouchdown();
                     break;
 
                 case 'pass':
                     $result = $data['result'] ?? '';
                     if ($result === 'accurate' || $result === 'inaccurate') {
-                        $playerId = (int) $data['playerId'];
+                        $playerId = Raw::int($data, 'playerId');
                         $stats[$playerId] = $this->getOrCreate($stats, $playerId)->withCompletion();
                     }
                     break;
 
                 case 'interception':
                     if (($data['success'] ?? false) === true) {
-                        $playerId = (int) $data['playerId'];
+                        $playerId = Raw::int($data, 'playerId');
                         $stats[$playerId] = $this->getOrCreate($stats, $playerId)->withInterception();
                     }
                     break;

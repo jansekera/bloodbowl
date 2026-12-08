@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\BlockDiceFace;
+use App\ValueObject\Raw;
 
 final class PendingBlockDTO
 {
@@ -150,8 +151,8 @@ final class PendingBlockDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            attackerId: (int) $data['attackerId'],
-            defenderId: (int) $data['defenderId'],
+            attackerId: Raw::int($data, 'attackerId'),
+            defenderId: Raw::int($data, 'defenderId'),
             faces: array_values(array_map(fn(string $f) => BlockDiceFace::from($f), (array) $data['faces'])),
             attackerChooses: (bool) $data['attackerChooses'],
             isBlitz: (bool) ($data['isBlitz'] ?? false),

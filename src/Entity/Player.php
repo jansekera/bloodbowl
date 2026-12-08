@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\PlayerStatus;
+use App\ValueObject\Raw;
 use App\ValueObject\PlayerStats;
 
 final class Player
@@ -33,22 +34,22 @@ final class Player
     public static function fromRow(array $row): self
     {
         return new self(
-            id: (int) $row['id'],
-            teamId: (int) $row['team_id'],
-            positionalTemplateId: (int) $row['positional_template_id'],
-            name: (string) $row['name'],
-            number: (int) $row['number'],
+            id: Raw::int($row, 'id'),
+            teamId: Raw::int($row, 'team_id'),
+            positionalTemplateId: Raw::int($row, 'positional_template_id'),
+            name: Raw::string($row, 'name'),
+            number: Raw::int($row, 'number'),
             stats: new PlayerStats(
-                movement: (int) $row['ma'],
-                strength: (int) $row['st'],
-                agility: (int) $row['ag'],
-                armour: (int) $row['av'],
+                movement: Raw::int($row, 'ma'),
+                strength: Raw::int($row, 'st'),
+                agility: Raw::int($row, 'ag'),
+                armour: Raw::int($row, 'av'),
             ),
-            spp: (int) $row['spp'],
-            level: (int) $row['level'],
-            status: PlayerStatus::from((string) $row['status']),
-            createdAt: (string) $row['created_at'],
-            positionalName: isset($row['positional_name']) ? (string) $row['positional_name'] : null,
+            spp: Raw::int($row, 'spp'),
+            level: Raw::int($row, 'level'),
+            status: PlayerStatus::from(Raw::string($row, 'status')),
+            createdAt: Raw::string($row, 'created_at'),
+            positionalName: Raw::nullableString($row, 'positional_name'),
         );
     }
 

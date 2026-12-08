@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\RollType;
+use App\ValueObject\Raw;
 
 /**
  * Otázka kouči-člověku na přehoz nepovedeného hodu (druhy a jejich kategorie: `RollType`).
@@ -120,14 +121,14 @@ final class PendingRerollDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            rollType: RollType::from((string) $data['rollType']),   // neznámý druh hodu spadne tady (P306 A7)
-            playerId: (int) $data['playerId'],
-            target: (int) $data['target'],
-            roll: (int) $data['roll'],
+            rollType: RollType::from(Raw::string($data, 'rollType')),   // neznámý druh hodu spadne tady (P306 A7)
+            playerId: Raw::int($data, 'playerId'),
+            target: Raw::int($data, 'target'),
+            roll: Raw::int($data, 'roll'),
             proAvailable: (bool) ($data['proAvailable'] ?? false),
             teamRerollAvailable: (bool) ($data['teamRerollAvailable'] ?? false),
-            targetX: (int) ($data['targetX'] ?? 0),
-            targetY: (int) ($data['targetY'] ?? 0),
+            targetX: Raw::intOr($data, 'targetX', 0),
+            targetY: Raw::intOr($data, 'targetY', 0),
             replay: ReplayContext::fromArray((array) $data['replay']),
             proFailed: (bool) ($data['proFailed'] ?? false),
         );

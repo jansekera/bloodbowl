@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DTO;
 
 use App\Enum\PlayerState;
+use App\ValueObject\Raw;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\ValueObject\PlayerStats;
@@ -595,24 +596,24 @@ final class MatchPlayerDTO
     public static function fromArray(array $data): self
     {
         return new self(
-            id: (int) $data['id'],
-            playerId: (int) $data['playerId'],
-            name: (string) $data['name'],
-            number: (int) $data['number'],
-            positionalName: (string) $data['positionalName'],
+            id: Raw::int($data, 'id'),
+            playerId: Raw::int($data, 'playerId'),
+            name: Raw::string($data, 'name'),
+            number: Raw::int($data, 'number'),
+            positionalName: Raw::string($data, 'positionalName'),
             stats: new PlayerStats(
-                movement: (int) $data['stats']['movement'],
-                strength: (int) $data['stats']['strength'],
-                agility: (int) $data['stats']['agility'],
-                armour: (int) $data['stats']['armour'],
+                movement: Raw::int(Raw::arr($data, 'stats'), 'movement'),
+                strength: Raw::int(Raw::arr($data, 'stats'), 'strength'),
+                agility: Raw::int(Raw::arr($data, 'stats'), 'agility'),
+                armour: Raw::int(Raw::arr($data, 'stats'), 'armour'),
             ),
             skills: array_map(fn(string $s) => SkillName::from($s), array_values((array) $data['skills'])),
-            teamSide: TeamSide::from((string) $data['teamSide']),
-            state: PlayerState::from((string) $data['state']),
-            position: isset($data['position']) ? new Position((int) $data['position']['x'], (int) $data['position']['y']) : null,
+            teamSide: TeamSide::from(Raw::string($data, 'teamSide')),
+            state: PlayerState::from(Raw::string($data, 'state')),
+            position: isset($data['position']) ? new Position(Raw::int(Raw::arr($data, 'position'), 'x'), Raw::int(Raw::arr($data, 'position'), 'y')) : null,
             hasMoved: (bool) $data['hasMoved'],
             hasActed: (bool) $data['hasActed'],
-            movementRemaining: (int) ($data['movementRemaining'] ?? 0),
+            movementRemaining: Raw::intOr($data, 'movementRemaining', 0),
             usedBlitz: (bool) ($data['usedBlitz'] ?? false),
             lostTacklezones: (bool) ($data['lostTacklezones'] ?? false),
             proUsedThisTurn: (bool) ($data['proUsedThisTurn'] ?? false),
