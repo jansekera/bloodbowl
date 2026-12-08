@@ -760,3 +760,36 @@ TEST(Pathfinder, APlayerOffThePitchReachesNothing) {
     EXPECT_TRUE(reach.empty()) << "první z " << reach.size() << ": (" << int(reach.empty() ? 0 : reach[0].x) << ","
                                << int(reach.empty() ? 0 : reach[0].y) << ")";
 }
+
+// P346 (8.12.2026): `PathFailProbe` hledá jednou pro všechny cíle — musí vracet PŘESNĚ totéž co `pathFailProb` (obě ceny
+//   rizika, druhé hledání jen pro cíle, které první nedosáhlo), na každém poli a při každém rozpočtu.
+TEST(Pathfinder, PathFailProbeAnswersExactlyLikePathFailProb) {
+    int compared = 0, reached = 0;
+    for (int variant = 0; variant < 4; ++variant) {
+        GameState s = makeThreeDodgeCorridor(variant & 1, (variant & 2) ? 11 : 0);
+        mkPlayer(s, 13, TeamSide::AWAY, {4, 2}, 3);
+        mkPlayer(s, 14, TeamSide::AWAY, {7, 3}, 3);
+        mkPlayer(s, 2, TeamSide::HOME, {6, 2}, 3);
+        const Player& mover = s.getPlayer(1);
+        for (int budget = -1; budget <= 8; ++budget) {
+            PathFailProbe probe(s, mover, budget);
+            for (int x = 0; x < 14; ++x) for (int y = 0; y < Position::PITCH_HEIGHT; ++y) {
+                const Position t{static_cast<int8_t>(x), static_cast<int8_t>(y)};
+                const double want = pathFailProb(s, mover, t, budget, kNoBlock);
+                EXPECT_EQ(probe.failProb(t), want) << "varianta " << variant << " rozpočet " << budget << " cíl (" << x << "," << y << ")";
+                ++compared;
+                if (want > 0.0) ++reached;
+            }
+        }
+    }
+    EXPECT_GT(reached, 100) << "pozitivní kontrola: cesty s rizikem se opravdu porovnaly (" << compared << " dotazů)";
+}
+
+#ifndef NDEBUG
+TEST(PathfinderDeathTest, PathFailProbeRefusesAPlayerMovedAfterConstruction) {
+    GameState s = makeThreeDodgeCorridor(false);
+    PathFailProbe probe(s, s.getPlayer(1), 4);
+    s.getPlayer(1).position = {5, 5};
+    EXPECT_DEATH(probe.failProb({8, 0}), "");
+}
+#endif
