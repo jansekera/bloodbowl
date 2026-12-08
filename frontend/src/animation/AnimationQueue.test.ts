@@ -118,18 +118,21 @@ describe('animations', () => {
         expect(anim.duration).toBe(200);
 
         // Start
-        anim.start!();
+        expect(anim).toHaveProperty('start');
+        anim.start?.();
         expect(state.playerOverrides.has(42)).toBe(true);
 
         // Mid-animation
         anim.update(0.5);
-        const mid = state.playerOverrides.get(42)!;
-        expect(mid.px).toBeGreaterThan(5 * 32 + 56);
-        expect(mid.px).toBeLessThan(6 * 32 + 56);
+        const mid = state.playerOverrides.get(42);
+        expect(mid).toBeDefined();
+        expect(mid?.px).toBeGreaterThan(5 * 32 + 56);
+        expect(mid?.px).toBeLessThan(6 * 32 + 56);
 
         // End
         anim.update(1);
-        anim.finish!();
+        expect(anim).toHaveProperty('finish');
+        anim.finish?.();
         expect(state.playerOverrides.has(42)).toBe(false);
     });
 

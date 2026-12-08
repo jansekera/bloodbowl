@@ -100,7 +100,7 @@ export class PitchRenderer {
 
     constructor(
         private canvas: HTMLCanvasElement,
-        cellSize: number = 32,
+        cellSize = 32,
         colors?: Partial<PitchColors>,
     ) {
         const ctx = canvas.getContext('2d');
@@ -272,7 +272,7 @@ export class PitchRenderer {
         }
 
         const shake = this.animState?.shakePlayer;
-        if (shake && shake.playerId === player.id) {
+        if (shake?.playerId === player.id) {
             px += shake.offsetX;
             py += shake.offsetY;
         }
@@ -497,8 +497,7 @@ export class PitchRenderer {
         }
 
         // Draw dots at each step
-        for (let i = 0; i < path.length; i++) {
-            const step = path[i];
+        for (const step of path) {
             const { px, py } = g.gridToPixel(step);
             const dotRadius = cs * 0.08;
 

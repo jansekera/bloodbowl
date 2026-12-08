@@ -21,7 +21,7 @@ function samePos(a: Position, b: Position): boolean {
 
 /** Klik na pole pohybu: týž cíl podruhé = jít celou trasou, jinak (nový) plán. */
 export function clickTarget(plan: MovePlan | null, playerId: number, cell: Position): PlanClick {
-    if (plan && plan.playerId === playerId && samePos(plan.target, cell)) {
+    if (plan?.playerId === playerId && samePos(plan.target, cell)) {
         return { kind: 'go' };
     }
     return { kind: 'plan', plan: { playerId, target: { x: cell.x, y: cell.y } } };

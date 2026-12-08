@@ -3,11 +3,11 @@ import { LevelUpModal } from './LevelUpModal';
 import type { AvailableSkills } from '../api/types';
 
 /** Minimal DOM mock for LevelUpModal */
-type MockContainer = HTMLElement & { __getListeners: () => Array<{ selector: string; handler: () => void }> };
+type MockContainer = HTMLElement & { __getListeners: () => { selector: string; handler: () => void }[] };
 
 function createMockContainer(): MockContainer {
     let html = '';
-    const listeners: Array<{ selector: string; handler: () => void }> = [];
+    const listeners: { selector: string; handler: () => void }[] = [];
 
     return {
         classList: { add: vi.fn() },
@@ -105,7 +105,7 @@ describe('LevelUpModal', () => {
 
     beforeEach(() => {
         container = createMockContainer();
-        modal = new LevelUpModal(container as HTMLElement);
+        modal = new LevelUpModal(container);
     });
 
     it('renders normal and double skills', () => {
@@ -130,10 +130,10 @@ describe('LevelUpModal', () => {
         modal.show('Player 1', makeSkills(), onSelect, onSkip);
 
         // Simulate clicking "Block" (id=1)
-        const listeners = (container as MockContainer).__getListeners();
+        const listeners = (container).__getListeners();
         const blockListener = listeners.find((l) => l.selector === 'skill-1');
         expect(blockListener).toBeDefined();
-        blockListener!.handler();
+        blockListener?.handler();
 
         expect(onSelect).toHaveBeenCalledWith(1);
     });
@@ -144,9 +144,9 @@ describe('LevelUpModal', () => {
 
         modal.show('Player 1', makeSkills(), onSelect, onSkip);
 
-        const listeners = (container as MockContainer).__getListeners();
+        const listeners = (container).__getListeners();
         const blockListener = listeners.find((l) => l.selector === 'skill-1');
-        blockListener!.handler();
+        blockListener?.handler();
 
         expect(container.style.display).toBe('none');
         expect(container.innerHTML).toBe('');
@@ -158,10 +158,10 @@ describe('LevelUpModal', () => {
 
         modal.show('Player 1', makeSkills(), onSelect, onSkip);
 
-        const listeners = (container as MockContainer).__getListeners();
+        const listeners = (container).__getListeners();
         const skipListener = listeners.find((l) => l.selector === 'skip');
         expect(skipListener).toBeDefined();
-        skipListener!.handler();
+        skipListener?.handler();
 
         expect(onSkip).toHaveBeenCalledOnce();
         expect(container.style.display).toBe('none');

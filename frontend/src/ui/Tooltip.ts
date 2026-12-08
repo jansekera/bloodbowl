@@ -1,7 +1,8 @@
 import type { MatchPlayer } from '../api/types';
 import { escapeHtml } from './escapeHtml';
 
-export const SKILL_DESCRIPTIONS: Record<string, string> = {
+// Partial: dovednost bez popisu vrací undefined — typ to musí říkat (R18, 8.12.2026)
+export const SKILL_DESCRIPTIONS: Partial<Record<string, string>> = {
     'Block': 'Prevents knockdown on Both Down',
     'Dodge': 'Reroll failed dodge, forces Stumble on block',
     'Sure Hands': 'Reroll failed pickup',

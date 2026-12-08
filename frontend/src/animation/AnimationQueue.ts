@@ -79,7 +79,9 @@ export class AnimationQueue {
             return;
         }
 
-        this.current = this.queue.shift()!;
+        const next = this.queue.shift();
+        if (!next) return;   // prázdnou frontu ošetřila podmínka výše
+        this.current = next;
         if (this.current.start) {
             this.current.start();
         }
@@ -116,12 +118,12 @@ export class AnimationQueue {
 
             switch (event.type) {
                 case 'player_move': {
-                    const from = this.parsePosition(data['from'] as string);
-                    const to = this.parsePosition(data['to'] as string);
+                    const from = this.parsePosition(data.from as string);
+                    const to = this.parsePosition(data.to as string);
                     if (from && to) {
                         anims.push(createMoveAnimation(
                             this.state,
-                            data['playerId'] as number,
+                            data.playerId as number,
                             from,
                             to,
                             this.gridToPixel,
@@ -132,8 +134,8 @@ export class AnimationQueue {
                 }
 
                 case 'block': {
-                    const attackerId = data['attackerId'] as number | undefined;
-                    const targetId = data['targetId'] as number | undefined;
+                    const attackerId = data.attackerId as number | undefined;
+                    const targetId = data.targetId as number | undefined;
                     // Flash attacker (impact), then shake defender
                     if (attackerId) {
                         anims.push(createShakeAnimation(this.state, attackerId, 2, 150));
@@ -145,9 +147,9 @@ export class AnimationQueue {
                 }
 
                 case 'push': {
-                    const from = this.parsePosition(data['from'] as string);
-                    const to = this.parsePosition(data['to'] as string);
-                    const pushed = data['playerId'] as number | undefined;
+                    const from = this.parsePosition(data.from as string);
+                    const to = this.parsePosition(data.to as string);
+                    const pushed = data.playerId as number | undefined;
                     if (from && to && pushed) {
                         anims.push(createMoveAnimation(
                             this.state,
@@ -162,8 +164,8 @@ export class AnimationQueue {
                 }
 
                 case 'pass': {
-                    const from = this.parsePosition(data['from'] as string);
-                    const to = this.parsePosition(data['to'] as string);
+                    const from = this.parsePosition(data.from as string);
+                    const to = this.parsePosition(data.to as string);
                     if (from && to) {
                         anims.push(createBallArcAnimation(
                             this.state,
@@ -178,8 +180,8 @@ export class AnimationQueue {
                 }
 
                 case 'ball_bounce': {
-                    const from = this.parsePosition(data['from'] as string);
-                    const to = this.parsePosition(data['to'] as string);
+                    const from = this.parsePosition(data.from as string);
+                    const to = this.parsePosition(data.to as string);
                     if (from && to) {
                         anims.push(createBallBounceAnimation(
                             this.state,
@@ -193,8 +195,8 @@ export class AnimationQueue {
                 }
 
                 case 'kickoff': {
-                    const kickTo = this.parsePosition(data['kickTo'] as string);
-                    const landedAt = this.parsePosition(data['landedAt'] as string);
+                    const kickTo = this.parsePosition(data.kickTo as string);
+                    const landedAt = this.parsePosition(data.landedAt as string);
                     if (kickTo && landedAt) {
                         anims.push(createBallArcAnimation(
                             this.state,
@@ -210,9 +212,9 @@ export class AnimationQueue {
 
                 case 'player_fell':
                 case 'crowd_surf': {
-                    const playerId = data['playerId'] as number | undefined;
+                    const playerId = data.playerId as number | undefined;
                     if (playerId) {
-                        const pos = this.parsePosition(data['position'] as string);
+                        const pos = this.parsePosition(data.position as string);
                         if (pos) {
                             anims.push(createFlashAnimation(
                                 this.state,
@@ -236,8 +238,8 @@ export class AnimationQueue {
                 }
 
                 case 'wrestle': {
-                    const attackerId = data['attackerId'] as number | undefined;
-                    const defenderId = data['defenderId'] as number | undefined;
+                    const attackerId = data.attackerId as number | undefined;
+                    const defenderId = data.defenderId as number | undefined;
                     if (attackerId) {
                         anims.push(createShakeAnimation(this.state, attackerId, 3, 200));
                     }
@@ -248,8 +250,8 @@ export class AnimationQueue {
                 }
 
                 case 'leap': {
-                    const playerId = data['playerId'] as number | undefined;
-                    const success = data['success'] as boolean;
+                    const playerId = data.playerId as number | undefined;
+                    const success = data.success as boolean;
                     if (playerId) {
                         const color = success ? 'rgba(0, 200, 255, 1)' : 'rgba(255, 0, 0, 1)';
                         anims.push(createFlashAnimation(
@@ -263,8 +265,8 @@ export class AnimationQueue {
                 }
 
                 case 'throw_team_mate': {
-                    const from = this.parsePosition(data['from'] as string);
-                    const to = this.parsePosition(data['to'] as string);
+                    const from = this.parsePosition(data.from as string);
+                    const to = this.parsePosition(data.to as string);
                     if (from && to) {
                         anims.push(createBallArcAnimation(
                             this.state,
@@ -279,7 +281,7 @@ export class AnimationQueue {
                 }
 
                 case 'tentacles': {
-                    const tentPos = data['tentaclesPlayerId'] as number | undefined;
+                    const tentPos = data.tentaclesPlayerId as number | undefined;
                     if (tentPos) {
                         anims.push(createShakeAnimation(this.state, tentPos, 3, 250));
                     }
@@ -289,8 +291,8 @@ export class AnimationQueue {
                 case 'bone_head':
                 case 'really_stupid':
                 case 'wild_animal': {
-                    const playerId = data['playerId'] as number | undefined;
-                    const success = data['success'] as boolean;
+                    const playerId = data.playerId as number | undefined;
+                    const success = data.success as boolean;
                     if (playerId && !success) {
                         anims.push(createShakeAnimation(this.state, playerId, 2, 300));
                     }
@@ -298,7 +300,7 @@ export class AnimationQueue {
                 }
 
                 case 'fend': {
-                    const playerId = data['playerId'] as number | undefined;
+                    const playerId = data.playerId as number | undefined;
                     if (playerId) {
                         anims.push(createShakeAnimation(this.state, playerId, 2, 200));
                     }
@@ -306,7 +308,7 @@ export class AnimationQueue {
                 }
 
                 case 'piling_on': {
-                    const attackerId = data['attackerId'] as number | undefined;
+                    const attackerId = data.attackerId as number | undefined;
                     if (attackerId) {
                         anims.push(createShakeAnimation(this.state, attackerId, 3, 250));
                     }
@@ -331,8 +333,8 @@ export class AnimationQueue {
                 }
 
                 case 'dodge': {
-                    const success = data['success'] as boolean;
-                    const pos = this.parsePosition(data['position'] as string);
+                    const success = data.success as boolean;
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         const color = success ? 'rgba(100, 255, 100, 1)' : 'rgba(255, 100, 100, 1)';
                         anims.push(createFlashAnimation(this.state, pos, color, 200));
@@ -341,8 +343,8 @@ export class AnimationQueue {
                 }
 
                 case 'gfi': {
-                    const success = data['success'] as boolean;
-                    const pos = this.parsePosition(data['position'] as string);
+                    const success = data.success as boolean;
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         const color = success ? 'rgba(255, 200, 50, 1)' : 'rgba(255, 50, 50, 1)';
                         anims.push(createFlashAnimation(this.state, pos, color, 200));
@@ -351,8 +353,8 @@ export class AnimationQueue {
                 }
 
                 case 'pickup': {
-                    const success = data['success'] as boolean;
-                    const pos = this.parsePosition(data['position'] as string);
+                    const success = data.success as boolean;
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         const color = success ? 'rgba(255, 215, 0, 1)' : 'rgba(255, 100, 100, 1)';
                         anims.push(createFlashAnimation(this.state, pos, color, 250));
@@ -361,8 +363,8 @@ export class AnimationQueue {
                 }
 
                 case 'catch': {
-                    const success = data['success'] as boolean;
-                    const pos = this.parsePosition(data['position'] as string);
+                    const success = data.success as boolean;
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         const color = success ? 'rgba(100, 200, 255, 1)' : 'rgba(255, 100, 100, 1)';
                         anims.push(createFlashAnimation(this.state, pos, color, 250));
@@ -371,7 +373,7 @@ export class AnimationQueue {
                 }
 
                 case 'injury': {
-                    const pos = this.parsePosition(data['position'] as string);
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         anims.push(createFlashAnimation(this.state, pos, 'rgba(200, 0, 0, 1)', 400));
                     }
@@ -379,7 +381,7 @@ export class AnimationQueue {
                 }
 
                 case 'armor_break': {
-                    const pos = this.parsePosition(data['position'] as string);
+                    const pos = this.parsePosition(data.position as string);
                     if (pos) {
                         anims.push(createFlashAnimation(this.state, pos, 'rgba(255, 150, 0, 1)', 300));
                     }

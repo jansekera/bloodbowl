@@ -193,6 +193,6 @@ export function createFlashAnimation(
 export function createDelayAnimation(duration = 100): Animation {
     return {
         duration,
-        update() {},
+        update() { /* pauza: animace jen čeká, nic nemění */ },
     };
 }
