@@ -54,6 +54,11 @@ std::vector<Macro> markThreats(const GameState& board, const Player& carrier,
 // P342 (N24 projekce = realizace): obsadí klec příští tah na desce `after` (po tahu, už nikdo nejde) víc rohů, když
 //   markovač `markerId` bude místo svého pole stát na `laggardSq` (jako zaostalý)? Popis u definice v one_cage.cpp.
 bool markerCostsCorners(const GameState& after, int carrierId, int markerId, Position laggardSq);
+// P342 krok řadiče (planLaggards po P232): fronta `queue` od `from` na desce `state` (před tahem), `markers` = N24
+//   markovači, `late` = přesuny až po frontě (roh přes GFI), `taken` = zabraná cílová pole. Stáhne nejvýš jednoho
+//   markovače (od posledního) — vrátí jeho id, jinak -1. Popis u definice v one_cage.cpp.
+int withdrawCostlyMarker(const GameState& state, std::vector<Macro>& queue, size_t from, const std::vector<int>& markers,
+                         const std::vector<Macro>& late, const std::vector<Position>& taken);
 // Rána řadiče u klece smí odtlačit jen od klece (P229/P233) a s N21a nesmí ubrat rohy, které v tomto tahu dojdou, leda
 // brání ohrožení nosiče. Jediné místo, kudy jdou všechny rány řadiče (N1, P229, P233, N2b). `preventsThreat` = rána
 // N1, která krok klece dělá bezpečným (ověřuje plánem po ráně) ⇒ N21a ji nekontroluje. Volat mimo CoachChoiceScope.

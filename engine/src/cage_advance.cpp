@@ -1523,7 +1523,7 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
                     if (!sq.isOnPitch() || sq == carrier.position) continue;
                     const int progress = (sq.x - carrier.position.x) * dx;
                     if (progress < minProgress || progress > maxProgress) continue;
-                    if (cageFeatureOn(kFeatSideline) && (sq.y < 2 || sq.y > 12) &&
+                    if (cageFeatureOn(kFeatSideline) && withinSidelineRows(sq.y, kCarrierSidelineRows) &&
                         std::abs(sq.y - 7) >= std::abs(carrier.position.y - 7) &&
                         !n4bEdgeCageOk(state, carrier, sq, 1, riskyLimit_)) continue;   // N4b: kraj v tísni (tryAssign hlídá zbytek)
                     if (countTacklezones(state, sq, mySide, carrier.id) > 0) continue;
@@ -1935,7 +1935,7 @@ CageAdvancePlan CageAdvancePlanner::buildImpl(const GameState& state,
     //   odtlačení (Frenzy) do diváků nedostanou a rohy klece nestojí na krajním řádku. Stojí-li
     //   u kraje už teď, zkouší se napřed krok šikmo ke středu; krok, který by ho ke kraji
     //   přivedl, se nebere.
-    auto nearSideline = [](int y) { return cageFeatureOn(kFeatSideline) && (y < 2 || y > 12); };
+    auto nearSideline = [](int y) { return cageFeatureOn(kFeatSideline) && withinSidelineRows(y, kCarrierSidelineRows); };
     const bool carrierAtSideline = nearSideline(carrier.position.y);
     const int dyOrder[3] = {carrierAtSideline ? towardMiddle : 0, carrierAtSideline ? 0 : towardMiddle,
                             -towardMiddle};

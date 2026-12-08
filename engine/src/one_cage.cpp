@@ -351,7 +351,7 @@ Position farthestSafeForward(const GameState& state, const Player& carrier, int 
             if (sq.y < 1 || sq.y > 13) continue;           // rohy klece musí mít kam stát
             // P131 / P169 krok 7: aspoň dvě pole od postranní čáry (surf, s Frenzy i z řádku
             // vedle kraje). Výjimka jen pro nosiče, který u kraje už stojí a jde ke středu.
-            if (cageFeatureOn(kFeatSideline) && (sq.y < 2 || sq.y > 12) &&
+            if (cageFeatureOn(kFeatSideline) && withinSidelineRows(sq.y, kCarrierSidelineRows) &&
                 std::abs(sq.y - 7) >= std::abs(carrier.position.y - 7)) continue;
             if (distToEndzone(sq, side) > startDist) continue;   // nikdy dozadu
             if (state.getPlayerAtPosition(sq)) continue;
@@ -1493,7 +1493,7 @@ bool CageController::forbidsCarrierMove(const GameState& state, const Macro& m) 
             there += carrierThreatAt(trial, c2, c2.position);
             // krajní řádky: rohy klece tam nemají kam stát (a hrozí vyhození do davu)
             if (cageFeatureOn(kFeatKeepBuiltCage) && cageFeatureOn(kFeatSideline) &&
-                (c2.position.y < 2 || c2.position.y > 12) &&
+                withinSidelineRows(c2.position.y, kCarrierSidelineRows) &&
                 std::abs(c2.position.y - 7) >= std::abs(carrier.position.y - 7)) endsOnEdge = true;
         }
         there /= samples;
@@ -1774,7 +1774,7 @@ void CageController::planAdvance(const GameState& state) {
             for (int y = std::max(0, carrier.position.y - budget); y <= std::min(14, carrier.position.y + budget); ++y) {
                 const Position sq{static_cast<int8_t>(x), static_cast<int8_t>(y)};
                 if (!sq.isOnPitch() || sq == carrier.position || state.getPlayerAtPosition(sq)) continue;
-                if (cageFeatureOn(kFeatSideline) && (sq.y < 2 || sq.y > 12) &&
+                if (cageFeatureOn(kFeatSideline) && withinSidelineRows(sq.y, kCarrierSidelineRows) &&
                     std::abs(sq.y - 7) >= std::abs(carrier.position.y - 7)) continue;
                 if (countTacklezones(state, sq, side, carrier.id) > 0) continue;
                 const double fail = pathFailProb(state, carrier, sq, budget, Position{-1, -1});
@@ -2733,7 +2733,7 @@ bool CageController::planWallShift(const GameState& state, const Player& carrier
         {
             const Position t = tg.t;
             const int k = tg.k;
-            if (!t.isOnPitch() || t.y < 2 || t.y > 12 || state.getPlayerAtPosition(t)) continue;
+            if (!t.isOnPitch() || withinSidelineRows(t.y, kCarrierSidelineRows) || state.getPlayerAtPosition(t)) continue;
             // levné předfiltry (review 27.10.): nosič tam bez hodu dojde už na výchozí desce (přesuny rohů
             // na x ± 1 mu cestu sloupcem nezavřou), a vedle cíle nestojí nikdo z našich, kdo se pohnout nesmí
             if (k > static_cast<int>(carrier.movementRemaining)) continue;
@@ -2949,17 +2949,14 @@ static Position laggardSquare(const GameState& state, const Player& p, Position 
     // OPRAVENO 7. 12. 2026 — zaostalec směl na krajní řadu (sonda P342: (20,0)). Doktrína P131 (uživatel 03.10.:
     //   „nestoupat na kraj hřiště - a když mám frenzy tak ne ani o jedno vedle“): na řadě 0/14 stačí Pushed a hráč
     //   je v davu; soupeř s Frenzy dotlačí druhým blokem i z řady 1/13.
-    bool oppFrenzy = false;
-    state.forEachOnPitch(side == TeamSide::HOME ? TeamSide::AWAY : TeamSide::HOME,
-                         [&](const Player& o) { oppFrenzy = oppFrenzy || o.hasSkill(SkillName::Frenzy); });
-    const int edgeRows = oppFrenzy ? 2 : 1;                            // kolik řad od kraje je zakázaných
+    const int edgeRows = sidelineRowsAgainst(state, side);            // kolik řad od kraje je zakázaných
     Position best = p.position;
     long bestKey = LONG_MAX;
     for (int x = 0; x < 26; ++x) {
         if ((x - p.position.x) * dx <= 0) continue;                    // jen dopředu
         if ((x - cp.x) * dx > 3) continue;                             // nejvýš 3 sloupce před nosiče
         for (int y = 0; y < 15; ++y) {
-            if (cageFeatureOn(kFeatSideline) && (y < edgeRows || y > 14 - edgeRows)) continue;
+            if (cageFeatureOn(kFeatSideline) && withinSidelineRows(y, edgeRows)) continue;
             const Position sq{static_cast<int8_t>(x), static_cast<int8_t>(y)};
             if (sq.distanceTo(p.position) > budget) continue;
             if (state.getPlayerAtPosition(sq)) continue;
@@ -3293,6 +3290,60 @@ bool markerCostsCorners(const GameState& after, int carrierId, int markerId, Pos
                         nextTurnCorners(asLaggard, carrierId, cp, kNoneMoves));
 }
 
+// P342 krok (review 8.12.2026, nálezy 1–4: dřív se zkoušel jen poslední markovač, pole zaostalce i jeho cesta se počítaly
+//   na desce před tahem, P232 kontroloval jen jeho přesun proti desce, kde markovač už chyběl — hrozba na nosiče tak
+//   mohla vzrůst nad mez P232 — a když P232 přesun zaostalce vyřadil, markovač zůstal stát na startu: ani markování,
+//   ani roh). Teď: markovači od posledního; deska `rest` = celá fronta i `late` bez tohoto markovače (stojí na startu),
+//   na ní pole zaostalce a cesta k němu (přesun jde na konec fronty, ostatní už stojí). Stáhne se, jen když (a) jako
+//   zaostalý klec příští tah obsadí víc rohů (markerCostsCorners) a (b) hrozba na nosiče na konci tahu bez markování
+//   nepřekročí mez P232 (hrozba teď + 0,01). Jinak markuje dál. Nejvýš jeden, jednou (uživatel: „žádný složitý výpočet“).
+int withdrawCostlyMarker(const GameState& state, std::vector<Macro>& queue, size_t from, const std::vector<int>& markers,
+                         const std::vector<Macro>& late, const std::vector<Position>& taken) {
+    if (!state.ball.isHeld || state.ball.carrierId <= 0) return -1;
+    const int cid = state.ball.carrierId;
+    const Position cp = state.getPlayer(cid).position;
+    const bool p232 = extraFeatureOn(kP232KeepThreat);
+    const double base = p232 ? blitzThreat(state, state.getPlayer(cid)) : 0.0;
+    for (size_t i = queue.size(); i-- > from;) {
+        const Macro mk = queue[i];
+        if (mk.type != MacroType::REPOSITION || std::find(markers.begin(), markers.end(), mk.playerId) == markers.end())
+            continue;
+        GameState rest = state.clone();
+        for (size_t j = 0; j < queue.size(); ++j)
+            if (j != i && queue[j].type == MacroType::REPOSITION && queue[j].playerId != cid)
+                rest.getPlayer(queue[j].playerId).position = queue[j].targetPos;
+        for (const Macro& d : late) rest.getPlayer(d.playerId).position = d.targetPos;
+        std::vector<Position> others;
+        for (const Position& t : taken)
+            if (t != mk.targetPos) others.push_back(t);
+        const Position lag = laggardSquare(rest, rest.getPlayer(mk.playerId), cp, others);
+        GameState after = rest.clone();
+        after.getPlayer(mk.playerId).position = mk.targetPos;
+        if (!markerCostsCorners(after, cid, mk.playerId, lag)) continue;
+        rest.getPlayer(mk.playerId).position = lag;
+        if (p232) {
+            const double t = blitzThreat(rest, rest.getPlayer(cid), base + 0.02);
+            if (t > base + 0.01) {
+                if (std::getenv("BB_CAGE_DEBUG"))
+                    std::fprintf(stderr, "[cage ctl] P342 markovač %d zůstane: bez markování hrozba na nosiče %.2f -> %.2f\n",
+                                 mk.playerId, base, t);
+                continue;
+            }
+        }
+        queue.erase(queue.begin() + static_cast<long>(i));
+        if (lag != state.getPlayer(mk.playerId).position) {
+            Macro m{MacroType::REPOSITION, mk.playerId, -1, lag};
+            m.cageManaged = true;
+            queue.push_back(m);
+        }
+        if (std::getenv("BB_CAGE_DEBUG"))
+            std::fprintf(stderr, "[cage ctl] P342 markovač %d stažen: jako zaostalý (%d,%d) klec příští tah víc rohů\n",
+                         mk.playerId, lag.x, lag.y);
+        return mk.playerId;
+    }
+    return -1;
+}
+
 // ⭐ P154 (c) (uživatel 07.10.2026: „držet zbytek týmu u klece — respektive PŘED klecí — ať se
 //   nosič může přesunout dopředu do nové klece — pak co nejdříve dořešit pohyb zaostalců co
 //   nejvíce dopředu“). Po tahu klece: kdo stojí volně a zůstal víc než pole za nosičem, jde bez
@@ -3498,42 +3549,7 @@ void CageController::planLaggards(const GameState& state) {
     // ⭐ P342: projekce markovačů = realizace — po P232 jednou skutečná deska (i roh přes GFI na svém poli, jak ho plán
     //   počítá); poslední markovač, bez kterého klec příští tah obsadí víc rohů, se stáhne a jde jako zaostalý (P232
     //   hlídá i jeho přesun). Jen jeden, jednou — žádné další kolo (uživatel: „žádný složitý výpočet“).
-    if (!markers.empty()) {
-        long at = -1;
-        for (size_t i = queue_.size(); i-- > ownFrom;) {
-            const Macro& q = queue_[i];
-            if (q.type == MacroType::REPOSITION && std::find(markers.begin(), markers.end(), q.playerId) != markers.end()) {
-                at = static_cast<long>(i);
-                break;
-            }
-        }
-        if (at >= 0) {
-            const Macro mk = queue_[static_cast<size_t>(at)];
-            const Player& mp = state.getPlayer(mk.playerId);
-            std::vector<Position> others;
-            for (const Position& t : taken)
-                if (t != mk.targetPos) others.push_back(t);
-            const Position lag = laggardSquare(state, mp, cp, others);
-            std::vector<int> used;
-            GameState after = boardAfterQueue(state, carrier.id, used);
-            for (const Macro& d : deferredGfi_) after.getPlayer(d.playerId).position = d.targetPos;
-            if (markerCostsCorners(after, carrier.id, mk.playerId, lag)) {
-                queue_.erase(queue_.begin() + at);
-                if (lag != mp.position) {
-                    std::vector<int> used2;
-                    const GameState rest = boardAfterQueue(state, carrier.id, used2);
-                    Macro m{MacroType::REPOSITION, mk.playerId, -1, lag};
-                    m.cageManaged = true;
-                    std::vector<Macro> one{m};
-                    dropThreatRaisingMoves(rest, one, 0, backups_, threatHeld_);
-                    queue_.insert(queue_.end(), one.begin(), one.end());
-                }
-                if (std::getenv("BB_CAGE_DEBUG"))
-                    std::fprintf(stderr, "[cage ctl] P342 markovač %d stažen: jako zaostalý (%d,%d) klec příští tah víc rohů\n",
-                                 mk.playerId, lag.x, lag.y);
-            }
-        }
-    }
+    if (!markers.empty()) withdrawCostlyMarker(state, queue_, ownFrom, markers, deferredGfi_, taken);
     // P230: roh přes GFI až úplně na konec tahu — nepovede-li se, nepřijdeme o nic dalšího (review 27.10.)
     queue_.insert(queue_.end(), deferredGfi_.begin(), deferredGfi_.end());
     deferredGfi_.clear();

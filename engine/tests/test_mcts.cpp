@@ -84,6 +84,46 @@ TEST(MCTSNode, BestChildSelection) {
     EXPECT_NEAR(best->totalValue / best->visits, 0.8, 0.001);
 }
 
+// Review R10 8.12.2026 (nález 8): strom přes END_TURN pokračuje tahem soupeře. totalValue je vždy z pohledu hledající
+//   strany ⇒ v uzlu, kde volí soupeř, se bere NEJHORŠÍ dítě (dřív vždy nejlepší: soupeř, který nám pomáhá).
+//   UCB i PUCT; pozitivní kontrola: maximize = true bere nejlepší.
+TEST(MCTSNode, TheOpponentPicksTheChildWorstForUs) {
+    MCTSNode root;
+    root.visits = 30;
+    root.children.resize(3);
+    const double avg[3] = {0.8, 0.2, 0.5};
+    for (int i = 0; i < 3; ++i) {
+        root.children[static_cast<size_t>(i)].visits = 10;
+        root.children[static_cast<size_t>(i)].totalValue = avg[i] * 10.0;
+        root.children[static_cast<size_t>(i)].parent = &root;
+    }
+    EXPECT_EQ(root.bestChild(0.0, true), &root.children[0]);
+    EXPECT_EQ(root.bestChild(0.0, false), &root.children[1]);
+    EXPECT_EQ(root.bestChildPUCT(0.0, true), &root.children[0]);
+    EXPECT_EQ(root.bestChildPUCT(0.0, false), &root.children[1]);
+}
+
+// Kdo v uzlu volí, zapíše expand podle stavu (strana na tahu); select pak v uzlu soupeře bere dítě nejhorší pro
+//   hledající stranu (HOME), v našem nejlepší (pozitivní kontrola).
+TEST(MCTS, SelectLetsTheOpponentPickTheChildWorstForUs) {
+    GameState state = makePlayState();
+    state.activeTeam = TeamSide::AWAY;
+    MCTSConfig cfg;
+    MCTSSearch search(nullptr, cfg, 7);
+    MCTSNode root;
+    root.actingTeam = TeamSide::HOME;
+    search.expandForTest(&root, state);
+    ASSERT_EQ(root.actingTeam, TeamSide::AWAY) << "expand zapíše stranu na tahu";
+    ASSERT_GE(root.children.size(), 2u);
+    root.visits = 100;
+    for (size_t i = 0; i < root.children.size(); ++i) {
+        root.children[i].visits = 50;
+        root.children[i].totalValue = (i == 1) ? -40.0 : 40.0;   // dítě 1 je pro HOME nejhorší
+    }
+    EXPECT_EQ(search.selectForTest(&root, TeamSide::HOME), &root.children[1]) << "soupeř volí nejhorší pro nás";
+    EXPECT_NE(search.selectForTest(&root, TeamSide::AWAY), &root.children[1]) << "pozitivní kontrola: vlastní uzel";
+}
+
 TEST(MCTS, SearchReturnsValidAction) {
     GameState state = makePlayState();
 
