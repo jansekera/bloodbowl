@@ -70,6 +70,7 @@ final class LeapRulesTest extends TestCase
                 skills: [],
                 teamSide: TeamSide::AWAY,
                 position: new \App\ValueObject\Position($x, $y),
+                cost: 50000,
             ));
         }
         $r = $this->skoc($s, 7, 7, [4]);

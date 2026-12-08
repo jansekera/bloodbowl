@@ -68,6 +68,7 @@ final class GameStateBuilder
         array $skills = [],
         ?int $id = null,
         ?string $raceName = null,
+        int $cost = 50000,   // P351: hodnota linemana (v zápase ji spočítá MatchService ze soupisky)
     ): self {
         $playerId = $id ?? $this->nextPlayerId++;
         if ($id !== null && $id >= $this->nextPlayerId) {
@@ -83,6 +84,7 @@ final class GameStateBuilder
             skills: $skills,
             teamSide: $side,
             position: new Position($x, $y),
+            cost: $cost,
             raceName: $raceName,
         );
         $this->players[$playerId] = $player;
@@ -139,6 +141,7 @@ final class GameStateBuilder
             skills: $skills,
             teamSide: $side,
             position: new Position(0, 0),
+            cost: 50000,
         );
         $player = $player->withPosition(null)->withState(PlayerState::OFF_PITCH);
         $this->players[$playerId] = $player;

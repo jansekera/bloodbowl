@@ -39,6 +39,7 @@ final class MightyBlowChoiceTest extends TestCase
             skills: [],
             teamSide: TeamSide::HOME,
             position: new Position(5, 7),
+            cost: 50000,
         );
     }
 

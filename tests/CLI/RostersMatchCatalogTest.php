@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\CLI;
+
+use App\Enum\TeamSide;
+use App\Roster\Catalog;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../cli/tv1500_rosters.php';
+
+/**
+ * CLI soupisky PHP (zápasy AI) proti katalogu pozic a proti C++. P351 (8.12.2026): soupiska Underworldu měla
+ * „Trolla“, kterého pravidla neznají (ř. 9143: Warpstone Troll), a 4 Skaven Linemany při limitu 0-2 (ř. 9140).
+ */
+final class RostersMatchCatalogTest extends TestCase
+{
+    /** @return iterable<string, array{string, list<array{0: string, 1: int, 2: array{int, int, int, int}, 3: list<\App\Enum\SkillName>, 4?: string}>}> */
+    public static function soupisky(): iterable
+    {
+        foreach (RACE_ROSTERS as $rasa => $radky) {
+            yield "základní {$rasa}" => [$rasa, $radky];
+        }
+        foreach (TV1500_ROSTERS as $rasa => $radky) {
+            yield "TV1500 {$rasa}" => [$rasa, $radky];
+        }
+    }
+
+    /**
+     * @param list<array{0: string, 1: int, 2: array{int, int, int, int}, 3: list<\App\Enum\SkillName>, 4?: string}> $radky
+     */
+    #[DataProvider('soupisky')]
+    public function testElevenPlayersOfExistingPositionsWithinTheirLimits(string $rasa, array $radky): void
+    {
+        $max = [];
+        foreach (Catalog::POSITIONALS as $p) {
+            if ($p[0] === $rasa) {
+                $max[$p[1]] = $p[2];
+            }
+        }
+        self::assertNotSame([], $max, "rasa {$rasa} v katalogu");
+        $pocty = [];
+        foreach ($radky as $r) {
+            if (isset(Catalog::STAR_PLAYERS[$r[0]]) === true) {
+                continue;
+            }
+            self::assertArrayHasKey($r[0], $max, "{$rasa}: pozice {$r[0]}");
+            $pocty[$r[0]] = ($pocty[$r[0]] ?? 0) + $r[1];
+        }
+        foreach ($pocty as $pozice => $n) {
+            self::assertLessThanOrEqual($max[$pozice], $n, "{$rasa}: {$pozice} 0-{$max[$pozice]}");
+        }
+        self::assertSame(11, array_sum(array_column($radky, 1)), "{$rasa}: jedenáctka");
+    }
+
+    /** Hodnota týmu TV1500 v PHP = táž jako v C++ (RosterCost.PlayersInTheMatchCarry…, engine/src/roster.cpp). */
+    public function testTv1500TeamValuesEqualTheCppRosters(): void
+    {
+        $cpp = ['Dwarf' => 1490, 'Wood Elf' => 1510, 'Skaven' => 1520, 'Orc' => 1500, 'Human' => 1470, 'Goblin' => 1470];
+        $php = [];
+        foreach (array_keys($cpp) as $rasa) {
+            $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));
+            $tym = getTv1500TeamExtras($rasa);
+            $reroll = null;
+            $lekarnik = false;
+            foreach (Catalog::RACES as [$r, $cena, $ma]) {
+                if ($r === $rasa) {
+                    [$reroll, $lekarnik] = [$cena, $ma];
+                }
+            }
+            self::assertNotNull($reroll);
+            $php[$rasa] = intdiv($hraci + $tym['rerolls'] * $reroll + ($lekarnik ? 50000 : 0) + $tym['bribes'] * 50000, 1000);
+        }
+        self::assertSame($cpp, $php);
+    }
+}

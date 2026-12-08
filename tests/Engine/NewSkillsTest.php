@@ -190,6 +190,7 @@ final class NewSkillsTest extends TestCase
             skills: [SkillName::ThickSkull],
             teamSide: TeamSide::HOME,
             position: new \App\ValueObject\Position(5, 7),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();
@@ -219,6 +220,7 @@ final class NewSkillsTest extends TestCase
             skills: [SkillName::ThickSkull],
             teamSide: TeamSide::HOME,
             position: new \App\ValueObject\Position(5, 7),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();
@@ -243,6 +245,7 @@ final class NewSkillsTest extends TestCase
             skills: [SkillName::ThickSkull],
             teamSide: TeamSide::HOME,
             position: new \App\ValueObject\Position(5, 7),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();
@@ -268,6 +271,7 @@ final class NewSkillsTest extends TestCase
             skills: [SkillName::ThickSkull],
             teamSide: TeamSide::HOME,
             position: new \App\ValueObject\Position(5, 7),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();

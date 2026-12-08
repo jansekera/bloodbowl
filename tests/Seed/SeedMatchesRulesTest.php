@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Seed;
 
+use App\Roster\Catalog;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Data ze seed.php proti textu pravidel (`rules_bb2016.txt`). P351 (8.12.2026): čtyři skilly měly v seedu jinou
+ * Katalog soupisek (App\Roster\Catalog, z něj plní databázi seed.php) proti textu pravidel (`rules_bb2016.txt`). P351 (8.12.2026): čtyři skilly měly v seedu jinou
  * kategorii než nadpis „Jméno (Kategorie)“ v pravidlech — a kategorie řídí nabídku skillů při postupu (SPPService).
  */
 final class SeedMatchesRulesTest extends TestCase
@@ -29,12 +30,11 @@ final class SeedMatchesRulesTest extends TestCase
                 $pravidla[self::jmeno($m[1])] ??= [$m[2], $i + 1];
             }
         }
-        preg_match_all("/^\\s*\\['((?:[^'\\\\]|\\\\.)*)',\\s*'(" . self::KATEGORIE . ")'/m", (string) file_get_contents(__DIR__ . '/../../seed.php'), $seed, PREG_SET_ORDER);
 
         $porovnano = 0;
         $nesoulady = [];
-        foreach ($seed as [, $nazev, $kategorie]) {
-            $r = $pravidla[self::jmeno(stripslashes($nazev))] ?? null;
+        foreach (Catalog::SKILLS as [$nazev, $kategorie]) {
+            $r = $pravidla[self::jmeno($nazev)] ?? null;
             if ($r === null) {
                 continue;   // Claw Mutation, Timmm-ber!: nadpis v pravidlech je jiného tvaru
             }

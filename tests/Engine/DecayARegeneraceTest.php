@@ -42,6 +42,7 @@ final class DecayARegeneraceTest extends TestCase
             skills: $skills,
             teamSide: TeamSide::HOME,
             position: new Position(5, 5),
+            cost: 50000,
         );
     }
 

@@ -14,6 +14,7 @@ use App\DTO\MatchPlayerDTO;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\Roster\PlayerValue;
 use App\ValueObject\PlayerStats;
 use App\ValueObject\Position;
 
@@ -81,8 +82,10 @@ const RACE_ROSTERS = [
         ['Lineman',   5, [6, 3, 3, 7], [SkillName::Block]],
     ],
     'High Elf' => [
-        ['Blitzer',  4, [7, 3, 4, 8], [SkillName::Block]],
-        ['Catcher',  2, [8, 3, 4, 7], [SkillName::Catch]],
+        // OPRAVENO 8.12.2026 (P351) — tady byli 4 Blitzeři a 2 Catcheři. Pravidla ř. 8849: Blitzers 0-2 (P321 to opravil
+        //   v databázi i v C++, tady ne). Táž jedenáctka jako C++ getHighElfRoster.
+        ['Blitzer',  2, [7, 3, 4, 8], [SkillName::Block]],
+        ['Catcher',  4, [8, 3, 4, 7], [SkillName::Catch]],
         ['Thrower',  2, [6, 3, 4, 8], [SkillName::Pass, SkillName::SafeThrow]],
         ['Lineman',  3, [6, 3, 4, 8], []],
     ],
@@ -154,11 +157,13 @@ const RACE_ROSTERS = [
         ['Lineman',  2, [6, 3, 3, 8], [SkillName::Leap, SkillName::VeryLongLegs]],
     ],
     'Underworld' => [
-        ['Troll',              1, [4, 5, 1, 9], [SkillName::Loner, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::AlwaysHungry], 'Troll'],
+        // OPRAVENO 8.12.2026 (P351) — tady byl „Troll“ a 4 Skaven Linemani. Pravidla ř. 9140-9146: Skaven Linemen 0-2,
+        //   jediný Warpstone Troll (P321 to opravil v databázi i v C++, tady ne). Táž jedenáctka jako C++ getUnderworldRoster.
+        ['Warpstone Troll',    1, [4, 5, 1, 9], [SkillName::Loner, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::AlwaysHungry], 'Troll'],
         ['Skaven Blitzer',     2, [7, 3, 3, 8], [SkillName::Animosity, SkillName::Block], 'Skaven'],
         ['Skaven Thrower',     2, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands], 'Skaven'],
-        ['Underworld Goblin',  2, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty], 'Goblin'],  // P321: bez Animosity (ř. 9137-9139)
-        ['Skaven Lineman',     4, [7, 3, 3, 7], [SkillName::Animosity], 'Skaven'],
+        ['Underworld Goblin',  4, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty], 'Goblin'],  // P321: bez Animosity (ř. 9137-9139)
+        ['Skaven Lineman',     2, [7, 3, 3, 7], [SkillName::Animosity], 'Skaven'],
     ],
     'Khorne' => [
         ['Bloodthirster',  1, [6, 5, 1, 9], [SkillName::Loner, SkillName::WildAnimal, SkillName::Claw, SkillName::Frenzy, SkillName::Horns, SkillName::Juggernaut, SkillName::Regeneration]],
@@ -184,7 +189,7 @@ function getRaceRoster(TeamSide $side, string $race): array
         throw new \InvalidArgumentException("Unknown race: {$race}. Available: " . implode(', ', array_keys(RACE_ROSTERS)));
     }
 
-    return buildRosterFromEntries($side, RACE_ROSTERS[$race]);
+    return buildRosterFromEntries($side, RACE_ROSTERS[$race], $race);
 }
 
 /**
@@ -192,9 +197,10 @@ function getRaceRoster(TeamSide $side, string $race): array
  * soupisky i pro úroveň TV1500 (cli/tv1500_rosters.php).
  *
  * @param list<array{0: string, 1: int, 2: array{int, int, int, int}, 3: list<SkillName>, 4?: string}> $entries
+ * @param string $race rasa soupisky v katalogu (App\Roster\Catalog) — hodnota hráče, P351
  * @return array<int, MatchPlayerDTO>
  */
-function buildRosterFromEntries(TeamSide $side, array $entries): array
+function buildRosterFromEntries(TeamSide $side, array $entries, string $race): array
 {
     $players = [];
     $teamPrefix = $side === TeamSide::HOME ? 'H' : 'A';
@@ -221,6 +227,7 @@ function buildRosterFromEntries(TeamSide $side, array $entries): array
                 skills: $skills,
                 teamSide: $side,
                 position: new Position(0, 0),
+                cost: PlayerValue::of($race, $positionalName, $skills, new PlayerStats($ma, $st, $ag, $av)),   // P351
                 raceName: $raceName,
             )->withPosition(null)->withState(PlayerState::OFF_PITCH);
             $idx++;
