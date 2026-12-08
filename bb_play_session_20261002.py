@@ -30,6 +30,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "engine", "build"))
 import bb_engine as bb  # noqa: E402
+
 import bb_kontrola_tahu as kt  # noqa: E402
 
 DIR = os.path.join(os.path.dirname(__file__), "evidence", "play_20261002")
@@ -202,7 +203,7 @@ def board(state):
     lines.append(hline)
     lines.append(xhdr)
     if venku:
-        lines.append(f"⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
+        lines.append("⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
     lines.append("")
     lines.append("D trpaslik (nas, HOME) · W wood-elf (jejich, AWAY) · +role (L/R/B/T/DR/C/W/TR) +ID")
     lines.append("cislo v prazdnem poli = kolik JEJICH tacklezon na nej dosahuje")

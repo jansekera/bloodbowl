@@ -1,7 +1,10 @@
 # Prázdné blitzy — rozpad příčin. „nic“ = jako diag.py P220: cíl bez KNOCKED_DOWN a nepohnul se.
 # Kostka bloku: BLOCK.roll = zvolená stěna (enums.h BlockDiceFace): 0 útočník padá, 1 oba padají, 2 odtlačen,
 # 3 obránce klopýtne, 4 obránce padá. die2 = počet kostek, die1 = všechny stěny po 3 bitech (face+1).
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 Z = pickle.load(open(sys.argv[1], "rb"))
 STENA = {0: "útočník padá", 1: "oba padají", 2: "odtlačen", 3: "klopýtne", 4: "obránce padá"}
 

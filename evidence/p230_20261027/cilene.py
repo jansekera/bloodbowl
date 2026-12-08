@@ -3,7 +3,13 @@
 # sloupce před ním, zbytek našich vzadu, zbytek soupeřů za zdí. Ramena ze stejného stavu a semínka:
 # "vse" (0), "bez230" (4096), "bez_zalohy" (8192 = P230 záloha vzadu vypnutá), "bez_hranice" (16384 = posun u zdi bez
 # hranice rizika), "bez_p232" (32768 = vpřed i s rizikem vypnuto; doplněno 28.10.). Po rameni jen odpověď soupeře.
-import sys, os, pickle, random, time, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import random
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3])
 DVOJICE = [("orc", "human"), ("orc", "skaven"), ("orc", "wood-elf"), ("dwarf", "human"), ("dwarf", "skaven"), ("dwarf", "wood-elf")]
 RAMENA = {"vse": 0, "bez230": 4096, "bez_zalohy": 8192, "bez_hranice": 16384, "bez_p232": 32768}
@@ -79,8 +85,9 @@ def ukol(a):
 
 def _ukol(a):
     nasi, sou, g = a
-    import bb_kontrola_tahu as kt
     import mereni
+
+    import bb_kontrola_tahu as kt
     bb = kt.bb; H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
     assert os.path.realpath(bb.__file__).startswith(os.path.realpath(KOREN)), bb.__file__
     s = pozice(bb, kt, nasi, sou, g)

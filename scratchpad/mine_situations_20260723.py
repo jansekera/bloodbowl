@@ -48,7 +48,7 @@ def main():
         # loose-ball streak tracking
         streak = 0
         streak_start = None
-        for i, t in enumerate(turns):
+        for _i, t in enumerate(turns):
             if not t["ball_held"]:
                 if streak == 0:
                     streak_start = (t["half"], t["turn"], t["active_team"],
@@ -61,7 +61,7 @@ def main():
         if streak >= 4:
             loose_ball_streaks.append((g, streak_start, streak))
 
-        for i, t in enumerate(turns):
+        for _i, t in enumerate(turns):
             at = t["active_team"]
             car = carrier_of(t)
             ev_types = [e["type"] for e in t["events"]]

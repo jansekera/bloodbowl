@@ -1,4 +1,7 @@
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 for f in sys.argv[1:]:
     H=pickle.load(open(f,"rb")); T=[t for h in H for t in h if t["my"]]; n=len(T)
     d=sum(t["dodge"] for t in T); df=sum(t["dodge_fail"] for t in T); g=sum(t["gfi"] for t in T)

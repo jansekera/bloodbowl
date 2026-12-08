@@ -1,7 +1,10 @@
 # P217 (19.10.2026): čas na náš tah s P217 (3) zapnutým / vypnutým, tytéž stavy a semínka.
-import sys, os, time
+import sys
+import time
+
 sys.path.insert(0, "/home/jenda/claude/blood-bowl")
 import bb_kontrola_tahu as kt
+
 bb = kt.bb; H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
 casy = {0: [], 16: []}
 for nasi in ["skaven", "wood-elf"]:

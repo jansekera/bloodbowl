@@ -305,7 +305,7 @@ def main():
             n_irrational += 1
         if ras:
             n_replan_safer += 1
-    print(f"scorer-rationalizability on TRUE board (any goal G on pitch):")
+    print("scorer-rationalizability on TRUE board (any goal G on pitch):")
     print(f"  NO goal G rationalizes the chosen square: {n_irrational}/{len(flagged)}"
           f"  -> provably stale-plan (open-loop replay) artifacts")
     print(f"  re-planning would be strictly safer for EVERY goal G: "

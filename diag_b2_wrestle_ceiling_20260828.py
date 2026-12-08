@@ -7,7 +7,10 @@ takže víc příležitostí než tohle mít nemůže.
 
 ⚠️ Korpus je PRODUKČNÍ, rameno VYPNUTÉ — proto je to strop, ne spotřeba.
 """
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter
 
 root = sys.argv[1] if len(sys.argv) > 1 else 'blitzcont_replic_20260827_corpus_data'
@@ -62,6 +65,7 @@ print(f"medián/hru {per_game[len(per_game)//2]}, max {per_game[-1]}")
 
 # --- rozpad po matchupech (běh B2 se má vybrat podle NĚJ) --------------------
 import collections
+
 mu_bl = collections.Counter(); mu_bw = collections.Counter(); mu_n = collections.Counter()
 for fn in files:
     d = json.load(gzip.open(fn))

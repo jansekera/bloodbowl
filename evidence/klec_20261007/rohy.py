@@ -1,10 +1,13 @@
-import sys, pickle, collections, re
+import collections
+import pickle
+import sys
+
 for f in sys.argv[1:]:
     R=pickle.load(open(f,"rb")); ma=[r for r in R if r["ma"] and r["ztrata"] is not None]; n=len(ma)
     S=collections.Counter(); SZ=collections.Counter(); M=collections.Counter(); JAK=collections.Counter(); JAKN=collections.Counter()
     for r in ma:
-        b=r["po"]; g=lambda dx,dy: b[3+dy][3+dx]
-        X=lambda dx,dy: any(g(dx+ax,dy+ay)=="X" for ax in(-1,0,1) for ay in(-1,0,1) if (ax or ay) and -3<=dx+ax<=3 and -3<=dy+ay<=3)
+        b=r["po"]; g=lambda dx,dy, b=b: b[3+dy][3+dx]
+        X=lambda dx,dy, g=g: any(g(dx+ax,dy+ay)=="X" for ax in(-1,0,1) for ay in(-1,0,1) if (ax or ay) and -3<=dx+ax<=3 and -3<=dy+ay<=3)
         cor=[(-1,-1),(1,-1),(-1,1),(1,1)]
         stoji=[c for c in cor if g(*c)=="o"]; spin=[c for c in stoji if X(*c)]
         nos_zona=X(0,0)

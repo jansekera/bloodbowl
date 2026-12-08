@@ -11,11 +11,17 @@ soupeř dostal). Výsledky: carrier_down (nosič už nestojí), ball_lost.
 Navíc per-race Pearson korelace prediktor × výsledek (hyp. 3 — doktrína
 korelující proti orkovi opačně).
 """
-import sys, os, glob, gzip, json, math
+import glob
+import gzip
+import json
+import math
+import os
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 ex = importlib.import_module("diag_exposure_scan_20260812")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

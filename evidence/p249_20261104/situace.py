@@ -6,7 +6,11 @@
 # Ramena: vše · bez_b4 · bez_b · bez_c · bez_d · bez (nic z P249). K opakování na rameno.
 # Měří se (mechanismus napřed): soupeř ztratil míč v našem tahu; blitz / blok na nosiče; čítače P249 (pozitivní
 # kontrola, že část v rameni zabrala); pak tah soupeře: TD, o kolik sloupců nosič postoupil, naši sražení; turnover.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 4
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 3
 NASI = ["human", "orc", "dwarf"]; SOUPERI = ["orc", "human", "skaven"]

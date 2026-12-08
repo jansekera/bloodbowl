@@ -1,12 +1,7 @@
 """Tests for benchmark module."""
 from __future__ import annotations
 
-import csv
-import tempfile
-from pathlib import Path
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 from blood_bowl.benchmark import run_benchmark
 from blood_bowl.cli_runner import MatchResult, TournamentResult

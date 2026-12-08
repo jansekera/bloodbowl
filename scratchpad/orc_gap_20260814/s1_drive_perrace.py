@@ -7,11 +7,15 @@ kategorie A/B/C/D1/D2, loss_cause, first_hold, tempo, odpor.
 Přidává: per-race tabulky příčin ztrát, kola/vzdálenosti ztráty, 1. držení,
 tempo, odpor; bootstrap po hrách pro klíčové rozdíly orc vs skaven.
 """
-import sys, os, glob, random
+import glob
+import os
+import random
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 dd = importlib.import_module("diag_drive_failure_20260811")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"
@@ -122,7 +126,7 @@ def main():
     # příčiny 'blitz srazil nosiče' mezi C drivy
     def game_stat(rs_by_game, statfn):
         vals = []
-        for g, rs in rs_by_game.items():
+        for _g, rs in rs_by_game.items():
             v = statfn(rs)
             if v is not None:
                 vals.append(v)

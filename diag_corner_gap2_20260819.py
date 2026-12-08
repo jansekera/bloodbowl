@@ -19,13 +19,15 @@ dvě těla si mohla nárokovat týž roh.  Tady se počítá:
 
 ⛔ Jen čtení korpusu.  nice -n 19.
 """
-import sys, glob, math
-from collections import Counter, defaultdict
+import glob
+import math
+import sys
+from collections import Counter
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import (load, players, threatens, adj, STANDING)
-from diag_drive_failure_20260811 import td_scorer_side, build_id_map
-from diag_corner_gap_20260819 import (ORTH, DIAG, on_pitch, cheb, max_matching)
+from diag_corner_gap_20260819 import DIAG, ORTH, cheb, max_matching, on_pitch
+from diag_drive_failure_20260811 import build_id_map, td_scorer_side
+from diag_rules_checks_20260812 import STANDING, adj, load, players, threatens
 
 
 def main():
@@ -109,7 +111,7 @@ def main():
             avail_clean = [d for d in avail if not any(adj(d, t) for t in threat)]
             occ_all = set(occ_us) | set(occ_them) | {(cx, cy)}
 
-            def free_reach(bpos, corner):
+            def free_reach(bpos, corner, occ_all=occ_all, threat=threat):
                 d = cheb(bpos, corner)
                 if d == 1:
                     return True
@@ -175,7 +177,7 @@ def main():
         print(f"  {label:<28} {m:6d} rohů = {m/n:.3f}/kolo = {m/G:.2f}/zápas"
               f"   (kol s ≥1: {st[f'kol s ≥1: {label}']})")
 
-    print(f"\n  MA-rezerva (1a)-redirect těl (MA − použité kroky):")
+    print("\n  MA-rezerva (1a)-redirect těl (MA − použité kroky):")
     tot = sum(ma_slack.values())
     for k in sorted(ma_slack):
         lbl = f"{k}+" if k == 3 else str(k)

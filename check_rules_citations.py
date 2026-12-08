@@ -14,7 +14,11 @@ Co to dělá -- NEROZHODUJE, jen ukazuje, kde se dá lhát:
   (4) najde dovednosti v enumu, které nemá v src nikdo (mrtvý kód),
   (5) najde citace ukazující na CRP/LRB6 (špatný zdroj po nálezu z 20.08.).
 """
-import re, sys, os, glob, collections
+import collections
+import glob
+import os
+import re
+import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RULES = os.path.join(ROOT, 'rules_bb2016.txt')
@@ -91,7 +95,7 @@ def main():
     print("--- (1) CITACE MIMO ROZSAH TEXTU (jistá chyba) ---")
     bad_range = 0
     for p, hs in sorted(all_hits.items()):
-        for (ln, a, b, txt) in hs:
+        for (ln, a, b, _txt) in hs:
             if a < 1 or b > n_rules:
                 print(f"  {os.path.relpath(p, ROOT)}:{ln}  ř. {a}-{b}  MIMO 1..{n_rules}")
                 bad_range += 1
@@ -129,7 +133,7 @@ def main():
             continue
         # citace v okolí zmínky o dovednosti (±25 řádků) v src NEBO v testech
         cited = False
-        for p, t in list(src_txt.items()) + list(tst_txt.items()):
+        for _p, t in list(src_txt.items()) + list(tst_txt.items()):
             lines = t.split('\n')
             idxs = [i for i, L in enumerate(lines) if f'SkillName::{s}' in L or f'{s} (' in L]
             for i in idxs:
@@ -164,7 +168,7 @@ def main():
         print("--- (5) CO NA CITOVANÝCH ŘÁDCÍCH DOOPRAVDY STOJÍ ---")
         for p, hs in sorted(all_hits.items()):
             print(f"\n### {os.path.relpath(p, ROOT)}")
-            for (ln, a, b, txt) in hs:
+            for (ln, a, b, _txt) in hs:
                 if a < 1 or b > n_rules:
                     continue
                 print(f"  :{ln}  ř. {a}-{b}")

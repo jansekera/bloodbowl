@@ -49,7 +49,6 @@ ROOT = Path('/home/jan/claude/bloodbowl')
 sys.path.insert(0, str(ROOT / 'python'))
 
 from blood_bowl.trainer import load_trainer  # noqa: E402
-from blood_bowl import replay_buffer as rb  # noqa: E402  (Transition unpickling)
 
 GAMMA = 0.99          # matches rewards.episode_returns default
 WINDOW = 3            # pre-TD window, mirrors evaluate.pre_td_value_ramp
@@ -137,7 +136,7 @@ def main() -> None:
     term = np.array([tr.is_terminal for tr in flat])
     G = np.array([tr.mc_return if tr.mc_return is not None else tr.reward
                   for tr in flat])
-    r_step = np.array([tr.reward_step if tr.reward_step is not None else 0.0
+    np.array([tr.reward_step if tr.reward_step is not None else 0.0
                        for tr in flat])
     feats = [tr.features for tr in flat]
 

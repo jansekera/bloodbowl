@@ -1,5 +1,6 @@
 # P211e doplněk: párové vyhodnocení P159 (spouštět z evidence/p159_20261016).
 import pickle
+
 B = {(r["prij"],r["kop"],r["nasi"],r["g"]): r for r in pickle.load(open("baze.pkl","rb"))}
 N = {(r["prij"],r["kop"],r["nasi"],r["g"]): r for r in pickle.load(open("nove.pkl","rb"))}
 keys = sorted(set(B)&set(N)); print("párů", len(keys))

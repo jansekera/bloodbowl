@@ -20,7 +20,12 @@ Počítá se čtvero, všechno nad týmž průchodem:
     venku se počítají i SOUPEŘOVA. Vzorek pak vypadá normálně a je vedle.
     ⇒ Typ pole se OVĚŘUJE, nepředpokládá.
 """
-import gzip, json, glob, os, sys, collections, statistics
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
 from multiprocessing import Pool
 
 STANDING = 0

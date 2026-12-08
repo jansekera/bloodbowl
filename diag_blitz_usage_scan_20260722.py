@@ -16,10 +16,9 @@ existing 24-game 21.07 corpus (no new simulation, engine unchanged):
    zone count on that square, as a stand-in for "weak/lineman-like"
    target since race/skill stats aren't in this log format).
 """
+import glob
 import gzip
 import json
-import glob
-from collections import Counter
 
 files = sorted(glob.glob("diag_replay_mine_20260721_data/g*.json.gz"))
 

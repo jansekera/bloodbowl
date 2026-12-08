@@ -314,7 +314,7 @@ def analyze_cages(games: list) -> dict:
                 corner_types[table[pid]["name"]] += 1
             # tier of the WORST corner: 2 = severe (ST<=2), 1 = soft (ST3,
             # no Guard, no Block), 0 = solid
-            def corner_tier(pid):
+            def corner_tier(pid, table=table):
                 t = table[pid]
                 if t["st"] <= 2:
                     return 2

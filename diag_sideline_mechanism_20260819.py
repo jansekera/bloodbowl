@@ -9,8 +9,10 @@ Pro každé naše kolo s nosičem na konci: vzdálenost od postranní čáry, a 
 soupeři, kteří na nosiče DOSÁHNOU (Chebyshev <= MA+2, tedy i přes GFI),
 jejich max MA a max ST. Výsledek = ztratili jsme míč v jejich následujícím kole?
 """
-import sys, glob
+import glob
+import sys
 from collections import defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

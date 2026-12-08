@@ -22,10 +22,12 @@ dodge z TZ ani obsazená pole; označeno tak i ve výstupu).
    za kolo. Když tedy ÚTOČNÍK na začátku kola se svým cílem NESOUSEDIL, musel
    se k němu přesunout -- a to je blitz. Tahle definice nepotřebuje nový log.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, STANDING
+from diag_rules_checks_20260812 import STANDING, load, players
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'

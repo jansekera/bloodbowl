@@ -6,7 +6,10 @@ Otázka uživatele: „kolik jsme dali TD, vyčti napřed z výsledků."
 Atribuce TD podle STŘELCE, ne podle `active_team` — viz oprava z 14.08.
 (15 z 2183 TD padne v kole druhého týmu, odsunem do endzony).
 """
-import glob, gzip, json, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
@@ -84,7 +87,7 @@ print()
 print("=== KDY DÁVÁME TD (kolo půle) ===")
 tot = sum(our_turn.values())
 by_turn = Counter()
-for (half, t), v in our_turn.items():
+for (_half, t), v in our_turn.items():
     by_turn[t] += v
 for t in sorted(by_turn):
     bar = "#" * int(40.0 * by_turn[t] / max(tot, 1))

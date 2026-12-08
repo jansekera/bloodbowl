@@ -10,10 +10,12 @@ SKUPINA: táž otázka pro těla z ČISTÝCH rohů. Bez ní se nedá odlišit
 Nedostupné = leží/omráčený, NEBO stojí, ale sousedí se stojícím soupeřem
 (zamčené, K36). „Volné" v tomhle projektu znamená, že tělo může jednat.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, threatens, adj, STANDING
+from diag_rules_checks_20260812 import STANDING, adj, load, players, threatens
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'

@@ -3,7 +3,10 @@ Měření i trénink běží s vfBlend=0.0 (listy hodnotí heuristika, ne value 
 Test: vfBlend 0.0 vs 0.5 vs 1.0 při fixním MCTS=400.
   H klesá s vfBlend → value rozlišuje akce → FIX: zapnout vfBlend v self-play.
   H ~stejná i s vfBlend=1.0 → value je taky plochá → hlubší problém (value-kvalita / Tým 1)."""
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

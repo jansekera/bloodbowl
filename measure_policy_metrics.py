@@ -28,7 +28,12 @@ Examples:
   # playing strength as prior (delegates to measure_C_policy_strength.py):
   ... measure_policy_metrics.py strength
 """
-import argparse, glob, json, math, os, sys
+import argparse
+import glob
+import json
+import math
+import os
+import sys
 
 import numpy as np
 

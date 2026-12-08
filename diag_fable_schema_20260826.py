@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Jednorázový průzkum schématu jednoho souboru korpusu."""
-import gzip, json, sys
+import gzip
+import json
+import sys
 from collections import Counter
+
 g = json.load(gzip.open(sys.argv[1], 'rt'))
 print([k for k in g if k != 'turn_logs'], g['home_race'], g['away_race'], len(g['turn_logs']))
 tl = g['turn_logs'][3]

@@ -37,7 +37,12 @@ Definice (zapsane PREDEM, nemenit zpetne):
  - aritmeticky nezhodnotitelne ziskani: dist/1.73 > zbyvajici nase kola v pulce
    (zbyvajici = presny pocet nasich dalsich logu v pulce vcetne aktualniho)
 """
-import gzip, json, glob, sys, os, statistics
+import glob
+import gzip
+import json
+import os
+import statistics
+import sys
 from collections import Counter, defaultdict
 
 PACE_NEEDED = 3.14   # z drive-failure mereni

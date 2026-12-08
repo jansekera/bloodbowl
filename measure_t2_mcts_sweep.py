@@ -9,7 +9,11 @@ stays ~0.93 regardless, the binding constraint is the open-loop macro Q-variance
 Reuses the T1 methodology (entropy of visit_fraction / ln(n_actions)).
 Run: PYTHONPATH=$(pwd)/engine/build:$(pwd)/python venv/bin/python3 -u /tmp/team1v2_mcts_sweep.py
 """
-import os, sys, math, statistics as st
+import math
+import os
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build'); sys.path.insert(0, 'python')
 import bb_engine
 

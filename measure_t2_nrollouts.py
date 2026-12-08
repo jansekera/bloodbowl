@@ -4,7 +4,10 @@ and concentrate MCTS visits? Heads connected (vf=0.5, pol=0.15), exploration_c=0
 
 Run: PYTHONPATH=$(pwd)/engine/build:$(pwd)/python venv/bin/python3 -u /tmp/team1v2_nrollout_sweep.py
 """
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build'); sys.path.insert(0, 'python')
 import bb_engine
 

@@ -27,7 +27,6 @@ i+1), so pre indices are {i-2, i-1, i}.
 """
 from __future__ import annotations
 
-import json
 import pickle
 import random
 import sys
@@ -41,7 +40,6 @@ BACKUP = ROOT / 'stage1_mc_td_mix_backup_20260713'
 sys.path.insert(0, str(ROOT / 'python'))
 
 from blood_bowl.trainer import load_trainer  # noqa: E402
-from blood_bowl import replay_buffer as rb  # noqa: E402  (Transition unpickling)
 
 GAMMA = 0.99
 ALPHA = 0.7
@@ -72,7 +70,7 @@ def categorize(episodes: list[list]) -> tuple[list, list, list]:
     """Return (pre_idx_flags, own_td_episode_flags, flat transitions) aligned."""
     flat, pre_flags, tdep_flags = [], [], []
     for ep in episodes:
-        n = len(ep)
+        len(ep)
         pre = set()
         has_td = False
         for i, tr in enumerate(ep):
@@ -125,7 +123,7 @@ def main() -> None:
     print(f'    TARGET ramp               = {ramp(G, pre):+.4f}')
     other_same = (~pre) & tdep
     other_noTD = (~pre) & (~tdep)
-    print(f'    decomposition of "elsewhere":')
+    print('    decomposition of "elsewhere":')
     print(f'      mean G | own-TD episode, non-pre = {G[other_same].mean():+.4f} (n={other_same.sum()})')
     print(f'      mean G | no-own-TD episode       = {G[other_noTD].mean():+.4f} (n={other_noTD.sum()})')
     print(f'    ramp vs same-episode-only         = {G[pre].mean() - G[other_same].mean():+.4f}')
@@ -206,7 +204,7 @@ def main() -> None:
     results = {}
     for alpha in (1.0, 0.7, 0.5, 0.3, 0.1):
         t = deepcopy(base)
-        for p in range(AB_PASSES):
+        for _p in range(AB_PASSES):
             for i in order:
                 tr = flat[i]
                 t.train_transition_td_mix(

@@ -2,7 +2,11 @@
 # Vyhodnocení grind A/B (harness mode 1: cage+grind vs cage/fallback).
 # Vstup: tempo_measure_20260806/ab_m{0,1}/diag_f1_grind_rows.jsonl + ab_grind log.
 # Výstup: párová delta, remízovost/0:0 s CI, adoption obou ramen, attrition.
-import json, math, os, re, glob
+import glob
+import json
+import math
+import os
+import re
 from collections import defaultdict
 
 D = os.path.dirname(os.path.abspath(__file__))

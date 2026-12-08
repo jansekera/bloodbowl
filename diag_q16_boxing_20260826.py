@@ -14,8 +14,12 @@ Měří se NAŠE OBRANNÁ kola (míč drží soupeř):
    greedy přiřazení, a neptá se to na CENU (co ta těla přestanou dělat jinde).
    ⇒ Když i tak vyjde nízko, signál je k ničemu. Když vysoko, chce to těsnější číslo.
 """
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter
+
 
 def cheb(ax,ay,bx,by): return max(abs(ax-bx),abs(ay-by))
 def onp(x,y): return 0<=x<=25 and 0<=y<=14
@@ -62,7 +66,7 @@ def main(limit):
     print(f"  už uzavřen (0 únikových)          {T['UZ_uzavren']:6d}  {100*T['UZ_uzavren']/n:5.1f} %")
     print(f"  ⭐ L PROVEDITELNÉ v jednom kole    {T['L_PROVEDITELNE']:6d}  {100*T['L_PROVEDITELNE']/n:5.1f} %")
     print(f"     ...chybí jediné pole            {T['chybi_1_pole']:6d}  {100*T['chybi_1_pole']/n:5.1f} %")
-    print(f"\n  rozdělení počtu únikových polí:")
+    print("\n  rozdělení počtu únikových polí:")
     for k in sorted(dist): print(f"     {k}{'+' if k==8 else ' '}: {dist[k]:6d}  {100*dist[k]/n:5.1f} %")
 
 if __name__=='__main__':

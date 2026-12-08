@@ -72,7 +72,7 @@ def vypis():
     sys.path.insert(0, os.path.join(root, "engine", "build"))
     import bb_engine as bb
     sys.path.insert(0, TADY)
-    import bb_zkouska_ai_plan_20261006 as z6     # přehrání s kontrolou proti výpisu partie (2:0)
+    import bb_zkouska_ai_plan_20261006 as z6  # přehrání s kontrolou proti výpisu partie (2:0)
     jmena = skill_jmena(root)
     tahy, konec, akce_vse = z6.prehraj()
     n = z6.over_prehrani(akce_vse, konec)
@@ -130,6 +130,7 @@ def plany():
     sys.path.insert(0, TADY)
     sys.path.insert(0, os.path.join(TADY, "engine", "build"))
     import bb_engine as bb
+
     import bb_kontrola_tahu as kt
     import bb_play_session_20261002 as ps
     ps.new_game()                                 # nastaví ps.ROSTERS (dwarf, wood-elf TV1200) na dnešním enginu

@@ -8,7 +8,10 @@ hard bonuses (macro_mcts.cpp simulate(), lines 358-398).
 
 Run: PYTHONPATH=engine/build:python venv/bin/python measure_vf_blend_passivity.py
 """
-import json, pickle, numpy as np
+import json
+import pickle
+
+import numpy as np
 
 W = json.load(open('/tmp/weights_iter1_rejected_train.json'))
 W1 = np.array(W['value_W1'], dtype=np.float64)   # (n_features, hidden) or (hidden, n_features)

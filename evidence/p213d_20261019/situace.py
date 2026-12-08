@@ -9,7 +9,11 @@
 # Měří se (mechanismus): turnover v tom tahu; míč náš po tahu soupeře; nosič sražen; TD náš v témž
 #   nebo dalším tahu; TD soupeře.
 # situace.py KOREN vystup.pkl [semínek] [K]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 8
 NASI = ["skaven", "wood-elf"]; SOUPERI = ["dwarf", "orc", "human"]

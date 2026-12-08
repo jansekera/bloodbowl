@@ -4,7 +4,12 @@
 # Jen náš útok (soupeř kope). Měří se, co změna má dělat: prolomení zdi (blok předního rohu dopředu
 # na soupeře dva sloupce před nosičem), posun míče vpřed, nosič sražen / míč ztracen v odpovědi,
 # rohy (naši vedle nosiče) sraženi v odpovědi, turnover, TD.
-import sys, os, pickle, time, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 DVOJICE = [("orc", "human"), ("orc", "wood-elf"), ("orc", "skaven"), ("human", "wood-elf"), ("human", "skaven"), ("dwarf", "human"), ("dwarf", "wood-elf"), ("dwarf", "skaven")]
 

@@ -6,7 +6,11 @@
 # Mechanismus: P180 — TD předávkou (HAND_OFF_SCORE), TD celkem, tah TD; P187 — náš nosič sražen v tahu soupeře,
 # míč ztracen (soupeř ho drží nebo leží), turnovery. TD až nakonec.
 # ab.py KOREN MASKA vystup.pkl [semínek]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; MASKA = int(sys.argv[2]); VYST = sys.argv[3]; N = int(sys.argv[4]) if len(sys.argv) > 4 else 10
 NASI = ["skaven", "wood-elf", "dwarf", "orc", "human"]; SOUPERI = ["dwarf", "orc", "human"]
 sys.path.insert(0, KOREN)

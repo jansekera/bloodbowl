@@ -1,8 +1,11 @@
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 R=pickle.load(open(sys.argv[1],"rb"))
 def rozbor(r):
     t=r["tahy"]; drzel=False; ztraty=[]
-    for i,x in enumerate(t):
+    for _i,x in enumerate(t):
         if x["strana"]=="my":
             if x["pred"][0]=="náš" and x["po"][0] not in ("náš","TD"):
                 ztraty.append(("vlastní tah", x["kolo"], x["to"][0][1] if x["to"] else "bez turnoveru", x["pred"][2], x["pred"][3], x["pred"][1]))

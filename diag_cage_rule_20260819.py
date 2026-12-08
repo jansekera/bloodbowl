@@ -13,10 +13,13 @@ neumí vůbec vyjádřit, takže kolo, kde soupeř stojí NAVÁZANÝ NA NOSIČE,
 jako „plná čistá klec".  Táž rodina jako K33: kontrola měří jinou věc,
 než jakou má vynutit.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 R = importlib.import_module("diag_rules_checks_20260812")
 
 ORTH = [(-1, 0), (1, 0), (0, -1), (0, 1)]

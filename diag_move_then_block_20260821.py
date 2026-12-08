@@ -17,7 +17,10 @@ KONZERVATIVNĚ: na každé týmové kolo se JEDEN takový hráč odečte jako bl
 Zbytek je nelegální, pokud engine blitz loguje jako BLOCK (ověřuje se dole
 proti počtu kol, kde je takových hráčů 2+).
 """
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 
 STANDING, PRONE = 0, 1
 c = collections.Counter()

@@ -4,7 +4,10 @@
 # (počet kostek PŘIBLIŽNĚ: síla + asistence bez Guardu a bez ztracených zón), Block, úhyb pryč (nejlepší
 # sousední pole: 6 − AG + zóny v cíli, min 2+), zda leží, kolo týmu (8 = poslední kolo poločasu).
 # nehrani.py vstup_pricina.pkl vystup.pkl
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import pickle
+import sys
+
 KOREN = "/home/jenda/claude/blood-bowl"; sys.path.insert(0, KOREN)
 
 
@@ -28,9 +31,9 @@ def hra(skupina):
             def sousede(pos):
                 return [(pos[0] + dx, pos[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                         if (dx or dy) and 0 <= pos[0] + dx < 26 and 0 <= pos[1] + dy < 15]
-            def zony(pos, strana):   # kolik stojících soupeřů strany `strana` sousedí s polem
+            def zony(pos, strana, u=u):   # kolik stojících soupeřů strany `strana` sousedí s polem
                 return sum(1 for q in sousede(pos) if q in u and u[q].team_side != strana and u[q].state == ST)
-            def asist(pomocnik_strana, cil, kromě):
+            def asist(pomocnik_strana, cil, kromě, u=u):
                 n = 0
                 for q in sousede((cil.position.x, cil.position.y)):
                     h = u.get(q)

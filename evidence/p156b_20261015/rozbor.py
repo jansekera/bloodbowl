@@ -1,6 +1,9 @@
 # Rozbor data.pkl z proc.py: (A) hody Wild Animal podle makra a zdroje; (B) nabídka blitzu bez cíle
 # a jak ji hledání ocenilo; (C) tahy skavenů bez blitzu — proč; (D) gutter runneři po tahu v TZ / bití.
-import pickle, sys, collections as C
+import collections as C
+import pickle
+import sys
+
 D = pickle.load(open(sys.argv[1] if len(sys.argv) > 1 else "data.pkl", "rb"))
 BL = ("BLITZ", "BLITZ_AND_SCORE")
 wa = C.Counter(); wa_f = C.Counter(); nab = C.Counter(); tahy = C.Counter(); grs = C.Counter()

@@ -1,5 +1,8 @@
 # Tabulka k mereni.py (P233 v běžných hrách): dosah (stopa řadiče) a párové rozdíly vse × bez_p233.
-import sys, pickle, math
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], "rb"))
 mic = [x for x in z if x["ramena"]["vse"]["mel_mic"]]
 print(f"tahů celkem {len(z)}, s míčem {len(mic)}")

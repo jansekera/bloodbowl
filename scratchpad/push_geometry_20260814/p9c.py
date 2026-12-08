@@ -19,12 +19,13 @@ nové logování. Je to volba „koho pošlu", ne rekonstrukce průběhu kola.
 Výhrada zůstává: skutečné pořadí akcí uvnitř kola může desku změnit dřív,
 takže tohle je horní mez proveditelnosti, ne záruka.
 """
-import glob, gzip, json, sys
+import glob
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import load, players, threatens, adj, STANDING
 from diag_exposure_scan_20260812 import Board
+from diag_rules_checks_20260812 import adj, load, players, threatens
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

@@ -1,4 +1,7 @@
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 for f in sys.argv[1:]:
     R=pickle.load(open(f,"rb"))
     EXP=collections.Counter(); LOSS=collections.Counter(); own=collections.Counter()

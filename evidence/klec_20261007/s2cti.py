@@ -1,4 +1,8 @@
-import sys, pickle, collections, re
+import collections
+import pickle
+import re
+import sys
+
 R=pickle.load(open(sys.argv[1],"rb")); UK=int(sys.argv[2]) if len(sys.argv)>2 else 0; FILTR=sys.argv[3] if len(sys.argv)>3 else ""
 def sig(r):
     d="\n".join(r["dbg"])

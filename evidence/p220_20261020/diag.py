@@ -13,7 +13,11 @@
 # Uživatel 20.10.: „agilní hráč pak může odskočit, i když blitz nesrazí — např. pro uvolnění cesty pro příjemce pro
 #   pass další kolo — blitzer může být zároveň první kandidát na příjemce“ ⇒ i: míč máme, blitzující o kolik polí
 #   vpřed (HOME útočí k x = 25), skončil před nosičem, volný (stojí, bez zóny soupeře) po odpovědi soupeře.
-import sys, os, pickle, collections, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 NASI = ["wood-elf", "skaven"]; SOUPERI = ["dwarf", "orc", "human"]
 RAMENA = {"vse": 0, "bez219": 32}

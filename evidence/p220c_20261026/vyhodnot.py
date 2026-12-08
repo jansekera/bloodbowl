@@ -1,6 +1,9 @@
 # Vyhodnocení P220 měření: párově po tazích (vse = P220 zapnut, bez220 = maska 128), na 100 našich tahů.
 # Rozdíl = vse − bez220; ± = střední chyba rozdílu (σ/√n), σ = směrodatná odchylka párových rozdílů na tah.
-import sys, pickle, math, collections
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], "rb"))
 KAT = ["blok", "stal", "nosic", "asist", "jen_dosel", "jine"]
 VYS = ["srazen", "posun", "padl_blitzujici", "bez_ucinku", "oba_lezi", "bez_bloku"]

@@ -5,7 +5,10 @@
 Vše z eventů + snímků (snímek = začátek kola). Face enum (enums.h):
 0=ATTACKER_DOWN 1=BOTH_DOWN 2=PUSHED 3=DEFENDER_STUMBLES 4=DEFENDER_DOWN.
 """
-import sys, os, glob, gzip, json
+import glob
+import gzip
+import json
+import os
 from collections import Counter, defaultdict
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

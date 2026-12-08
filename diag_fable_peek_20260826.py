@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-import gzip, json, time, sys
+import gzip
+import json
+import sys
+import time
 from collections import Counter
+
 t = time.time()
 g = json.load(gzip.open(sys.argv[1], 'rt'))
 print("load s", round(time.time() - t, 3))

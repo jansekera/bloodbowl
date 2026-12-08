@@ -10,8 +10,10 @@ jmenovatelem vypsaným.
 ⚠️ Δx = 0 se počítá ze VŠECH našich kol s nosičem, ne jen z kol s klecí --
 P39 je o nosiči, ne o kleci.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

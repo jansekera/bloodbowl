@@ -10,8 +10,11 @@ Když i tak vyjde vysoko, je to argument; když vyjde nízko, noc nemá co měř
 
 Kritérium (zadání 25.08.): A-fwd/hru proti metru M9 = 4,09 blitzů/hru.
 """
-import gzip, json, glob, sys
-from collections import deque, Counter
+import glob
+import gzip
+import json
+import sys
+from collections import Counter, deque
 
 W, H = 26, 15                      # hrací plocha
 WARD = ("Wardancer",)              # jediní s Leap v korpusových rosterech
@@ -45,7 +48,7 @@ def main(dirs, limit=None):
             we = 'home' if g['home_race'] == 'wood-elf' else 'away'
             # wood-elf útočí směrem: home -> rostoucí x, away -> klesající x
             fwd = 1 if we == 'home' else -1
-            ez  = W-1 if we == 'home' else 0
+            W-1 if we == 'home' else 0
             for s in g['turn_logs']:
                 if s['active_team'] != we: continue   # ⛔ je to STRING 'home'/'away', ne 0/1
                 mine  = s[we + '_players']

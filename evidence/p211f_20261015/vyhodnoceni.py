@@ -1,5 +1,7 @@
 # P211e: párové vyhodnocení baze.pkl × nove.pkl (spouštět z adresáře evidence/p211f_20261015).
-import pickle, math
+import math
+import pickle
+
 B = {(r["prij"],r["kop"],r["nasi"],r["g"]): r for r in pickle.load(open("baze.pkl","rb"))}
 N = {(r["prij"],r["kop"],r["nasi"],r["g"]): r for r in pickle.load(open("nove.pkl","rb"))}
 keys = sorted(set(B)&set(N)); print("párů", len(keys))

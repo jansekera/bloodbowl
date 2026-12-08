@@ -1,4 +1,8 @@
-import pickle, collections, os, sys
+import collections
+import os
+import pickle
+
+
 def radek(f):
     R=pickle.load(open(f,"rb")); V=collections.Counter(r["vysl"] for r in R)
     n=cl=mimo=ani=ztr_ani=ztr=ho=hotd=0; pozd=0; tahu=to=0

@@ -7,7 +7,11 @@
 # ⇒ jak často AI pokus zahraje podle šance a podle rizika (nad třetinu?).
 # Měří se: blitz / blok na nosiče; soupeř ztratil míč v našem tahu; míč u nás po našem tahu a po tahu soupeře (A18:
 # „sebrat míč = shodit + zvednout + odnést + zeď“); TD soupeře; turnover; čítače P249 (pozitivní kontrola).
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 2
 NASI = ["skaven", "woodelf", "human"]; SOUPERI = ["orc", "human", "dwarf"]

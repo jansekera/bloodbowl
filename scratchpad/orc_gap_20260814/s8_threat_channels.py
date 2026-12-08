@@ -27,11 +27,16 @@ B) empirická atribuce faces u sražení nosiče (DD/DS/BD-Wrestle) + Sure
 Hands negace + strip úspěchy z eventů, C) zrcadlo — hrozba/pád JEJICH
 nosiče v NAŠEM kole (odkud jsou krádežové TD).
 """
-import sys, os, glob, gzip, json, math
+import glob
+import gzip
+import json
+import os
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 ex = importlib.import_module("diag_exposure_scan_20260812")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

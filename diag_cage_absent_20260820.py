@@ -10,10 +10,13 @@ JEDEN obsazený roh** (diagonálu). To je jiná vada než špinavé rohy.
 Vynechává **první a poslední kolo půle** (uživatel) — tam je stav vynucený
 výkopem, resp. koncem.
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 DIAG = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -25,7 +28,6 @@ def main():
     for path in sorted(glob.glob(sys.argv[1])):
         r = R.load(path)
         ours = "home" if r.get("home_race") == "dwarf" else "away"
-        theirs = "away" if ours == "home" else "home"
         logs = r["turn_logs"]
         for i, S in enumerate(logs):
             if S["active_team"] != ours or i + 1 >= len(logs):

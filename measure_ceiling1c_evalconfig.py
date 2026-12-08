@@ -2,7 +2,10 @@
 Nový engine umožní dirichlet_alpha + exploration_c parametrizovat.
 Všechny s policy nahranou (heuristické priory aktivní = jako trénink), blend=0, MCTS=100.
 Dekompozice: train(D0.3,C2.0) vs bez-dirichlet vs nízké-C vs eval(D0.0,C1.0)."""
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

@@ -16,8 +16,10 @@ Fáze *(pořadí rozhodování, první shoda vyhrává)*:
   KLEC   — aspoň dvě naše těla na diagonálách nosiče
   SÓLO   — všechno ostatní (nosič jede sám, klec ještě nestojí)
 """
-import sys, glob
+import glob
+import sys
 from collections import defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

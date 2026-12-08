@@ -9,6 +9,7 @@ atribuce z pořadí rozjede (proto produkce echuje race_idx z workeru).
 """
 import re
 import sys
+
 sys.path.insert(0, '.')
 from run_iteration import _RACES, _race_guard_verdict
 

@@ -261,7 +261,7 @@ def test_varovani_blok_ktery_by_ai_nedala():
                 k = bb.block_dice_count(s, b.player_id, b.target_id, True)   # jako nabídka AI
                 v = ps.varovani_blok(s, b)
                 u = s.get_player(b.player_id)
-                ma = lambda jm: u.has_skill_index(ps.SKILL_NAMES.index(jm))   # noqa: E731
+                ma = lambda jm, u=u: u.has_skill_index(ps.SKILL_NAMES.index(jm))   # noqa: E731
                 nese = s.ball.is_held and s.ball.carrier_id == u.id   # Wrestle nosiči nepomůže (turnover)
                 if k < 0 or (k == 1 and not ma("Block") and not (ma("Wrestle") and not nese)):
                     assert v is not None, (seed, krok, k)

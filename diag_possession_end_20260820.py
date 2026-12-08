@@ -15,10 +15,13 @@ a `logs[i]["active_team"]` říká, čí to bylo kolo.
 blok, jehož útočník s cílem na ZAČÁTKU kola NESOUSEDIL, je blitz — blok
 sousedství vyžaduje, blitz je jeden za kolo a tělo k cíli teprve dojde.
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 

@@ -3,7 +3,12 @@
 # 1 kostku (P229), takže P230/P233 nenastaly. Pozice z ../p230_20261027/cilene.py (pozice()).
 # Ramena ze stejného stavu a semínka: "vse" (0), "bez_p233" (131072), "bez_p233_230" (131072|4096 = ani posun po řadách).
 # Po rameni jen odpověď soupeře (jeden tah) — NIC DÁL.
-import sys, os, pickle, time, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3])
 D = os.path.dirname(os.path.abspath(__file__))
 DVOJICE = [(n, o) for n in ("undead", "nurgle", "chaos") for o in ("human", "skaven", "wood-elf")]
@@ -34,9 +39,10 @@ def ukol(a):
 
 def _ukol(a):
     nasi, sou, g = a
-    import bb_kontrola_tahu as kt
     import cilene
     import mereni as m232
+
+    import bb_kontrola_tahu as kt
     bb = kt.bb; H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
     assert os.path.realpath(bb.__file__).startswith(os.path.realpath(KOREN)), bb.__file__
     s = cilene.pozice(bb, kt, nasi, sou, g)

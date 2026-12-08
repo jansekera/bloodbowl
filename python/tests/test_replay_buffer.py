@@ -4,9 +4,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-import pytest
-
-from blood_bowl.replay_buffer import ReplayBuffer, Transition
+from blood_bowl.replay_buffer import ReplayBuffer
 
 
 def _make_game_log(n_features: int = 5, winner: str = 'home') -> list:

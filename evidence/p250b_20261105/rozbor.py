@@ -1,7 +1,11 @@
 # Rozbor měření P250b (volný míč na začátku našeho tahu): python3.8 rozbor.py p250b_situace.pkl
 # Ramena: vse · bez_a (zvedač podle celé akce) · bez_b (obestoupit) · bez_c (odtlačit na míč) · bez (nic z P250).
 # Hlavní otázka (A18): míč u nás po našem tahu a po tahu soupeře. Párově po situacích (stejné semínko).
-import sys, pickle, math, collections
+import collections
+import math
+import pickle
+import sys
+
 S = pickle.load(open(sys.argv[1], "rb"))
 print("situací", len(S), dict(collections.Counter(s["nasi"] for s in S)))
 M = ["mic_u_nas_po_nas", "mic_u_nas_po_soup", "mic_u_soup_po_nas", "td_soupere", "turnover"]

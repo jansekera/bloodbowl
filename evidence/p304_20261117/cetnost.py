@@ -1,7 +1,11 @@
 # P304 bod 5, pozitivní kontrola četnosti: v kolika stavech s volným míčem změní oprava šanci soupeře zvednout míč
 # (`opponent_pickup_chance` s ramenem kP304bActivation a bez). Hry greedy × greedy, soupeř s velkými hráči.
-import sys, os
-sys.path.insert(0, sys.argv[1]); import bb_kontrola_tahu as kt; bb = kt.bb
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import bb_kontrola_tahu as kt  # noqa: E402 — modul z cesty v argumentu
+
+bb = kt.bb
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 4
 stavu = jine = 0; rozdil = 0.0
 for nasi in ["skaven", "woodelf", "human"]:

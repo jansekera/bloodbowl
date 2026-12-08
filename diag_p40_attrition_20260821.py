@@ -3,7 +3,10 @@
 Attrition = sum(home_attr) trpaslíka (home) v hrách, kde rameno běželo na něm
 (cand_home=true). Test: kolik z ΔTD (+0,0465 P38 vs placebo) vysvětlí Δattr
 přes within-arm sklon TD~attr. Jmenovatele vypsané."""
-import json, glob, math
+import glob
+import json
+import math
+
 
 def load(pat):
     rows = []

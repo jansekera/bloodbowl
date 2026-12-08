@@ -3,8 +3,11 @@
 gate-PROMOTED champion 842c200 (16.06, type=neural, 70 features -- engine
 loader ignores the 3 newer features via min()). Side-swapped seed pairs,
 gate-like config (MCTS=100, vf_blend=0.15)."""
-import json, sys, time
+import json
+import sys
+import time
 from multiprocessing import Pool
+
 sys.path.insert(0, 'engine/build')
 
 CUR, OLD = "weights_best.json", "weights_cert_842c200_20260616.json"

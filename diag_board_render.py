@@ -15,7 +15,9 @@ KÓDY (dva znaky, velká = stojí, malá druhá = leží/omráčen, `o` = drží
   jejich: lm Lineman · wd Wardancer · ct Catcher · th Thrower · tr Treeman
           gr Gutter Runner · bo Black Orc · og Ogre
 """
-import gzip, json, sys
+import gzip
+import json
+import sys
 
 # ⭐ ZNAČENÍ PODLE UŽIVATELE (25.08.): RASOVÉ PÍSMENO + ROLE.
 #    D dwarf · W wood-elf · S skaven · O orc · H human
@@ -132,7 +134,7 @@ def render(path, idx, we_home=True, xlo=0, xhi=25):
                 row += (f'   {z}   |' if z else '       |')
         print(row)
     print(line)
-    print(f'\nD dwarf · W wood-elf · S skaven · O orc · H human   +role')
+    print('\nD dwarf · W wood-elf · S skaven · O orc · H human   +role')
     print('stunned = malými · `_` = leží · `o` = drží míč')
     print('ČÍSLO v prázdném poli = kolik JEJICH tackle zón na něj dosahuje')
     print('`/n` = JEN u NAŠICH stojících, VŽDY (i `/0`) — v kolika jejich zónách stojí')

@@ -23,8 +23,8 @@ session's fresh baseline (post-FPU-fix, the most recent landed change).
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -69,8 +69,8 @@ total = wins + draws + losses
 print(f"\n=== MIRROR gate champion vs champion  blitz-tentacles-hang-fix  n={total} (of {N} requested) ===", flush=True)
 print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
       f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-print(f"  Compare to pre-fix reference (diag_fpu_children0_fix_150, N=150): "
-      f"45.2% draws, 30.1% home win, 24.7% home loss (n=146).", flush=True)
-print(f"  KEY METRIC for this fix specifically: watchdog-skip count above "
-      f"should be lower than the ~3-5/150 rate seen in recent runs "
-      f"(FPU-fix run skipped 4/150, halfclock-fix run skipped 5/150).", flush=True)
+print("  Compare to pre-fix reference (diag_fpu_children0_fix_150, N=150): "
+      "45.2% draws, 30.1% home win, 24.7% home loss (n=146).", flush=True)
+print("  KEY METRIC for this fix specifically: watchdog-skip count above "
+      "should be lower than the ~3-5/150 rate seen in recent runs "
+      "(FPU-fix run skipped 4/150, halfclock-fix run skipped 5/150).", flush=True)

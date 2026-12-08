@@ -94,9 +94,7 @@ def run_training(
     from .policy_trainer import save_combined_weights
     use_policy = policy_lr > 0 and mcts_iterations > 0
     if use_policy:
-        from .policy_trainer import (PolicyTrainer, NeuralPolicyTrainer,
-                                      create_policy_trainer,
-                                      load_combined_weights)
+        from .policy_trainer import create_policy_trainer, load_combined_weights
         if weights_path.exists():
             trainer, policy_trainer = load_combined_weights(
                 str(weights_path), value_lr=learning_rate, policy_lr=policy_lr,
@@ -173,7 +171,7 @@ def run_training(
             import shutil as _shutil
             _shutil.copy2(str(best_path), str(frozen_path))
             frozen_weights_path = str(frozen_path)
-            print(f'Frozen self-play: opponent frozen at weights_best.json → weights_frozen.json')
+            print('Frozen self-play: opponent frozen at weights_best.json → weights_frozen.json')
 
     actual_model = type(trainer).__name__
     print(f'Training: {epochs} epochs x {games_per_epoch} games = {total_games} games total')
@@ -541,7 +539,7 @@ def run_training(
         draws = sum(1 for r in result.results if r.home_score == r.away_score)
         losses = sum(1 for r in result.results if r.home_score < r.away_score)
         shutouts = sum(1 for r in result.results if r.home_score > 0 and r.away_score == 0)
-        shutout_losses = sum(1 for r in result.results if r.home_score == 0 and r.away_score > 0)
+        sum(1 for r in result.results if r.home_score == 0 and r.away_score > 0)
         nil_nil = sum(1 for r in result.results if r.home_score == 0 and r.away_score == 0)
         avg_goals = sum(r.home_score + r.away_score for r in result.results) / max(n_games, 1)
         avg_home = sum(r.home_score for r in result.results) / max(n_games, 1)
@@ -694,7 +692,7 @@ def run_training(
                     if best_snap:
                         shutil.copy2(str(best_snap), str(weights_path))
                         print(f'  Reverted from snapshot {best_snap.name}')
-                    print(f'  Stopping training early to prevent further degradation.')
+                    print('  Stopping training early to prevent further degradation.')
                     break
 
         # Curriculum advancement
@@ -727,7 +725,7 @@ def run_training(
                 print(f'  KILL CONDITION: {NO_IMPROVE_LIMIT} epochs without improvement')
                 print(f'    win_rate {[f"{w:.0%}" for w in recent_wr]} (best before: {prev_best_wr:.0%})')
                 print(f'    score_diff {[f"{s:+.2f}" for s in recent_sd]} (best before: {prev_best_sd:+.2f})')
-                print(f'  Stopping training. Review strategy before restarting.')
+                print('  Stopping training. Review strategy before restarting.')
                 break
 
     total_time = time.time() - training_start
@@ -912,7 +910,6 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 def _weight_norm(trainer) -> float:
     """Frobenius norm of all trainable weights."""
-    from .trainer import NeuralTrainer
     if isinstance(trainer, NeuralTrainer):
         return float(np.sqrt(
             np.sum(trainer.W1 ** 2) + np.sum(trainer.b1 ** 2) +

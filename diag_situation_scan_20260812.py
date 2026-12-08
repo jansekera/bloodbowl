@@ -25,8 +25,12 @@ Rozhodnutí a aproximace (vše přiznané v reportu):
     i ležící) neprůchozí, dodge = opuštění pole v TZ STOJÍCÍHO soupeře,
     ležící hráč vstává za 3 MA (stunned ne), GFI +2 pole.
 """
-import gzip, json, glob, heapq, sys
-from collections import Counter, defaultdict
+import glob
+import gzip
+import heapq
+import json
+import sys
+from collections import Counter
 
 # P25 (17.08.): korpus byl ZADRÁTOVANÝ v kódu (tři adresáře z 11.08., dohromady
 # 280 her) a `sys.argv` se na něj nepoužívalo — nástroj tedy nešlo pustit na

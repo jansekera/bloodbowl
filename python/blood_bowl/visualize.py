@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-from pathlib import Path
 
 
 def plot_training(csv_path: str, output_path: str = 'training_curve.png') -> None:

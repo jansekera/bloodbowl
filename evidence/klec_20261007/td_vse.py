@@ -1,5 +1,10 @@
 # TD v poločasech v útoku, všech 5 ras TV1500, každá přijímá proti každé. td_vse.py KOŘEN vystup.pkl [semínek] [rasy,čárkou]
-import sys, os, pickle, itertools, multiprocessing as mp
+import itertools
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN=sys.argv[1]; VYST=sys.argv[2]; N=int(sys.argv[3]) if len(sys.argv)>3 else 30
 RASY=sys.argv[4].split(",") if len(sys.argv)>4 else ["dwarf","wood-elf","skaven","orc","human"]
 sys.path.insert(0,KOREN)

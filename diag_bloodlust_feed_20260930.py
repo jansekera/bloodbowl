@@ -1,7 +1,9 @@
 # P71 diag (30.09.2026): vysledek krmeni podle udalosti BLOODLUST_FEED
 import sys
+
 sys.path.insert(0, '.')
 import bb_engine as b
+
 N, OFF = int(sys.argv[1]), int(sys.argv[2])
 W = '/home/jenda/claude/blood-bowl/weights_best.json'
 fails = fed = starved = 0

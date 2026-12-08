@@ -169,8 +169,8 @@ def test_simulate_game_logged():
 def test_simulate_game_learning_ai():
     """Test learning AI with a dummy weights file."""
     import json
-    import tempfile
     import os
+    import tempfile
 
     # Create a simple linear weights file
     weights = {'type': 'linear', 'weights': [0.0] * bb_engine.NUM_FEATURES}
@@ -206,13 +206,6 @@ def test_multiple_games_different_seeds():
 
 def test_all_roster_simulation():
     """Test that all 26 rosters can complete a game without crash."""
-    roster_names = [
-        "human", "orc", "skaven", "dwarf", "wood-elf", "chaos",
-        "undead", "lizardmen", "dark-elf", "halfling", "norse", "high-elf",
-        "vampire", "amazon", "necromantic", "bretonnian", "khemri", "goblin",
-        "chaos-dwarf", "ogre", "nurgle", "pro-elf", "slann", "underworld",
-        "khorne", "chaos-pact",
-    ]
     # Test a few representative matchups (not all 676 combinations)
     test_pairs = [
         ("goblin", "ogre"),       # special rosters with B&C, TTM, Bombardier

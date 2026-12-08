@@ -194,7 +194,7 @@ def compare() -> None:
         p = Path(path_for(a))
         if p.exists():
             arms[a] = du.load_arm(p)
-    for a, (lbl, seeds, res) in arms.items():
+    for a, (_lbl, _seeds, res) in arms.items():
         print(gate_summary(a, res, ARMS[a]["n"]))
     print()
 

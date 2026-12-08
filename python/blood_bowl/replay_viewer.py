@@ -11,9 +11,6 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import sys
-from pathlib import Path
-
 
 EVENT_ICONS = {
     'MOVE': '→',
@@ -140,7 +137,7 @@ def summarize_events(events: list) -> list[str]:
 
 def print_replay(turn_logs: list, verbose: bool = False) -> None:
     """Print turn-by-turn game replay."""
-    for i, turn in enumerate(turn_logs):
+    for _i, turn in enumerate(turn_logs):
         team = turn['active_team'].upper()
         half = turn['half']
         tn = turn['turn']

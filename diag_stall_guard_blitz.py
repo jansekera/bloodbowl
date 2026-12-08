@@ -22,7 +22,6 @@ offensive weakness (carrier arrives late / gets blitzed off the ball), and per
 feedback_draw_rate_noise_floor a draw-rate delta under ~10pp from a single run
 is noise either way. Draw rate is reported as a companion, not as the verdict.
 """
-import json
 import sys
 from pathlib import Path
 
@@ -30,7 +29,7 @@ sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 
 import diag_utils as du
-from run_iteration import (GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game)
+from run_iteration import GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game
 
 W = "weights_best.json"
 POLICY_PATH = "weights_policy.json"

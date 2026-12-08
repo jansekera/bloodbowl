@@ -79,8 +79,6 @@ def cmd_scan() -> None:
     files = sorted(DATA_ROOT.glob("g*.json.gz"))
     wins = losses = draws = 0
     cand_nil = frozen_nil = both_nil = 0
-    cand_turn_counts = []
-    frozen_turn_counts = []
     for fp in files:
         with gzip.open(fp, "rt") as f:
             rec = json.load(f)

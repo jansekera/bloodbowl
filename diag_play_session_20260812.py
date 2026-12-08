@@ -14,7 +14,10 @@ Proti verzi z 11.08. přibylo:
 Použití:
     diag_play_session_20260812.py [reset|newturn] [ID@x,y|ID@stand ...]
 """
-import gzip, json, os, sys
+import gzip
+import json
+import os
+import sys
 
 # Barvy jen do terminálu — když výstup jde do roury nebo souboru (čte ho
 # i jiný skript), escape sekvence by ho rozbily. NO_COLOR=1 je vypne natvrdo.
@@ -261,7 +264,7 @@ def panel(S):
                     "OMRÁČEN" if p["st"] == STUNNED else
                     "hrál" if p["acted"] else "")
             ball = "  ⬤ MÍČ" if p["ball"] else ""
-            rows.append(f"  {code(p) + i:<8}{f'({p['x']},{p['y']})':>8}  "
+            rows.append(f"  {code(p) + i:<8}{'(%d,%d)' % (p['x'], p['y']):>8}  "
                         f"{p['ma']:<4}{p['stt']:<4}{p['ag']:<4}{p['av']:<4} "
                         f"{tz.get((p['x'], p['y']), 0):>2}  {stav:<8}{ball}")
     return "\n".join(rows)
@@ -301,7 +304,7 @@ def marking(S):
                     if max(abs(p["x"] - e["x"]), abs(p["y"] - e["y"])) == 1]
             stav = (" LEŽÍ" if e["st"] == PRONE else
                     " OMRÁČEN" if e["st"] == STUNNED else "")
-            out.append(f"    {code(e) + i:<7}{f'({e['x']},{e['y']})':<8}{stav:<9}"
+            out.append(f"    {code(e) + i:<7}{'(%d,%d)' % (e['x'], e['y']):<8}{stav:<9}"
                        + (f"drží: {', '.join(held)}" if held else "— VOLNÝ"))
     return "\n".join(out)
 

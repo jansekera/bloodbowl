@@ -76,7 +76,7 @@ def cmd_scan() -> None:
         with gzip.open(fp, "rt") as f:
             rec = json.load(f)
         turns = rec["turn_logs"]
-        for i, t in enumerate(turns):
+        for _i, t in enumerate(turns):
             for ev in t.get("events", []):
                 if ev["type"] == "FOUL":
                     print(f"{fp.name} half{t['half']}turn{t['turn']} FOUL "

@@ -19,8 +19,8 @@ import random
 import shutil
 import subprocess
 import sys
-import time
-from multiprocessing import Pool, TimeoutError as MPTimeoutError
+from multiprocessing import Pool
+from multiprocessing import TimeoutError as MPTimeoutError
 from pathlib import Path
 
 # ─── Configuration ────────────────────────────────────────────────────────────
@@ -565,7 +565,6 @@ def run_iteration(no_push: bool = False) -> tuple[bool, float | None, float]:
     except ImportError:
         print('ERROR: bb_engine not found. Run ./setup.sh first to build the C++ engine.')
         sys.exit(1)
-    import bb_engine
 
     best_path = PROJECT_ROOT / 'weights_best.json'
     frozen_path = PROJECT_ROOT / 'weights_frozen.json'
