@@ -65,6 +65,16 @@ void setDodgeCapEnabled(bool on);
 // zkoušejí aritmetiku priorů s faulem v široké nabídce; ve hře zapnuto.
 void setFoulOnlyLastEnabled(bool on);
 
+// P131 doktrína kraje (uživatel 03.10.2026: „nestoupat na kraj hřiště - a když mám frenzy tak ne ani o jedno vedle“):
+//   je řada `y` do `rows` řad od postranní čáry? Jedno místo pro všechna pravidla kraje (review 8.12.2026, nález 7).
+//   Nosič (a kdo míč dostane — připravený hráč P180) vždy 2 řady (P169 krok 7: rohy klece musí mít kam stát a z řady 2
+//   ho ani Frenzy nevysurfuje); zaostalec 1 řadu, proti Frenzy 2 (P345, `laggardSquare`).
+constexpr int kCarrierSidelineRows = 2;
+inline bool withinSidelineRows(int y, int rows) { return y < rows || y > 14 - rows; }
+// Kolik řad od kraje je zakázaných hráči strany `side`, který míč nenese: 1, proti soupeři s Frenzy na hřišti 2
+//   (druhým blokem dotlačí i z řady 1/13). Zaostalec (P345), odskok P219b a pole mimo kontakt P211e.
+int sidelineRowsAgainst(const GameState& state, TeamSide side);
+
 // Vypínače jednotlivých úprav z 07.10.2026 večer (P169/P170) — JEN PRO MĚŘENÍ každé změny
 // zvlášť (uživatel 08.10.: „zkontroluj měření přesně změny samostatně“). Ve hře vše zapnuto;
 // bit v masce = úprava VYPNUTA.
@@ -74,7 +84,7 @@ enum CageFeature : unsigned {
     kFeatCarrierByCtl   = 4,    // nosičem bez klece nehýbe hledání („ani tři rohy“ už neuvolňuje) + nosič ke kleci
     kFeatCornersPassive = 8,    // roh postavené klece neblitzuje / nefauluje / blokuje jen bezpečně
     kFeatTimeRun        = 16,   // výběh na konci poločasu volí řadič; jen když sólo TD stihne
-    kFeatSideline       = 32,   // nosič ≥ 2 pole od postranní čáry
+    kFeatSideline       = 32,   // nosič ≥ 2 pole od postranní čáry + (P345, 7.12.2026) zaostalec ne na krajní řadu, proti Frenzy ani vedle — vlastní bit nemá (oba registry plné): vypnutí měří OBĚ pravidla naráz
     kFeatLateFill       = 64,   // dostavba rohů po zvednutí hledáním
     kFeatMarkers        = 128,  // soupeř na kterémkoli z 8 polí u nosiče; krok nekončí v zóně; kdo odtlačí pryč
     kFeatPhaseOneBlitz  = 256,  // P172: blitz na proboření obrany + stojící klec nepřeskakuje rány

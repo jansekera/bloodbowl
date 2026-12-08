@@ -738,3 +738,25 @@ TEST(NextStepToward, NoStepWhenNothingReachableIsCloser) {
     ASSERT_TRUE(nextStepToward(w, w.getPlayer(1), {13, 7}, 6, kNoBlock, step));
     EXPECT_EQ(step.x, 10) << "obchází zeď (krok do strany), protože dál vede blíž";
 }
+
+// Review R11 8.12.2026 (nález 5): hráč MIMO HŘIŠTĚ (KO, dav — MCTS replay ho tak potká, viz
+// MacroActions.MacroOfAPlayerOffThePitchDoesNothing) nikam nedojde. Dřív hledání startovalo z gridIdx(-1,-1) = -27:
+// zápis mimo pole na zásobníku (ASan) a sousedé (0,0), (0,1)… vypadali dosažitelní. Pojistka byla jen u jednoho
+// volajícího; test projde veřejné vstupy pathfinderu. Pozitivní kontrola: týž hráč na (1,1) na (0,0) dojde.
+TEST(Pathfinder, APlayerOffThePitchReachesNothing) {
+    GameState s;
+    Player& p = mkPlayer(s, 1, TeamSide::HOME, {1, 1}, 3);
+    ASSERT_EQ(pathStepsToward(s, p, {0, 0}, 6, kNoBlock), 1) << "pozitivní kontrola na hřišti";
+    p.position = {-1, -1};
+    p.state = PlayerState::KO;
+    Position step{-1, -1};
+    std::vector<Position> reach;
+    EXPECT_EQ(pathStepsToward(s, p, {0, 0}, 6, kNoBlock), -1);
+    EXPECT_EQ(pathFailProb(s, p, {0, 0}, 6, kNoBlock), -1.0);
+    EXPECT_FALSE(nextStepToward(s, p, {0, 0}, 6, kNoBlock, step));
+    EXPECT_FALSE(nextStepTowardAdjacent(s, p, {1, 1}, step));
+    EXPECT_EQ(optimalPathStepsToAdjacent(s, p, {1, 1}), -1);
+    diceFreeReach(s, p, reach);
+    EXPECT_TRUE(reach.empty()) << "první z " << reach.size() << ": (" << int(reach.empty() ? 0 : reach[0].x) << ","
+                               << int(reach.empty() ? 0 : reach[0].y) << ")";
+}

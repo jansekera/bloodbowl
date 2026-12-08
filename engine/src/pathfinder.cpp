@@ -190,6 +190,10 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
         key[i] = kInfCost; parent[i] = -1; done[i] = false; steps[i] = 127;
     }
 
+    // OPRAVENO 8. 12. 2026 (review R11, nález 5) — hráč mimo hřiště (KO, dav; MCTS replay ho tak potká) startoval
+    //   z gridIdx(-1,-1) = -27: zápis key[-27]/steps[-27] mimo pole na zásobníku a sousedé (0,0)… vypadali dosažitelní.
+    //   Pojistka byla jen u jednoho volajícího (greedyExpandMacro); tady kryje všechna hledání (searchRoutes a spol.).
+    if (!player.position.isOnPitch()) return;   // nic dosažitelné (key = kInfCost)
     const int startIdx = gridIdx(player.position.x, player.position.y);
     key[startIdx] = 0;      // start je ve vrstve 0: reroll netknuty
     steps[startIdx] = 0;
@@ -1010,7 +1014,7 @@ int optimalPathStepsToAdjacent(const GameState& state, const Player& player,
     // ne bezpecnost. Kdyby se vazilo, porovnavalo by se s necim jinym, nez
     // hladova chuze vubec zkousi.
     const int budget = movementAfterStandUp(player) + maxGfiSquares(player);
-    if (budget <= 0) return -1;
+    if (budget <= 0 || !player.position.isOnPitch()) return -1;   // mimo hřiště: dist[gridIdx(-1,-1)] mimo pole (8.12.)
     int8_t dist[GRID_SIZE];
     std::memset(dist, -1, sizeof(dist));
     PathNode q[GRID_SIZE]; int h = 0, t = 0;
