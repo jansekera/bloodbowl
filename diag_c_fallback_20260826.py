@@ -15,8 +15,12 @@ přímka vpřed obsazená nebo v TZ, ADVANCE rezignuje -- i kdyby bylo volno ved
 Tady se bere `movementRemaining` jako HORNÍ MEZ ⇒ smyčka má VÍC pokusů než
 v enginu, takže "dojde na 0" je zde SPODNÍ odhad. Skutečnost je horší, ne lepší.
 """
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter
+
 
 def cheb(ax,ay,bx,by): return max(abs(ax-bx),abs(ay-by))
 

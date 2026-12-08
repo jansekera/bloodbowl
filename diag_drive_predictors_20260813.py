@@ -4,17 +4,19 @@ Brána zlepšila K9a/K29/K34/K31 a chess se nehnul -- takže se ptáme, jestli
 ty kontroly vůbec souvisí s tím, jak drive dopadne. Drive se dělí stejně
 jako v diag_drive_failure: hranice = start hry, změna půle, log po TD.
 """
-import sys, glob, math, gzip, json
+import glob
+import math
+import sys
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
 from collections import defaultdict
-from diag_rules_checks_20260812 import (load, players, threatens, adj, STANDING,
-                                        key, TACKLE, dodge_cost, DODGE_COST_THRESHOLD,
-                                        phase_floor)
-from diag_exposure_scan_20260812 import Board, predictors
+
 # P25 (17.08.): atribuce TD podle STŘELCE. Oprava `14c7d035` ze 14.08. šla jen
 # do `diag_drive_failure` a tenhle sourozenec ji nedostal -- přitom právě on
 # vyrobil σ-tabulku, podle které je seřazená celá fronta úkolů.
-from diag_drive_failure_20260811 import td_scorer_side, build_id_map
+from diag_drive_failure_20260811 import build_id_map, td_scorer_side
+from diag_exposure_scan_20260812 import Board, predictors
+from diag_rules_checks_20260812 import adj, load, phase_floor, players, threatens
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/diag_replay_mine_20260811b_data'
@@ -130,7 +132,8 @@ for path in sorted(glob.glob(DATA + '/*.json.gz')):
 # Není: na `20260811b` (195 drivů) vyjde K33 0,6σ a REACH0 −1,8σ, na
 # `20260813_gate` (194 drivů, jiný engine) 4,0σ a −4,0σ. Táž velikost vzorku,
 # jiná odpověď. Bez téhle hlavičky se to nedá ani zpětně poznat.
-import os, subprocess
+import os
+
 _head = ""
 # ⛔ 19.08.: obě dosavadní cesty minuly `corpus_baseline_*_data`, protože otisk
 # leží v SOUROZENCI bez přípony `_data` (`corpus_baseline_YYYYMMDD/ENGINE_HEAD`),
@@ -148,10 +151,10 @@ for _cand in (os.path.join(DATA, "..", "ENGINE_HEAD"),
 print(f"korpus: {DATA}")
 print(f"her: {len(glob.glob(DATA + '/*.json.gz'))}"
       f"   engine korpusu: {_head or 'NEZNÁMÝ (korpus bez otisku — viz P22)'}")
-print(f"filtr: jen PLNÉ drivy (>=7 našich kol) — je to VÝBĚR, ne vzorek:")
-print(f"       drive, který skončí dřív, se sem nedostane, a to koreluje s výsledkem")
+print("filtr: jen PLNÉ drivy (>=7 našich kol) — je to VÝBĚR, ne vzorek:")
+print("       drive, který skončí dřív, se sem nedostane, a to koreluje s výsledkem")
 print(f"drivů: {len(rows)}, z toho se skórováním: {sum(1 for s,_ in rows if s)}")
-print(f"jednotka n u každého řádku = DRIVY, ne kola ani zápasy\n")
+print("jednotka n u každého řádku = DRIVY, ne kola ani zápasy\n")
 keys = sorted({k for _, d in rows for k in d})
 print(f"{'veličina':<16}{'TD drivy':>11}{'bez TD':>11}{'rozdíl':>10}{'σ':>8}{'n':>7}")
 for k in keys:

@@ -1,4 +1,7 @@
-import pickle, collections
+import collections
+import pickle
+
+
 def nacti(f, prij): return {(r["kop"],r["g"]):r for r in pickle.load(open(f,"rb")) if r["prij"]==prij}
 S=(("starý engine","td_stara.pkl"),("ráno 7.10.","td_baze.pkl"),("odpoledne 7.10.","td_nova.pkl"),("večer 7.10.","td_v9.pkl"),("v14 (8.10., vše zapnuto)","td_v14.pkl"),("v18 (předávka, laťka 0,15)","td_v18.pkl"),("v21 (opravy z rozboru skavenů)","td_v21.pkl"))
 for prij in ("dwarf","wood-elf","skaven","orc","human"):

@@ -23,6 +23,7 @@ ROOT = os.environ.get("BB_ROOT", TADY)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "engine", "build"))
 import bb_engine as bb  # noqa: E402
+
 import bb_kontrola_tahu as kt  # noqa: E402
 import bb_play_session_20261002 as ps  # noqa: E402
 

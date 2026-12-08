@@ -12,7 +12,10 @@
 #
 # ⚠️ Korpus je z preddnesniho enginu: BOTH_DOWN jeste odsouval obrance (N8),
 # a `scoreFace` Wrestle neumel ocenit. Cetnosti plati, vysledky ne.
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
 
 BLOCK_POS = {

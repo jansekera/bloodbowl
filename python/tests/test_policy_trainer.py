@@ -4,17 +4,15 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import pytest
-
+from blood_bowl.features import NUM_FEATURES
 from blood_bowl.policy_trainer import (
-    PolicyTrainer,
-    save_combined_weights,
-    load_combined_weights,
     NUM_ACTION_FEATURES,
     POLICY_INPUT_SIZE,
+    PolicyTrainer,
+    load_combined_weights,
+    save_combined_weights,
 )
 from blood_bowl.trainer import LinearTrainer, NeuralTrainer
-from blood_bowl.features import NUM_FEATURES
 
 
 def _make_decision(n_actions=3, seed=42):
@@ -49,7 +47,7 @@ class TestPolicyTrainer:
         decisions = [_make_decision(seed=i) for i in range(10)]
 
         loss1 = pt.train_on_decisions(decisions)
-        loss2 = pt.train_on_decisions(decisions)
+        pt.train_on_decisions(decisions)
         loss3 = pt.train_on_decisions(decisions)
 
         # Loss should decrease over iterations

@@ -12,11 +12,16 @@ soupeře (a zvlášť ST4+) k nosiči.
 Záporné = vzdálenost se zavřela. Rozpad podle výchozí dmin (naše tahy,
 kdy jsme ZAČÍNALI mimo kontakt, d>=4: vlezli jsme si do dosahu sami?).
 """
-import sys, os, glob, gzip, json
+import glob
+import gzip
+import json
+import os
+import sys
 from collections import defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 ex = importlib.import_module("diag_exposure_scan_20260812")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

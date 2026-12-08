@@ -85,7 +85,7 @@ class LinearTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')  # 'home', 'away', or None (draw)
+        result_record.get('winner')  # 'home', 'away', or None (draw)
 
         # Process each state record
         for record in game_log:
@@ -123,7 +123,7 @@ class LinearTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         sw = shaping_weights if shaping_weights is not None else DEFAULT_SHAPING_WEIGHTS
 
         groups = self._group_by_perspective(game_log)
@@ -187,7 +187,7 @@ class LinearTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         groups = self._group_by_perspective(game_log)
 
         for perspective, states in groups.items():
@@ -341,7 +341,7 @@ class LinearTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
 
         groups = self._group_by_perspective(game_log)
 
@@ -384,7 +384,7 @@ class LinearTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
 
         groups = self._group_by_perspective(game_log)
 
@@ -568,7 +568,7 @@ class NeuralTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
 
         for record in game_log:
             if record.get('type') != 'state':
@@ -594,7 +594,7 @@ class NeuralTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         sw = shaping_weights if shaping_weights is not None else DEFAULT_SHAPING_WEIGHTS
 
         groups = self._group_by_perspective(game_log)
@@ -658,7 +658,7 @@ class NeuralTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         groups = self._group_by_perspective(game_log)
 
         for perspective, states in groups.items():
@@ -805,7 +805,7 @@ class NeuralTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         groups = self._group_by_perspective(game_log)
 
         for perspective, states in groups.items():
@@ -842,7 +842,7 @@ class NeuralTrainer:
         if result_record is None:
             return
 
-        winner = result_record.get('winner')
+        result_record.get('winner')
         groups = self._group_by_perspective(game_log)
 
         for perspective, states in groups.items():
@@ -932,10 +932,10 @@ class NeuralTrainer:
             self.n_features = data.get('n_features', self.W1.shape[0])
         else:
             # Legacy flat array — convert to linear-compatible init
-            loaded = np.array(data, dtype=np.float64)
+            np.array(data, dtype=np.float64)
             raise ValueError(
-                f'Cannot load linear weights into NeuralTrainer. '
-                f'Use LinearTrainer or create_trainer() with auto-detection.'
+                'Cannot load linear weights into NeuralTrainer. '
+                'Use LinearTrainer or create_trainer() with auto-detection.'
             )
 
 

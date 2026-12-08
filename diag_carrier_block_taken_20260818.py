@@ -6,10 +6,12 @@ pozice může být nereprezentativní. Tohle je táž otázka na REÁLNÉM korpu
    čitatel    = kola, kde náš BLOCK/BLITZ opravdu mířil na nosiče
 Bez jmenovatele by číslo neznamenalo nic (audit aparátu 13.08.).
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, STANDING
+from diag_rules_checks_20260812 import STANDING, load, players
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'

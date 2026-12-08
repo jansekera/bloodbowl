@@ -13,10 +13,13 @@ zbývajících kol: v POSLEDNÍM kole stall nedává smysl, tam je nedojití vad
 
 Proto se to rozpadá podle `turns_left`.
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import defaultdict
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 

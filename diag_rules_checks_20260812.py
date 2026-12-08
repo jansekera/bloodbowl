@@ -40,7 +40,11 @@ Opraveno navíc věcně:
   * K31  čitatel se počítal jen v kolech s míčem (byl za `continue`),
          jmenovatel bral všechna kola.
 """
-import glob, gzip, json, math, sys
+import glob
+import gzip
+import json
+import math
+import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -710,7 +714,7 @@ def main():
     print("\n--- E1/E2: co deska dává soupeři (ČÁST 13) ---")
     print(C["K34"].line())
     print(C["K35"].line())
-    print(f"\n--- zámky (hypotéza 12.08.) ---")
+    print("\n--- zámky (hypotéza 12.08.) ---")
     print(f"  našich stojících v jejich TZ na kolo        "
           f"{st['K36 locked celkem'] / kol:.2f} z 11")
     for ln in B["K36"].lines():

@@ -7,10 +7,13 @@ v dalším kole? první a poslední kola vynech."
 Hledá dvojici NAŠICH po sobě jdoucích kol, kde klec stála (>=2 rohy)
 a v dalším našem kole má nosič rohů méně — a vypíše, co se mezi tím stalo.
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 DIAG = [(-1, -1), (-1, 1), (1, -1), (1, 1)]

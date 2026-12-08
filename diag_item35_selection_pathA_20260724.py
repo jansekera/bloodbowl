@@ -33,8 +33,7 @@ import sys
 from multiprocessing import Pool
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
-from run_iteration import (_gate_game, _imap_watchdog, _pool_init, TV,
-                            GATE_VF_BLEND, GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C)
+from run_iteration import GATE_VF_BLEND, TV, _gate_game, _imap_watchdog, _pool_init
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 150
 MCTS_ITERATIONS = 100  # production value, matches the iteration this pair came from
@@ -46,8 +45,8 @@ init_args = ("engine/build", "python")
 
 print(f"Path A: az_train vs train_best direct H2H, n={N}, TV={TV}, "
       f"GATE_VF_BLEND={GATE_VF_BLEND}, MCTS={MCTS_ITERATIONS}", flush=True)
-print(f"(vs-random filter picked az_train 94.5% > train_best 93.0% for this pair "
-      f"-- iteration 4 of training_gatefix_20260722.log)", flush=True)
+print("(vs-random filter picked az_train 94.5% > train_best 93.0% for this pair "
+      "-- iteration 4 of training_gatefix_20260722.log)", flush=True)
 
 # _gate_game(seed, race_idx, gate_path, frozen_path, mcts_iterations, vf_blend, tv,
 #            leaf_lookahead, policy_path, cand_is_away)
@@ -83,5 +82,5 @@ print(f"\n=== Path A result: az_train vs train_best, n={total} (of {N} requested
 print(f"az_train {az_wins}W  train_best {tb_wins}W  {draws}D", flush=True)
 print(f"az_train win-rate (draws as half): "
       f"{100*(az_wins + 0.5*draws)/total:.1f}%", flush=True)
-print(f"For comparison, vs-random filter said az_train 94.5% > train_best 93.0% "
-      f"(1.5pp gap, inside its ~93-97% saturated band).", flush=True)
+print("For comparison, vs-random filter said az_train 94.5% > train_best 93.0% "
+      "(1.5pp gap, inside its ~93-97% saturated band).", flush=True)

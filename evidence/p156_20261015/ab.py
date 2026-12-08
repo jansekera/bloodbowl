@@ -3,7 +3,11 @@
 # Předregistrace (kniha P156): mechanismus napřed — hody Wild Animal (kolik propadlo), blitzy bez cíle,
 # blitzy s cílem, pole ušlá Rat Ogrem; TD až nakonec.
 # ab.py KOREN vystup.pkl [semínek]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 25
 SOUPERI = ["dwarf", "wood-elf", "orc", "human"]
 sys.path.insert(0, KOREN)

@@ -133,7 +133,7 @@ def reachable_targets(blitzer_id, pos, standing, side, ma):
     # occupied = every on-pitch player square (any state blocks movement,
     # matching state.getPlayerAtPosition in the BFS)
     occupied = set()
-    for pid, xy in pos.items():
+    for _pid, xy in pos.items():
         if _on_board(xy):
             occupied.add(xy)
 
@@ -171,7 +171,7 @@ def reachable_targets(blitzer_id, pos, standing, side, ma):
             continue
         # any visited square adjacent to enemy (start square excluded, as in
         # pathfinder.cpp curPos != player.position -- irrelevant when dist>1)
-        for sq, d in dist.items():
+        for sq, _d in dist.items():
             if sq == (bx, by):
                 continue
             if max(abs(sq[0] - ex), abs(sq[1] - ey)) == 1:

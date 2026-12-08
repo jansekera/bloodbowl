@@ -4,7 +4,10 @@ Vstup: decisions.pkl (diag_collect.py). Vahy: weights_best_policy.json (promotnu
 policy cd72ed6b). Softmax pri temp=1.0 = presne to, co MCTS blenduje
 (macro_mcts.cpp:378 "temp=1.0").
 """
-import os, sys, json, pickle
+import json
+import os
+import pickle
+
 import numpy as np
 
 BB = '/home/jan/claude/bloodbowl'
@@ -87,11 +90,11 @@ def fmt_mass(a):
 
 def board_ascii(d, home_char='D', away_char='s'):
     grid = [['.'] * 26 for _ in range(15)]
-    for (pid, x, y, st, hb, name, ma, stt, ag, av) in d['home']:
+    for (_pid, x, y, st, hb, _name, _ma, _stt, _ag, _av) in d['home']:
         if 0 <= x < 26 and 0 <= y < 15:
             c = home_char if st == 0 else home_char.lower() if home_char.isupper() else '+'
             grid[y][x] = c if not hb else '@'
-    for (pid, x, y, st, hb, name, ma, stt, ag, av) in d['away']:
+    for (_pid, x, y, st, hb, _name, _ma, _stt, _ag, _av) in d['away']:
         if 0 <= x < 26 and 0 <= y < 15:
             c = away_char.upper() if st == 0 else away_char.lower()
             grid[y][x] = c if not hb else '&'
@@ -128,7 +131,7 @@ def main():
         key = (tag, 'dwarf')
         ch = {}
         tot = 0
-        for rec, d in groups.get(key, []):
+        for _rec, d in groups.get(key, []):
             vf = np.array([v for _, v in d['av']])
             t = mtype(d['av'][int(np.argmax(vf))][0])
             ch[t] = ch.get(t, 0) + 1; tot += 1
@@ -138,7 +141,7 @@ def main():
     for tag in ['A', 'B']:
         key = (tag, 'skaven')
         ch = {}; tot = 0
-        for rec, d in groups.get(key, []):
+        for _rec, d in groups.get(key, []):
             vf = np.array([v for _, v in d['av']])
             t = mtype(d['av'][int(np.argmax(vf))][0])
             ch[t] = ch.get(t, 0) + 1; tot += 1
@@ -157,7 +160,7 @@ def main():
     W1, b1, W2, b2 = W
     key = ('A', 'dwarf')
     shift = []
-    for rec, d in groups.get(key, [])[:400]:
+    for _rec, d in groups.get(key, [])[:400]:
         afs = np.stack([a for a, _ in d['av']])
         sf = d['sf'].astype(np.float64)
         pp0 = softmax(logits(W1, b1, W2, b2, sf, afs))

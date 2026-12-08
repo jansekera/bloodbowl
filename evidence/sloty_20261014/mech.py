@@ -5,7 +5,12 @@
 #   - KO a zranění během poločasu podle role a strany (přijímající / kopající),
 #   - totéž jen v prvních dvou tazích drivu (úvodní bloky proti linii).
 # mech.py KOREN vystup.pkl [semínek]
-import sys, os, pickle, itertools, multiprocessing as mp
+import itertools
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 40
 RASY = ["dwarf", "wood-elf", "skaven", "orc", "human"]
 LINEMAN = {"human": (6, 3, 3, 8), "orc": (5, 3, 3, 9), "dwarf": (4, 3, 2, 9), "skaven": (7, 3, 3, 7),

@@ -164,7 +164,7 @@ def main():
     print("\n=== 4. CHAIN pokusy (PASS i HAND_OFF v témž kole) ===")
     print(f"  {chain['same_turn_pass_and_handoff']} kol (P4 predikuje 0)")
 
-    print(f"\n=== nabídka hand-off SWAPU (PASS_ACTION dist=1, kola) ===")
+    print("\n=== nabídka hand-off SWAPU (PASS_ACTION dist=1, kola) ===")
     print(f"  {hos_turns} kol · {len(hos_games)} her s aspoň jednou nabídkou")
 
 

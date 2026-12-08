@@ -11,9 +11,13 @@ Metodika:
   jen pro ČTENÍ (tabulky), σ se počítá ze spojité verze.
 Každá tabulka tiskne n; koš pod 30 vzorků se značí ⚠ (Bucket.MIN_N).
 """
-import gzip, json, math, sys
-import numpy as np
+import gzip
+import json
+import math
+import sys
 from collections import defaultdict
+
+import numpy as np
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else \
     "/home/jan/claude/bloodbowl/scratchpad/dirty_corner_chain_20260814/rows.jsonl.gz"
@@ -309,6 +313,7 @@ for race in RACES:
 print("\nC2 — použití blitzu v kolech s klecí a ≥1 polluterem na začátku:")
 C2 = [r for r in rows if r.get("pollS_n", 0) > 0]
 from collections import Counter
+
 cnt = Counter(r["blitz_cls"] for r in C2)
 print(f"  rozdělení blitzu: {dict(cnt)}")
 print(f"\n  {'blitz na':<14}{'n':>6}{'Δx týž kolo':>13}{'Δx N+1':>9}"
@@ -317,10 +322,10 @@ for cls in ("corner", "carrier_mark", "wall_fwd", "other", "none"):
     g = [r for r in C2 if r["blitz_cls"] == cls]
     if len(g) < 30:
         continue
-    def m(k):
+    def m(k, g=g):
         v = [r[k] for r in g if r.get(k) is not None]
         return f"{np.mean(v):+.2f}" if v else "N/A"
-    def mp(k):
+    def mp(k, g=g):
         v = [r[k] for r in g if r.get(k) is not None]
         return f"{np.mean(v):.1%}" if v else "N/A"
     print(f"  {cls:<14}{len(g):>6}{m('dx_N'):>13}{m('dx_N1'):>9}"

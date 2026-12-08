@@ -178,7 +178,7 @@ def board(state):
         lines.append(row)
     lines.append(hline)
     if venku:
-        lines.append(f"⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
+        lines.append("⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
     lines.append("")
     lines.append("D trpaslik (nas, HOME) · W wood-elf (jejich, AWAY) · +role (L/R/B/T/DR/C/W/TR) +ID")
     lines.append("cislo v prazdnem poli = kolik JEJICH tacklezon na nej dosahuje")

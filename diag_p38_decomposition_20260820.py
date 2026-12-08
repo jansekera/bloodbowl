@@ -33,8 +33,10 @@ trpaslíka a wood-elfa (pravidlo je univerzální, rozpočet ne).
 
 Každý podíl se tiskne s vypsaným jmenovatelem (lekce 13.08./18.08.).
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -206,7 +208,7 @@ def main():
                 ty = car["y"] + (1 if car["y"] < 5 else (-1 if car["y"] > 9 else 0))
 
                 # --- odpor koridoru (replika corridorResistance, K9b) -----
-                def resistance(x, y):
+                def resistance(x, y, ez_dir=ez_dir, opp_standing=opp_standing):
                     return sum(1 for o in opp_standing
                                if 1 <= (o["x"] - x) * ez_dir <= 4
                                and abs(o["y"] - y) <= 2)

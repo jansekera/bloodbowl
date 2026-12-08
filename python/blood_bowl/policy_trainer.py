@@ -308,7 +308,7 @@ def save_combined_weights(value_trainer, policy_trainer, path: str) -> None:
     """Save value + policy weights into a single JSON file."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
 
-    from .trainer import LinearTrainer, NeuralTrainer
+    from .trainer import NeuralTrainer
 
     # Start with value trainer data
     if isinstance(value_trainer, NeuralTrainer):
@@ -358,7 +358,7 @@ def load_combined_weights(
 
     Returns (value_trainer, policy_trainer).
     """
-    from .trainer import LinearTrainer, NeuralTrainer, load_trainer, _expand_value_W1
+    from .trainer import LinearTrainer, NeuralTrainer, _expand_value_W1, load_trainer
 
     with open(path) as f:
         data = json.load(f)

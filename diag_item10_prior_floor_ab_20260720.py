@@ -107,8 +107,8 @@ def run(arm: str) -> None:
     print(f"=== item10 prior-floor A/B: arm={arm} N={a['n']} base_seed={BASE_SEED} "
           f"MCTS={MCTS} TV={TV} workers={WORKERS} engine={a['engine']} ===", flush=True)
 
-    from multiprocessing import Pool
     import time
+    from multiprocessing import Pool
     t0 = time.time()
     results = {}
     with Pool(WORKERS) as pool:
@@ -155,7 +155,7 @@ def compare() -> None:
     for arm in ORDER:
         if arm not in data:
             continue
-        seeds, counters = data[arm]["seeds"], {int(k): v for k, v in data[arm]["counters"].items()}
+        _seeds, counters = data[arm]["seeds"], {int(k): v for k, v in data[arm]["counters"].items()}
         agg = _agg(counters)
         print(f"[{arm}] def_dec={agg['def_dec']} def_engage_rate={_rate(agg['def_engage'], agg['def_dec']):.3%} "
               f"def_foul_rate={_rate(agg['def_foul'], agg['def_dec']):.3%} "

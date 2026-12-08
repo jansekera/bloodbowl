@@ -139,7 +139,7 @@ def compare() -> None:
         p = Path(path_for(a))
         if p.exists():
             arms[a] = du.load_arm(p)
-    for a, (lbl, seeds, res) in arms.items():
+    for a, (_lbl, _seeds, res) in arms.items():
         if ARMS[a]["fn"] is _gate_game:
             print(gate_summary(a, res, ARMS[a]["n"]))
         else:

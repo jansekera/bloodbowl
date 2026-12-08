@@ -24,8 +24,10 @@ provede.** Tehdy 5 nálezů za den. Tenhle skript počítá STROP dvou nových:
 (korpus neveze Guard). Guard by obranné asistence jen PŘIDAL, takže N1 je
 konzervativní -- skutečné číslo může být jen vyšší.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -69,10 +71,10 @@ def run(paths, race="dwarf"):
             us_std = [p for p in us if p["state"] == STANDING]
             them_std = [p for p in them if p["state"] == STANDING]
 
-            def our_tz(pos):
+            def our_tz(pos, us_std=us_std):
                 return sum(1 for p in us_std if R.adj((p["x"], p["y"]), pos))
 
-            def their_tz(pos):
+            def their_tz(pos, them_std=them_std):
                 return sum(1 for p in them_std if R.adj((p["x"], p["y"]), pos))
 
             # ---------- N1: blitz oceněný z výchozího pole ----------

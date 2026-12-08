@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Vytáhne klíčové řádky z výstupů diag_fable_drives_20260826.py pro srovnání korpusů/ras."""
-import re
 import sys
 
 for f in sys.argv[1:]:

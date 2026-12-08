@@ -4,6 +4,7 @@ behaviour on the value-informative subset (S_val >= 0.03). Run from the
 directory containing vrows_*.jsonl. Results quoted in
 evidence/fable_teacher_signal_report_20260810.md par 2.2."""
 import json
+
 import numpy as np
 
 decs=[]

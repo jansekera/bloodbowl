@@ -10,8 +10,10 @@ Otázka, která rozhoduje, jestli je to k něčemu: **je ta mez SVAZUJÍCÍ?**
 Když jedeme hluboko pod ní, klec nebrzdí nejpomalejší roh, ale něco jiného
 (odpor, tackle zóny, volba) -- a strop je pak popis, ne páka.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter, defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

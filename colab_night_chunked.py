@@ -24,7 +24,13 @@
 #       vejde, a skončí čistě s výpisem, co zbývá. Kus useknutý odpojením
 #       nemá `OK`, takže se příště udělá znovu celý.
 # ============================================================================
-import argparse, hashlib, json, os, shutil, subprocess, sys, time
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BIN  = os.path.join(ROOT, 'diag_f1_cage_advance')
@@ -255,7 +261,7 @@ def main():
         running = still
 
     oks = 0
-    for i, n, e in specs:
+    for _i, n, e in specs:
         for k in range(args.chunks if e != '0' else null_chunks):
             if os.path.exists(os.path.join(out, '%s_s%d' % (n, k), 'OK')):
                 oks += 1

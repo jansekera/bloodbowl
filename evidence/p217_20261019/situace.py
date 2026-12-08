@@ -8,7 +8,11 @@
 # Měří se jen to, co úprava slibuje: úspěch = TD v tom tahu NEBO míč náš po tahu soupeře; zvlášť TD v tom
 #   tahu, míč přežil, turnover a sražení nosiče v tom tahu, nosič sražen v tahu soupeře.
 # situace.py KOREN vystup.pkl [semínek] [K]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 6
 NASI = ["skaven", "wood-elf"]; SOUPERI = ["dwarf", "orc", "human"]

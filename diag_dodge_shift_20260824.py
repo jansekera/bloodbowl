@@ -17,7 +17,10 @@
 # ktere rasy maji Dodge plosne (skaven, wood-elf, human) a ktere ne (dwarf,
 # orc). Rozdil je HORNI odhad dopadu vady, protoze obsahuje i legitimni vliv
 # rerollu. Je to ilustrace mechanismu, ne kauzalni cislo; to da az A/B.
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
 
 DODGE_RACES = {'skaven', 'wood-elf', 'human'}

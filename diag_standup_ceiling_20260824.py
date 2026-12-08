@@ -17,8 +17,12 @@ Metoda -- cte se jen to, co je v zaznamu:
   * "mel kam?" = v dosahu (zbytek + 2 GFI) je volny mic, nebo vlastni nosic
     (eskorta), nebo souperova endzona, kdyz mic nese sam.
 """
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
+
 
 def dist(ax, ay, bx, by):
     return max(abs(ax - bx), abs(ay - by))

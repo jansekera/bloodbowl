@@ -1,5 +1,8 @@
 # P232: průměry na 100 tahů s míčem, párové rozdíly vůči "vse" (± SE), v kolika tazích se ramena liší.
-import pickle, sys, math
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], 'rb'))
 M = ["posun", "hrozba", "td", "turnover", "nosic_srazen", "mic_ztracen", "rohu", "rohy_srazeny", "nasi_srazeni", "radu", "prolom", "cas"]
 JEDNOTKY = {"hrozba": 1, "cas": 1, "posun": 1, "rohu": 1}

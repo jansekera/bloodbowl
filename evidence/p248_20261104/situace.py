@@ -5,7 +5,11 @@
 #   hrozba nejlepší rány soupeře na lovce po našem tahu (pro kalibraci meze 0,15: hrozba × skutečně sražen);
 #   čítač P248 (pozitivní kontrola, že pravidlo v rameni „zap“ zabralo);
 #   cena: kolik soupeřů jsme v našem tahu srazili, turnover; míč: soupeř ztratil míč, TD soupeře.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 4
 NASI = ["woodelf"]; SOUPERI = ["orc", "human", "skaven", "dwarf"]

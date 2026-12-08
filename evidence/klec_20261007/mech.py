@@ -1,5 +1,8 @@
 # Přímá měřidla mechanismů. mech.py KOŘEN vystup.pkl rasa [semínek=20]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import pickle
+import sys
+
 KOREN=sys.argv[1]; VYST=sys.argv[2]; RASA=sys.argv[3]; N=int(sys.argv[4]) if len(sys.argv)>4 else 20
 RASY=["dwarf","wood-elf","skaven","orc","human"]
 sys.path.insert(0,KOREN)

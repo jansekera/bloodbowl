@@ -23,7 +23,11 @@ Sweep pairs (vf_blend, policy_blend):
 Run from /home/jan/claude/bloodbowl:
   PYTHONPATH=$(pwd)/engine/build:$(pwd)/python venv/bin/python3 /tmp/team1v2_wiring_measure.py
 """
-import os, sys, math, statistics as st
+import math
+import os
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

@@ -6,7 +6,6 @@ league-pool test suite (spec parsing / deterministic scheduling, no engine).
 from collections import Counter
 
 import pytest
-
 from blood_bowl.fairtest_schedule import (
     DEFAULT_RACES,
     chess_score,
@@ -15,7 +14,6 @@ from blood_bowl.fairtest_schedule import (
     recommended_n_pairs,
     schedule,
 )
-
 
 # ── schedule ────────────────────────────────────────────────────────────────
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-
 from blood_bowl.evaluate import pre_td_value_ramp
 from blood_bowl.replay_buffer import ReplayBuffer, Transition
 from blood_bowl.rewards import episode_returns, episode_step_rewards

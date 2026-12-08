@@ -1,7 +1,10 @@
 """Strop 1: entropie MCTS visit-distribuce (cíle policy imitace).
 Měří, jestli policy_loss ~2.24 je u nezredukovatelného dna H(target).
 Bez tréninku — jen odehraje pár her a sebere get_policy_decisions()."""
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

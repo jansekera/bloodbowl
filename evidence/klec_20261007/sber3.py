@@ -1,5 +1,10 @@
 # Tahy s míčem + stopa řadiče + ztráta v dalším tahu soupeře. sber2.py KOŘEN vystup.pkl rasa [semínek=20]
-import sys, os, pickle, tempfile, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import tempfile
+
 KOREN=sys.argv[1]; VYST=sys.argv[2]; RASA=sys.argv[3]; N=int(sys.argv[4]) if len(sys.argv)>4 else 20
 RASY=["dwarf","wood-elf","skaven","orc","human"]
 os.environ["BB_CAGE_DEBUG"]="1"

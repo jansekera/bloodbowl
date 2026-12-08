@@ -16,9 +16,9 @@ pathfinding/candidate reconstruction, out of scope for a log scan). It's
 a cheap necessary-but-not-sufficient signal, same spirit as the other
 22.07 proxy scans.
 """
+import glob
 import gzip
 import json
-import glob
 
 files = sorted(glob.glob("diag_replay_mine_20260721_data/g*.json.gz"))
 

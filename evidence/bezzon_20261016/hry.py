@@ -3,7 +3,11 @@
 # (Vampire: Hypnotic Gaze, Bloodlust), oba směry, macro_mcts. Měří: kolikrát hráč přišel o zóny (pozitivní
 # kontrola, že stav nastává), kolik pokusů o chytání (CATCH) udělal hráč bez zón (musí být 0), a pro srovnání
 # chytání celkem. C++ engine.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 sys.path.insert(0, KOREN)
 

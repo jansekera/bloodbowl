@@ -12,11 +12,17 @@ Koše vzdálenosti: 1 (adjacent), 2-3, 4-6 (dosah MA4+2GFI), 7+.
 Navíc: na kolech se sraženým nosičem — kdo byl na snímku nejblíž.
 Bootstrap po hrách pro orc: P(down | dmin_all=1) vs P(down | dmin_all>=4).
 """
-import sys, os, glob, gzip, json, random
+import glob
+import gzip
+import json
+import os
+import random
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 ex = importlib.import_module("diag_exposure_scan_20260812")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"
@@ -57,7 +63,7 @@ def main():
             if bt.carrier is None or bt.carrier["state"] != 0:
                 continue
             c = bt.carrier
-            def dmin(group):
+            def dmin(group, c=c):
                 ds = [max(abs(p["x"] - c["x"]), abs(p["y"] - c["y"])) for p in group]
                 return min(ds) if ds else None
             d_all = dmin(bt.th_st)

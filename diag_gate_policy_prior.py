@@ -74,5 +74,5 @@ for label, policy_path in (("baseline (no policy net)", ""), ("dormant-priors (p
     print(f"\n=== MIRROR gate champion vs champion  {label}  n={total} (of {N} requested) ===", flush=True)
     print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
           f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-    print(f"  Compare to self-mirror baseline (diag_mirror_budget.py, N=150, MCTS=100): "
-          f"51.0% draws, 26.8% home win, 22.1% home loss.", flush=True)
+    print("  Compare to self-mirror baseline (diag_mirror_budget.py, N=150, MCTS=100): "
+          "51.0% draws, 26.8% home win, 22.1% home loss.", flush=True)

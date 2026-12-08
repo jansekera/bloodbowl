@@ -29,6 +29,8 @@ check-front:
 check-lint:
 	vendor/bin/php-cs-fixer fix --dry-run --diff
 	npx eslint frontend/src
+	@# R22 (8.12.2026): lint Pythonu nad soubory v gitu (ruff.toml: pyflakes, bugbear, isort)
+	git ls-files -z '*.py' | xargs -0 venv/bin/ruff check --quiet
 
 check-cpp:
 	$(MAKE) -C engine/build -j$(JOBS) bb_tests mcts_cli bb_engine_py

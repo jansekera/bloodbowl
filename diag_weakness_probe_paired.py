@@ -96,8 +96,7 @@ sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 
 import diag_utils as du
-from run_iteration import (GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _RACES,
-                           _gate_game)
+from run_iteration import _RACES, GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game
 
 # --- experiment constants (house reference stack, see docstring) -------------
 W = "weights_best.json"
@@ -251,25 +250,25 @@ def phase1(workers: int) -> bool:
     if not diverged:
         print(f"\n{'=' * 70}", flush=True)
         print(f"PHASE 1 VERDICT: IDENTITY HOLDS on all {N_PHASE1} seeds.", flush=True)
-        print(f"  champion-vs-frozen is BIT-IDENTICAL to champion-vs-champion", flush=True)
+        print("  champion-vs-frozen is BIT-IDENTICAL to champion-vs-champion", flush=True)
         print(f"  at vf_blend={VF_BLEND}: the frozen checkpoint cannot have played", flush=True)
-        print(f"  one action differently. The 2026-07-09 7W/13L asymmetry is", flush=True)
-        print(f"  therefore PROVEN NOISE (home-side edge + n=48 sampling), not", flush=True)
-        print(f"  a regression. Phase 2 is unnecessary: both its arms would be", flush=True)
-        print(f"  the same games. Consistent with the gating null-test finding.", flush=True)
+        print("  one action differently. The 2026-07-09 7W/13L asymmetry is", flush=True)
+        print("  therefore PROVEN NOISE (home-side edge + n=48 sampling), not", flush=True)
+        print("  a regression. Phase 2 is unnecessary: both its arms would be", flush=True)
+        print("  the same games. Consistent with the gating null-test finding.", flush=True)
         print(f"{'=' * 70}", flush=True)
         return True
 
     print(f"\n{'=' * 70}", flush=True)
-    print(f"PHASE 1 VERDICT: *** DIVERGENCE -- MAJOR FINDING ***", flush=True)
+    print("PHASE 1 VERDICT: *** DIVERGENCE -- MAJOR FINDING ***", flush=True)
     print(f"  Trajectories differ from the mirror on {len(diverged)}/{N_PHASE1} "
           f"seeds {diverged}", flush=True)
-    print(f"  while the replay control passed (determinism intact). The value", flush=True)
+    print("  while the replay control passed (determinism intact). The value", flush=True)
     print(f"  weights DO alter play at vf_blend={VF_BLEND}. This FALSIFIES the", flush=True)
-    print(f"  gating null-test finding (diag_null_weights.py, 2026-07-02) at", flush=True)
-    print(f"  game level: some path DOES consume the weights file. Locate it", flush=True)
-    print(f"  (leaf eval? priors? tie-breaking?) -- and Phase 2 below measures", flush=True)
-    print(f"  the real champion-vs-frozen effect with the home seat controlled.", flush=True)
+    print("  gating null-test finding (diag_null_weights.py, 2026-07-02) at", flush=True)
+    print("  game level: some path DOES consume the weights file. Locate it", flush=True)
+    print("  (leaf eval? priors? tie-breaking?) -- and Phase 2 below measures", flush=True)
+    print("  the real champion-vs-frozen effect with the home seat controlled.", flush=True)
     print(f"{'=' * 70}", flush=True)
     return False
 
@@ -354,8 +353,8 @@ def phase2(workers: int, n: int = N_PHASE2) -> None:
     print(f"  identical scorelines across arms: {identical}/{len(common)} "
           f"seeds (high count = weights nearly inert, echoing Phase 1)",
           flush=True)
-    print(f"\n  Read INCONCLUSIVE as 'could not tell', never 'no difference'; "
-          f"quote the CI. (feedback_draw_rate_noise_floor)", flush=True)
+    print("\n  Read INCONCLUSIVE as 'could not tell', never 'no difference'; "
+          "quote the CI. (feedback_draw_rate_noise_floor)", flush=True)
 
 
 # --- Arm A: champion vs `learning`, event-level metrics -----------------------
@@ -423,8 +422,8 @@ def _learning_game(args):
 def arm_a(workers: int, n: int = N_ARMA) -> None:
     print(f"\n{_now()} === ARM A: champion(macro_mcts,{MCTS}it,HOME) vs "
           f"`learning`(VF argmax, same weights, AWAY), n={n} ===", flush=True)
-    print(f"  W/D/L vs learning is saturated (0L/48 on 07-09) -> reporting "
-          f"event-level offense metrics", flush=True)
+    print("  W/D/L vs learning is saturated (0L/48 on 07-09) -> reporting "
+          "event-level offense metrics", flush=True)
 
     seeds = du.paired_seeds(n, base_seed=BASE_SEED + 1)   # own panel
     tasks = [(s, i) for i, s in enumerate(seeds)]

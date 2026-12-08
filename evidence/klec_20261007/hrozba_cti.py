@@ -1,5 +1,8 @@
 # Stav po našem tahu podle měřítka enginu (blitzThreat): bezpečí ≤ 0,15 × vystaven; a jak často se pak míč ztratí.
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 for f in sys.argv[1:]:
     R=pickle.load(open(f,"rb")); S=collections.defaultdict(lambda:[0,0]); n=0
     for r in R:

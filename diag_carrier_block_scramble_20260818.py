@@ -19,10 +19,12 @@ dalších volných hráčů máme pak blízko."
      K36) -- „volný" v tomhle projektu znamená, že tělo může jednat, ne že stojí
    * a totéž pro SOUPEŘE, protože scramble je závod, ne sólo
 """
-import sys, glob, math
+import glob
+import sys
 from collections import Counter, defaultdict
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, STANDING
+from diag_rules_checks_20260812 import STANDING, load, players
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'
@@ -42,7 +44,7 @@ for path in sorted(glob.glob(DATA + '/*.json.gz')):
     ours = "home" if r.get("home_race") == "dwarf" else "away"
     them = "away" if ours == "home" else "home"
     logs = r["turn_logs"]
-    for i, S in enumerate(logs):
+    for _i, S in enumerate(logs):
         if S["active_team"] != ours:
             continue
         st["našich kol"] += 1

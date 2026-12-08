@@ -13,7 +13,12 @@ NEROZBILO SE TO? — kontrola po pravidlové opravě dodge (11.09.2026)
 ⛔ JMENOVATEL: každý zápas i každé kolo padne právě do jednoho koše, tiskne se
   ZBYTEK, který musí být 0.
 """
-import glob, gzip, json, math, sys
+import glob
+import gzip
+import json
+import math
+import sys
+
 
 def load(d):
     out = []
@@ -26,7 +31,7 @@ def load(d):
 
 def stats(games, name):
     n = len(games)
-    td = turns = turnovers = 0
+    td = turnovers = 0
     kratke = 0
     kola_celkem = 0
     skore = []

@@ -13,10 +13,12 @@ Dosah = Chebyshev vzdálenost k nejbližšímu poli sousedícímu s polem nosič
 Nezapočítává dodge z TZ ani obsazená pole -- je to HORNÍ ODHAD dosahu
 a je tak označený.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, threatens, adj, STANDING
+from diag_rules_checks_20260812 import STANDING, load, players
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'
@@ -49,7 +51,7 @@ for path in sorted(glob.glob(DATA + '/*.json.gz')):
         # volný = nesousedí se stojícím soupeřem (může jednat bez dodge)
         def free(p, opp):
             return not any(cheb((p["x"], p["y"]), (o["x"], o["y"])) == 1 for o in opp)
-        def steps_to_ring(p):
+        def steps_to_ring(p, c=c):
             # nejbližší pole sousedící s polem nosiče
             return max(0, cheb((p["x"], p["y"]), c) - 1)
         n_ma = n_gfi = 0

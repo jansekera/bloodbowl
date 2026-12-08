@@ -19,7 +19,12 @@ neveze zbývající MA), takže se dosah chůze NADHODNOCUJE ⇒ nález je DOLN�
 ⚠️ Neřeší se dodge: chůze ven z TZ stojí hod, skok ne (ř. 8277-8278). Tím se
 hodnota skoku podceňuje podruhé.
 """
-import gzip, json, glob, os, sys, collections
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
 from multiprocessing import Pool
 
 W, H = 26, 15

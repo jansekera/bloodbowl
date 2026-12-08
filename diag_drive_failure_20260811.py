@@ -38,8 +38,7 @@ import glob
 import gzip
 import json
 import os
-import sys
-from collections import Counter, defaultdict
+from collections import Counter
 
 DOCTRINAL_PACE = 2.61  # pole/kolo (pochod 20.9 / 8 kol) — předregistrováno v zadání
 POSITIONS = ["Troll Slayer", "Longbeard", "Runner", "Blitzer", "Lineman",
@@ -440,7 +439,7 @@ def main():
     print("  D1 POZDNÍ START       — došla kola; zbývalo_kol × 2.61 <  zbývalo_polí")
     print("  D2 POMALÁ KLEC        — došla kola; času bylo dost a TD přesto nepadl")
     print("  jmenovatel = PŘIJÍMACÍ DRIVY (ne zápasy, ne kola); kategorie jsou výlučné")
-    hdr = "%-10s" + "%8s" * len(cats) + "%8s" % "celkem"
+    "%-10s" + "%8s" * len(cats) + "%8s" % "celkem"
     print("%-10s" % "soupeř" + "".join("%8s" % c for c in cats) + "%8s" % "celkem")
     for opp in opps + ["VŠE"]:
         rs = recv if opp == "VŠE" else [r for r in recv if r["opp"] == opp]

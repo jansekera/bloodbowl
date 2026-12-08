@@ -1,7 +1,9 @@
 # P93 diag (30.09.2026): hraje hrac po neuspesnem Bone-head v dalsich kolech znovu?
-import sys, collections
+import sys
+
 sys.path.insert(0, '.')
 import bb_engine as b
+
 BH = 21   # SkillName::BoneHead (overeno: enums.h)
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 fails = rolls_after_fail = passes_after_fail = games = 0

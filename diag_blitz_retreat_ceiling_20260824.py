@@ -15,22 +15,26 @@
 #  ⚠️ APROXIMACE: neresim follow-up (blitzer se muze posunout na pole obrance)
 #    ani odsun. Bereme pozici blitzera v okamziku bloku (`from_x/from_y`).
 #    Cil bloku se z "ohrozujicich" vylucuje -- po uspesnem bloku casto lezi.
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
+
 
 def one(path):
     try:
         d = json.load(gzip.open(path))
     except Exception:
         return None
-    hr, ar = d['home_race'], d['away_race']
+    _hr, _ar = d['home_race'], d['away_race']
     c = collections.Counter()
     for t in d['turn_logs']:
         home_ids = {p['id'] for p in t['home_players']}
         pl = {p['id']: p for p in t['home_players'] + t['away_players']}
         ev = t['events']
         steps = collections.Counter()
-        for i, e in enumerate(ev):
+        for _i, e in enumerate(ev):
             ty = e.get('type'); pid = e.get('player_id')
             if ty in ('MOVE', 'GFI'):
                 steps[pid] += 1
@@ -57,7 +61,7 @@ def one(path):
             enemies = [q for q in pl.values()
                        if (q['id'] in home_ids) != mine_home
                        and q['state'] == 0 and q['id'] != tid]
-            def adj(x, y):
+            def adj(x, y, enemies=enemies):
                 return sum(1 for q in enemies
                            if max(abs(q['x']-x), abs(q['y']-y)) == 1)
             if adj(ax, ay) > 0:

@@ -6,8 +6,9 @@ bloknul naše kontaktní tělo a nosič pak postoupil ≥4 pole (protitvrzení
 webu v akci), NEBO (c) kontakt nosiče zamkl (postup ≤0 a nosič v naší TZ).
 Vypíše hru/kolo a vykreslí desku.
 """
-import sys, glob
-from collections import Counter
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

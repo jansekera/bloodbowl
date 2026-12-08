@@ -37,8 +37,8 @@ lower) -- not the draw-rate, which this fix is not expected to move much
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -83,10 +83,10 @@ total = wins + draws + losses
 print(f"\n=== MIRROR gate champion vs champion  expandscore-hang-fix  n={total} (of {N} requested) ===", flush=True)
 print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
       f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-print(f"  Compare to pre-fix reference (diag_pickup_stepcap_fix_150, N=150): "
-      f"47.3% draws, 26.7% home win, 26.0% home loss (n=146).", flush=True)
-print(f"  KEY METRIC for this fix specifically: watchdog-skip count above "
-      f"should be lower than the ~2.5-3.5%/150 rate seen in the last three "
-      f"post-BLITZ-fix runs (blitz-fix 2/150, halfclock 5/150, "
-      f"pickup-stepcap 4/150), ideally back toward the ~1.3% (2/150) "
-      f"post-BLITZ-fix floor.", flush=True)
+print("  Compare to pre-fix reference (diag_pickup_stepcap_fix_150, N=150): "
+      "47.3% draws, 26.7% home win, 26.0% home loss (n=146).", flush=True)
+print("  KEY METRIC for this fix specifically: watchdog-skip count above "
+      "should be lower than the ~2.5-3.5%/150 rate seen in the last three "
+      "post-BLITZ-fix runs (blitz-fix 2/150, halfclock 5/150, "
+      "pickup-stepcap 4/150), ideally back toward the ~1.3% (2/150) "
+      "post-BLITZ-fix floor.", flush=True)

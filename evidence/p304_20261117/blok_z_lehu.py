@@ -3,7 +3,11 @@
 # Párově po situacích (stejné semínko), ramena: vse (nové) · bez (bit kP304ProneBlock = dřívější nabídka jen stojícím).
 # Jen náš tah + odpověď soupeře. Měří se: blok z lehu proběhl (pozitivní kontrola ⇒ v „bez“ musí být 0), hod Jump Up,
 # turnover, soupeři na zemi po našem tahu (přírůstek), naši na zemi po tahu soupeře, TD soupeře.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 2
 NASI = os.environ.get("NASI", "darkelf,norse").split(","); SOUPERI = ["orc", "human", "dwarf"]

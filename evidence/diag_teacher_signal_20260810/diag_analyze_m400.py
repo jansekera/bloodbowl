@@ -46,7 +46,7 @@ def main():
                 cands = [c for c in d["cands"] if c["t"] == TYPE_REPOS]
                 if len(cands) < 3:
                     continue
-                total = sum(c["v"] for c in cands)
+                sum(c["v"] for c in cands)
                 decs.append(dict(
                     race=race,
                     vis=np.array([c["v"] for c in cands]),

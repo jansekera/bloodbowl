@@ -29,7 +29,8 @@ dump) must be wired to whatever bb_engine exposes. Below uses the documented
 `bb_engine` sim API; if a needed hook is missing, add a thin read-only getter —
 do NOT change control flow. Marked NEEDS-ENGINE-RUN: results are NOT yet measured.
 """
-import sys, statistics
+import sys
+
 sys.path.insert(0, "engine/build")
 
 try:

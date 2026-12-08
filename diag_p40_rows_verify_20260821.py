@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """P40 21.08. — ověření dekódování řádků obou nocí (§1 zadání).
 Každý podíl s vypsaným jmenovatelem."""
-import json, glob, math
-from collections import defaultdict
+import glob
+import json
+import math
+
 
 def load(tag, pat):
     rows = []

@@ -8,8 +8,12 @@ zadny hod, zadne riziko, zadny turnover.
 ⇒ "vstal, mel kam jit, nemusel by ani dodgovat, a presto zustal stat" je
 nejtvrdsi verze toho stropu: neni to opatrnost, je to CHYBEJICI VOLBA.
 """
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
+
 
 def dist(ax, ay, bx, by):
     return max(abs(ax - bx), abs(ay - by))

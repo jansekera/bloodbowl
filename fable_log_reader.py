@@ -8,7 +8,11 @@ jde číst zvenčí (`tail -f`), aniž by se muselo do sezení.
 
 Použití:  python3 fable_log_reader.py <vstup.jsonl> <výstup.log>
 """
-import json, os, sys, time
+import json
+import os
+import sys
+import time
+
 
 def brief(s, n=160):
     s = " ".join(str(s).split())

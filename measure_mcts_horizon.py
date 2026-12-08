@@ -12,9 +12,10 @@ in a scoring phase. This script instruments that.
 Run on the build host:
   PYTHONPATH=engine/build:python python measure_mcts_horizon.py --weights weights_best.json --sims 100
 """
-import argparse, sys
+import sys
+
 try:
-    import bb  # engine pybind module (engine/build)
+    pass  # engine pybind module (engine/build)
 except Exception as e:
     print("NEEDS ENGINE RUN: cannot import bb module:", e); sys.exit(1)
 

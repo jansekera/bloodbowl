@@ -36,8 +36,7 @@ sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 
 import diag_utils as du
-from run_iteration import (GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C,
-                           _gate_game, _imap_watchdog, _pool_init)
+from run_iteration import GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game, _imap_watchdog, _pool_init
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 W = "weights_best.json"

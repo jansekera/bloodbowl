@@ -17,7 +17,11 @@ odečte sílu strany a nechá jen rozdíl mezi rameny.
 na 400 párech ±5,3 pp, tedy SE ≈ 0,026. Tenhle běh má 1500 párů, takže
 SE ≈ 0,0134 — ale nespoléhá se na přepočet, SE se počítá ze vzorku.
 """
-import glob, json, math, os, sys
+import glob
+import json
+import math
+import os
+import sys
 from collections import defaultdict
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "gate_measure_20260813"

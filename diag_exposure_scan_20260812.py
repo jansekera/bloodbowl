@@ -34,7 +34,12 @@ Výsledky soupeřova kola (turn_logs[i+1] -> [i+2]):
 
 Vyloučení: kolo s TD, konec poločasu/hry mezi i..i+2 (deska se přestaví).
 """
-import gzip, json, glob, math, collections, sys
+import collections
+import glob
+import gzip
+import json
+import math
+import sys
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else "diag_replay_mine_20260811b_data"
 STANDING, PRONE, STUNNED, OUT = 0, 1, 2, 3
@@ -294,7 +299,7 @@ def main():
     # označuje ty, které přežijí Bonferroniho korekci na ten počet.
     _ncmp = len(preds) * len(outs)
     _bonf = 2.807 if _ncmp <= 50 else 3.29     # ~alfa 0,05 / ncmp, oboustranně
-    print(f"\n== KORELACE prediktor x výsledek (Pearson r) ==")
+    print("\n== KORELACE prediktor x výsledek (Pearson r) ==")
     print(f"   {_ncmp} srovnání naráz. `*` = |r| > 2/sqrt(n), tedy ~2σ NA BUŇKU"
           f" ⇒ čekej ~{0.05 * _ncmp:.1f} hvězdičky i kdyby nic neplatilo.")
     print(f"   `**` = přežije korekci na {_ncmp} srovnání (|r| > {_bonf:.2f}/sqrt(n))."
@@ -331,8 +336,6 @@ def main():
 
     def bucket_table(p, cuts, outs_sel=("down", "lost", "ball_lost")):
         print(f"\n-- {p} po koších --")
-        labels = []
-        lo = None
         edges = []
         for c in cuts:
             edges.append(c)

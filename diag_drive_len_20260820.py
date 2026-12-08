@@ -1,7 +1,11 @@
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0,'/home/jan/claude/bloodbowl')
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
+
 st=Counter(); lens=[]; lens_all=[]
 for path in sorted(glob.glob('corpus_baseline_20260819_data/*.json.gz')):
     r=R.load(path)
@@ -10,7 +14,7 @@ for path in sorted(glob.glob('corpus_baseline_20260819_data/*.json.gz')):
     logs=r["turn_logs"]
     # drive = souvislý úsek našich kol s míčem; konec = TD, změna půle, ztráta míče
     cur=0; start_x=None
-    for i,S in enumerate(logs):
+    for _i,S in enumerate(logs):
         if S["active_team"]!=ours: continue
         car=next((p for p in R.players(S,ours) if p["has_ball"]), None)
         if car is None:

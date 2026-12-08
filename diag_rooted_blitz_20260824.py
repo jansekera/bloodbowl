@@ -8,7 +8,10 @@
 # ⚠️ Korpus je z PREDDNESNIHO enginu, kde zakorenení NEPERZISTOVALO (TA2) a
 # `rooted` neznal pathfinder ani resolveMoveStep (N11). Tohle tedy NEMERI vadu,
 # ktera zbyva -- meri, KOLIK CHOVANI dnesni opravy odebraly.
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
 
 TAKEROOT = 28

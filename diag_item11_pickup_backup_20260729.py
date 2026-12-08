@@ -21,9 +21,9 @@ positions[player_id] = (to_x, to_y) after each event, so tackle-zone and
 backup checks at each PICKUP event use the ACTUAL position at that moment,
 not the turn-start approximation safefirst_scan used.
 """
+import glob
 import gzip
 import json
-import glob
 
 files = sorted(glob.glob("diag_replay_mine_20260721_data/g*.json.gz"))
 

@@ -1,5 +1,8 @@
 # Rozbor data.pkl z proc.py: agilní po našem tahu vedle soupeře, podle příčiny.
-import pickle, sys, collections as C
+import collections as C
+import pickle
+import sys
+
 Z = pickle.load(open(sys.argv[1] if len(sys.argv) > 1 else "data.pkl", "rb"))
 def pricina(z):
     if z["nosic"]: return "nese míč (neutíká)"

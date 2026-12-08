@@ -6,7 +6,9 @@ je adjacent). Pro kazdy DODGE v retezu: TZ z/do + existence stejne blizke
 volne alternativy s mene TZ (= co ma tiebreak fixu 3953393 chytat).
 Vystup viz evidence/item7_recap_podklad_20260803.md.
 """
-import gzip, json, glob
+import glob
+import gzip
+import json
 
 files = sorted(glob.glob("diag_replay_mine_20260730_data/g*.json.gz"))
 

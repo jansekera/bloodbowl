@@ -11,10 +11,13 @@ Měříme na úrovni kola s míčem: je pole rovně vpřed obsazené/pokryté, z
 o řadu výš nebo níž je volno? To je přesně situace, kterou uhnutí řeší
 a přímka ne.
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 
@@ -41,7 +44,7 @@ def scan(paths, race):
                   for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
             them_at = {(p["x"], p["y"]) for p in them}
 
-            def blocked(sq):
+            def blocked(sq, occ=occ, them_at=them_at, tz=tz):
                 return sq in occ or sq in them_at or sq in tz
 
             st["kol s nosičem"] += 1

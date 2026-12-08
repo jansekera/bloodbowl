@@ -13,10 +13,14 @@ kola), S2 = logs[i+2] (začátek N+1), E2 = logs[i+3] (konec N+1).
 Výstup: JSONL.gz, jeden objekt na kolo. Analýza je zvlášť (analyze.py),
 aby se dala iterovat bez přepočtu korpusu.
 """
-import glob, gzip, json, math, sys
+import glob
+import gzip
+import json
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import load, players, threatens, adj, STANDING
 from diag_exposure_scan_20260812 import Board, predictors
+from diag_rules_checks_20260812 import STANDING, adj, load, players, threatens
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

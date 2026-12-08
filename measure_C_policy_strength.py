@@ -10,7 +10,9 @@ Parametry přes env:
   C_BLENDS  (default "0.0,0.3")  čárkou oddělené úrovně policy_blend
 Dlouhý test: C_GAMES=120 venv/bin/python3 measure_C_policy_strength.py
 """
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 from multiprocessing import Pool

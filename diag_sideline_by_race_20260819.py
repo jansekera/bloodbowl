@@ -5,8 +5,10 @@ Doktrína 15.5 je dnes rasově slepá. Otázka: liší se cena za nosiče u lajn
 podle toho, kdo stojí proti nám? Měří se ZTRÁTA MÍČE V SOUPEŘOVĚ NÁSLEDUJÍCÍM
 KOLE podle vzdálenosti našeho nosiče od postranní čáry na konci NAŠEHO kola.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter, defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

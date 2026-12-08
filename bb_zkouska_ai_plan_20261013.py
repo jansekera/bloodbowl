@@ -23,6 +23,7 @@ TADY = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TADY)
 sys.path.insert(0, os.path.join(TADY, "engine", "build"))
 import bb_engine as bb  # noqa: E402
+
 import bb_kontrola_tahu as kt  # noqa: E402
 import bb_play_session_20261012 as ps  # noqa: E402
 import bb_zkouska_ai_plan_20261006 as z6  # noqa: E402

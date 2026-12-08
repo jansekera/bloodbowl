@@ -2,7 +2,10 @@
 Porovná entropii/koncentraci visit-distribuce při 100 vs 400 (vs 800) sims.
 Pokud H klesá a top-1 mass roste s sims → plochý cíl je artefakt podsimulování (fixovatelné).
 Pokud H zůstává ~uniformní i s víc sims → value nerozlišuje akce (hlubší, value-drift)."""
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

@@ -3,7 +3,10 @@ Nález: heuristické priory v macro_mcts se počítají JEN když je nahraná po
 (macro_mcts.cpp:214). Strop 1/3/4 běžely BEZ policy → uniformní priory → uměle plochý cíl.
 A/B: stejné hry, jednou bez policy (uniform priory = jako předtím), jednou s policy
 (heuristické priory aktivní = jako trénink). Dirichlet 0.3 + C=2.0 jsou v obou (hardcoded)."""
-import sys, math, statistics as st
+import math
+import statistics as st
+import sys
+
 sys.path.insert(0, 'engine/build')
 sys.path.insert(0, 'python')
 import bb_engine

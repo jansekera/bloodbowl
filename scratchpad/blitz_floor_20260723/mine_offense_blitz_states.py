@@ -18,7 +18,10 @@ Output: C++-pasteable snapshot blocks, most-promising first (ranked by
 marker count on carrier + assist availability), written to
 candidate_states.txt.
 """
-import gzip, json, glob, os
+import glob
+import gzip
+import json
+import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = "/home/jan/claude/bloodbowl"

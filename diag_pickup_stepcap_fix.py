@@ -20,8 +20,8 @@ recent landed change.
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -66,7 +66,7 @@ total = wins + draws + losses
 print(f"\n=== MIRROR gate champion vs champion  pickup-stepcap-fix  n={total} (of {N} requested) ===", flush=True)
 print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
       f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-print(f"  Compare to pre-fix reference (diag_blitz_tentacles_hang_fix_150, N=150): "
-      f"46.6% draws, 30.4% home win, 23.0% home loss (n=148).", flush=True)
-print(f"  This fix is narrow/rare-trigger (only high-MA pickers at distance 9-11) -- "
-      f"main check is no crash/regression, draw-rate shouldn't move much.", flush=True)
+print("  Compare to pre-fix reference (diag_blitz_tentacles_hang_fix_150, N=150): "
+      "46.6% draws, 30.4% home win, 23.0% home loss (n=148).", flush=True)
+print("  This fix is narrow/rare-trigger (only high-MA pickers at distance 9-11) -- "
+      "main check is no crash/regression, draw-rate shouldn't move much.", flush=True)

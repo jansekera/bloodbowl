@@ -14,7 +14,10 @@
 # ⚠️ Korpus je Z PREDDNESNIHO enginu: obrance s Wrestle ho pouzival VZDY
 # (volba pribyla 24.08.) a BOTH_DOWN jeste odsouval (N8). Cetnosti tedy plati,
 # vysledky jsou "jak to dopadalo PRED opravou".
-import gzip, json, glob, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
 
 FACE = {0: 'ATTACKER_DOWN', 1: 'BOTH_DOWN', 2: 'PUSHED',

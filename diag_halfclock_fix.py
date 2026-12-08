@@ -31,8 +31,8 @@ simple and fast).
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -53,6 +53,7 @@ if not Path(POLICY_PATH).exists():
 # --- Part 1: small direct sample for game-length / turn-count sanity ---
 print("\n--- game-length sanity sample (n=5, single-process, direct simulate_game_logged) ---", flush=True)
 import bb_engine
+
 hr = bb_engine.get_developed_roster("Human", TV)
 ar = bb_engine.get_developed_roster("Orc", TV)
 max_actions_hits = 0

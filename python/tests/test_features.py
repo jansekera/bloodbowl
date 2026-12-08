@@ -5,7 +5,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from blood_bowl.features import NUM_FEATURES, extract_features
 
 

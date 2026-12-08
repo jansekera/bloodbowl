@@ -13,8 +13,9 @@ methodology as evidence/fable_replay_mining_findings.md (macro one-hot order:
 f14=ball-on-ground, per feature_extractor.cpp).
 """
 import sys
-import numpy as np
 from collections import Counter
+
+import numpy as np
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 import bb_engine
@@ -100,6 +101,6 @@ print(f"  Of those, CAGE actually chosen (top visit fraction): {cage_chosen_tota
 print(f"\nDecisions immediately following a chosen PICKUP (same perspective): {after_pickup_total}")
 print(f"  Of those, CAGE was in the candidate list: {after_pickup_cage_available} "
       f"({100*after_pickup_cage_available/max(1,after_pickup_total):.1f}%)")
-print(f"  Macro actually chosen right after PICKUP:")
+print("  Macro actually chosen right after PICKUP:")
 for name, cnt in after_pickup_chosen.most_common():
     print(f"    {name}: {cnt} ({100*cnt/max(1,after_pickup_total):.1f}%)")

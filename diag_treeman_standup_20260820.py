@@ -1,7 +1,11 @@
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0,'/home/jan/claude/bloodbowl')
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
+
 STANDING=0
 st=Counter()
 for path in sorted(glob.glob('corpus_baseline_20260819_data/*.json.gz')):

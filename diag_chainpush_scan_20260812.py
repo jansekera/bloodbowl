@@ -29,8 +29,12 @@ Pravidla zrcadlí engine (čteno jako specifikace):
 Korpus: diag_replay_mine_20260811{,b,c}_data (home=dwarf, away=skaven,
 snapshot = stav NA ZAČÁTKU kola => všichni naši jsou "volní").
 """
-import gzip, json, glob, os, sys
-from collections import deque, Counter
+import glob
+import gzip
+import json
+import os
+import sys
+from collections import Counter, deque
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CORPORA = ["diag_replay_mine_20260811_data",
@@ -409,12 +413,12 @@ def main():
                 sum_any_esc_p += b["esc"]["p"]
 
     print(f"hry: {n_games}, naše kola: {n_turns}")
-    print(f"\n== NEVYUŽITÉ DVOJICE (feasible vzor, <=2 dostavovaná těla) ==")
+    print("\n== NEVYUŽITÉ DVOJICE (feasible vzor, <=2 dostavovaná těla) ==")
     print(f"  s kladným TEMPEM:   {tot_pairs_tempo}  ({tot_pairs_tempo/n_turns:.2f}/kolo)")
     print(f"    rozpad podle dostavovaných těl (všechny páry): {dict(fill_dist_pairs)}")
     print(f"  s únikem KOHOKOLI:  {tot_pairs_aesc}  ({tot_pairs_aesc/n_turns:.2f}/kolo)")
     print(f"  s únikem NOSIČE:    {tot_pairs_cesc}  ({tot_pairs_cesc/n_turns:.3f}/kolo)")
-    print(f"\n== TEMPO (best-per-turn, jen 1 využitá příležitost za kolo) ==")
+    print("\n== TEMPO (best-per-turn, jen 1 využitá příležitost za kolo) ==")
     print(f"  kol s >=1 příležitostí: {n_turns_with_tempo} ({100*n_turns_with_tempo/n_turns:.1f} %)")
     print(f"  RAW pole vpřed/kolo:    {sum_best_raw/n_turns:.3f}")
     print(f"  EV (x P_push)/kolo:     {sum_best_ev/n_turns:.3f}")
@@ -427,13 +431,13 @@ def main():
     print(f"  vyžaduje rozbít klec:      {cage_break_n} z {n_turns_with_tempo}")
     print(f"  bloker s Frenzy:           {frenzy_n} z {n_turns_with_tempo}")
     print(f"  beneficientem sám filler:  {benef_filler_n} z {n_turns_with_tempo}")
-    print(f"\n== PODLE SOUPEŘE (best-per-turn) ==")
+    print("\n== PODLE SOUPEŘE (best-per-turn) ==")
     print(f"  {'soupeř':<10}{'kol':>6}{'EV tempo/kolo':>15}{'RAW/kolo':>10}"
           f"{'únik nosiče/10 kol':>20}{'vážené':>8}")
     for race, (nt, sev, sraw, cg, cp) in sorted(by_race.items()):
         print(f"  {race:<10}{nt:>6}{sev/nt:>15.3f}{sraw/nt:>10.3f}"
               f"{10*cg/nt:>20.2f}{10*cp/nt:>8.2f}")
-    print(f"\n== ÚNIK ==")
+    print("\n== ÚNIK ==")
     print(f"  kol, kdy nosič stojí v >=1 TZ: {n_turns_carrier_marked} "
           f"({100*n_turns_carrier_marked/n_turns:.1f} % kol)")
     print(f"  kol s únikem nosiče (geometricky): {n_turns_carrier_esc} "
