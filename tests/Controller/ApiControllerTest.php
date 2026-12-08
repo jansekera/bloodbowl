@@ -40,20 +40,20 @@ final class ApiControllerTest extends TestCase
     {
         $data = $this->captureJson(fn() => $this->controller->getRaces());
 
-        $this->assertArrayHasKey('data', $data);
-        $this->assertArrayHasKey('_links', $data);
-        $this->assertCount(26, $data['data']);
+        self::assertArrayHasKey('data', $data);
+        self::assertArrayHasKey('_links', $data);
+        self::assertCount(26, $data['data']);
 
         $names = array_column($data['data'], 'name');
-        $this->assertContains('Human', $names);
-        $this->assertContains('Orc', $names);
-        $this->assertContains('Skaven', $names);
-        $this->assertContains('Dwarf', $names);
-        $this->assertContains('Wood Elf', $names);
-        $this->assertContains('Chaos', $names);
-        $this->assertContains('Undead', $names);
-        $this->assertContains('Lizardmen', $names);
-        $this->assertContains('Dark Elf', $names);
+        self::assertContains('Human', $names);
+        self::assertContains('Orc', $names);
+        self::assertContains('Skaven', $names);
+        self::assertContains('Dwarf', $names);
+        self::assertContains('Wood Elf', $names);
+        self::assertContains('Chaos', $names);
+        self::assertContains('Undead', $names);
+        self::assertContains('Lizardmen', $names);
+        self::assertContains('Dark Elf', $names);
     }
 
     public function testGetRacesIncludesPositionals(): void
@@ -61,10 +61,10 @@ final class ApiControllerTest extends TestCase
         $data = $this->captureJson(fn() => $this->controller->getRaces());
 
         // P100: dřív smyčka nad prázdným seznamem ras prošla bez tvrzení.
-        $this->assertNotEmpty($data['data']);
+        self::assertNotEmpty($data['data']);
         foreach ($data['data'] as $race) {
-            $this->assertArrayHasKey('positionals', $race);
-            $this->assertNotEmpty($race['positionals'], "Race {$race['name']} should have positionals");
+            self::assertArrayHasKey('positionals', $race);
+            self::assertNotEmpty($race['positionals'], "Race {$race['name']} should have positionals");
         }
     }
 
@@ -72,14 +72,14 @@ final class ApiControllerTest extends TestCase
     {
         $data = $this->captureJson(fn() => $this->controller->getSkills());
 
-        $this->assertArrayHasKey('data', $data);
-        $this->assertArrayHasKey('_links', $data);
-        $this->assertGreaterThanOrEqual(30, count($data['data']));
+        self::assertArrayHasKey('data', $data);
+        self::assertArrayHasKey('_links', $data);
+        self::assertGreaterThanOrEqual(30, count($data['data']));
 
         $first = $data['data'][0];
-        $this->assertArrayHasKey('id', $first);
-        $this->assertArrayHasKey('name', $first);
-        $this->assertArrayHasKey('category', $first);
-        $this->assertArrayHasKey('description', $first);
+        self::assertArrayHasKey('id', $first);
+        self::assertArrayHasKey('name', $first);
+        self::assertArrayHasKey('category', $first);
+        self::assertArrayHasKey('description', $first);
     }
 }

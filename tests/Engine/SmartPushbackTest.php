@@ -42,8 +42,8 @@ final class SmartPushbackTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
-        $this->assertNull($result->getNewState()->requirePlayer(2)->getPosition());
+        self::assertContains('crowd_surf', $types);
+        self::assertNull($result->getNewState()->requirePlayer(2)->getPosition());
     }
 
     /**
@@ -75,8 +75,8 @@ final class SmartPushbackTest extends TestCase
         // Between (11,7) and (11,6) both have 2 TZs → tiebreak by sideline distance
         // (11,7) is min(7, 14-7)=7 from sideline, (11,6) is min(6, 14-6)=6 from sideline
         // Picks (11,6) — closer to sideline
-        $this->assertEquals(11, $defPos->getX());
-        $this->assertEquals(6, $defPos->getY());
+        self::assertEquals(11, $defPos->getX());
+        self::assertEquals(6, $defPos->getY());
     }
 
     /**
@@ -100,8 +100,8 @@ final class SmartPushbackTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertEquals(11, $defPos->getX());
-        $this->assertEquals(2, $defPos->getY());
+        self::assertEquals(11, $defPos->getX());
+        self::assertEquals(2, $defPos->getY());
     }
 
     /**
@@ -128,7 +128,7 @@ final class SmartPushbackTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
+        self::assertContains('crowd_surf', $types);
     }
 
     /**
@@ -154,8 +154,8 @@ final class SmartPushbackTest extends TestCase
         // All three squares (11,7), (11,6), (11,8) have 1 TZ each from player 3.
         // Equal TZs → SideStep picks first in sort order (no sideline tiebreak in SideStep path).
         // Just verify defender ended up on one of the valid push squares.
-        $this->assertEquals(11, $defPos->getX());
-        $this->assertContains($defPos->getY(), [6, 7, 8]);
+        self::assertEquals(11, $defPos->getX());
+        self::assertContains($defPos->getY(), [6, 7, 8]);
     }
 
     /**
@@ -178,14 +178,14 @@ final class SmartPushbackTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertNotContains('crowd_surf', $types);
 
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertEquals(14, $defPos->getX());
+        self::assertEquals(14, $defPos->getX());
         // No TZs at any square → tiebreak by sideline
         // (14,7)=min(7,7)=7, (14,6)=min(6,8)=6, (14,8)=min(8,6)=6
         // (14,6) and (14,8) both have sideline distance 6. First in sort wins.
         // usort is not stable, but both are equally close. Either is valid.
-        $this->assertContains($defPos->getY(), [6, 8]);
+        self::assertContains($defPos->getY(), [6, 8]);
     }
 }

@@ -61,15 +61,15 @@ final class PlayerRepositoryTest extends TestCase
             'av' => 8,
         ]);
 
-        $this->assertGreaterThan(0, $player->getId());
-        $this->assertSame('Bob the Lineman', $player->getName());
-        $this->assertSame(1, $player->getNumber());
-        $this->assertSame(6, $player->getStats()->getMovement());
+        self::assertGreaterThan(0, $player->getId());
+        self::assertSame('Bob the Lineman', $player->getName());
+        self::assertSame(1, $player->getNumber());
+        self::assertSame(6, $player->getStats()->getMovement());
 
         $found = $this->repository->findById($player->getId());
-        $this->assertNotNull($found);
-        $this->assertSame('Bob the Lineman', $found->getName());
-        $this->assertNotNull($found->getPositionalName());
+        self::assertNotNull($found);
+        self::assertSame('Bob the Lineman', $found->getName());
+        self::assertNotNull($found->getPositionalName());
     }
 
     public function testFindByTeamId(): void
@@ -90,15 +90,15 @@ final class PlayerRepositoryTest extends TestCase
         ]);
 
         $players = $this->repository->findByTeamId($this->teamId);
-        $this->assertCount(2, $players);
+        self::assertCount(2, $players);
         // Should be ordered by number
-        $this->assertSame(1, $players[0]->getNumber());
-        $this->assertSame(2, $players[1]->getNumber());
+        self::assertSame(1, $players[0]->getNumber());
+        self::assertSame(2, $players[1]->getNumber());
     }
 
     public function testGetNextNumber(): void
     {
-        $this->assertSame(1, $this->repository->getNextNumber($this->teamId));
+        self::assertSame(1, $this->repository->getNextNumber($this->teamId));
 
         $this->repository->save([
             'team_id' => $this->teamId,
@@ -108,12 +108,12 @@ final class PlayerRepositoryTest extends TestCase
             'ma' => 6, 'st' => 3, 'ag' => 3, 'av' => 8,
         ]);
 
-        $this->assertSame(2, $this->repository->getNextNumber($this->teamId));
+        self::assertSame(2, $this->repository->getNextNumber($this->teamId));
     }
 
     public function testCountByPositionalTemplate(): void
     {
-        $this->assertSame(0, $this->repository->countByPositionalTemplate($this->teamId, $this->templateId));
+        self::assertSame(0, $this->repository->countByPositionalTemplate($this->teamId, $this->templateId));
 
         $this->repository->save([
             'team_id' => $this->teamId,
@@ -123,12 +123,12 @@ final class PlayerRepositoryTest extends TestCase
             'ma' => 6, 'st' => 3, 'ag' => 3, 'av' => 8,
         ]);
 
-        $this->assertSame(1, $this->repository->countByPositionalTemplate($this->teamId, $this->templateId));
+        self::assertSame(1, $this->repository->countByPositionalTemplate($this->teamId, $this->templateId));
     }
 
     public function testCountActive(): void
     {
-        $this->assertSame(0, $this->repository->countActive($this->teamId));
+        self::assertSame(0, $this->repository->countActive($this->teamId));
 
         $player = $this->repository->save([
             'team_id' => $this->teamId,
@@ -138,10 +138,10 @@ final class PlayerRepositoryTest extends TestCase
             'ma' => 6, 'st' => 3, 'ag' => 3, 'av' => 8,
         ]);
 
-        $this->assertSame(1, $this->repository->countActive($this->teamId));
+        self::assertSame(1, $this->repository->countActive($this->teamId));
 
         $this->repository->updateStatus($player->getId(), 'retired');
-        $this->assertSame(0, $this->repository->countActive($this->teamId));
+        self::assertSame(0, $this->repository->countActive($this->teamId));
     }
 
     public function testAddStartingSkills(): void
@@ -162,9 +162,9 @@ final class PlayerRepositoryTest extends TestCase
         $this->repository->addStartingSkills($player->getId(), [$blockId]);
 
         $found = $this->repository->findById($player->getId());
-        $this->assertNotNull($found);
-        $this->assertCount(1, $found->getSkills());
-        $this->assertSame('Block', $found->getSkills()[0]->getName());
+        self::assertNotNull($found);
+        self::assertCount(1, $found->getSkills());
+        self::assertSame('Block', $found->getSkills()[0]->getName());
     }
 
     protected function tearDown(): void

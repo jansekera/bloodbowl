@@ -78,8 +78,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($r->getNewState()->getBall()->isHeld(), 'fixtura: Pro prehoz zvedani probehl');
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
+        self::assertTrue($r->getNewState()->getBall()->isHeld(), 'fixtura: Pro prehoz zvedani probehl');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
     }
 
     public function testProPriChytaniSeZapiseJakoPouzity(): void
@@ -93,8 +93,8 @@ final class ProSureFeetRulesTest extends TestCase
 
         $r = $ball->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertTrue($r['success'], 'fixtura: Pro prehoz chytani probehl');
-        $this->assertTrue($r['state']->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
+        self::assertTrue($r['success'], 'fixtura: Pro prehoz chytani probehl');
+        self::assertTrue($r['state']->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
     }
 
     public function testProPriPrihravceSeZapiseJakoPouzity(): void
@@ -109,8 +109,8 @@ final class ProSureFeetRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller(array_merge([3, 4, 4], array_fill(0, 20, 4)))))
             ->resolve($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 9, 'targetY' => 5]);
 
-        $this->assertCount(1, $this->proUdalosti($r->getEvents()), 'fixtura: Pro se pouzil');
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
+        self::assertCount(1, $this->proUdalosti($r->getEvents()), 'fixtura: Pro se pouzil');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: Pro 1x za kolo');
     }
 
     // ================= Pro: kostka nejvys 1x prehozena (po skill prehozu uz ne) =================
@@ -128,8 +128,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
-        $this->assertTrue($r->isTurnover());
+        self::assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
+        self::assertTrue($r->isTurnover());
     }
 
     public function testProNeniPoPrehozuCatch(): void
@@ -143,8 +143,8 @@ final class ProSureFeetRulesTest extends TestCase
 
         $r = $ball->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertSame([], $this->proUdalosti($r['events']), 'r. 926: kostka nejvys 1x prehozena');
-        $this->assertFalse($r['success']);
+        self::assertSame([], $this->proUdalosti($r['events']), 'r. 926: kostka nejvys 1x prehozena');
+        self::assertFalse($r['success']);
     }
 
     public function testProNeniPoPrehozuPass(): void
@@ -159,7 +159,7 @@ final class ProSureFeetRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller(array_merge([3, 3], array_fill(0, 20, 4)))))
             ->resolve($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 9, 'targetY' => 5]);
 
-        $this->assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
+        self::assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
     }
 
     public function testProNeniPoPrehozuDodge(): void
@@ -174,8 +174,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
-        $this->assertTrue($r->isTurnover());
+        self::assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
+        self::assertTrue($r->isTurnover());
     }
 
     public function testProNeniPoPrehozuSureFeet(): void
@@ -190,8 +190,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 10, 'y' => 7,
         ]);
 
-        $this->assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
-        $this->assertTrue($r->isTurnover());
+        self::assertSame([], $this->proUdalosti($r->getEvents()), 'r. 926: kostka nejvys 1x prehozena');
+        self::assertTrue($r->isTurnover());
     }
 
     public function testInteraktivneProNeniNabidnutPoPrehozuDodge(): void
@@ -205,8 +205,8 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 8]);
 
-        $this->assertNull($r->getNewState()->getPendingReroll(), 'r. 926: po Dodge uz zadny prehoz');
-        $this->assertTrue($r->isTurnover());
+        self::assertNull($r->getNewState()->getPendingReroll(), 'r. 926: po Dodge uz zadny prehoz');
+        self::assertTrue($r->isTurnover());
     }
 
     // ================= Pro: po Pro uz tymovy prehoz kostky ne =================
@@ -223,8 +223,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($r->isTurnover(), 'r. 926: kostka uz byla prehozena Pro');
-        $this->assertFalse($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
+        self::assertTrue($r->isTurnover(), 'r. 926: kostka uz byla prehozena Pro');
+        self::assertFalse($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
     }
 
     public function testPoNeuspesnemProTymovyPrehozPrehazujeHodPro(): void
@@ -240,11 +240,11 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($r->isTurnover(), 'r. 8386-8387: tymovy prehoz jde na hod Pro, ne na uhyb');
+        self::assertTrue($r->isTurnover(), 'r. 8386-8387: tymovy prehoz jde na hod Pro, ne na uhyb');
         $pro = $this->proUdalosti($r->getEvents());
-        $this->assertCount(2, $pro);
-        $this->assertSame([3, 4], [$pro[0]['proRoll'], $pro[1]['proRoll']]);
-        $this->assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
+        self::assertCount(2, $pro);
+        self::assertSame([3, 4], [$pro[0]['proRoll'], $pro[1]['proRoll']]);
+        self::assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
     }
 
     public function testPozitivniKontrolaTymovyPrehozHoduProPakUspesnyUhyb(): void
@@ -258,8 +258,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($r->isSuccess());
-        $this->assertSame(8, $r->getNewState()->requirePlayer(1)->requirePosition()->getY());
+        self::assertTrue($r->isSuccess());
+        self::assertSame(8, $r->getNewState()->requirePlayer(1)->requirePosition()->getY());
     }
 
     public function testInteraktivnePoUspesnemProNeniNabidnutTymovyPrehoz(): void
@@ -272,12 +272,12 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([2, 4, 1, 1, 1]));
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
-        $this->assertNotNull($r->getNewState()->getPendingReroll());
+        self::assertNotNull($r->getNewState()->getPendingReroll());
 
         $r2 = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
 
-        $this->assertNull($r2->getNewState()->getPendingReroll(), 'r. 926: kostka uz byla prehozena Pro');
-        $this->assertTrue($r2->isTurnover());
+        self::assertNull($r2->getNewState()->getPendingReroll(), 'r. 926: kostka uz byla prehozena Pro');
+        self::assertTrue($r2->isTurnover());
     }
 
     // ================= Pro: 1x za KAZDE kolo, i souperovo =================
@@ -291,7 +291,7 @@ final class ProSureFeetRulesTest extends TestCase
 
         $souperovo = $state->resetPlayersForNewTurn(TeamSide::AWAY);
 
-        $this->assertFalse($souperovo->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: "once per turn" = kazde kolo');
+        self::assertFalse($souperovo->requirePlayer(1)->isProUsedThisTurn(), 'r. 8381: "once per turn" = kazde kolo');
     }
 
     // ================= Pro na bloku: prehazuji se VSECHNY kostky =================
@@ -313,7 +313,7 @@ final class ProSureFeetRulesTest extends TestCase
 
         $r2 = $resolver->resolve($r->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'pro']);
 
-        $this->assertSame(
+        self::assertSame(
             [BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_DOWN],
             $r2->getNewState()->requirePendingBlock()->getFaces(),
             'r. 919-924: prehoz bloku = vsechny kostky',
@@ -328,7 +328,7 @@ final class ProSureFeetRulesTest extends TestCase
 
         $r2 = $resolver->resolve($r->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'pro']);
 
-        $this->assertFalse($r2->getNewState()->requirePendingBlock()->isTeamRerollAvailable(), 'r. 926');
+        self::assertFalse($r2->getNewState()->requirePendingBlock()->isTeamRerollAvailable(), 'r. 926');
     }
 
     public function testBlokPoTymovemPrehozuNeniPro(): void
@@ -339,7 +339,7 @@ final class ProSureFeetRulesTest extends TestCase
 
         $r2 = $resolver->resolve($r->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'team']);
 
-        $this->assertFalse($r2->getNewState()->requirePendingBlock()->isProAvailable(), 'r. 926');
+        self::assertFalse($r2->getNewState()->requirePendingBlock()->isProAvailable(), 'r. 926');
     }
 
     public function testBlokPoNeuspesnemProTymovyPrehozPrehazujeHodPro(): void
@@ -350,14 +350,14 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver->setInteractiveBlocks(true);
         $r = $resolver->resolve($this->blokState(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $r2 = $resolver->resolve($r->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'pro']);
-        $this->assertTrue($r2->getNewState()->requirePendingBlock()->isTeamRerollAvailable(), 'r. 8387: hod Pro jde prehodit');
+        self::assertTrue($r2->getNewState()->requirePendingBlock()->isTeamRerollAvailable(), 'r. 8387: hod Pro jde prehodit');
 
         $r3 = $resolver->resolve($r2->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'team']);
 
         $pending = $r3->getNewState()->requirePendingBlock();
-        $this->assertSame([BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_DOWN], $pending->getFaces());
-        $this->assertFalse($pending->isTeamRerollAvailable());
-        $this->assertFalse($pending->isProAvailable());
+        self::assertSame([BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_DOWN], $pending->getFaces());
+        self::assertFalse($pending->isTeamRerollAvailable());
+        self::assertFalse($pending->isProAvailable());
     }
 
     // ================= Sure Feet: 1x za kolo =================
@@ -374,7 +374,7 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 11, 'y' => 7,
         ]);
 
-        $this->assertTrue($r->isTurnover(), 'r. 8540-8541: Sure Feet jen 1x za kolo');
+        self::assertTrue($r->isTurnover(), 'r. 8540-8541: Sure Feet jen 1x za kolo');
     }
 
     public function testSureFeetPouzitiPretrvaDoDalsiAkceAObnoviSeNaZacatkuKola(): void
@@ -387,11 +387,11 @@ final class ProSureFeetRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 2])))->resolve($state, ActionType::MOVE, [
             'playerId' => 1, 'x' => 10, 'y' => 7,
         ]);
-        $this->assertTrue($r->isSuccess(), 'fixtura: Sure Feet zachranil GFI');
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->isSureFeetUsedThisTurn());
+        self::assertTrue($r->isSuccess(), 'fixtura: Sure Feet zachranil GFI');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isSureFeetUsedThisTurn());
 
         $noveKolo = $r->getNewState()->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertFalse($noveKolo->requirePlayer(1)->isSureFeetUsedThisTurn());
+        self::assertFalse($noveKolo->requirePlayer(1)->isSureFeetUsedThisTurn());
     }
 
     // ================= Review 18.09.: interaktivni volba musi byt nabidnuta =================
@@ -416,7 +416,7 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($this->uhybState([SkillName::Pro]), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
         $r2 = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
-        $this->assertFalse($r2->getNewState()->requirePendingReroll()->isProAvailable(), 'fixtura: Pro uz neni nabidnut');
+        self::assertFalse($r2->getNewState()->requirePendingReroll()->isProAvailable(), 'fixtura: Pro uz neni nabidnut');
 
         $this->expectException(\InvalidArgumentException::class);
         $resolver->resolve($r2->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
@@ -427,7 +427,7 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([2, 5, 6]));
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($this->uhybState([]), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
-        $this->assertFalse($r->getNewState()->requirePendingReroll()->isProAvailable(), 'fixtura: hrac nema Pro');
+        self::assertFalse($r->getNewState()->requirePendingReroll()->isProAvailable(), 'fixtura: hrac nema Pro');
 
         $this->expectException(\InvalidArgumentException::class);
         $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
@@ -438,7 +438,7 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([2, 6]));
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($this->uhybState([SkillName::Pro], rerolls: 0), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
-        $this->assertFalse($r->getNewState()->requirePendingReroll()->isTeamRerollAvailable(), 'fixtura: zadny tymovy prehoz');
+        self::assertFalse($r->getNewState()->requirePendingReroll()->isTeamRerollAvailable(), 'fixtura: zadny tymovy prehoz');
 
         $this->expectException(\InvalidArgumentException::class);
         $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
@@ -454,8 +454,8 @@ final class ProSureFeetRulesTest extends TestCase
         $r2 = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
         $r3 = $resolver->resolve($r2->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertTrue($r3->isTurnover());
-        $this->assertSame([2, 3], array_column($this->proUdalosti(array_merge($r2->getEvents(), $r3->getEvents())), 'proRoll'));
+        self::assertTrue($r3->isTurnover());
+        self::assertSame([2, 3], array_column($this->proUdalosti(array_merge($r2->getEvents(), $r3->getEvents())), 'proRoll'));
     }
 
     public function testInteraktivneGfiPoNeuspesnemProTymovyPrehozPrehazujeHodPro(): void
@@ -469,11 +469,11 @@ final class ProSureFeetRulesTest extends TestCase
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 10, 'y' => 7]);
         $r2 = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
-        $this->assertTrue($r2->getNewState()->requirePendingReroll()->isProFailed());
+        self::assertTrue($r2->getNewState()->requirePendingReroll()->isProFailed());
         $r3 = $resolver->resolve($r2->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertTrue($r3->isSuccess());
-        $this->assertSame(10, $r3->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertTrue($r3->isSuccess());
+        self::assertSame(10, $r3->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
     // ================= Review 18.09.: Hail Mary musi zapsat tymovy prehoz =================
@@ -493,8 +493,8 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 20, 'targetY' => 5,
         ]);
 
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId(), 'fixtura: chyceno po tymovem prehozu hodu Pro');
-        $this->assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn(), 'r. 8387 + 932: tymovy prehoz se spotrebuje');
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId(), 'fixtura: chyceno po tymovem prehozu hodu Pro');
+        self::assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn(), 'r. 8387 + 932: tymovy prehoz se spotrebuje');
     }
 
     // ================= Review 18.09.: Loner u tymoveho prehozu hodu Pro =================
@@ -511,9 +511,9 @@ final class ProSureFeetRulesTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertCount(1, $this->proUdalosti($r->getEvents()));
-        $this->assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
+        self::assertTrue($r->isTurnover());
+        self::assertCount(1, $this->proUdalosti($r->getEvents()));
+        self::assertTrue($r->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
     }
 
     // ================= Serializace novych priznaku =================
@@ -522,12 +522,12 @@ final class ProSureFeetRulesTest extends TestCase
     {
         $s = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 7, id: 1)->build();
         $p = $s->requirePlayer(1)->withSureFeetUsedThisTurn(true);
-        $this->assertTrue(MatchPlayerDTO::fromArray($p->toArray())->isSureFeetUsedThisTurn());
+        self::assertTrue(MatchPlayerDTO::fromArray($p->toArray())->isSureFeetUsedThisTurn());
 
         $rr = new PendingRerollDTO(\App\Enum\RollType::DODGE, 1, 3, 2, false, true, 5, 6, new \App\DTO\ReplayContext(\App\Enum\ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6], answers: new \App\DTO\ReplayAnswers()), proFailed: true);
-        $this->assertTrue(PendingRerollDTO::fromArray($rr->toArray())->isProFailed());
+        self::assertTrue(PendingRerollDTO::fromArray($rr->toArray())->isProFailed());
 
         $pb = (new PendingBlockDTO(1, 2, [BlockDiceFace::PUSHED], true, false, false, true, true))->withProFailed();
-        $this->assertTrue(PendingBlockDTO::fromArray($pb->toArray())->isProFailed());
+        self::assertTrue(PendingBlockDTO::fromArray($pb->toArray())->isProFailed());
     }
 }

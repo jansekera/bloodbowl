@@ -47,11 +47,11 @@ final class WrestleTurnoverTest extends TestCase
         $state = $this->wrestleState(attackerCarriesBall: false);
 
         // SEBEKONTROLA FIXTURY: obránce Wrestle MÁ a útočník míč NEMÁ.
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(2)->hasSkill(SkillName::Wrestle),
             'fixtura je vadná: nikdo nemá Wrestle, větev se nespustí',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $state->getBall()->isHeld(),
             'fixtura je vadná: míč někdo drží, tohle není ten případ',
         );
@@ -65,15 +65,15 @@ final class WrestleTurnoverTest extends TestCase
 
         // SEBEKONTROLA VÝSLEDKU: Wrestle se OPRAVDU spustil.
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'wrestle',
             $types,
             'Wrestle se nespustil -- test neměří, co má',
         );
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
 
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'Placed Prone bez míče turnover NENÍ (r. 8677-8678)',
         );
@@ -84,7 +84,7 @@ final class WrestleTurnoverTest extends TestCase
         // ⭐ Druhá půlka páru -- a právě tahle vada tam byla.
         $state = $this->wrestleState(attackerCarriesBall: true);
 
-        $this->assertSame(
+        self::assertSame(
             1,
             $state->getBall()->getCarrierId(),
             'fixtura je vadná: míč nenese aktivní hráč, pár nic neměří',
@@ -97,9 +97,9 @@ final class WrestleTurnoverTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wrestle', $types, 'Wrestle se nespustil');
+        self::assertContains('wrestle', $types, 'Wrestle se nespustil');
 
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'aktivní hráč s míčem jde na zem -- to turnover JE (r. 8677-8678)',
         );

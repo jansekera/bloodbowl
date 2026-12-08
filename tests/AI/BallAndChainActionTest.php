@@ -54,32 +54,32 @@ final class BallAndChainActionTest extends TestCase
             $rules->getAvailableActions($state),
             fn(array $a) => ($a['playerId'] ?? null) === 1,
         ));
-        $this->assertNotSame([], $offered, 'fixtura je vadná: hráč nemá co hrát');
+        self::assertNotSame([], $offered, 'fixtura je vadná: hráč nemá co hrát');
         // ⚠️ UPRAVENO 11.09.2026 (PHP25): od zavedení volby „nic nedělat" je
         //    v nabídce i `stand_pat` — a to je správně, pravidla r. 414-427
         //    nechávají aktivaci dobrovolnou i pro Ball & Chain. Fixtura tedy
         //    hlídá, že se NENABÍZÍ nic TŘETÍHO (žádný blok, pohyb, blitz),
         //    a že B&C v nabídce je.
         $offeredTypes = array_column($offered, 'type');
-        $this->assertContains(
+        self::assertContains(
             ActionType::BALL_AND_CHAIN->value,
             $offeredTypes,
             'fixtura je vadná: B&C akce se nenabízí',
         );
-        $this->assertSame([], array_values(array_diff($offeredTypes, [
+        self::assertSame([], array_values(array_diff($offeredTypes, [
             ActionType::BALL_AND_CHAIN->value,
             ActionType::STAND_PAT->value,
         ])), 'fixtura je vadná: nabízí se i něco jiného než B&C a volba nehrát');
 
         $decision = (new GreedyAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
-        $this->assertArrayHasKey(
+        self::assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
+        self::assertArrayHasKey(
             'playerId',
             $decision['params'],
             'bez playerId spadne handler na "Player not found"',
         );
-        $this->assertSame(1, $decision['params']['playerId']);
+        self::assertSame(1, $decision['params']['playerId']);
     }
 
     public function testLearningGivesBallAndChainActionAPlayerId(): void
@@ -89,9 +89,9 @@ final class BallAndChainActionTest extends TestCase
 
         $decision = (new LearningAICoach(null, 0.0))->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
-        $this->assertArrayHasKey('playerId', $decision['params']);
-        $this->assertSame(1, $decision['params']['playerId']);
+        self::assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
+        self::assertArrayHasKey('playerId', $decision['params']);
+        self::assertSame(1, $decision['params']['playerId']);
     }
 
     public function testBallAndChainActionActuallyResolves(): void
@@ -107,7 +107,7 @@ final class BallAndChainActionTest extends TestCase
 
         $result = $resolver->resolve($state, $decision['action'], $decision['params']);
 
-        $this->assertTrue(
+        self::assertTrue(
             $result->isSuccess(),
             'akce Ball & Chain musí projít resolverem, ne spadnout na výjimku',
         );

@@ -55,8 +55,8 @@ final class DauntlessRulesTest extends TestCase
 
         $rany = $this->rany($this->blok($state, [2, 3, 3]));
 
-        $this->assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8029-8030: rovnost nestačí');
-        $this->assertFalse($rany[0]->getData()['attackerChooses']);
+        self::assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8029-8030: rovnost nestačí');
+        self::assertFalse($rany[0]->getData()['attackerChooses']);
     }
 
     public function testSoucetOJednaVyssiJeUspech(): void
@@ -69,7 +69,7 @@ final class DauntlessRulesTest extends TestCase
 
         $rany = $this->rany($this->blok($state, [3, 3]));
 
-        $this->assertSame(1, $rany[0]->getData()['diceCount'], 'ř. 8030-8033');
+        self::assertSame(1, $rany[0]->getData()['diceCount'], 'ř. 8030-8033');
     }
 
     public function testObranneAsistenceSePrictouAzPoVyrovnaniSily(): void
@@ -85,8 +85,8 @@ final class DauntlessRulesTest extends TestCase
 
         $rany = $this->rany($this->blok($state, [6, 3, 3]));
 
-        $this->assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8033-8035: síla se počítá před asistencemi');
-        $this->assertFalse($rany[0]->getData()['attackerChooses']);
+        self::assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8033-8035: síla se počítá před asistencemi');
+        self::assertFalse($rany[0]->getData()['attackerChooses']);
     }
 
     public function testUtocneAsistenceSePrictouKVyrovnaneSile(): void
@@ -102,8 +102,8 @@ final class DauntlessRulesTest extends TestCase
 
         $rany = $this->rany($this->blok($state, [6, 3, 3]));
 
-        $this->assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8033-8035: asistence se přičtou až potom');
-        $this->assertTrue($rany[0]->getData()['attackerChooses']);
+        self::assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8033-8035: asistence se přičtou až potom');
+        self::assertTrue($rany[0]->getData()['attackerChooses']);
     }
 
     public function testDruhaRanaFrenzyHaziDauntlessZnovu(): void
@@ -118,9 +118,9 @@ final class DauntlessRulesTest extends TestCase
 
         $rany = $this->rany($this->blok($state, [6, 3, 6, 3]));
 
-        $this->assertCount(2, $rany, 'fixtura: po Pushed musí přijít druhá rána Frenzy');
-        $this->assertSame(1, $rany[1]->getData()['diceCount'], 'ř. 8026-8027: skill platí pro každý blok silnějšího soupeře');
-        $this->assertTrue($rany[1]->getData()['attackerChooses']);
+        self::assertCount(2, $rany, 'fixtura: po Pushed musí přijít druhá rána Frenzy');
+        self::assertSame(1, $rany[1]->getData()['diceCount'], 'ř. 8026-8027: skill platí pro každý blok silnějšího soupeře');
+        self::assertTrue($rany[1]->getData()['attackerChooses']);
     }
 
     public function testVMultipleBlockSePorovnavaSeSilouObranceZvysenouODva(): void
@@ -142,8 +142,8 @@ final class DauntlessRulesTest extends TestCase
             ->resolve($state, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
         $rany = $this->rany($r);
 
-        $this->assertCount(2, $rany);
-        $this->assertSame(1, $rany[1]->getData()['diceCount']);
-        $this->assertTrue($rany[1]->getData()['attackerChooses']);
+        self::assertCount(2, $rany);
+        self::assertSame(1, $rany[1]->getData()['diceCount']);
+        self::assertTrue($rany[1]->getData()['attackerChooses']);
     }
 }

@@ -29,18 +29,18 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::STANDING, $player->getState());
-        $this->assertTrue($player->hasMoved());
-        $this->assertEquals(3, $player->getMovementRemaining()); // 6 - 3 = 3
+        self::assertEquals(PlayerState::STANDING, $player->getState());
+        self::assertTrue($player->hasMoved());
+        self::assertEquals(3, $player->getMovementRemaining()); // 6 - 3 = 3
 
         // Check stand_up event
         $standUpEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'stand_up',
         );
-        $this->assertCount(1, $standUpEvents);
+        self::assertCount(1, $standUpEvents);
     }
 
     public function testPronePlayerStandsUpAndMoves(): void
@@ -58,12 +58,12 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 8, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::STANDING, $player->getState());
-        $this->assertEquals(8, $player->getPosition()?->getX());
-        $this->assertEquals(7, $player->getPosition()?->getY());
-        $this->assertTrue($player->hasMoved());
+        self::assertEquals(PlayerState::STANDING, $player->getState());
+        self::assertEquals(8, $player->getPosition()?->getX());
+        self::assertEquals(7, $player->getPosition()?->getY());
+        self::assertTrue($player->hasMoved());
     }
 
     public function testPronePlayerStandUpReducesMovement(): void
@@ -89,15 +89,15 @@ final class StandUpTest extends TestCase
             }
         }
 
-        $this->assertTrue($hasOwnPos, 'Prone player should be able to stand in place');
+        self::assertTrue($hasOwnPos, 'Prone player should be able to stand in place');
         // With 3 MA + 2 GFI, max east = 5+5 = 10
-        $this->assertLessThanOrEqual(10, $maxX);
+        self::assertLessThanOrEqual(10, $maxX);
         // With only 3 MA (no GFI), can reach x=8
         // Verify x=9 requires GFI
         $gfiTargets = array_filter($targets, fn($t) => $t['x'] === 9 && $t['y'] === 7);
         // P100: když pole chybělo, neověřilo se nic.
-        $this->assertNotSame([], $gfiTargets, 'x=9 má být dosažitelné s GFI');
-        $this->assertGreaterThan(0, array_values($gfiTargets)[0]['gfis']);
+        self::assertNotSame([], $gfiTargets, 'x=9 má být dosažitelné s GFI');
+        self::assertGreaterThan(0, array_values($gfiTargets)[0]['gfis']);
     }
 
     public function testPronePlayerLowMAStandUpRollSuccess(): void
@@ -115,17 +115,17 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::STANDING, $player->getState());
-        $this->assertEquals(0, $player->getMovementRemaining());
+        self::assertEquals(PlayerState::STANDING, $player->getState());
+        self::assertEquals(0, $player->getMovementRemaining());
 
         // Check event has roll info
         $events = $result->getEvents();
         $standUpEvent = $events[0];
-        $this->assertEquals('stand_up', $standUpEvent->getType());
-        $this->assertTrue($standUpEvent->getData()['success']);
-        $this->assertEquals(4, $standUpEvent->getData()['roll']);
+        self::assertEquals('stand_up', $standUpEvent->getType());
+        self::assertTrue($standUpEvent->getData()['success']);
+        self::assertEquals(4, $standUpEvent->getData()['roll']);
     }
 
     public function testPronePlayerLowMAStandUpRollFail(): void
@@ -146,19 +146,19 @@ final class StandUpTest extends TestCase
         ]);
 
         // Failed stand-up is NOT a turnover
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::PRONE, $player->getState()); // Still prone
-        $this->assertTrue($player->hasMoved()); // Action done
-        $this->assertTrue($player->hasActed()); // Can't do anything else
+        self::assertEquals(PlayerState::PRONE, $player->getState()); // Still prone
+        self::assertTrue($player->hasMoved()); // Action done
+        self::assertTrue($player->hasActed()); // Can't do anything else
 
         // Check event
         $events = $result->getEvents();
-        $this->assertCount(1, $events);
-        $this->assertEquals('stand_up', $events[0]->getType());
-        $this->assertFalse($events[0]->getData()['success']);
+        self::assertCount(1, $events);
+        self::assertEquals('stand_up', $events[0]->getType());
+        self::assertFalse($events[0]->getData()['success']);
     }
 
     public function testPronePlayerAppearsInAvailableActions(): void
@@ -173,7 +173,7 @@ final class StandUpTest extends TestCase
 
         // MOVE should be available for prone player
         $moveActions = array_filter($actions, fn($a) => $a['type'] === 'move' && ($a['playerId'] ?? null) === 1);
-        $this->assertNotEmpty($moveActions, 'Prone player should have MOVE available');
+        self::assertNotEmpty($moveActions, 'Prone player should have MOVE available');
     }
 
     /**
@@ -190,10 +190,10 @@ final class StandUpTest extends TestCase
         $rules = new RulesEngine();
         $targets = $rules->getValidMoveTargets($state, 1);
 
-        $this->assertEquals([5, 7], [$targets[0]['x'], $targets[0]['y']], 'vstát na místě');
-        $this->assertCount(1 + 24, $targets, 'vstát na místě + 24 polí do vzdálenosti 2');
+        self::assertEquals([5, 7], [$targets[0]['x'], $targets[0]['y']], 'vstát na místě');
+        self::assertCount(1 + 24, $targets, 'vstát na místě + 24 polí do vzdálenosti 2');
         foreach ($targets as $t) {
-            $this->assertSame(count($t['path']), $t['gfis'], 'po vstání pod 3 MA je každý krok GFI');
+            self::assertSame(count($t['path']), $t['gfis'], 'po vstání pod 3 MA je každý krok GFI');
         }
     }
 
@@ -214,10 +214,10 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 7, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertEquals(1, $ball->getCarrierId());
+        self::assertTrue($ball->isHeld());
+        self::assertEquals(1, $ball->getCarrierId());
     }
 
     public function testPronePlayerStandUpWithGFI(): void
@@ -237,9 +237,9 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 8, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(8, $player->getPosition()?->getX());
+        self::assertEquals(8, $player->getPosition()?->getX());
     }
 
     public function testValidateMoveAllowsProneStandInPlace(): void
@@ -254,7 +254,7 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 7,
         ]);
 
-        $this->assertEmpty($errors, 'Prone player should be able to stand in place');
+        self::assertEmpty($errors, 'Prone player should be able to stand in place');
     }
 
     public function testStandingPlayerUnaffected(): void
@@ -272,16 +272,16 @@ final class StandUpTest extends TestCase
             'playerId' => 1, 'x' => 11, 'y' => 7, // 6 squares = full MA
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(11, $player->getPosition()?->getX());
+        self::assertEquals(11, $player->getPosition()?->getX());
 
         // No stand_up events
         $standUpEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'stand_up',
         );
-        $this->assertEmpty($standUpEvents);
+        self::assertEmpty($standUpEvents);
     }
 
     public function testPronePlayerCannotBlock(): void
@@ -297,6 +297,6 @@ final class StandUpTest extends TestCase
 
         // No BLOCK action for prone player
         $blockActions = array_filter($actions, fn($a) => $a['type'] === 'block' && ($a['playerId'] ?? null) === 1);
-        $this->assertEmpty($blockActions, 'Prone player should not be able to block');
+        self::assertEmpty($blockActions, 'Prone player should not be able to block');
     }
 }

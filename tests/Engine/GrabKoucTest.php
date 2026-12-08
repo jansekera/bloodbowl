@@ -65,7 +65,7 @@ final class GrabKoucTest extends TestCase
     private function zvolKostku(GameState $stav, ActionType $akce = ActionType::BLOCK, array $kostky = [3], array $navic = []): ActionResult
     {
         $hod = $this->resolver($kostky)->resolve($stav, $akce, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
+        self::assertNotNull($hod->getNewState()->getPendingBlock(), 'fixtura: čeká volba kostky');
 
         return $this->resolver([3, 3, 3, 3, 3, 3])->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0] + $navic);
     }
@@ -83,14 +83,14 @@ final class GrabKoucTest extends TestCase
         $r = $this->zvolKostku($this->stav());
 
         $otazka = $r->getNewState()->getPendingGrab();
-        $this->assertNotNull($otazka, 'Pushed + Grab + volné pole ⇒ otázka');
-        $this->assertSame([6, 7], $this->pole($r, 2), 'do odpovědi se neodtlačuje');
-        $this->assertSame(
+        self::assertNotNull($otazka, 'Pushed + Grab + volné pole ⇒ otázka');
+        self::assertSame([6, 7], $this->pole($r, 2), 'do odpovědi se neodtlačuje');
+        self::assertSame(
             ['5,6', '5,8', '6,6', '6,8', '7,6', '7,7', '7,8'],
             array_map(static fn($p) => $p->getX() . ',' . $p->getY(), $otazka->getSquares()),
             'ř. 8149-8150: libovolné volné pole vedle obránce',
         );
-        $this->assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r->getNewState()), 'type'));
+        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r->getNewState()), 'type'));
     }
 
     public function testNeDaStandardniOdtlaceni(): void
@@ -98,9 +98,9 @@ final class GrabKoucTest extends TestCase
         $q = $this->zvolKostku($this->stav())->getNewState();
         $r = $this->resolver([3, 3, 3])->resolve($q, ActionType::RESOLVE_GRAB, ['use' => false]);
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
-        $this->assertNull($r->getNewState()->getPendingBlock());
-        $this->assertSame(7, $this->pole($r, 2)[0], 'běžné odtlačení = jedno ze tří polí za obráncem (7,6..8)');
+        self::assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingBlock());
+        self::assertSame(7, $this->pole($r, 2)[0], 'běžné odtlačení = jedno ze tří polí za obráncem (7,6..8)');
     }
 
     public function testAnoSVybranymPolemOdtlaciTam(): void
@@ -108,8 +108,8 @@ final class GrabKoucTest extends TestCase
         $q = $this->zvolKostku($this->stav())->getNewState();
         $r = $this->resolver([3, 3, 3])->resolve($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 6, 'y' => 6]);
 
-        $this->assertSame([6, 6], $this->pole($r, 2), 'kouč vybral pole mimo diagram odtlačení');
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertSame([6, 6], $this->pole($r, 2), 'kouč vybral pole mimo diagram odtlačení');
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testAnoBezPoleNeboSPolemMimoNabidkuSeOdmitne(): void
@@ -117,11 +117,11 @@ final class GrabKoucTest extends TestCase
         $q = $this->zvolKostku($this->stav())->getNewState();
         $engine = new RulesEngine();
 
-        $this->assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true]), 'ano bez pole');
-        $this->assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 5, 'y' => 7]), 'pole útočníka není volné');
-        $this->assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 9, 'y' => 9]), 'pole daleko od obránce');
-        $this->assertSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 6, 'y' => 8]));
-        $this->assertNotSame([], $engine->validate($q, ActionType::END_TURN, []), 'dokud kouč neodpoví, nic jiného nejde');
+        self::assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true]), 'ano bez pole');
+        self::assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 5, 'y' => 7]), 'pole útočníka není volné');
+        self::assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 9, 'y' => 9]), 'pole daleko od obránce');
+        self::assertSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 6, 'y' => 8]));
+        self::assertNotSame([], $engine->validate($q, ActionType::END_TURN, []), 'dokud kouč neodpoví, nic jiného nejde');
     }
 
     public function testVBlitzuSeNeptaGrabNeplati(): void
@@ -129,7 +129,7 @@ final class GrabKoucTest extends TestCase
         // ř. 8148 "only while making a Block Action"
         $r = $this->zvolKostku($this->stav(), ActionType::BLITZ);
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testBezVolnehoPoleSeNeptaGrabNefunguje(): void
@@ -146,7 +146,7 @@ final class GrabKoucTest extends TestCase
         }
         $r = $this->zvolKostku($b->build(), kostky: [3, 3, 3]); // 7 asistencí ⇒ 3 kostky
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testProtiSideStepSeNepta(): void
@@ -154,14 +154,14 @@ final class GrabKoucTest extends TestCase
         // ř. 8151-8153 Grab a Side Step se ruší ⇒ útočník nic nevybírá
         $r = $this->zvolKostku($this->stav(obrance: [SkillName::SideStep]));
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testBezGrabuSeNepta(): void
     {
         $r = $this->zvolKostku($this->stav(utocnik: []));
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testKdyzKostkaNeodtlacujeSeNepta(): void
@@ -169,7 +169,7 @@ final class GrabKoucTest extends TestCase
         // Attacker Down (1)
         $r = $this->zvolKostku($this->stav(), kostky: [1]);
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testAISeNeptaAGrabPlatiAutomaticky(): void
@@ -178,9 +178,9 @@ final class GrabKoucTest extends TestCase
         $r = $this->resolver([3, 3, 3, 3], clovek: false)
             ->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
-        $this->assertNull($r->getNewState()->getPendingBlock());
-        $this->assertNotSame([6, 7], $this->pole($r, 2), 'obránce odtlačen');
+        self::assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingBlock());
+        self::assertNotSame([6, 7], $this->pole($r, 2), 'obránce odtlačen');
     }
 
     public function testBallAndChainSeKouceZeptaAAnoOdtlaciNaZvolenePole(): void
@@ -196,21 +196,21 @@ final class GrabKoucTest extends TestCase
 
         // D6 3 = rovně na (6,7); kostky bloku 3 = Pushed
         $q = $this->resolver(array_fill(0, 20, 3))->resolve($b(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
-        $this->assertNotNull($q->getNewState()->getPendingGrab(), 'B&C blok s Grabem ⇒ otázka');
-        $this->assertSame([6, 7], $this->pole($q, 2));
-        $this->assertSame([5, 7], $this->pole($q, 1), 'B&C zatím nepostoupil');
-        $this->assertFalse($q->getNewState()->requirePlayer(1)->hasActed(), 'akce ještě neskončila');
+        self::assertNotNull($q->getNewState()->getPendingGrab(), 'B&C blok s Grabem ⇒ otázka');
+        self::assertSame([6, 7], $this->pole($q, 2));
+        self::assertSame([5, 7], $this->pole($q, 1), 'B&C zatím nepostoupil');
+        self::assertFalse($q->getNewState()->requirePlayer(1)->hasActed(), 'akce ještě neskončila');
 
         // (5,6): pole, které automatický Grab (nejvíc zón, pak ke kraji: (6,6)) nevybere ⇒ test
         //   spadne, kdyby se kouč-ova volba zahodila
         $r = $this->resolver(array_fill(0, 20, 3))->resolve($q->getNewState(), ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 5, 'y' => 6]);
-        $this->assertSame([5, 6], $this->pole($r, 2));
-        $this->assertSame([6, 7], $this->pole($r, 1), 'povinný follow-up');
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->hasActed());
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertSame([5, 6], $this->pole($r, 2));
+        self::assertSame([6, 7], $this->pole($r, 1), 'povinný follow-up');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->hasActed());
+        self::assertNull($r->getNewState()->getPendingGrab());
 
         $ne = $this->resolver(array_fill(0, 20, 3))->resolve($q->getNewState(), ActionType::RESOLVE_GRAB, ['use' => false]);
-        $this->assertSame(7, $this->pole($ne, 2)[0], 'bez Grabu řetěz za obráncem');
+        self::assertSame(7, $this->pole($ne, 2)[0], 'bez Grabu řetěz za obráncem');
     }
 
     public function testBallAndChainAISeNepta(): void
@@ -222,7 +222,7 @@ final class GrabKoucTest extends TestCase
             ->build();
         $r = $this->resolver(array_fill(0, 20, 3), clovek: false)->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testAutomatickyGrabVybiraJinePoleNezKouc(): void
@@ -230,7 +230,7 @@ final class GrabKoucTest extends TestCase
         // Pozitivní kontrola k testům výš: AI/automatický Grab na prázdném poli vybere (5,6),
         // kouč volí (6,6) ⇒ volba se opravdu čte (zahozená volba by dala (5,6) nebo x=7).
         $auto = $this->resolver([3, 3, 3, 3], clovek: false)->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame([5, 6], $this->pole($auto, 2));
+        self::assertSame([5, 6], $this->pole($auto, 2));
     }
 
     public function testKlientNemuzeOtazkuObejitParametremGrabVolba(): void
@@ -239,8 +239,8 @@ final class GrabKoucTest extends TestCase
         // přeskočil, nebo `true`/pole způsobilo TypeError).
         foreach ([true, false, ['x' => 6, 'y' => 6], 'x'] as $podvrh) {
             $r = $this->zvolKostku($this->stav(), navic: ['grabVolba' => $podvrh]);
-            $this->assertNotNull($r->getNewState()->getPendingGrab(), 'otázka se položí i s podvrženým grabVolba');
-            $this->assertSame([6, 7], $this->pole($r, 2));
+            self::assertNotNull($r->getNewState()->getPendingGrab(), 'otázka se položí i s podvrženým grabVolba');
+            self::assertSame([6, 7], $this->pole($r, 2));
         }
     }
 
@@ -248,8 +248,8 @@ final class GrabKoucTest extends TestCase
     {
         // Stand Firm soupeře odtlačení zastaví ⇒ Grab nemá co volit
         $r = $this->zvolKostku($this->stav(obrance: [SkillName::StandFirm]));
-        $this->assertNull($r->getNewState()->getPendingGrab());
-        $this->assertSame([6, 7], $this->pole($r, 2));
+        self::assertNull($r->getNewState()->getPendingGrab());
+        self::assertSame([6, 7], $this->pole($r, 2));
     }
 
     public function testZakorenenyObranceBezOtazky(): void
@@ -257,18 +257,18 @@ final class GrabKoucTest extends TestCase
         $s = $this->stav();
         $s = $s->withPlayer($s->requirePlayer(2)->withRooted(true));
         $r = $this->zvolKostku($s);
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testDefenderDownAStumblesSeTakeNepta(): void
     {
         foreach ([6 => BlockDiceFace::DEFENDER_DOWN, 5 => BlockDiceFace::DEFENDER_STUMBLES] as $kostka => $strana) {
             $r = $this->zvolKostku($this->stav(), kostky: [$kostka]);
-            $this->assertNotNull($r->getNewState()->getPendingGrab(), $strana->value . ' odtlačuje ⇒ otázka');
+            self::assertNotNull($r->getNewState()->getPendingGrab(), $strana->value . ' odtlačuje ⇒ otázka');
         }
         // Stumbles proti Dodge pořád odtlačuje
         $r = $this->zvolKostku($this->stav(obrance: [SkillName::Dodge]), kostky: [5]);
-        $this->assertNotNull($r->getNewState()->getPendingGrab());
+        self::assertNotNull($r->getNewState()->getPendingGrab());
     }
 
     public function testDefenderDownSGrabemObrancePadneNaZvolenemPoli(): void
@@ -276,15 +276,15 @@ final class GrabKoucTest extends TestCase
         $q = $this->zvolKostku($this->stav(), kostky: [6])->getNewState();
         $r = $this->resolver([3, 3, 3, 3, 3, 3])->resolve($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 6, 'y' => 8]);
 
-        $this->assertSame([6, 8], $this->pole($r, 2));
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame([6, 8], $this->pole($r, 2));
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testBothDownSeNepta(): void
     {
         // Both Down (2) neodtlačuje
         $r = $this->zvolKostku($this->stav(), kostky: [2]);
-        $this->assertNull($r->getNewState()->getPendingGrab());
+        self::assertNull($r->getNewState()->getPendingGrab());
     }
 
     public function testFollowUpSeVoliAzSOdpovediNeSKostkou(): void
@@ -293,18 +293,18 @@ final class GrabKoucTest extends TestCase
         // pravidla ř. 608-611: nejdřív odtlačení, pak follow-up ⇒ rozhoduje odpověď.
         $q = $this->zvolKostku($this->stav(), navic: ['followUp' => false])->getNewState();
         $slede = $this->resolver([3, 3, 3])->resolve($q, ActionType::RESOLVE_GRAB, ['use' => false, 'followUp' => true]);
-        $this->assertSame([6, 7], $this->pole($slede, 1), 'follow-up z odpovědi');
+        self::assertSame([6, 7], $this->pole($slede, 1), 'follow-up z odpovědi');
 
         $neslede = $this->resolver([3, 3, 3])->resolve($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 6, 'y' => 6, 'followUp' => false]);
-        $this->assertSame([5, 7], $this->pole($neslede, 1), 'followUp=false z odpovědi zachován');
-        $this->assertSame([6, 6], $this->pole($neslede, 2));
+        self::assertSame([5, 7], $this->pole($neslede, 1), 'followUp=false z odpovědi zachován');
+        self::assertSame([6, 6], $this->pole($neslede, 2));
     }
 
     public function testBlokBezOtazkyBeriFollowUpZKostky(): void
     {
         // beze změny: bez Grabu se followUp posílá s kostkou
         $r = $this->zvolKostku($this->stav(utocnik: []), navic: ['followUp' => false]);
-        $this->assertSame([5, 7], $this->pole($r, 1));
+        self::assertSame([5, 7], $this->pole($r, 1));
     }
 
     public function testOdpovedPouzeSeSkutecnymBoolem(): void
@@ -312,38 +312,38 @@ final class GrabKoucTest extends TestCase
         $q = $this->zvolKostku($this->stav())->getNewState();
         $e = new RulesEngine();
         foreach (['abc', 'true', 1, 0, '', null] as $podvrh) {
-            $this->assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => $podvrh]), 'use=' . var_export($podvrh, true));
+            self::assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => $podvrh]), 'use=' . var_export($podvrh, true));
         }
-        $this->assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false, 'followUp' => 'ano']));
-        $this->assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => '6', 'y' => '8']), 'souřadnice jako text');
-        $this->assertSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false]));
-        $this->assertSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false, 'followUp' => true]));
+        self::assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false, 'followUp' => 'ano']));
+        self::assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => '6', 'y' => '8']), 'souřadnice jako text');
+        self::assertSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false]));
+        self::assertSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => false, 'followUp' => true]));
     }
 
     public function testPendingGrabProjdeToArrayFromArray(): void
     {
         $blok = $this->zvolKostku($this->stav())->getNewState();
         $znovu = GameState::fromArray($blok->toArray())->getPendingGrab();
-        $this->assertEquals($blok->getPendingGrab(), $znovu);
-        $this->assertNotNull($znovu);
-        $this->assertSame('block', $znovu->getKind());
+        self::assertEquals($blok->getPendingGrab(), $znovu);
+        self::assertNotNull($znovu);
+        self::assertSame('block', $znovu->getKind());
 
         $bnc = new PendingGrabDTO('bnc', 1, 2, [new \App\ValueObject\Position(5, 6)], face: BlockDiceFace::DEFENDER_DOWN, step: 2);
-        $this->assertEquals($bnc, PendingGrabDTO::fromArray($bnc->toArray()));
-        $this->assertNull(GameState::fromArray($this->stav()->toArray())->getPendingGrab());
+        self::assertEquals($bnc, PendingGrabDTO::fromArray($bnc->toArray()));
+        self::assertNull(GameState::fromArray($this->stav()->toArray())->getPendingGrab());
     }
 
     public function testOrchestratorSPendingGrabVratiHnedAKoucCekaNaOdpoved(): void
     {
         $dice = new FixedDiceRoller([3]);
-        $o = new GameOrchestrator(new RulesEngine(), $dice, $this->createStub(AICoachInterface::class));
+        $o = new GameOrchestrator(new RulesEngine(), $dice, self::createStub(AICoachInterface::class));
         $hod = $o->executeAction($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $r = $o->executeAction($hod['state'], ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertNotNull($r['state']->getPendingGrab());
-        $this->assertFalse($r['isTurnover']);
-        $this->assertSame(TeamSide::HOME, $r['state']->getActiveTeam());
-        $this->assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r['state']), 'type'));
+        self::assertNotNull($r['state']->getPendingGrab());
+        self::assertFalse($r['isTurnover']);
+        self::assertSame(TeamSide::HOME, $r['state']->getActiveTeam());
+        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r['state']), 'type'));
         $this->expectException(\App\Exception\ValidationException::class);
         $o->executeAction($r['state'], ActionType::END_TURN, []);
     }
@@ -365,8 +365,8 @@ final class GrabKoucTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $r = $this->resolver(array_fill(0, 20, 3))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
-        $this->assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
-        $this->assertNull($r->getNewState()->getPendingStandFirm(), 'Stand Firm proti vlastnímu B&C nedrží');
-        $this->assertNotSame([5, 7], $this->pole($r, 1), 'spoluhráč odtlačen ⇒ B&C následoval');
+        self::assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
+        self::assertNull($r->getNewState()->getPendingStandFirm(), 'Stand Firm proti vlastnímu B&C nedrží');
+        self::assertNotSame([5, 7], $this->pole($r, 1), 'spoluhráč odtlačen ⇒ B&C následoval');
     }
 }

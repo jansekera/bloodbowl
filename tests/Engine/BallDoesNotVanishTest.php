@@ -32,8 +32,8 @@ final class BallDoesNotVanishTest extends TestCase
             ->build();
 
         // SEBEKONTROLA FIXTURY: míč opravdu drží hráč 1.
-        $this->assertTrue($state->getBall()->isHeld());
-        $this->assertSame(1, $state->getBall()->getCarrierId());
+        self::assertTrue($state->getBall()->isHeld());
+        self::assertSame(1, $state->getBall()->getCarrierId());
 
         // Nosiče odstraní zranění: přijde o pozici i o stav na hřišti.
         $zraneny = $state->requirePlayer(1)
@@ -47,8 +47,8 @@ final class BallDoesNotVanishTest extends TestCase
 
         [$novy, $events] = $resolver->handleBallOnPlayerDown($state, $zraneny, []);
 
-        $this->assertFalse($novy->getBall()->isHeld(), 'míč nemá koho držet');
-        $this->assertTrue(
+        self::assertFalse($novy->getBall()->isHeld(), 'míč nemá koho držet');
+        self::assertTrue(
             $novy->getBall()->isOnPitch(),
             'míč zmizel ze hry -- zbytek půle by se hrál bez něj',
         );
@@ -69,7 +69,7 @@ final class BallDoesNotVanishTest extends TestCase
         $resolver = new BallResolver(new RandomDiceRoller(), new TacklezoneCalculator(), $scatter);
         [$novy] = $resolver->handleBallOnPlayerDown($state, $fallen, []);
 
-        $this->assertFalse($novy->getBall()->isHeld());
-        $this->assertTrue($novy->getBall()->isOnPitch());
+        self::assertFalse($novy->getBall()->isHeld());
+        self::assertTrue($novy->getBall()->isOnPitch());
     }
 }

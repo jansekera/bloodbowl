@@ -31,18 +31,18 @@ final class PlayerTest extends TestCase
             'positional_name' => 'Blitzer',
         ]);
 
-        $this->assertSame(1, $player->getId());
-        $this->assertSame(1, $player->getTeamId());
-        $this->assertSame(4, $player->getPositionalTemplateId());
-        $this->assertSame('Griff Oberwald', $player->getName());
-        $this->assertSame(7, $player->getNumber());
-        $this->assertSame(7, $player->getStats()->getMovement());
-        $this->assertSame(3, $player->getStats()->getStrength());
-        $this->assertSame(16, $player->getSpp());
-        $this->assertSame(3, $player->getLevel());
-        $this->assertSame(PlayerStatus::ACTIVE, $player->getStatus());
-        $this->assertSame('Blitzer', $player->getPositionalName());
-        $this->assertTrue($player->isActive());
+        self::assertSame(1, $player->getId());
+        self::assertSame(1, $player->getTeamId());
+        self::assertSame(4, $player->getPositionalTemplateId());
+        self::assertSame('Griff Oberwald', $player->getName());
+        self::assertSame(7, $player->getNumber());
+        self::assertSame(7, $player->getStats()->getMovement());
+        self::assertSame(3, $player->getStats()->getStrength());
+        self::assertSame(16, $player->getSpp());
+        self::assertSame(3, $player->getLevel());
+        self::assertSame(PlayerStatus::ACTIVE, $player->getStatus());
+        self::assertSame('Blitzer', $player->getPositionalName());
+        self::assertTrue($player->isActive());
     }
 
     public function testWithSkills(): void
@@ -61,9 +61,9 @@ final class PlayerTest extends TestCase
 
         $withSkills = $player->withSkills([$skill]);
 
-        $this->assertCount(1, $withSkills->getSkills());
-        $this->assertSame('Block', $withSkills->getSkills()[0]->getName());
-        $this->assertSame([], $player->getSkills()); // immutable
+        self::assertCount(1, $withSkills->getSkills());
+        self::assertSame('Block', $withSkills->getSkills()[0]->getName());
+        self::assertSame([], $player->getSkills()); // immutable
     }
 
     public function testIsActiveForVariousStatuses(): void
@@ -75,10 +75,10 @@ final class PlayerTest extends TestCase
             'status' => $status, 'created_at' => '2025-01-01',
         ]);
 
-        $this->assertTrue($makePlayer('active')->isActive());
-        $this->assertFalse($makePlayer('injured')->isActive());
-        $this->assertFalse($makePlayer('dead')->isActive());
-        $this->assertFalse($makePlayer('retired')->isActive());
+        self::assertTrue($makePlayer('active')->isActive());
+        self::assertFalse($makePlayer('injured')->isActive());
+        self::assertFalse($makePlayer('dead')->isActive());
+        self::assertFalse($makePlayer('retired')->isActive());
     }
 
     public function testToArray(): void
@@ -93,12 +93,12 @@ final class PlayerTest extends TestCase
 
         $array = $player->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('Test', $array['name']);
-        $this->assertSame(5, $array['number']);
-        $this->assertSame('Blitzer', $array['positional_name']);
-        $this->assertSame(['movement' => 7, 'strength' => 3, 'agility' => 3, 'armour' => 8], $array['stats']);
-        $this->assertSame(6, $array['spp']);
-        $this->assertSame('active', $array['status']);
+        self::assertSame(1, $array['id']);
+        self::assertSame('Test', $array['name']);
+        self::assertSame(5, $array['number']);
+        self::assertSame('Blitzer', $array['positional_name']);
+        self::assertSame(['movement' => 7, 'strength' => 3, 'agility' => 3, 'armour' => 8], $array['stats']);
+        self::assertSame(6, $array['spp']);
+        self::assertSame('active', $array['status']);
     }
 }

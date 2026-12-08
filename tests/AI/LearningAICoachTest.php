@@ -29,7 +29,7 @@ final class LearningAICoachTest extends TestCase
 
         $decision = $ai->decideAction($state, $rules);
 
-        $this->assertInstanceOf(ActionType::class, $decision['action']);
+        self::assertInstanceOf(ActionType::class, $decision['action']);
     }
 
     public function testHighScoreDiffWeightPrefersTouchdown(): void
@@ -59,8 +59,8 @@ final class LearningAICoachTest extends TestCase
         $decision = $ai->decideAction($state, $rules);
 
         // Should move toward the endzone
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(25, $decision['params']['x']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(25, $decision['params']['x']);
     }
 
     public function testEvaluateStateIsDotProduct(): void
@@ -79,7 +79,7 @@ final class LearningAICoachTest extends TestCase
         $score = $ai->evaluateState($state, TeamSide::HOME);
 
         // bias feature = 1.0, weight = 5.0, all others = 0 → score = 5.0
-        $this->assertEqualsWithDelta(5.0, $score, 0.001);
+        self::assertEqualsWithDelta(5.0, $score, 0.001);
     }
 
     public function testEpsilonOnePicksRandomly(): void
@@ -106,7 +106,7 @@ final class LearningAICoachTest extends TestCase
             $actionTypes[$key] = true;
         }
 
-        $this->assertGreaterThan(1, count($actionTypes), 'Epsilon=1.0 should produce variety');
+        self::assertGreaterThan(1, count($actionTypes), 'Epsilon=1.0 should produce variety');
     }
 
     public function testEpsilonZeroIsDeterministic(): void
@@ -127,8 +127,8 @@ final class LearningAICoachTest extends TestCase
         $decision1 = $ai->decideAction($state, $rules);
         $decision2 = $ai->decideAction($state, $rules);
 
-        $this->assertSame($decision1['action'], $decision2['action']);
-        $this->assertSame($decision1['params'], $decision2['params']);
+        self::assertSame($decision1['action'], $decision2['action']);
+        self::assertSame($decision1['params'], $decision2['params']);
     }
 
     public function testBlitzPrefersSidelineTarget(): void
@@ -150,9 +150,9 @@ final class LearningAICoachTest extends TestCase
 
         // Should prefer blitzing the sideline target
         // P100: dřív se přijalo jakékoli jiné rozhodnutí (i konec tahu) — platné jsou jen blitz na kraj, nebo blok.
-        $this->assertContains($decision['action'], [ActionType::BLITZ, ActionType::BLOCK]);
+        self::assertContains($decision['action'], [ActionType::BLITZ, ActionType::BLOCK]);
         if ($decision['action'] === ActionType::BLITZ) {
-            $this->assertSame(2, $decision['params']['targetId'], 'Should blitz sideline target');
+            self::assertSame(2, $decision['params']['targetId'], 'Should blitz sideline target');
         }
     }
 
@@ -177,8 +177,8 @@ final class LearningAICoachTest extends TestCase
         $decision = $ai->decideAction($state, $rules);
 
         // Should NOT score — should stall (move but not to x=25)
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertNotSame(25, $decision['params']['x'], 'Carrier should stall, not score');
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertNotSame(25, $decision['params']['x'], 'Carrier should stall, not score');
     }
 
     public function testCarrierScoresWhenBehind(): void
@@ -202,8 +202,8 @@ final class LearningAICoachTest extends TestCase
         $decision = $ai->decideAction($state, $rules);
 
         // Should score — trailing, no reason to stall
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(25, $decision['params']['x'], 'Carrier should score when behind');
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(25, $decision['params']['x'], 'Carrier should score when behind');
     }
 
     public function testCarrierScoresOnLastTurns(): void
@@ -227,8 +227,8 @@ final class LearningAICoachTest extends TestCase
         $decision = $ai->decideAction($state, $rules);
 
         // Should score on last turn even when ahead
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(25, $decision['params']['x'], 'Carrier should score on last turn');
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(25, $decision['params']['x'], 'Carrier should score on last turn');
     }
 
     public function testSetupFormationPlaces11Players(): void
@@ -247,7 +247,7 @@ final class LearningAICoachTest extends TestCase
         $state = $ai->setupFormation($state, TeamSide::HOME);
 
         $onPitch = $state->getPlayersOnPitch(TeamSide::HOME);
-        $this->assertCount(11, $onPitch);
+        self::assertCount(11, $onPitch);
     }
 
     public function testNeuralWeightsHardcoded(): void
@@ -283,7 +283,7 @@ final class LearningAICoachTest extends TestCase
 
         $result = $ai->evaluateNeural($features);
         $expected = tanh(0.5);
-        $this->assertEqualsWithDelta($expected, $result, 0.0001);
+        self::assertEqualsWithDelta($expected, $result, 0.0001);
     }
 
     public function testNeuralInferenceFromFile(): void
@@ -306,7 +306,7 @@ final class LearningAICoachTest extends TestCase
         file_put_contents($tmpFile, json_encode($data));
 
         $ai = new LearningAICoach($tmpFile);
-        $this->assertSame('neural', $ai->getModelType());
+        self::assertSame('neural', $ai->getModelType());
 
         unlink($tmpFile);
     }
@@ -320,7 +320,7 @@ final class LearningAICoachTest extends TestCase
         file_put_contents($tmpFile, json_encode($weights));
 
         $ai = new LearningAICoach($tmpFile);
-        $this->assertSame('linear', $ai->getModelType());
+        self::assertSame('linear', $ai->getModelType());
 
         $builder = new GameStateBuilder();
         $builder->addPlayer(TeamSide::HOME, 10, 7, id: 1);
@@ -328,7 +328,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $score = $ai->evaluateState($state, TeamSide::HOME);
-        $this->assertEqualsWithDelta(5.0, $score, 0.001);
+        self::assertEqualsWithDelta(5.0, $score, 0.001);
 
         unlink($tmpFile);
     }
@@ -372,6 +372,6 @@ final class LearningAICoachTest extends TestCase
 
         $result = $ai->evaluateNeural($features);
         $expected = tanh(0.4);
-        $this->assertEqualsWithDelta($expected, $result, 0.0001);
+        self::assertEqualsWithDelta($expected, $result, 0.0001);
     }
 }

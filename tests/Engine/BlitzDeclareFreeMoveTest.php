@@ -43,7 +43,7 @@ final class BlitzDeclareFreeMoveTest extends TestCase
     private function act(GameState $s, ActionType $t, array $params, array $dice = []): GameState
     {
         $r = (new ActionResolver(new FixedDiceRoller($dice)))->resolve($s, $t, $params);
-        $this->assertFalse($r->isTurnover());
+        self::assertFalse($r->isTurnover());
         return $r->getNewState();
     }
 
@@ -59,9 +59,9 @@ final class BlitzDeclareFreeMoveTest extends TestCase
     public function testBlitzCanBeDeclaredWithoutATargetAndUsesTheTeamBlitz(): void
     {
         $s = $this->act($this->state(), ActionType::BLITZ, ['playerId' => 1]);
-        $this->assertTrue($s->getTeamState(TeamSide::HOME)->isBlitzUsedThisTurn(), 'ohlášení spotřebuje týmový blitz');
-        $this->assertContains(ActionType::MOVE->value, $this->offered($s, 1), 'po ohlášení smí běžet');
-        $this->assertNotContains(ActionType::BLITZ->value, $this->offered($s, 3), 'druhý blitz v tahu ne');
+        self::assertTrue($s->getTeamState(TeamSide::HOME)->isBlitzUsedThisTurn(), 'ohlášení spotřebuje týmový blitz');
+        self::assertContains(ActionType::MOVE->value, $this->offered($s, 1), 'po ohlášení smí běžet');
+        self::assertNotContains(ActionType::BLITZ->value, $this->offered($s, 3), 'druhý blitz v tahu ne');
     }
 
     public function testTheDeclaredBlitzerMovesAnywhere(): void
@@ -69,7 +69,7 @@ final class BlitzDeclareFreeMoveTest extends TestCase
         $s = $this->act($this->state(), ActionType::BLITZ, ['playerId' => 1]);
         $s = $this->act($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 2]);   // směrem OD soupeře
         $p = $s->requirePlayer(1)->requirePosition();
-        $this->assertSame([5, 2], [$p->getX(), $p->getY()]);
+        self::assertSame([5, 2], [$p->getX(), $p->getY()]);
     }
 
     public function testTheDeclaredBlitzerBlocksOnceAfterMovingAndPaysASquare(): void
@@ -81,21 +81,21 @@ final class BlitzDeclareFreeMoveTest extends TestCase
             ->build();
         $s = $this->act($st, ActionType::BLITZ, ['playerId' => 1]);
         $s = $this->act($s, ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 7]);   // 3 pole, zbývají 3
-        $this->assertContains(ActionType::BLITZ->value, $this->offered($s, 1), 'rána blitzu po pohybu');
+        self::assertContains(ActionType::BLITZ->value, $this->offered($s, 1), 'rána blitzu po pohybu');
         $s = $this->act($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2], [6, 1, 1, 1, 1]);   // POW
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
-        $this->assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1), 'jen jedna rána');
-        $this->assertNotContains(ActionType::BLOCK->value, $this->offered($s, 1));
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1), 'jen jedna rána');
+        self::assertNotContains(ActionType::BLOCK->value, $this->offered($s, 1));
     }
 
     public function testWildAnimalDeclaringABlitzRollsTwoPlus(): void
     {
         // hod 2: s +2 za Blitz = 4 ⇒ projde (Move by na 2 propadl)
         $s = $this->act($this->state([SkillName::WildAnimal]), ActionType::BLITZ, ['playerId' => 1], [2]);
-        $this->assertContains(ActionType::MOVE->value, $this->offered($s, 1), 'Wild Animal po ohlášení blitzu běží');
+        self::assertContains(ActionType::MOVE->value, $this->offered($s, 1), 'Wild Animal po ohlášení blitzu běží');
         // a pohyb už nehází znovu (táž akce) — prázdné kostky by jinak spadly
         $s = $this->act($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 3]);
-        $this->assertSame(3, $s->requirePlayer(1)->requirePosition()->getY());
+        self::assertSame(3, $s->requirePlayer(1)->requirePosition()->getY());
     }
 
     public function testAMoveActionCannotTurnIntoABlitzLater(): void
@@ -106,15 +106,15 @@ final class BlitzDeclareFreeMoveTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $s = $this->act($st, ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 7]);   // ohlásil POHYB
-        $this->assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1), 'z pohybu se blitz nestane');
+        self::assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1), 'z pohybu se blitz nestane');
         $errors = (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testTheDeclarationLapsesWhenAnotherPlayerActs(): void
     {
         $s = $this->act($this->state(), ActionType::BLITZ, ['playerId' => 1]);
         $s = $this->act($s, ActionType::MOVE, ['playerId' => 3, 'x' => 2, 'y' => 3]);
-        $this->assertEmpty($this->offered($s, 1), 'aktivace blitzujícího skončila, když jednal jiný');
+        self::assertEmpty($this->offered($s, 1), 'aktivace blitzujícího skončila, když jednal jiný');
     }
 }

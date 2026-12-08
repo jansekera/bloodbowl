@@ -35,12 +35,12 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $newState = $result->getNewState();
         $landed = $newState->requirePlayer(2);
-        $this->assertSame(11, $landed->requirePosition()->getX());
-        $this->assertSame(5, $landed->requirePosition()->getY());
-        $this->assertSame(PlayerState::STANDING, $landed->getState());
+        self::assertSame(11, $landed->requirePosition()->getX());
+        self::assertSame(5, $landed->requirePosition()->getY());
+        self::assertSame(PlayerState::STANDING, $landed->getState());
     }
 
     public function testInaccurateThrowScattersAndLands(): void
@@ -61,10 +61,10 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $landed = $result->getNewState()->requirePlayer(2);
         // Tri pole na vychod od (8,5) → (11,5)
-        $this->assertSame(11, $landed->requirePosition()->getX());
+        self::assertSame(11, $landed->requirePosition()->getX());
     }
 
     public function testFumbleNechaHraceNaJehoPoli(): void
@@ -88,11 +88,11 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover()); // TTM itself is not a turnover
+        self::assertFalse($result->isTurnover()); // TTM itself is not a turnover
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('throw_team_mate', $types);
-        $this->assertContains('ttm_landing', $types);
+        self::assertContains('throw_team_mate', $types);
+        self::assertContains('ttm_landing', $types);
     }
 
     public function testFailedLandingCausesProneAndArmor(): void
@@ -115,10 +115,10 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $landed = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $landed->getState());
+        self::assertSame(PlayerState::PRONE, $landed->getState());
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('armour_roll', $types);
+        self::assertContains('armour_roll', $types);
     }
 
     public function testThrownPlayerWithBallSuccessful(): void
@@ -138,10 +138,10 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertSame(2, $ball->getCarrierId());
+        self::assertTrue($ball->isHeld());
+        self::assertSame(2, $ball->getCarrierId());
     }
 
     public function testFailLandingWithBallBounce(): void
@@ -164,7 +164,7 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('ball_bounce', $types);
+        self::assertContains('ball_bounce', $types);
     }
 
     public function testLandingOnOccupiedSquareScatters(): void
@@ -192,7 +192,7 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $landed = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(8, $landed->requirePosition()->getX(), 'z obsazeneho (7,5) rozptyl na vychod');
+        self::assertSame(8, $landed->requirePosition()->getX(), 'z obsazeneho (7,5) rozptyl na vychod');
     }
 
     public function testOffPitchCrowdSurf(): void
@@ -220,12 +220,12 @@ final class ThrowTeamMateTest extends TestCase
         //   ... **is not a turnover unless it is a player from the active team
         //   holding the ball**." A bod 6 (r. 381-384) mluvi taky jen o hraci
         //   **s micem**.
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'hozeny hrac BEZ mice u davu kolo nekonci (r. 368-370)',
         );
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types, 'k davu se dostat MEL');
+        self::assertContains('crowd_surf', $types, 'k davu se dostat MEL');
     }
 
     /**
@@ -241,8 +241,8 @@ final class ThrowTeamMateTest extends TestCase
             ->build();
 
         // SEBEKONTROLA FIXTURY: hozeny hrac mic OPRAVDU ma.
-        $this->assertTrue($state->getBall()->isHeld());
-        $this->assertSame(
+        self::assertTrue($state->getBall()->isHeld());
+        self::assertSame(
             2,
             $state->getBall()->getCarrierId(),
             'fixtura je vadna: mic nenese hozeny hrac, par nic nemeri',
@@ -257,12 +257,12 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 4, 'targetY' => 0,
         ]);
 
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'hozeny hrac S MICEM u davu kolo koncí (bod 6)',
         );
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types);
+        self::assertContains('crowd_surf', $types);
     }
 
     // ===== Tri nalezy z radku TTM (21.09.2026) =====
@@ -296,7 +296,7 @@ final class ThrowTeamMateTest extends TestCase
                 $vysledek = $e->getData()['result'] ?? null;
             }
         }
-        $this->assertSame('inaccurate', $vysledek, 'r. 8608: -1 k hodu na presnost');
+        self::assertSame('inaccurate', $vysledek, 'r. 8608: -1 k hodu na presnost');
     }
 
     public function testModifikovanaJednickaJeFumble(): void
@@ -323,7 +323,7 @@ final class ThrowTeamMateTest extends TestCase
                 $vysledek = $e->getData()['result'] ?? null;
             }
         }
-        $this->assertSame('fumble', $vysledek);
+        self::assertSame('fumble', $vysledek);
     }
 
     public function testFumblovanyHracZustaneNaSvemPuvodnimPoli(): void
@@ -345,8 +345,8 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $hozeny = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(6, $hozeny->getPosition()?->getX(), 'r. 8613: fumble = zustava na svem poli');
-        $this->assertSame(7, $hozeny->requirePosition()->getY());
+        self::assertSame(6, $hozeny->getPosition()?->getX(), 'r. 8613: fumble = zustava na svem poli');
+        self::assertSame(7, $hozeny->requirePosition()->getY());
     }
 
     public function testNaLongPassSeHazetNESMI(): void
@@ -376,7 +376,7 @@ final class ThrowTeamMateTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([5, 3, 3, 3, 6])))->resolve($state, ActionType::THROW_TEAM_MATE, [
             'playerId' => 1, 'targetId' => 2, 'targetX' => 11, 'targetY' => 7,
         ]);
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testPresnyHodSeResiJakoNEPRESNY_TRIKRAT_rozptyl(): void
@@ -400,8 +400,8 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $hozeny = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(11, $hozeny->getPosition()?->getX(), 'tri pole na vychod od ciloveho pole');
-        $this->assertSame(7, $hozeny->requirePosition()->getY());
+        self::assertSame(11, $hozeny->getPosition()?->getX(), 'tri pole na vychod od ciloveho pole');
+        self::assertSame(7, $hozeny->requirePosition()->getY());
     }
 
     public function testNepresnyHodRozptylujeTakyTrikrat(): void
@@ -419,7 +419,7 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $hozeny = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(11, $hozeny->getPosition()?->getX());
+        self::assertSame(11, $hozeny->getPosition()?->getX());
     }
 
     public function testRozptylSeZastaviHnedJakHracOpustiHriste(): void
@@ -440,7 +440,7 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $typy = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $typy, 'po vyletu se dalsi rozptyly nehazi');
+        self::assertContains('crowd_surf', $typy, 'po vyletu se dalsi rozptyly nehazi');
     }
 
     public function testHozenyNosicVDavuVratiMicVhazenim(): void
@@ -459,7 +459,7 @@ final class ThrowTeamMateTest extends TestCase
             ->build();
 
         // SEBEKONTROLA FIXTURY: hozeny hrac mic opravdu nese.
-        $this->assertSame(2, $state->getBall()->getCarrierId(), 'fixtura je vadna: mic nenese hozeny hrac');
+        self::assertSame(2, $state->getBall()->getCarrierId(), 'fixtura je vadna: mic nenese hozeny hrac');
 
         // nepresny hod 2, rozptyl D8=1 (na sever) => (4,-1) mimo hriste;
         // zraneni 3+3; pak vhazeni: sablona D6 a 2D6 poli, pripadny odskok.
@@ -469,13 +469,13 @@ final class ThrowTeamMateTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('crowd_surf', $types, 'fixtura: hrac se mel dostat k davu');
-        $this->assertContains('throw_in', $types, 'r. 659-663: fanousci hazi mic zpatky do hry');
+        self::assertContains('crowd_surf', $types, 'fixtura: hrac se mel dostat k davu');
+        self::assertContains('throw_in', $types, 'r. 659-663: fanousci hazi mic zpatky do hry');
 
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isOnPitch(), 'mic nesmi zmizet ze hry');
-        $this->assertNotNull($ball->getPosition());
-        $this->assertTrue($result->isTurnover(), 'nosic u davu = turnover (bod 6) -- to plati dal');
+        self::assertTrue($ball->isOnPitch(), 'mic nesmi zmizet ze hry');
+        self::assertNotNull($ball->getPosition());
+        self::assertTrue($result->isTurnover(), 'nosic u davu = turnover (bod 6) -- to plati dal');
     }
 
     public function testValidationTargetWithoutRightStuff(): void
@@ -531,7 +531,7 @@ final class ThrowTeamMateTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([2, 4, 4, 4, 4, 4])))->resolve($state, ActionType::THROW_TEAM_MATE, [
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
-        $this->assertSame(6, $result->getNewState()->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(6, $result->getNewState()->requirePlayer(2)->requirePosition()->getX());
     }
 
     /**
@@ -551,7 +551,7 @@ final class ThrowTeamMateTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 4, 5, 4, 3, 3, 3, 4])))->resolve($s, ActionType::THROW_TEAM_MATE, [
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
-        $this->assertSame(11, $r->getNewState()->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(11, $r->getNewState()->requirePlayer(2)->requirePosition()->getX());
     }
 
     /**
@@ -570,8 +570,8 @@ final class ThrowTeamMateTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
         $landed = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $landed->getState());   // pozitivní kontrola: přistál na nohy
-        $this->assertTrue($landed->canAct(), 'po přistání smí ještě táhnout (Right Stuff)');
-        $this->assertFalse($landed->hasMoved(), 'aktivaci ještě nezačal — smí i blitz');
+        self::assertSame(PlayerState::STANDING, $landed->getState());   // pozitivní kontrola: přistál na nohy
+        self::assertTrue($landed->canAct(), 'po přistání smí ještě táhnout (Right Stuff)');
+        self::assertFalse($landed->hasMoved(), 'aktivaci ještě nezačal — smí i blitz');
     }
 }

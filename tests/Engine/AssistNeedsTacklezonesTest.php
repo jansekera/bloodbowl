@@ -56,14 +56,14 @@ final class AssistNeedsTacklezonesTest extends TestCase
 
     public function testKontrolaAsistentSeZonamiAsistuje(): void
     {
-        $this->assertSame(1, $this->asistence($this->sAsistentem()->build(), 1, 2));
+        self::assertSame(1, $this->asistence($this->sAsistentem()->build(), 1, 2));
     }
 
     public function testUtocnyAsistentBezZonNeasistuje(): void
     {
         $state = $this->bezZon($this->sAsistentem()->build(), 3);
 
-        $this->assertSame(0, $this->asistence($state, 1, 2), 'ř. 1669: "Must have his tackle zones"');
+        self::assertSame(0, $this->asistence($state, 1, 2), 'ř. 1669: "Must have his tackle zones"');
     }
 
     public function testObrannyAsistentBezZonNeasistuje(): void
@@ -74,9 +74,9 @@ final class AssistNeedsTacklezonesTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
             ->addPlayer(TeamSide::AWAY, 5, 8, id: 4)
             ->build();
-        $this->assertSame(1, $this->asistence($state, 2, 1), 'fixtura: se zónami asistuje');
+        self::assertSame(1, $this->asistence($state, 2, 1), 'fixtura: se zónami asistuje');
 
-        $this->assertSame(0, $this->asistence($this->bezZon($state, 4), 2, 1), 'ř. 1669');
+        self::assertSame(0, $this->asistence($this->bezZon($state, 4), 2, 1), 'ř. 1669');
     }
 
     public function testGuardBezZonNeasistuje(): void
@@ -88,7 +88,7 @@ final class AssistNeedsTacklezonesTest extends TestCase
             ->addPlayer(TeamSide::HOME, 7, 7, skills: [SkillName::Guard], id: 3)
             ->build();
 
-        $this->assertSame(0, $this->asistence($this->bezZon($state, 3), 1, 2), 'ř. 1669');
+        self::assertSame(0, $this->asistence($this->bezZon($state, 3), 1, 2), 'ř. 1669');
     }
 
     public function testSouperBezZonAsistenciNerusi(): void
@@ -96,9 +96,9 @@ final class AssistNeedsTacklezonesTest extends TestCase
         // Asistenta 3 (7,7) "hlídá" soupeř 5 na (8,7). Se zónami asistenci ruší (ř. 1666-1667),
         //   bez zón v ničí zóně asistent nestojí.
         $state = $this->sAsistentem()->addPlayer(TeamSide::AWAY, 8, 7, id: 5)->build();
-        $this->assertSame(0, $this->asistence($state, 1, 2), 'fixtura: soupeř se zónami asistenci ruší');
+        self::assertSame(0, $this->asistence($state, 1, 2), 'fixtura: soupeř se zónami asistenci ruší');
 
-        $this->assertSame(1, $this->asistence($this->bezZon($state, 5), 1, 2), 'ř. 1666-1667: zóna, která není, neruší');
+        self::assertSame(1, $this->asistence($this->bezZon($state, 5), 1, 2), 'ř. 1666-1667: zóna, která není, neruší');
     }
 
     public function testBlokPocitaKostkyBezAsistentaBezZon(): void
@@ -110,7 +110,7 @@ final class AssistNeedsTacklezonesTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $rany = array_values(array_filter($r->getEvents(), fn($e) => $e->getType() === 'block'));
 
-        $this->assertSame(1, $rany[0]->getData()['diceCount']);
+        self::assertSame(1, $rany[0]->getData()['diceCount']);
     }
 
     public function testUFauluSouperBezZonAsistenciNerusi(): void
@@ -123,11 +123,11 @@ final class AssistNeedsTacklezonesTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 8, 7, id: 5)
             ->build();
         $calc = new StrengthCalculator();
-        $this->assertSame(0, $calc->countFoulAssists($state, $state->requirePlayer(1), $state->requirePlayer(2)), 'fixtura');
+        self::assertSame(0, $calc->countFoulAssists($state, $state->requirePlayer(1), $state->requirePlayer(2)), 'fixtura');
 
         $state = $this->bezZon($state, 5);
 
-        $this->assertSame(
+        self::assertSame(
             1,
             $calc->countFoulAssists($state, $state->requirePlayer(1), $state->requirePlayer(2)),
             'ř. 1849-1851: pomocník nestojí v zóně soupeře, který zóny nemá',

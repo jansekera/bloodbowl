@@ -32,7 +32,7 @@ final class RulesEngineTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertEmpty($errors);
+        self::assertEmpty($errors);
     }
 
     public function testValidateMoveRejectsInSetupPhase(): void
@@ -48,7 +48,7 @@ final class RulesEngineTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testValidateMoveRejectsWrongTeam(): void
@@ -64,8 +64,8 @@ final class RulesEngineTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('active team', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('active team', $errors[0]);
     }
 
     public function testValidateMoveRejectsAlreadyMoved(): void
@@ -84,7 +84,7 @@ final class RulesEngineTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testValidateMoveRequiresPlayerId(): void
@@ -94,8 +94,8 @@ final class RulesEngineTest extends TestCase
             ->build();
 
         $errors = $this->rules->validate($state, ActionType::MOVE, []);
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('playerId', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('playerId', $errors[0]);
     }
 
     public function testValidateMoveRejectsInvalidPath(): void
@@ -110,7 +110,7 @@ final class RulesEngineTest extends TestCase
             'y' => 10,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testValidateMoveRejectsOffPitch(): void
@@ -125,7 +125,7 @@ final class RulesEngineTest extends TestCase
             'y' => 5,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testEndTurnAlwaysValid(): void
@@ -135,7 +135,7 @@ final class RulesEngineTest extends TestCase
             ->build();
 
         $errors = $this->rules->validate($state, ActionType::END_TURN, []);
-        $this->assertEmpty($errors);
+        self::assertEmpty($errors);
     }
 
     public function testGetAvailableActionsInPlayPhase(): void
@@ -148,8 +148,8 @@ final class RulesEngineTest extends TestCase
         $actions = $this->rules->getAvailableActions($state);
 
         $types = array_column($actions, 'type');
-        $this->assertContains('move', $types);
-        $this->assertContains('end_turn', $types);
+        self::assertContains('move', $types);
+        self::assertContains('end_turn', $types);
     }
 
     public function testGetAvailableActionsInSetupPhase(): void
@@ -162,8 +162,8 @@ final class RulesEngineTest extends TestCase
         $actions = $this->rules->getAvailableActions($state);
 
         $types = array_column($actions, 'type');
-        $this->assertContains('setup_player', $types);
-        $this->assertContains('end_setup', $types);
+        self::assertContains('setup_player', $types);
+        self::assertContains('end_setup', $types);
     }
 
     public function testGetValidMoveTargets(): void
@@ -173,14 +173,14 @@ final class RulesEngineTest extends TestCase
             ->build();
 
         $targets = $this->rules->getValidMoveTargets($state, 1);
-        $this->assertNotEmpty($targets);
+        self::assertNotEmpty($targets);
 
         // Check structure
         $first = $targets[0];
-        $this->assertArrayHasKey('x', $first);
-        $this->assertArrayHasKey('y', $first);
-        $this->assertArrayHasKey('dodges', $first);
-        $this->assertArrayHasKey('gfis', $first);
+        self::assertArrayHasKey('x', $first);
+        self::assertArrayHasKey('y', $first);
+        self::assertArrayHasKey('dodges', $first);
+        self::assertArrayHasKey('gfis', $first);
     }
 
     public function testGetValidMoveTargetsForMovedPlayer(): void
@@ -194,7 +194,7 @@ final class RulesEngineTest extends TestCase
         $state = $state->withPlayer($player);
 
         $targets = $this->rules->getValidMoveTargets($state, 1);
-        $this->assertEmpty($targets);
+        self::assertEmpty($targets);
     }
 
     public function testValidateSetupPlayerInSetupPhase(): void
@@ -210,7 +210,7 @@ final class RulesEngineTest extends TestCase
             'y' => 7,
         ]);
 
-        $this->assertEmpty($errors);
+        self::assertEmpty($errors);
     }
 
     public function testValidateSetupRejectsWrongHalf(): void
@@ -227,7 +227,7 @@ final class RulesEngineTest extends TestCase
             'y' => 7,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     // === Block Validation ===
@@ -244,7 +244,7 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertEmpty($errors);
+        self::assertEmpty($errors);
     }
 
     public function testValidateBlockRejectsNonAdjacent(): void
@@ -259,7 +259,7 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testValidateBlockRejectsFriendlyTarget(): void
@@ -274,7 +274,7 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     public function testValidateBlockRejectsAlreadyActed(): void
@@ -292,7 +292,7 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertNotEmpty($errors);
+        self::assertNotEmpty($errors);
     }
 
     // === Blitz Validation ===
@@ -309,7 +309,7 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertEmpty($errors);
+        self::assertEmpty($errors);
     }
 
     public function testValidateBlitzRejectsDoubleBlitz(): void
@@ -327,8 +327,8 @@ final class RulesEngineTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('already used', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('already used', $errors[0]);
     }
 
     // === Available Actions with Block/Blitz ===
@@ -344,8 +344,8 @@ final class RulesEngineTest extends TestCase
         $actions = $this->rules->getAvailableActions($state);
         $types = array_column($actions, 'type');
 
-        $this->assertContains('block', $types);
-        $this->assertContains('blitz', $types);
+        self::assertContains('block', $types);
+        self::assertContains('blitz', $types);
     }
 
     public function testGetBlockTargets(): void
@@ -360,7 +360,7 @@ final class RulesEngineTest extends TestCase
 
         $targets = $this->rules->getBlockTargets($state, $player);
 
-        $this->assertCount(1, $targets);
-        $this->assertSame(2, $targets[0]->getId());
+        self::assertCount(1, $targets);
+        self::assertSame(2, $targets[0]->getId());
     }
 }

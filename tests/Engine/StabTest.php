@@ -28,15 +28,15 @@ final class StabTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stab', $types);
-        $this->assertContains('armour_roll', $types);
-        $this->assertContains('injury_roll', $types);
-        $this->assertNotContains('block', $types);
+        self::assertContains('stab', $types);
+        self::assertContains('armour_roll', $types);
+        self::assertContains('injury_roll', $types);
+        self::assertNotContains('block', $types);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $defender->getState());
+        self::assertSame(PlayerState::STUNNED, $defender->getState());
     }
 
     public function testStabArmorHoldsNoEffect(): void
@@ -52,15 +52,15 @@ final class StabTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stab', $types);
-        $this->assertContains('armour_roll', $types);
-        $this->assertNotContains('injury_roll', $types);
+        self::assertContains('stab', $types);
+        self::assertContains('armour_roll', $types);
+        self::assertNotContains('injury_roll', $types);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
-        $this->assertNotNull($defender->getPosition());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertNotNull($defender->getPosition());
     }
 
     public function testStabNeverCausesTurnover(): void
@@ -75,7 +75,7 @@ final class StabTest extends TestCase
         $dice = new FixedDiceRoller([2, 2]);
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
 
         // Armor breaks, injury = KO — still no turnover
         $state2 = (new GameStateBuilder())
@@ -86,7 +86,7 @@ final class StabTest extends TestCase
         $dice2 = new FixedDiceRoller([6, 6, 4, 5]); // armor 12 > 7 broken, injury 9 → KO
         $resolver2 = new ActionResolver($dice2);
         $result2 = $resolver2->resolve($state2, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($result2->isTurnover());
+        self::assertFalse($result2->isTurnover());
     }
 
     public function testStabNoPushback(): void
@@ -103,13 +103,13 @@ final class StabTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('push', $types);
-        $this->assertNotContains('follow_up', $types);
+        self::assertNotContains('push', $types);
+        self::assertNotContains('follow_up', $types);
 
         // Defender stays at same position
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertEquals(6, $defender->requirePosition()->getX());
-        $this->assertEquals(5, $defender->requirePosition()->getY());
+        self::assertEquals(6, $defender->requirePosition()->getX());
+        self::assertEquals(5, $defender->requirePosition()->getY());
     }
 
     public function testStabBallDropOnInjury(): void
@@ -126,9 +126,9 @@ final class StabTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('ball_bounce', $types);
+        self::assertContains('ball_bounce', $types);
     }
 
     public function testStabDuringBlitz(): void
@@ -145,14 +145,14 @@ final class StabTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stab', $types);
-        $this->assertNotContains('block', $types);
+        self::assertContains('stab', $types);
+        self::assertNotContains('block', $types);
 
         // Defender untouched
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
     }
 
     public function testStabAttackerMarkedAsActed(): void
@@ -168,6 +168,6 @@ final class StabTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($attacker->hasActed());
+        self::assertTrue($attacker->hasActed());
     }
 }

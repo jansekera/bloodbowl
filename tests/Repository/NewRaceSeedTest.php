@@ -28,15 +28,15 @@ final class NewRaceSeedTest extends TestCase
             }
         }
 
-        $this->assertNotNull($chaos, 'Chaos race should be seeded');
-        $this->assertSame(60000, $chaos->getRerollCost());  // P321: ř. 8692
-        $this->assertTrue($chaos->hasApothecary());
+        self::assertNotNull($chaos, 'Chaos race should be seeded');
+        self::assertSame(60000, $chaos->getRerollCost());  // P321: ř. 8692
+        self::assertTrue($chaos->hasApothecary());
 
         $names = array_map(fn($p) => $p->getName(), $chaos->getPositionals());
-        $this->assertContains('Beastman', $names);
-        $this->assertContains('Chaos Warrior', $names);
-        $this->assertContains('Minotaur', $names);
-        $this->assertCount(3, $chaos->getPositionals());
+        self::assertContains('Beastman', $names);
+        self::assertContains('Chaos Warrior', $names);
+        self::assertContains('Minotaur', $names);
+        self::assertCount(3, $chaos->getPositionals());
     }
 
     public function testChaosPositionalStats(): void
@@ -49,7 +49,7 @@ final class NewRaceSeedTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($chaos);
+        self::assertNotNull($chaos);
 
         // Find Beastman and check stats + skills
         $beastman = null;
@@ -63,22 +63,22 @@ final class NewRaceSeedTest extends TestCase
             }
         }
 
-        $this->assertNotNull($beastman);
-        $this->assertSame(6, $beastman->getStats()->getMovement());
-        $this->assertSame(3, $beastman->getStats()->getStrength());
-        $this->assertSame(3, $beastman->getStats()->getAgility());
-        $this->assertSame(8, $beastman->getStats()->getArmour());
+        self::assertNotNull($beastman);
+        self::assertSame(6, $beastman->getStats()->getMovement());
+        self::assertSame(3, $beastman->getStats()->getStrength());
+        self::assertSame(3, $beastman->getStats()->getAgility());
+        self::assertSame(8, $beastman->getStats()->getArmour());
         $skillNames = array_map(fn($s) => $s->getName(), $beastman->getStartingSkills());
-        $this->assertContains('Horns', $skillNames);
+        self::assertContains('Horns', $skillNames);
 
-        $this->assertNotNull($minotaur);
-        $this->assertSame(5, $minotaur->getStats()->getStrength());
+        self::assertNotNull($minotaur);
+        self::assertSame(5, $minotaur->getStats()->getStrength());
         $skillNames = array_map(fn($s) => $s->getName(), $minotaur->getStartingSkills());
-        $this->assertContains('Loner', $skillNames);
-        $this->assertContains('Wild Animal', $skillNames);
-        $this->assertContains('Mighty Blow', $skillNames);
-        $this->assertContains('Horns', $skillNames);
-        $this->assertContains('Frenzy', $skillNames);
+        self::assertContains('Loner', $skillNames);
+        self::assertContains('Wild Animal', $skillNames);
+        self::assertContains('Mighty Blow', $skillNames);
+        self::assertContains('Horns', $skillNames);
+        self::assertContains('Frenzy', $skillNames);
     }
 
     public function testUndeadRaceSeeded(): void
@@ -92,17 +92,17 @@ final class NewRaceSeedTest extends TestCase
             }
         }
 
-        $this->assertNotNull($undead, 'Undead race should be seeded');
-        $this->assertSame(70000, $undead->getRerollCost());
-        $this->assertFalse($undead->hasApothecary());
+        self::assertNotNull($undead, 'Undead race should be seeded');
+        self::assertSame(70000, $undead->getRerollCost());
+        self::assertFalse($undead->hasApothecary());
 
         $names = array_map(fn($p) => $p->getName(), $undead->getPositionals());
-        $this->assertContains('Skeleton', $names);
-        $this->assertContains('Zombie', $names);
-        $this->assertContains('Ghoul', $names);
-        $this->assertContains('Wight', $names);
-        $this->assertContains('Mummy', $names);
-        $this->assertCount(5, $undead->getPositionals());
+        self::assertContains('Skeleton', $names);
+        self::assertContains('Zombie', $names);
+        self::assertContains('Ghoul', $names);
+        self::assertContains('Wight', $names);
+        self::assertContains('Mummy', $names);
+        self::assertCount(5, $undead->getPositionals());
     }
 
     public function testUndeadPositionalStats(): void
@@ -115,7 +115,7 @@ final class NewRaceSeedTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($undead);
+        self::assertNotNull($undead);
 
         $wight = null;
         $mummy = null;
@@ -133,30 +133,30 @@ final class NewRaceSeedTest extends TestCase
         }
 
         // Wight: 6/3/3/8, Block+Regen
-        $this->assertNotNull($wight);
-        $this->assertSame(6, $wight->getStats()->getMovement());
-        $this->assertSame(3, $wight->getStats()->getStrength());
-        $this->assertSame(8, $wight->getStats()->getArmour());
+        self::assertNotNull($wight);
+        self::assertSame(6, $wight->getStats()->getMovement());
+        self::assertSame(3, $wight->getStats()->getStrength());
+        self::assertSame(8, $wight->getStats()->getArmour());
         $wightSkills = array_map(fn($s) => $s->getName(), $wight->getStartingSkills());
-        $this->assertContains('Block', $wightSkills);
-        $this->assertContains('Regeneration', $wightSkills);
+        self::assertContains('Block', $wightSkills);
+        self::assertContains('Regeneration', $wightSkills);
 
         // Mummy: 3/5/1/9, MB+Regen
-        $this->assertNotNull($mummy);
-        $this->assertSame(3, $mummy->getStats()->getMovement());
-        $this->assertSame(5, $mummy->getStats()->getStrength());
-        $this->assertSame(1, $mummy->getStats()->getAgility());
-        $this->assertSame(9, $mummy->getStats()->getArmour());
+        self::assertNotNull($mummy);
+        self::assertSame(3, $mummy->getStats()->getMovement());
+        self::assertSame(5, $mummy->getStats()->getStrength());
+        self::assertSame(1, $mummy->getStats()->getAgility());
+        self::assertSame(9, $mummy->getStats()->getArmour());
         $mummySkills = array_map(fn($s) => $s->getName(), $mummy->getStartingSkills());
-        $this->assertContains('Mighty Blow', $mummySkills);
-        $this->assertContains('Regeneration', $mummySkills);
+        self::assertContains('Mighty Blow', $mummySkills);
+        self::assertContains('Regeneration', $mummySkills);
 
         // Ghoul: 7/3/3/7, Dodge
-        $this->assertNotNull($ghoul);
-        $this->assertSame(7, $ghoul->getStats()->getMovement());
-        $this->assertSame(3, $ghoul->getStats()->getAgility());
+        self::assertNotNull($ghoul);
+        self::assertSame(7, $ghoul->getStats()->getMovement());
+        self::assertSame(3, $ghoul->getStats()->getAgility());
         $ghoulSkills = array_map(fn($s) => $s->getName(), $ghoul->getStartingSkills());
-        $this->assertContains('Dodge', $ghoulSkills);
+        self::assertContains('Dodge', $ghoulSkills);
     }
 
     // ========== STEP 9: Lizardmen + Dark Elf ==========
@@ -172,15 +172,15 @@ final class NewRaceSeedTest extends TestCase
             }
         }
 
-        $this->assertNotNull($lizardmen, 'Lizardmen race should be seeded');
-        $this->assertSame(60000, $lizardmen->getRerollCost());
-        $this->assertTrue($lizardmen->hasApothecary());
+        self::assertNotNull($lizardmen, 'Lizardmen race should be seeded');
+        self::assertSame(60000, $lizardmen->getRerollCost());
+        self::assertTrue($lizardmen->hasApothecary());
 
         $names = array_map(fn($p) => $p->getName(), $lizardmen->getPositionals());
-        $this->assertContains('Skink', $names);
-        $this->assertContains('Saurus', $names);
-        $this->assertContains('Kroxigor', $names);
-        $this->assertCount(3, $lizardmen->getPositionals());
+        self::assertContains('Skink', $names);
+        self::assertContains('Saurus', $names);
+        self::assertContains('Kroxigor', $names);
+        self::assertCount(3, $lizardmen->getPositionals());
     }
 
     public function testLizardmenPositionalStats(): void
@@ -193,7 +193,7 @@ final class NewRaceSeedTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($lizardmen);
+        self::assertNotNull($lizardmen);
 
         $skink = null;
         $saurus = null;
@@ -211,31 +211,31 @@ final class NewRaceSeedTest extends TestCase
         }
 
         // Skink: 8/2/3/7, Dodge+Stunty
-        $this->assertNotNull($skink);
-        $this->assertSame(8, $skink->getStats()->getMovement());
-        $this->assertSame(2, $skink->getStats()->getStrength());
-        $this->assertSame(3, $skink->getStats()->getAgility());
-        $this->assertSame(7, $skink->getStats()->getArmour());
+        self::assertNotNull($skink);
+        self::assertSame(8, $skink->getStats()->getMovement());
+        self::assertSame(2, $skink->getStats()->getStrength());
+        self::assertSame(3, $skink->getStats()->getAgility());
+        self::assertSame(7, $skink->getStats()->getArmour());
         $skinkSkills = array_map(fn($s) => $s->getName(), $skink->getStartingSkills());
-        $this->assertContains('Dodge', $skinkSkills);
-        $this->assertContains('Stunty', $skinkSkills);
+        self::assertContains('Dodge', $skinkSkills);
+        self::assertContains('Stunty', $skinkSkills);
 
         // Saurus: 6/4/1/9
-        $this->assertNotNull($saurus);
-        $this->assertSame(6, $saurus->getStats()->getMovement());
-        $this->assertSame(4, $saurus->getStats()->getStrength());
-        $this->assertSame(1, $saurus->getStats()->getAgility());
-        $this->assertSame(9, $saurus->getStats()->getArmour());
-        $this->assertEmpty($saurus->getStartingSkills());
+        self::assertNotNull($saurus);
+        self::assertSame(6, $saurus->getStats()->getMovement());
+        self::assertSame(4, $saurus->getStats()->getStrength());
+        self::assertSame(1, $saurus->getStats()->getAgility());
+        self::assertSame(9, $saurus->getStats()->getArmour());
+        self::assertEmpty($saurus->getStartingSkills());
 
         // Kroxigor: 6/5/1/9, big guy skills
-        $this->assertNotNull($kroxigor);
-        $this->assertSame(5, $kroxigor->getStats()->getStrength());
+        self::assertNotNull($kroxigor);
+        self::assertSame(5, $kroxigor->getStats()->getStrength());
         $kroxSkills = array_map(fn($s) => $s->getName(), $kroxigor->getStartingSkills());
-        $this->assertContains('Loner', $kroxSkills);
-        $this->assertContains('Bone-head', $kroxSkills);
-        $this->assertContains('Mighty Blow', $kroxSkills);
-        $this->assertContains('Prehensile Tail', $kroxSkills);
+        self::assertContains('Loner', $kroxSkills);
+        self::assertContains('Bone-head', $kroxSkills);
+        self::assertContains('Mighty Blow', $kroxSkills);
+        self::assertContains('Prehensile Tail', $kroxSkills);
     }
 
     public function testDarkElfRaceSeeded(): void
@@ -249,17 +249,17 @@ final class NewRaceSeedTest extends TestCase
             }
         }
 
-        $this->assertNotNull($darkElf, 'Dark Elf race should be seeded');
-        $this->assertSame(60000, $darkElf->getRerollCost());  // P321: ř. 8761
-        $this->assertTrue($darkElf->hasApothecary());
+        self::assertNotNull($darkElf, 'Dark Elf race should be seeded');
+        self::assertSame(60000, $darkElf->getRerollCost());  // P321: ř. 8761
+        self::assertTrue($darkElf->hasApothecary());
 
         $names = array_map(fn($p) => $p->getName(), $darkElf->getPositionals());
-        $this->assertContains('Lineman', $names);
-        $this->assertContains('Runner', $names);
-        $this->assertContains('Assassin', $names);
-        $this->assertContains('Blitzer', $names);
-        $this->assertContains('Witch Elf', $names);
-        $this->assertCount(5, $darkElf->getPositionals());
+        self::assertContains('Lineman', $names);
+        self::assertContains('Runner', $names);
+        self::assertContains('Assassin', $names);
+        self::assertContains('Blitzer', $names);
+        self::assertContains('Witch Elf', $names);
+        self::assertCount(5, $darkElf->getPositionals());
     }
 
     public function testDarkElfPositionalStats(): void
@@ -272,7 +272,7 @@ final class NewRaceSeedTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($darkElf);
+        self::assertNotNull($darkElf);
 
         $runner = null;
         $assassin = null;
@@ -290,29 +290,29 @@ final class NewRaceSeedTest extends TestCase
         }
 
         // Runner: 7/3/4/7, Dump-Off
-        $this->assertNotNull($runner);
-        $this->assertSame(7, $runner->getStats()->getMovement());
-        $this->assertSame(4, $runner->getStats()->getAgility());
-        $this->assertSame(7, $runner->getStats()->getArmour());
+        self::assertNotNull($runner);
+        self::assertSame(7, $runner->getStats()->getMovement());
+        self::assertSame(4, $runner->getStats()->getAgility());
+        self::assertSame(7, $runner->getStats()->getArmour());
         $runnerSkills = array_map(fn($s) => $s->getName(), $runner->getStartingSkills());
-        $this->assertContains('Dump-Off', $runnerSkills);
+        self::assertContains('Dump-Off', $runnerSkills);
 
         // Assassin: 6/3/4/7, Shadowing+Stab (P321: AV7, ř. 8756)
-        $this->assertNotNull($assassin);
-        $this->assertSame(6, $assassin->getStats()->getMovement());
-        $this->assertSame(4, $assassin->getStats()->getAgility());
-        $this->assertSame(7, $assassin->getStats()->getArmour());
+        self::assertNotNull($assassin);
+        self::assertSame(6, $assassin->getStats()->getMovement());
+        self::assertSame(4, $assassin->getStats()->getAgility());
+        self::assertSame(7, $assassin->getStats()->getArmour());
         $assassinSkills = array_map(fn($s) => $s->getName(), $assassin->getStartingSkills());
-        $this->assertContains('Shadowing', $assassinSkills);
-        $this->assertContains('Stab', $assassinSkills);
+        self::assertContains('Shadowing', $assassinSkills);
+        self::assertContains('Stab', $assassinSkills);
 
         // Witch Elf: 7/3/4/7, Dodge+Frenzy+JumpUp
-        $this->assertNotNull($witchElf);
-        $this->assertSame(7, $witchElf->getStats()->getMovement());
-        $this->assertSame(7, $witchElf->getStats()->getArmour());
+        self::assertNotNull($witchElf);
+        self::assertSame(7, $witchElf->getStats()->getMovement());
+        self::assertSame(7, $witchElf->getStats()->getArmour());
         $witchSkills = array_map(fn($s) => $s->getName(), $witchElf->getStartingSkills());
-        $this->assertContains('Dodge', $witchSkills);
-        $this->assertContains('Frenzy', $witchSkills);
-        $this->assertContains('Jump Up', $witchSkills);
+        self::assertContains('Dodge', $witchSkills);
+        self::assertContains('Frenzy', $witchSkills);
+        self::assertContains('Jump Up', $witchSkills);
     }
 }

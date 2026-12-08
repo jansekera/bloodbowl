@@ -13,26 +13,26 @@ final class BallStateTest extends TestCase
     public function testOnGround(): void
     {
         $ball = BallState::onGround(new Position(5, 5));
-        $this->assertFalse($ball->isHeld());
-        $this->assertNull($ball->getCarrierId());
-        $this->assertTrue($ball->isOnPitch());
-        $this->assertSame(5, $ball->getPosition()?->getX());
+        self::assertFalse($ball->isHeld());
+        self::assertNull($ball->getCarrierId());
+        self::assertTrue($ball->isOnPitch());
+        self::assertSame(5, $ball->getPosition()?->getX());
     }
 
     public function testCarried(): void
     {
         $ball = BallState::carried(new Position(5, 5), 7);
-        $this->assertTrue($ball->isHeld());
-        $this->assertSame(7, $ball->getCarrierId());
-        $this->assertTrue($ball->isOnPitch());
+        self::assertTrue($ball->isHeld());
+        self::assertSame(7, $ball->getCarrierId());
+        self::assertTrue($ball->isOnPitch());
     }
 
     public function testOffPitch(): void
     {
         $ball = BallState::offPitch();
-        $this->assertFalse($ball->isHeld());
-        $this->assertNull($ball->getCarrierId());
-        $this->assertFalse($ball->isOnPitch());
+        self::assertFalse($ball->isHeld());
+        self::assertNull($ball->getCarrierId());
+        self::assertFalse($ball->isOnPitch());
     }
 
     public function testSerializationRoundTrip(): void
@@ -41,9 +41,9 @@ final class BallStateTest extends TestCase
         $array = $ball->toArray();
         $restored = BallState::fromArray($array);
 
-        $this->assertTrue($restored->isHeld());
-        $this->assertSame(3, $restored->getCarrierId());
-        $this->assertSame(10, $restored->getPosition()?->getX());
-        $this->assertSame(7, $restored->requirePosition()->getY());
+        self::assertTrue($restored->isHeld());
+        self::assertSame(3, $restored->getCarrierId());
+        self::assertSame(10, $restored->getPosition()?->getX());
+        self::assertSame(7, $restored->requirePosition()->getY());
     }
 }

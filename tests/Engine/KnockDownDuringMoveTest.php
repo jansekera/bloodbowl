@@ -51,7 +51,7 @@ final class KnockDownDuringMoveTest extends TestCase
         $state = $this->stateWithDodgeRequired();
 
         // SEBEKONTROLA FIXTURY: bez dodge by se vada nemohla projevit.
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new \App\Engine\RulesEngine())->getValidMoveTargets($state, 1),
             'fixtura je vadná: hráč nemá kam',
@@ -66,14 +66,14 @@ final class KnockDownDuringMoveTest extends TestCase
         );
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'armour_roll',
             $types,
             'hráč byl sražen, ale nehodilo se mu na brnění (r. 496-500)',
         );
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(
+        self::assertTrue($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(
             3,
             $dice->getRollCount(),
             'čekal jsem dodge (1 hod) + brnění (2 hody)',
@@ -95,8 +95,8 @@ final class KnockDownDuringMoveTest extends TestCase
         );
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('armour_roll', $types);
-        $this->assertContains(
+        self::assertContains('armour_roll', $types);
+        self::assertContains(
             'injury_roll',
             $types,
             'brnění prasklo, ale na zranění se nehodilo',
@@ -117,12 +117,12 @@ final class KnockDownDuringMoveTest extends TestCase
         );
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains(
+        self::assertNotContains(
             'armour_roll',
             $types,
             'hráč dodge zvládl a přesto se hodilo na brnění',
         );
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testFailedGoingForItAlsoRollsForArmour(): void
@@ -148,8 +148,8 @@ final class KnockDownDuringMoveTest extends TestCase
         );
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('gfi', $types, 'fixtura je vadná: k GFI vůbec nedošlo');
-        $this->assertContains(
+        self::assertContains('gfi', $types, 'fixtura je vadná: k GFI vůbec nedošlo');
+        self::assertContains(
             'armour_roll',
             $types,
             'hráč spadl při GFI, ale nehodilo se mu na brnění',
@@ -187,9 +187,9 @@ final class KnockDownDuringMoveTest extends TestCase
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         if (!in_array('leap', $types, true)) {
             // P100: dřív markTestSkipped — rozbitá fixtura se tvářila jako přeskočený test, ne jako chyba.
-            $this->fail('fixtura leap nespustila -- neměří se tím nic');
+            self::fail('fixtura leap nespustila -- neměří se tím nic');
         }
-        $this->assertContains(
+        self::assertContains(
             'armour_roll',
             $types,
             'hráč spadl při leapu, ale nehodilo se mu na brnění',

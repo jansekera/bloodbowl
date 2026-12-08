@@ -29,15 +29,15 @@ final class ChainsawTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chainsaw', $types);
-        $this->assertContains('armour_roll', $types);
-        $this->assertContains('injury_roll', $types);
-        $this->assertNotContains('block', $types);
+        self::assertContains('chainsaw', $types);
+        self::assertContains('armour_roll', $types);
+        self::assertContains('injury_roll', $types);
+        self::assertNotContains('block', $types);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $defender->getState());
+        self::assertSame(PlayerState::STUNNED, $defender->getState());
     }
 
     public function testChainsawArmorHoldsNoEffect(): void
@@ -54,14 +54,14 @@ final class ChainsawTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chainsaw', $types);
-        $this->assertContains('armour_roll', $types);
-        $this->assertNotContains('injury_roll', $types);
+        self::assertContains('chainsaw', $types);
+        self::assertContains('armour_roll', $types);
+        self::assertNotContains('injury_roll', $types);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
     }
 
     public function testChainsawHitNeverCausesTurnover(): void
@@ -76,7 +76,7 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([4, 6, 6, 4, 5]);
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testChainsawNoPushback(): void
@@ -93,14 +93,14 @@ final class ChainsawTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('push', $types);
-        $this->assertNotContains('follow_up', $types);
+        self::assertNotContains('push', $types);
+        self::assertNotContains('follow_up', $types);
 
         // Defender still at original position
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertNotNull($defender->getPosition());
-        $this->assertEquals(6, $defender->requirePosition()->getX());
-        $this->assertEquals(5, $defender->requirePosition()->getY());
+        self::assertNotNull($defender->getPosition());
+        self::assertEquals(6, $defender->requirePosition()->getX());
+        self::assertEquals(5, $defender->requirePosition()->getY());
     }
 
     public function testChainsawKickbackOnRoll1(): void
@@ -119,18 +119,18 @@ final class ChainsawTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         // Srazeny nositel pily = turnover (`rules_bb2016.txt` r. 366-368).
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chainsaw', $types);
-        $this->assertContains('chainsaw_kickback', $types);
+        self::assertContains('chainsaw', $types);
+        self::assertContains('chainsaw_kickback', $types);
 
         // Attacker is injured
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::STUNNED, $attacker->getState());
+        self::assertSame(PlayerState::STUNNED, $attacker->getState());
 
         // Defender untouched
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
     }
 
     public function testChainsawKickbackArmorHolds(): void
@@ -147,9 +147,9 @@ final class ChainsawTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::STANDING, $attacker->getState());
+        self::assertSame(PlayerState::STANDING, $attacker->getState());
     }
 
     public function testChainsawDropsBallOnDefenderKnockdown(): void
@@ -166,10 +166,10 @@ final class ChainsawTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $newState = $result->getNewState();
-        $this->assertSame(PlayerState::KO, $newState->requirePlayer(2)->getState());
-        $this->assertFalse($newState->getBall()->isHeld());
+        self::assertSame(PlayerState::KO, $newState->requirePlayer(2)->getState());
+        self::assertFalse($newState->getBall()->isHeld());
     }
 
     public function testChainsawAttackerMarkedAsActed(): void
@@ -186,8 +186,8 @@ final class ChainsawTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($attacker->hasActed());
-        $this->assertTrue($attacker->hasMoved());
+        self::assertTrue($attacker->hasActed());
+        self::assertTrue($attacker->hasMoved());
     }
 
     /** +3 k brneni: 3+4 = 7 by AV9 neprorazilo, 7+3 = 10 ano (`rules_bb2016.txt` r. 8002-8003). */
@@ -202,8 +202,8 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([5, 3, 4, 3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($result->isTurnover());
+        self::assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($result->isTurnover());
     }
 
     /** Zpetny raz: 3+3 = 6 by AV8 neprorazilo, 6+3 = 9 ano => nositel lezi => turnover. */
@@ -218,8 +218,8 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([1, 3, 3, 3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($result->isTurnover());
+        self::assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isTurnover());
     }
 
     /** Kdo se srazi o nositele pily, ma +3: Attacker Down, 3+3 = 6 by AV8 neprorazilo, 9 ano (r. 8011-8013). */
@@ -235,8 +235,8 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([1, 3, 3, 3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isTurnover());
+        self::assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(1)->getState());
     }
 
     /** Pila do nositele pily: +3, ne +6 -- obet je srazena az PO hodu (r. 8002-8003, 8009-8011). */
@@ -252,7 +252,7 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([5, 2, 4]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Stab v Multiple Block hazi "unmodified" -- bez +3 za pilu obeti, stejne jako Stab v bloku. */
@@ -271,7 +271,7 @@ final class ChainsawTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
         ]);
 
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     private function faulPilou(int $armourAttacker = 8): \App\DTO\GameState
@@ -291,8 +291,8 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([5, 2, 4, 2, 4]);
         $result = (new ActionResolver($dice))->resolve($this->faulPilou(), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($result->isTurnover());
     }
 
     /** Faul pilou: na 1 zpetny raz (r. 8007-8008) -- obet netknuta, nositel 3+3 (+3) = 9 > AV8 => lezi => turnover. */
@@ -301,9 +301,9 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([1, 3, 3, 2, 4]);
         $result = (new ActionResolver($dice))->resolve($this->faulPilou(), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState(), 'obet se faulu nedockala');
-        $this->assertFalse($result->getNewState()->requirePlayer(1)->getState()->canAct());
-        $this->assertTrue($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState(), 'obet se faulu nedockala');
+        self::assertFalse($result->getNewState()->requirePlayer(1)->getState()->canAct());
+        self::assertTrue($result->isTurnover());
     }
 
     /** Zpetny raz, ktery brneni neprorazi: 2+3 (+3) = 8 = AV8 drzi => bez ucinku, bez turnoveru, bez vylouceni. */
@@ -312,9 +312,9 @@ final class ChainsawTest extends TestCase
         $dice = new FixedDiceRoller([1, 2, 3]);
         $result = (new ActionResolver($dice))->resolve($this->faulPilou(), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($result->isTurnover());
     }
 
     /** Pila nejde s Multiple Block (r. 8014-8015): nenabizi se a validace ji odmitne. */
@@ -329,8 +329,8 @@ final class ChainsawTest extends TestCase
         $rules = new \App\Engine\RulesEngine();
 
         $mb = array_filter($rules->getAvailableActions($s), fn(array $a) => $a['type'] === ActionType::MULTIPLE_BLOCK->value);
-        $this->assertSame([], $mb);
-        $this->assertNotSame([], $rules->validate($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]));
+        self::assertSame([], $mb);
+        self::assertNotSame([], $rules->validate($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]));
     }
 
     /** Pozitivni kontrola: tentyz hrac BEZ pily Multiple Block nabidnuty ma. */
@@ -344,7 +344,7 @@ final class ChainsawTest extends TestCase
             ->build();
 
         $mb = array_filter((new \App\Engine\RulesEngine())->getAvailableActions($s), fn(array $a) => $a['type'] === ActionType::MULTIPLE_BLOCK->value);
-        $this->assertNotSame([], $mb);
+        self::assertNotSame([], $mb);
     }
 
     /** Pila s Frenzy: jediny utok (r. 8014-8015). Dalsi kostka by FixedDiceRoller vycerpala. */
@@ -360,7 +360,7 @@ final class ChainsawTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([5, 2, 2])))->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $pily = array_filter($result->getEvents(), fn($e) => $e->getType() === 'chainsaw');
-        $this->assertCount(1, $pily);
+        self::assertCount(1, $pily);
     }
 
     /**
@@ -381,9 +381,9 @@ final class ChainsawTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chainsaw', $types);
-        $this->assertNotContains('injury_roll', $types);
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('chainsaw', $types);
+        self::assertNotContains('injury_roll', $types);
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     /**
@@ -402,9 +402,9 @@ final class ChainsawTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stab', $types);
-        $this->assertNotContains('injury_roll', $types);
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('stab', $types);
+        self::assertNotContains('injury_roll', $types);
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Týž nález ve třetí kopii Stab (Multiple Block, BlockHandler): Claw ne. Oba cíle AV10, hody 4+4 = 8 drží. */
@@ -422,9 +422,9 @@ final class ChainsawTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('injury_roll', $types);
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(3)->getState());
+        self::assertNotContains('injury_roll', $types);
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(3)->getState());
     }
 
     /**
@@ -447,10 +447,10 @@ final class ChainsawTest extends TestCase
         ]);
 
         $s = $result->getNewState();
-        $this->assertNull($s->requirePlayer(2)->getPosition(), 'fixtura: cíl 2 měl jít ze hřiště');
-        $this->assertNotSame(2, $s->getBall()->getCarrierId(), 'míč zůstal hráči mimo hřiště');
+        self::assertNull($s->requirePlayer(2)->getPosition(), 'fixtura: cíl 2 měl jít ze hřiště');
+        self::assertNotSame(2, $s->getBall()->getCarrierId(), 'míč zůstal hráči mimo hřiště');
         $pos = $s->getBall()->getPosition();
-        $this->assertNotNull($pos);
-        $this->assertSame(1, max(abs($pos->getX() - 6), abs($pos->getY() - 5)), 'míč neodskočil z pole nosiče');
+        self::assertNotNull($pos);
+        self::assertSame(1, max(abs($pos->getX() - 6), abs($pos->getY() - 5)), 'míč neodskočil z pole nosiče');
     }
 }

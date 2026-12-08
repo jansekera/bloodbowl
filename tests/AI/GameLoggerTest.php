@@ -44,13 +44,13 @@ final class GameLoggerTest extends TestCase
         $logger->close();
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        $this->assertIsArray($lines);
-        $this->assertCount(1, $lines);
+        self::assertIsArray($lines);
+        self::assertCount(1, $lines);
 
         $record = json_decode($lines[0], true);
-        $this->assertSame('state', $record['type']);
-        $this->assertArrayHasKey('features', $record);
-        $this->assertSame('home', $record['perspective']);
+        self::assertSame('state', $record['type']);
+        self::assertArrayHasKey('features', $record);
+        self::assertSame('home', $record['perspective']);
     }
 
     public function testLogResultWritesValidJsonWithTypeResult(): void
@@ -69,13 +69,13 @@ final class GameLoggerTest extends TestCase
         $logger->close();
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        $this->assertIsArray($lines);
+        self::assertIsArray($lines);
         $record = json_decode($lines[0], true);
 
-        $this->assertSame('result', $record['type']);
-        $this->assertSame(2, $record['home_score']);
-        $this->assertSame(1, $record['away_score']);
-        $this->assertSame('home', $record['winner']);
+        self::assertSame('result', $record['type']);
+        self::assertSame(2, $record['home_score']);
+        self::assertSame(1, $record['away_score']);
+        self::assertSame('home', $record['winner']);
     }
 
     public function testFeaturesHaveCorrectCount(): void
@@ -91,10 +91,10 @@ final class GameLoggerTest extends TestCase
         $logger->close();
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        $this->assertIsArray($lines);
+        self::assertIsArray($lines);
         $record = json_decode($lines[0], true);
 
-        $this->assertCount(FeatureExtractor::NUM_FEATURES, $record['features']);
+        self::assertCount(FeatureExtractor::NUM_FEATURES, $record['features']);
     }
 
     public function testOneLinePerLogStateCall(): void
@@ -112,7 +112,7 @@ final class GameLoggerTest extends TestCase
         $logger->close();
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        $this->assertIsArray($lines);
-        $this->assertCount(3, $lines);
+        self::assertIsArray($lines);
+        self::assertCount(3, $lines);
     }
 }

@@ -54,8 +54,8 @@ final class MightyBlowChoiceTest extends TestCase
         $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), 0, 0, false, false, false, false);
         $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), 0, 0, false, false, false, true);
 
-        $this->assertSame(PlayerState::KO, $bezMB['player']->getState(), 'bez MB ma vyjit KO');
-        $this->assertSame(
+        self::assertSame(PlayerState::KO, $bezMB['player']->getState(), 'bez MB ma vyjit KO');
+        self::assertSame(
             PlayerState::INJURED,
             $sMB['player']->getState(),
             'POZITIVNI KONTROLA: MB nesmi propadnout, kdyz brneni padlo samo -- ma prejit na zraneni',
@@ -71,8 +71,8 @@ final class MightyBlowChoiceTest extends TestCase
         $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), 0, 0, false, false, false, false);
         $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), 0, 0, false, false, false, true);
 
-        $this->assertSame(PlayerState::STANDING, $bezMB['player']->getState(), 'bez MB brneni drzi');
-        $this->assertNotSame(
+        self::assertSame(PlayerState::STANDING, $bezMB['player']->getState(), 'bez MB brneni drzi');
+        self::assertNotSame(
             PlayerState::STANDING,
             $sMB['player']->getState(),
             'MB se ma utratit na brneni, kdyz je to jedina cesta, jak ho prolomit',
@@ -89,6 +89,6 @@ final class MightyBlowChoiceTest extends TestCase
         // ale test hlida, ze se aspon nezdvoji do jineho pasma.
         $v = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 1, 1, 1]), 0, 0, false, false, false, true);
 
-        $this->assertSame(PlayerState::STUNNED, $v['player']->getState());
+        self::assertSame(PlayerState::STUNNED, $v['player']->getState());
     }
 }

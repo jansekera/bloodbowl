@@ -28,10 +28,10 @@ final class AIIntegrationTest extends TestCase
         $state = $builder->build()->withAiTeam(TeamSide::AWAY);
 
         $array = $state->toArray();
-        $this->assertSame('away', $array['aiTeam']);
+        self::assertSame('away', $array['aiTeam']);
 
         $restored = GameState::fromArray($array);
-        $this->assertSame(TeamSide::AWAY, $restored->getAiTeam());
+        self::assertSame(TeamSide::AWAY, $restored->getAiTeam());
     }
 
     public function testAiTeamNullByDefault(): void
@@ -40,13 +40,13 @@ final class AIIntegrationTest extends TestCase
         $builder->addPlayer(TeamSide::HOME, 5, 5, id: 1);
         $state = $builder->build();
 
-        $this->assertNull($state->getAiTeam());
+        self::assertNull($state->getAiTeam());
 
         $array = $state->toArray();
-        $this->assertNull($array['aiTeam']);
+        self::assertNull($array['aiTeam']);
 
         $restored = GameState::fromArray($array);
-        $this->assertNull($restored->getAiTeam());
+        self::assertNull($restored->getAiTeam());
     }
 
     public function testRandomAiPlaysCompleteTurn(): void
@@ -101,7 +101,7 @@ final class AIIntegrationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(0, $actions, 'AI should take at least one action');
+        self::assertGreaterThan(0, $actions, 'AI should take at least one action');
     }
 
     public function testGreedyAiScoresTouchdownWhenPossible(): void
@@ -117,8 +117,8 @@ final class AIIntegrationTest extends TestCase
         $rules = new RulesEngine();
         $decision = $ai->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(25, $decision['params']['x']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(25, $decision['params']['x']);
     }
 
     public function testGreedyAiPicksUpLooseBall(): void
@@ -136,8 +136,8 @@ final class AIIntegrationTest extends TestCase
         $rules = new RulesEngine();
         $decision = $ai->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(12, $decision['params']['x']);
-        $this->assertSame(7, $decision['params']['y']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(12, $decision['params']['x']);
+        self::assertSame(7, $decision['params']['y']);
     }
 }

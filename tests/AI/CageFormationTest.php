@@ -47,7 +47,7 @@ final class CageFormationTest extends TestCase
 
         // SEBEKONTROLA FIXTURY: hráč se opravdu MŮŽE hnout, takže „zůstal stát"
         // je rozhodnutí, ne nedostatek možností.
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             $rules->getValidMoveTargets($state, 2),
             'fixtura je vadná: hráč nemá kam, držení pozice by nic neznamenalo',
@@ -55,12 +55,12 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(
+        self::assertSame(
             ActionType::STAND_PAT,
             $decision['action'],
             'hráč stál v rohu klece a přesto se hnul — klec se tím rozsype',
         );
-        $this->assertSame(2, $decision['params']['playerId']);
+        self::assertSame(2, $decision['params']['playerId']);
     }
 
     public function testPlayerOffTheCageMovesToACornerNotToAnEdge(): void
@@ -72,10 +72,10 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         $dx = abs($decision['params']['x'] - 10);
         $dy = abs($decision['params']['y'] - 7);
-        $this->assertTrue(
+        self::assertTrue(
             $dx === 1 && $dy === 1,
             sprintf(
                 'kouč šel na (%d,%d) — to je hrana nebo mimo klec, ne roh',
@@ -94,7 +94,7 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::STAND_PAT, $decision['action']);
+        self::assertSame(ActionType::STAND_PAT, $decision['action']);
     }
 
     public function testCarrierIsCappedByTheSlowestCageMember(): void
@@ -129,7 +129,7 @@ final class CageFormationTest extends TestCase
             $rules->getValidMoveTargets($state, 1),
             static fn(array $t) => max(abs($t['x'] - 10), abs($t['y'] - 7)) > 2,
         );
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             $daleko,
             'fixtura je vadná: nosič se dál než o dvě pole nedostane, strop by nic neznamenal',
@@ -137,12 +137,12 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         $krok = max(abs($decision['params']['x'] - 10), abs($decision['params']['y'] - 7));
         // ⭐ Upřesněno uživatelem 12.09.: nejpomalejší klec nezastaví — dožene
         //    ji přes GFI, jen se aktivuje poslední, protože to je riziko.
         //    Strop je tedy MA nejpomalejšího + 2 pole na GFI.
-        $this->assertLessThanOrEqual(
+        self::assertLessThanOrEqual(
             4,
             $krok,
             sprintf('nosič skočil o %d pole; nejpomalejší roh ujde 2 a s GFI 4', $krok),
@@ -162,9 +162,9 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         $krok = max(abs($decision['params']['x'] - 10), abs($decision['params']['y'] - 7));
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             1,
             $krok,
             'bez klece nemá co nosiče brzdit — pokuta se pouští i tam, kde nemá',
@@ -190,7 +190,7 @@ final class CageFormationTest extends TestCase
             $rules->getValidMoveTargets($state, 1),
             static fn(array $t) => max(abs($t['x'] - 12), abs($t['y'] - 7)) === 1,
         );
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             $vedle,
             'fixtura je vadná: vedle soupeře se nedá stoupnout, zákaz by nic neznamenal',
@@ -198,9 +198,9 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         $odstup = max(abs($decision['params']['x'] - 12), abs($decision['params']['y'] - 7));
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             1,
             $odstup,
             sprintf(
@@ -230,9 +230,9 @@ final class CageFormationTest extends TestCase
         $rules = new RulesEngine();
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(13, $decision['params']['x'], 'nešel pro míč');
-        $this->assertSame(8, $decision['params']['y'], 'nešel pro míč');
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(13, $decision['params']['x'], 'nešel pro míč');
+        self::assertSame(8, $decision['params']['y'], 'nešel pro míč');
     }
 
     public function testUncontestedBallIsPickedUpByTheSpecialist(): void
@@ -266,19 +266,19 @@ final class CageFormationTest extends TestCase
                 $rules->getValidMoveTargets($state, $id),
                 static fn(array $t) => $t['x'] === 13 && $t['y'] === 7,
             );
-            $this->assertNotSame([], $cile, "fixtura je vadná: hráč {$id} na míč nedosáhne");
+            self::assertNotSame([], $cile, "fixtura je vadná: hráč {$id} na míč nedosáhne");
         }
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(
             2,
             $decision['params']['playerId'],
             'pro nekrytý míč šel někdo jiný než specialista',
         );
-        $this->assertSame(13, $decision['params']['x']);
-        $this->assertSame(7, $decision['params']['y']);
+        self::assertSame(13, $decision['params']['x']);
+        self::assertSame(7, $decision['params']['y']);
     }
 
     public function testRiskIsPricedByWhoTakesIt(): void
@@ -308,11 +308,11 @@ final class CageFormationTest extends TestCase
             $cile = $rules->getValidMoveTargets($state, $id);
             $sanceCest = array_column($cile, 'successChance');
             if ($sanceCest === []) {
-                $this->fail("fixtura je vadná: hráč {$id} nemá kam");
+                self::fail("fixtura je vadná: hráč {$id} nemá kam");
             }
             $sance[$id] = max($sanceCest);
         }
-        $this->assertLessThan(
+        self::assertLessThan(
             $sance[3],
             $sance[1],
             'fixtura je vadná: trpaslík nemá horší šanci než elf, není co rozlišovat',
@@ -326,11 +326,11 @@ final class CageFormationTest extends TestCase
         $skore = [];
         foreach ([1, 3] as $id) {
             $b = $build->invoke($ai, $state, $rules, ActionType::MOVE, $id, TeamSide::HOME, 0.0);
-            $this->assertNotNull($b, "fixtura je vadná: hráč {$id} nemá postavený pohyb");
+            self::assertNotNull($b, "fixtura je vadná: hráč {$id} nemá postavený pohyb");
             $skore[$id] = $b['score'];
         }
 
-        $this->assertLessThan(
+        self::assertLessThan(
             $skore[3],
             $skore[1],
             sprintf(
@@ -362,9 +362,9 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         $vzdalenostOdSoupere = max(abs($decision['params']['x'] - 12), abs($decision['params']['y'] - 5));
-        $this->assertGreaterThan(
+        self::assertGreaterThan(
             1,
             $vzdalenostOdSoupere,
             sprintf(
@@ -397,18 +397,18 @@ final class CageFormationTest extends TestCase
                 $rules->getValidMoveTargets($state, $id),
                 static fn(array $t) => $t['x'] === 13 && $t['y'] === 7,
             );
-            $this->assertNotSame([], $cile, "fixtura je vadná: hráč {$id} na míč nedosáhne");
+            self::assertNotSame([], $cile, "fixtura je vadná: hráč {$id} na míč nedosáhne");
         }
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(
+        self::assertSame(
             2,
             $decision['params']['playerId'],
             'pro míč šel hráč s AG 2 (33 %) místo hráče s AG 4 (67 %)',
         );
-        $this->assertSame(13, $decision['params']['x']);
-        $this->assertSame(7, $decision['params']['y']);
+        self::assertSame(13, $decision['params']['x']);
+        self::assertSame(7, $decision['params']['y']);
     }
 
     public function testCarrierPicksSpaceWhereTheCageCanBeClean(): void
@@ -428,13 +428,13 @@ final class CageFormationTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
         // Žádný z rohů cílového pole nesmí mít soupeře v sousedství.
         foreach ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [$dx, $dy]) {
             $rx = $decision['params']['x'] + $dx;
             $ry = $decision['params']['y'] + $dy;
             foreach ([[14, 6], [14, 7], [14, 8]] as [$sx, $sy]) {
-                $this->assertGreaterThan(
+                self::assertGreaterThan(
                     1,
                     max(abs($rx - $sx), abs($ry - $sy)),
                     sprintf(

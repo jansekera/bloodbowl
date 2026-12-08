@@ -19,10 +19,10 @@ final class SkillTest extends TestCase
             'description' => 'Prevents knockdown',
         ]);
 
-        $this->assertSame(1, $skill->getId());
-        $this->assertSame('Block', $skill->getName());
-        $this->assertSame(SkillCategory::GENERAL, $skill->getCategory());
-        $this->assertSame('Prevents knockdown', $skill->getDescription());
+        self::assertSame(1, $skill->getId());
+        self::assertSame('Block', $skill->getName());
+        self::assertSame(SkillCategory::GENERAL, $skill->getCategory());
+        self::assertSame('Prevents knockdown', $skill->getDescription());
     }
 
     public function testToArray(): void
@@ -36,9 +36,9 @@ final class SkillTest extends TestCase
 
         $array = $skill->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('Dodge', $array['name']);
-        $this->assertSame('Agility', $array['category']);
-        $this->assertSame('Reroll dodge', $array['description']);
+        self::assertSame(1, $array['id']);
+        self::assertSame('Dodge', $array['name']);
+        self::assertSame('Agility', $array['category']);
+        self::assertSame('Reroll dodge', $array['description']);
     }
 }

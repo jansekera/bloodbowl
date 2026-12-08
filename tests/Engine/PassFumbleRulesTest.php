@@ -61,8 +61,8 @@ final class PassFumbleRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 17, 'targetY' => 5,
         ]);
 
-        $this->assertSame('fumble', $this->prvniVysledekHodu($r->getEvents()));
-        $this->assertTrue($r->isTurnover());
+        self::assertSame('fumble', $this->prvniVysledekHodu($r->getEvents()));
+        self::assertTrue($r->isTurnover());
     }
 
     public function testPozitivniKontrolaDlouhaBombaHod4NeniFumble(): void
@@ -72,7 +72,7 @@ final class PassFumbleRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 17, 'targetY' => 5,
         ]);
 
-        $this->assertSame('inaccurate', $this->prvniVysledekHodu($r->getEvents()));
+        self::assertSame('inaccurate', $this->prvniVysledekHodu($r->getEvents()));
     }
 
     public function testQuickPassSeDvemaZonamaHod2JeFumble(): void
@@ -85,8 +85,8 @@ final class PassFumbleRulesTest extends TestCase
             ['playerId' => 1, 'targetX' => 7, 'targetY' => 5],
         );
 
-        $this->assertSame('fumble', $this->prvniVysledekHodu($r->getEvents()));
-        $this->assertTrue($r->isTurnover());
+        self::assertSame('fumble', $this->prvniVysledekHodu($r->getEvents()));
+        self::assertTrue($r->isTurnover());
     }
 
     public function testSafeThrowFumbleNaJinemNezPrirozene1MicUdrzi(): void
@@ -95,10 +95,10 @@ final class PassFumbleRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 17, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($r->isTurnover(), 'Safe Throw: fumble jinak nez prirozenou 1 neni turnover');
+        self::assertFalse($r->isTurnover(), 'Safe Throw: fumble jinak nez prirozenou 1 neni turnover');
         $ball = $r->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertSame(1, $ball->getCarrierId());
+        self::assertTrue($ball->isHeld());
+        self::assertSame(1, $ball->getCarrierId());
     }
 
     public function testSafeThrowPrirozena1JeFumblePorad(): void
@@ -107,8 +107,8 @@ final class PassFumbleRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 17, 'targetY' => 5,
         ]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertNotSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->isTurnover());
+        self::assertNotSame(1, $r->getNewState()->getBall()->getCarrierId());
     }
 
     /**
@@ -125,9 +125,9 @@ final class PassFumbleRulesTest extends TestCase
             'playerId' => 1, 'targetX' => 17, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(1, $r->getNewState()->getBall()->getCarrierId());
-        $this->assertSame(3, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'přehoz se nesmí utratit');
+        self::assertFalse($r->isTurnover());
+        self::assertSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(3, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'přehoz se nesmí utratit');
     }
 
     /**
@@ -147,7 +147,7 @@ final class PassFumbleRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 6, 6, 6, 6])))->resolve($s, ActionType::PASS, [
             'playerId' => 1, 'targetX' => 12, 'targetY' => 5,
         ]);
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'fumble se má přehodit');
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'fumble se má přehodit');
+        self::assertFalse($r->isTurnover());
     }
 }

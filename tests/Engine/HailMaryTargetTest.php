@@ -45,32 +45,32 @@ final class HailMaryTargetTest extends TestCase
 
     public function testHmpPrihravkaMimoPravitkoJePlatna(): void
     {
-        $this->assertSame([], $this->chyby(ActionType::PASS, [SkillName::HailMaryPass]));
+        self::assertSame([], $this->chyby(ActionType::PASS, [SkillName::HailMaryPass]));
     }
 
     public function testBezHmpJePrihravkaMimoPravitkoNeplatna(): void
     {
-        $this->assertNotSame([], $this->chyby(ActionType::PASS, []));
+        self::assertNotSame([], $this->chyby(ActionType::PASS, []));
     }
 
     public function testVeVaniciHmpPrihravkaNeplatna(): void
     {
-        $this->assertNotSame([], $this->chyby(ActionType::PASS, [SkillName::HailMaryPass], Weather::BLIZZARD));
+        self::assertNotSame([], $this->chyby(ActionType::PASS, [SkillName::HailMaryPass], Weather::BLIZZARD));
     }
 
     public function testHmpBombaMimoPravitkoJePlatna(): void
     {
-        $this->assertSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier, SkillName::HailMaryPass]));
+        self::assertSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier, SkillName::HailMaryPass]));
     }
 
     public function testBezHmpBombaMimoPravitkoNeplatna(): void
     {
-        $this->assertNotSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier]));
+        self::assertNotSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier]));
     }
 
     public function testVeVaniciHmpBombaNeplatna(): void
     {
-        $this->assertNotSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier, SkillName::HailMaryPass], Weather::BLIZZARD));
+        self::assertNotSame([], $this->chyby(ActionType::BOMB_THROW, [SkillName::Bombardier, SkillName::HailMaryPass], Weather::BLIZZARD));
     }
 
     /** Seznam cílů pro člověka nabídne i pole mimo pravítko jako „hail_mary“. */
@@ -79,7 +79,7 @@ final class HailMaryTargetTest extends TestCase
         $s = $this->stav([SkillName::HailMaryPass]);
         $cile = (new RulesEngine())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true);
         $cil = array_values(array_filter($cile, fn($t) => $t['x'] === 23 && $t['y'] === 7));
-        $this->assertSame('hail_mary', $cil[0]['range'] ?? null);
+        self::assertSame('hail_mary', $cil[0]['range'] ?? null);
     }
 
     /** Kouči AI dostávají seznam beze změny (HMP pro AI = nová volba, jen po představení uživateli). */
@@ -87,8 +87,8 @@ final class HailMaryTargetTest extends TestCase
     {
         $s = $this->stav([SkillName::HailMaryPass]);
         $dosahy = array_unique(array_column((new RulesEngine())->getPassTargets($s, $s->requirePlayer(1)), 'range'));
-        $this->assertNotContains('hail_mary', $dosahy);
-        $this->assertCount(4, $dosahy);   // pozitivní kontrola: pravítko je celé
+        self::assertNotContains('hail_mary', $dosahy);
+        self::assertCount(4, $dosahy);   // pozitivní kontrola: pravítko je celé
     }
 
     public function testVeVaniciCileBezHailMary(): void
@@ -96,6 +96,6 @@ final class HailMaryTargetTest extends TestCase
         $s = $this->stav([SkillName::HailMaryPass], Weather::BLIZZARD);
         $dosahy = array_unique(array_column((new RulesEngine())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true), 'range'));
         sort($dosahy);
-        $this->assertSame(['quick_pass', 'short_pass'], $dosahy);
+        self::assertSame(['quick_pass', 'short_pass'], $dosahy);
     }
 }

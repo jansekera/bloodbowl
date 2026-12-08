@@ -33,25 +33,25 @@ final class MatchPlayerDTOTest extends TestCase
     {
         $player = $this->createPlayer();
 
-        $this->assertSame(1, $player->getId());
-        $this->assertSame(10, $player->getPlayerId());
-        $this->assertSame('Test Player', $player->getName());
-        $this->assertSame(7, $player->getNumber());
-        $this->assertSame('Blitzer', $player->getPositionalName());
-        $this->assertSame(PlayerState::STANDING, $player->getState());
-        $this->assertFalse($player->hasMoved());
-        $this->assertFalse($player->hasActed());
-        $this->assertSame(7, $player->getMovementRemaining());
-        $this->assertTrue($player->canAct());
-        $this->assertTrue($player->canMove());
+        self::assertSame(1, $player->getId());
+        self::assertSame(10, $player->getPlayerId());
+        self::assertSame('Test Player', $player->getName());
+        self::assertSame(7, $player->getNumber());
+        self::assertSame('Blitzer', $player->getPositionalName());
+        self::assertSame(PlayerState::STANDING, $player->getState());
+        self::assertFalse($player->hasMoved());
+        self::assertFalse($player->hasActed());
+        self::assertSame(7, $player->getMovementRemaining());
+        self::assertTrue($player->canAct());
+        self::assertTrue($player->canMove());
     }
 
     public function testHasSkill(): void
     {
         $player = $this->createPlayer();
-        $this->assertTrue($player->hasSkill(SkillName::Block));
-        $this->assertTrue($player->hasSkill(SkillName::Dodge));
-        $this->assertFalse($player->hasSkill(SkillName::SureHands));
+        self::assertTrue($player->hasSkill(SkillName::Block));
+        self::assertTrue($player->hasSkill(SkillName::Dodge));
+        self::assertFalse($player->hasSkill(SkillName::SureHands));
     }
 
     public function testWitherMethods(): void
@@ -59,27 +59,27 @@ final class MatchPlayerDTOTest extends TestCase
         $player = $this->createPlayer();
 
         $moved = $player->withHasMoved(true);
-        $this->assertTrue($moved->hasMoved());
-        $this->assertFalse($player->hasMoved()); // original unchanged
+        self::assertTrue($moved->hasMoved());
+        self::assertFalse($player->hasMoved()); // original unchanged
 
         $fallen = $player->withState(PlayerState::PRONE);
-        $this->assertSame(PlayerState::PRONE, $fallen->getState());
-        $this->assertFalse($fallen->canAct());
+        self::assertSame(PlayerState::PRONE, $fallen->getState());
+        self::assertFalse($fallen->canAct());
 
         $repositioned = $player->withPosition(new Position(10, 10));
-        $this->assertSame(10, $repositioned->getPosition()?->getX());
+        self::assertSame(10, $repositioned->getPosition()?->getX());
     }
 
     public function testCanActWhenStandingAndNotActed(): void
     {
         $player = $this->createPlayer();
-        $this->assertTrue($player->canAct());
+        self::assertTrue($player->canAct());
 
         $acted = $player->withHasActed(true);
-        $this->assertFalse($acted->canAct());
+        self::assertFalse($acted->canAct());
 
         $prone = $player->withState(PlayerState::PRONE);
-        $this->assertFalse($prone->canAct());
+        self::assertFalse($prone->canAct());
     }
 
     public function testSerializationRoundTrip(): void
@@ -88,11 +88,11 @@ final class MatchPlayerDTOTest extends TestCase
         $array = $player->toArray();
         $restored = MatchPlayerDTO::fromArray($array);
 
-        $this->assertSame($player->getId(), $restored->getId());
-        $this->assertSame($player->getName(), $restored->getName());
-        $this->assertSame($player->getNumber(), $restored->getNumber());
-        $this->assertSame($player->getState(), $restored->getState());
-        $this->assertSame($player->getTeamSide(), $restored->getTeamSide());
-        $this->assertCount(2, $restored->getSkills());
+        self::assertSame($player->getId(), $restored->getId());
+        self::assertSame($player->getName(), $restored->getName());
+        self::assertSame($player->getNumber(), $restored->getNumber());
+        self::assertSame($player->getState(), $restored->getState());
+        self::assertSame($player->getTeamSide(), $restored->getTeamSide());
+        self::assertCount(2, $restored->getSkills());
     }
 }

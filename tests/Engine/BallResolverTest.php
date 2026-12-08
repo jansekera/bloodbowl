@@ -42,9 +42,9 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([3]);
         $result = $this->resolver($dice)->resolvePickup($state, $player);
 
-        $this->assertTrue($result['success']);
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['success']);
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(1, $result['state']->getBall()->getCarrierId());
     }
 
     public function testPickupFailureBouncesball(): void
@@ -61,12 +61,12 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([2, 3]);
         $result = $this->resolver($dice)->resolvePickup($state, $player);
 
-        $this->assertFalse($result['success']);
-        $this->assertFalse($result['state']->getBall()->isHeld());
+        self::assertFalse($result['success']);
+        self::assertFalse($result['state']->getBall()->isHeld());
         // Ball bounced East to (11, 7)
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(11, $ballPos->getX());
-        $this->assertEquals(7, $ballPos->getY());
+        self::assertEquals(11, $ballPos->getX());
+        self::assertEquals(7, $ballPos->getY());
     }
 
     public function testPickupWithSureHandsReroll(): void
@@ -83,8 +83,8 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([2, 4]);
         $result = $this->resolver($dice)->resolvePickup($state, $player);
 
-        $this->assertTrue($result['success']);
-        $this->assertTrue($result['state']->getBall()->isHeld());
+        self::assertTrue($result['success']);
+        self::assertTrue($result['state']->getBall()->isHeld());
     }
 
     public function testPickupInTackleZoneHarder(): void
@@ -102,7 +102,7 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 1]);
         $result = $this->resolver($dice)->resolvePickup($state, $player);
 
-        $this->assertFalse($result['success']);
+        self::assertFalse($result['success']);
     }
 
     public function testCatchSuccessWithModifier(): void
@@ -118,8 +118,8 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([3]);
         $result = $this->resolver($dice)->resolveCatch($state, $player, modifier: 1);
 
-        $this->assertTrue($result['success']);
-        $this->assertTrue($result['state']->getBall()->isHeld());
+        self::assertTrue($result['success']);
+        self::assertTrue($result['state']->getBall()->isHeld());
     }
 
     public function testCatchFailureBounces(): void
@@ -136,10 +136,10 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 5]);
         $result = $this->resolver($dice)->resolveCatch($state, $player);
 
-        $this->assertFalse($result['success']);
+        self::assertFalse($result['success']);
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(10, $ballPos->getX());
-        $this->assertEquals(8, $ballPos->getY());
+        self::assertEquals(10, $ballPos->getX());
+        self::assertEquals(8, $ballPos->getY());
     }
 
     public function testCatchWithCatchSkillReroll(): void
@@ -156,7 +156,7 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 5]);
         $result = $this->resolver($dice)->resolveCatch($state, $player);
 
-        $this->assertTrue($result['success']);
+        self::assertTrue($result['success']);
     }
 
     public function testBounceOntoPlayerWhoCatches(): void
@@ -172,8 +172,8 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
-        $this->assertEquals(2, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['state']->getBall()->isHeld());
+        self::assertEquals(2, $result['state']->getBall()->getCarrierId());
     }
 
     public function testBounceOntoPlayerWhoFailsCatchBounceAgain(): void
@@ -194,10 +194,10 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertFalse($result['state']->getBall()->isHeld());
+        self::assertFalse($result['state']->getBall()->isHeld());
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(12, $ballPos->getX());
-        $this->assertEquals(7, $ballPos->getY());
+        self::assertEquals(12, $ballPos->getX());
+        self::assertEquals(7, $ballPos->getY());
     }
 
     // ================= Pro a Catch u chytani po odskoku (21.09.2026) =================
@@ -240,10 +240,10 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'r. 8381: Pro smi prehodit i chytani po odskoku');
-        $this->assertSame(2, $result['state']->getBall()->getCarrierId());
-        $this->assertContains('pro', $this->typy($result['events']), 'hod Pro ma byt videt v udalostech');
-        $this->assertTrue($result['state']->getPlayer(2)?->isProUsedThisTurn(), 'Pro se zapise jako pouzity');
+        self::assertTrue($result['state']->getBall()->isHeld(), 'r. 8381: Pro smi prehodit i chytani po odskoku');
+        self::assertSame(2, $result['state']->getBall()->getCarrierId());
+        self::assertContains('pro', $this->typy($result['events']), 'hod Pro ma byt videt v udalostech');
+        self::assertTrue($result['state']->getPlayer(2)?->isProUsedThisTurn(), 'Pro se zapise jako pouzity');
     }
 
     public function testNeuspesnyHodProNechaPuvodniVysledek(): void
@@ -262,8 +262,8 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertFalse($result['state']->getBall()->isHeld(), 'neuspesny hod Pro puvodni vysledek nemeni');
-        $this->assertSame(12, $result['state']->getBall()->getPosition()?->getX());
+        self::assertFalse($result['state']->getBall()->isHeld(), 'neuspesny hod Pro puvodni vysledek nemeni');
+        self::assertSame(12, $result['state']->getBall()->getPosition()?->getX());
     }
 
     public function testPrehozZCatchJeVidetVUdalostech(): void
@@ -279,10 +279,10 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertTrue($result['state']->getBall()->isHeld());
+        self::assertTrue($result['state']->getBall()->isHeld());
         $typy = $this->typy($result['events']);
-        $this->assertContains('reroll', $typy, 'prehoz z Catch musi vydat udalost');
-        $this->assertSame(
+        self::assertContains('reroll', $typy, 'prehoz z Catch musi vydat udalost');
+        self::assertSame(
             2,
             count(array_filter($typy, static fn($t) => $t === 'catch')),
             'videt maji byt OBA pokusy o chyceni, ne jen ten druhy',
@@ -304,8 +304,8 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertFalse($result['state']->getBall()->isHeld(), 'po prehozu z Catch uz Pro na tutez kostku nesmi');
-        $this->assertNotContains('pro', $this->typy($result['events']));
+        self::assertFalse($result['state']->getBall()->isHeld(), 'po prehozu z Catch uz Pro na tutez kostku nesmi');
+        self::assertNotContains('pro', $this->typy($result['events']));
     }
 
     // ===== Tymovy prehoz u chytani po odskoku (21.09.2026) =====
@@ -330,9 +330,9 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'r. 929-933: tymovy prehoz plati i na chytani po odskoku');
-        $this->assertSame(2, $result['state']->getTeamState(TeamSide::HOME)->getRerolls(), 'prehoz se ma odecist');
-        $this->assertContains('reroll', $this->typy($result['events']));
+        self::assertTrue($result['state']->getBall()->isHeld(), 'r. 929-933: tymovy prehoz plati i na chytani po odskoku');
+        self::assertSame(2, $result['state']->getTeamState(TeamSide::HOME)->getRerolls(), 'prehoz se ma odecist');
+        self::assertContains('reroll', $this->typy($result['events']));
     }
 
     public function testVSouperovemKoleSeTymovyPrehozNepouzije(): void
@@ -350,8 +350,8 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertFalse($result['state']->getBall()->isHeld(), 'mimo vlastni kolo se tymovy prehoz pouzit nesmi');
-        $this->assertSame(3, $result['state']->getTeamState(TeamSide::HOME)->getRerolls(), 'prehoz se nesmi odecist');
+        self::assertFalse($result['state']->getBall()->isHeld(), 'mimo vlastni kolo se tymovy prehoz pouzit nesmi');
+        self::assertSame(3, $result['state']->getTeamState(TeamSide::HOME)->getRerolls(), 'prehoz se nesmi odecist');
     }
 
     public function testTymovyPrehozPrehodiNEUSPESNYHodPro(): void
@@ -369,8 +369,8 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertTrue($result['state']->getBall()->isHeld(), 'r. 8387: tymovy prehoz smi prehodit hod Pro');
-        $this->assertSame(2, $result['state']->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertTrue($result['state']->getBall()->isHeld(), 'r. 8387: tymovy prehoz smi prehodit hod Pro');
+        self::assertSame(2, $result['state']->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     public function testBounceToEmptySquare(): void
@@ -385,10 +385,10 @@ final class BallResolverTest extends TestCase
         $ballPos = $state->getBall()->requirePosition();
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
-        $this->assertFalse($result['state']->getBall()->isHeld());
+        self::assertFalse($result['state']->getBall()->isHeld());
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(10, $ballPos->getX());
-        $this->assertEquals(6, $ballPos->getY());
+        self::assertEquals(10, $ballPos->getX());
+        self::assertEquals(6, $ballPos->getY());
     }
 
     public function testBounceOffPitchTriggersThrowIn(): void
@@ -406,8 +406,8 @@ final class BallResolverTest extends TestCase
         $result = $this->resolver($dice)->resolveBounce($state, $ballPos);
 
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertTrue($ballPos->isOnPitch());
-        $this->assertEquals(4, $ballPos->getX());
+        self::assertTrue($ballPos->isOnPitch());
+        self::assertEquals(4, $ballPos->getX());
     }
 
     public function testThrowInLandsOnPitch(): void
@@ -423,8 +423,8 @@ final class BallResolverTest extends TestCase
         $result = $this->resolver($dice)->resolveThrowIn($state, $ballPos, new \App\ValueObject\Position(-1, 7));
 
         $ballPos = $result['state']->getBall()->requirePosition();
-        $this->assertEquals(4, $ballPos->getX());
-        $this->assertEquals(6, $ballPos->getY());
+        self::assertEquals(4, $ballPos->getX());
+        self::assertEquals(6, $ballPos->getY());
     }
 
     /**
@@ -452,8 +452,8 @@ final class BallResolverTest extends TestCase
         $dice = new FixedDiceRoller($rolls);
         $result = $this->resolver($dice)->resolveBounce($state, new \App\ValueObject\Position(6, 0));
 
-        $this->assertFalse($result['state']->getBall()->isHeld());
-        $this->assertTrue($dice->hasRemainingRolls(), 'řetěz odrazů se zastavil na pojistce');
+        self::assertFalse($result['state']->getBall()->isHeld());
+        self::assertTrue($dice->hasRemainingRolls(), 'řetěz odrazů se zastavil na pojistce');
     }
 
     public function testPickupTargetCalculation(): void
@@ -468,7 +468,7 @@ final class BallResolverTest extends TestCase
         $resolver = $this->resolver($dice);
 
         // AG3, no TZ: 7 - 3 - 1 = 3
-        $this->assertEquals(3, $resolver->getPickupTarget($state, $player));
+        self::assertEquals(3, $resolver->getPickupTarget($state, $player));
     }
 
     public function testCatchTargetCalculation(): void
@@ -484,9 +484,9 @@ final class BallResolverTest extends TestCase
         $resolver = $this->resolver($dice);
 
         // AG3, 1 TZ, no modifier: 7 - 3 + 1 = 5
-        $this->assertEquals(5, $resolver->getCatchTarget($state, $player));
+        self::assertEquals(5, $resolver->getCatchTarget($state, $player));
 
         // With +1 modifier: 7 - 3 + 1 - 1 = 4
-        $this->assertEquals(4, $resolver->getCatchTarget($state, $player, 1));
+        self::assertEquals(4, $resolver->getCatchTarget($state, $player, 1));
     }
 }

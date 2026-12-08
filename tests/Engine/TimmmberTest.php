@@ -39,28 +39,28 @@ final class TimmmberTest extends TestCase
 
     public function testDvaVolniPomocniciSnizujiCilNaDva(): void
     {
-        $this->assertSame(PlayerState::STANDING, $this->vstan($this->strom(), [2]));
+        self::assertSame(PlayerState::STANDING, $this->vstan($this->strom(), [2]));
     }
 
     public function testJednickaSelzeVzdy(): void
     {
         // 1, týmový přehoz 1 ⇒ leží dál i se dvěma pomocníky
-        $this->assertSame(PlayerState::PRONE, $this->vstan($this->strom(), [1, 1]));
+        self::assertSame(PlayerState::PRONE, $this->vstan($this->strom(), [1, 1]));
     }
 
     public function testBezSchopnostiPomocniciNepomahaji(): void
     {
         // pozitivní kontrola: tíž sousedé, bez Timmm-ber! je cíl 4+ ⇒ 2 a přehoz 3 nestačí
-        $this->assertSame(PlayerState::PRONE, $this->vstan($this->strom(false), [2, 3]));
+        self::assertSame(PlayerState::PRONE, $this->vstan($this->strom(false), [2, 3]));
     }
 
     public function testPomocnikVSouperoveZoneSeNepocita(): void
     {
         // soupeř u pomocníka č. 2 ⇒ pomáhá jen č. 3 ⇒ cíl 3+
         $b = $this->strom()->addPlayer(TeamSide::AWAY, 12, 7, id: 4);
-        $this->assertSame(PlayerState::PRONE, $this->vstan($b, [2, 2]));
+        self::assertSame(PlayerState::PRONE, $this->vstan($b, [2, 2]));
         $b = $this->strom()->addPlayer(TeamSide::AWAY, 12, 7, id: 4);
-        $this->assertSame(PlayerState::STANDING, $this->vstan($b, [3]));
+        self::assertSame(PlayerState::STANDING, $this->vstan($b, [3]));
     }
 
     public function testLeziciSpoluhracNepomaha(): void
@@ -68,14 +68,14 @@ final class TimmmberTest extends TestCase
         $b = (new GameStateBuilder())
             ->addPronePlayer(TeamSide::HOME, 10, 7, movement: 2, skills: [SkillName::Timmmber], id: 1)
             ->addPronePlayer(TeamSide::HOME, 11, 7, id: 2);
-        $this->assertSame(PlayerState::PRONE, $this->vstan($b, [3, 3]));
+        self::assertSame(PlayerState::PRONE, $this->vstan($b, [3, 3]));
     }
 
     public function testOdhadSanceZnaPomocniky(): void
     {
         $state = $this->strom()->withBallOffPitch()->build();
         $strom = $state->requirePlayer(1);
-        $this->assertEqualsWithDelta(5 / 6, Pathfinder::sanceVstani($strom, $state), 1e-9);
-        $this->assertEqualsWithDelta(3 / 6, Pathfinder::sanceVstani($strom), 1e-9);
+        self::assertEqualsWithDelta(5 / 6, Pathfinder::sanceVstani($strom, $state), 1e-9);
+        self::assertEqualsWithDelta(3 / 6, Pathfinder::sanceVstani($strom), 1e-9);
     }
 }

@@ -60,7 +60,7 @@ final class ReallyStupidSupportTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(3)->getState()->canAct(),
             'fixtura je vadná: soused nestojí',
         );
@@ -68,13 +68,13 @@ final class ReallyStupidSupportTest extends TestCase
         $result = $this->move($state);
 
         // Cíl pohybu je (5,8) -- úspěch se pozná tím, že tam hráč stojí.
-        $this->assertSame(
+        self::assertSame(
             8,
             $result->getNewState()->requirePlayer(1)->requirePosition()->getY(),
             'trojka s bonusem (práh 2+) projít MĚLA — hráč se měl pohnout',
         );
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains(
+        self::assertNotContains(
             'really_stupid',
             $types,
             's bonusem se kontrola ozvat nemá',
@@ -89,7 +89,7 @@ final class ReallyStupidSupportTest extends TestCase
             ->build();
         $state = $state->withPlayer($state->requirePlayer(3)->withState(PlayerState::PRONE));
 
-        $this->assertFalse(
+        self::assertFalse(
             $state->requirePlayer(3)->getState()->canAct(),
             'fixtura je vadná: soused pořád stojí',
         );
@@ -97,7 +97,7 @@ final class ReallyStupidSupportTest extends TestCase
         $result = $this->move($state);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'really_stupid',
             $types,
             'ležící soused bonus dávat NESMÍ — trojka měla padnout (r. 8393-8395)',
@@ -113,11 +113,11 @@ final class ReallyStupidSupportTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(3)->hasSkill(SkillName::ReallyStupid),
             'fixtura je vadná: soused není Really Stupid',
         );
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(3)->getState()->canAct(),
             'fixtura je vadná: soused nestojí, padlo by to z jiného důvodu',
         );
@@ -125,7 +125,7 @@ final class ReallyStupidSupportTest extends TestCase
         $result = $this->move($state);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'really_stupid',
             $types,
             'Really Stupid soused bonus dávat NESMÍ — dva se nepodpírají',

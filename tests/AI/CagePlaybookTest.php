@@ -95,11 +95,11 @@ final class CagePlaybookTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $this->assertSame(0, $this->cisteRohy($state), 'fixtura: klec ještě nestojí');
+        self::assertSame(0, $this->cisteRohy($state), 'fixtura: klec ještě nestojí');
 
         $po = $this->odehrajKolo($state);
 
-        $this->assertSame(
+        self::assertSame(
             4,
             $this->cisteRohy($po),
             'na prázdné vlastní polovině se klec nesestavila ani za celé kolo',
@@ -123,12 +123,12 @@ final class CagePlaybookTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $this->assertSame(4, $this->cisteRohy($state), 'fixtura: klec má stát už na začátku');
+        self::assertSame(4, $this->cisteRohy($state), 'fixtura: klec má stát už na začátku');
         $pred = $state->requirePlayer(1)->requirePosition();
 
         $po = $this->odehrajKolo($state);
 
-        $this->assertSame(
+        self::assertSame(
             4,
             $this->cisteRohy($po),
             'klec se při posunu rozpadla -- nezůstaly čtyři čisté rohy',
@@ -136,8 +136,8 @@ final class CagePlaybookTest extends TestCase
 
         $ball = $po->getBall();
         $nosic = $ball->getCarrierId() !== null ? $po->getPlayer($ball->getCarrierId()) : null;
-        $this->assertNotNull($nosic?->getPosition());
-        $this->assertGreaterThanOrEqual(
+        self::assertNotNull($nosic?->getPosition());
+        self::assertGreaterThanOrEqual(
             1,
             $nosic->requirePosition()->distanceTo($pred),
             'klec stojí, ale vůbec se nehnula',
@@ -165,9 +165,9 @@ final class CagePlaybookTest extends TestCase
 
         // P100: dřív `if (MOVE nosiče) assert … else addToAssertionCount` -- při jakémkoli
         // jiném rozhodnutí (i konec tahu, i TD) test prošel a nic neověřil.
-        $this->assertSame(ActionType::MOVE, $decision['action'], 'fixtura: nosič se má hýbat');
-        $this->assertSame(1, $decision['params']['playerId'] ?? null, 'fixtura: hýbe se nosič');
-        $this->assertNotSame(
+        self::assertSame(ActionType::MOVE, $decision['action'], 'fixtura: nosič se má hýbat');
+        self::assertSame(1, $decision['params']['playerId'] ?? null, 'fixtura: hýbe se nosič');
+        self::assertNotSame(
             25,
             $decision['params']['x'],
             'nosič šel dát TD hned, místo aby počkal s klecí na poslední kolo',
@@ -190,7 +190,7 @@ final class CagePlaybookTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 17, 7, movement: 6, id: 2)
             ->withBallCarried(1)->build();
         $daleko = $daleko->withPlayer($daleko->requirePlayer(2)->withState(\App\Enum\PlayerState::PRONE));
-        $this->assertTrue(
+        self::assertTrue(
             $ref->invoke($ai, $daleko, TeamSide::HOME, $cil),
             'ležící soupeř sedm polí daleko nemá dosáhnout',
         );
@@ -201,7 +201,7 @@ final class CagePlaybookTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 7, movement: 6, id: 2)
             ->withBallCarried(1)->build();
         $blizko = $blizko->withPlayer($blizko->requirePlayer(2)->withState(\App\Enum\PlayerState::PRONE));
-        $this->assertFalse(
+        self::assertFalse(
             $ref->invoke($ai, $blizko, TeamSide::HOME, $cil),
             'ležící soupeř pět polí daleko se postaví a dojde -- musí se počítat',
         );
@@ -219,7 +219,7 @@ final class CagePlaybookTest extends TestCase
             )
             ->withBallCarried(1)->build();
         $jumpUp = $jumpUp->withPlayer($jumpUp->requirePlayer(2)->withState(\App\Enum\PlayerState::PRONE));
-        $this->assertFalse(
+        self::assertFalse(
             $ref->invoke($ai, $jumpUp, TeamSide::HOME, $cil),
             'ležící s Jump Up se postaví zadarmo, takže má plný dosah',
         );

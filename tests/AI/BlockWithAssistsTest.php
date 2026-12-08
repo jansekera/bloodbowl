@@ -41,20 +41,20 @@ final class BlockWithAssistsTest extends TestCase
                 $blokujici[] = $a['playerId'];
             }
         }
-        $this->assertContains(1, $blokujici, 'fixtura: #1 musí mít blok v nabídce');
-        $this->assertContains(3, $blokujici, 'fixtura: #3 musí mít blok v nabídce');
+        self::assertContains(1, $blokujici, 'fixtura: #1 musí mít blok v nabídce');
+        self::assertContains(3, $blokujici, 'fixtura: #3 musí mít blok v nabídce');
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         if ($decision['action'] === ActionType::BLOCK) {
-            $this->assertNotSame(
+            self::assertNotSame(
                 1,
                 $decision['params']['playerId'],
                 'kouč blokoval slabším hráčem proti ST 4, ačkoli vedle měl blok s asistencí',
             );
         } else {
             // Blok se nezvolil vůbec -- taky správně, ten špatný se hrát nemá.
-            $this->assertNotSame(ActionType::BLOCK, $decision['action']);
+            self::assertNotSame(ActionType::BLOCK, $decision['action']);
         }
     }
 
@@ -77,10 +77,10 @@ final class BlockWithAssistsTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(3, $decision['params']['playerId']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(3, $decision['params']['playerId']);
         $vzdalenostOdSoupere = max(abs($decision['params']['x'] - 6), abs($decision['params']['y'] - 7));
-        $this->assertSame(
+        self::assertSame(
             1,
             $vzdalenostOdSoupere,
             sprintf(

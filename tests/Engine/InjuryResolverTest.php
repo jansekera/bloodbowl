@@ -48,8 +48,8 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice);
 
-        $this->assertSame(PlayerState::STANDING, $result['player']->getState());
-        $this->assertCount(1, $result['events']); // just armour roll
+        self::assertSame(PlayerState::STANDING, $result['player']->getState());
+        self::assertCount(1, $result['events']); // just armour roll
     }
 
     public function testArmourBrokenStunned(): void
@@ -61,8 +61,8 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice);
 
-        $this->assertSame(PlayerState::STUNNED, $result['player']->getState());
-        $this->assertCount(2, $result['events']); // armour + injury
+        self::assertSame(PlayerState::STUNNED, $result['player']->getState());
+        self::assertCount(2, $result['events']); // armour + injury
     }
 
     public function testArmourBrokenKO(): void
@@ -74,8 +74,8 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice);
 
-        $this->assertSame(PlayerState::KO, $result['player']->getState());
-        $this->assertNull($result['player']->getPosition()); // removed from pitch
+        self::assertSame(PlayerState::KO, $result['player']->getState());
+        self::assertNull($result['player']->getPosition()); // removed from pitch
     }
 
     public function testArmourBrokenCasualty(): void
@@ -87,8 +87,8 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
-        $this->assertNull($result['player']->getPosition());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertNull($result['player']->getPosition());
     }
 
     public function testArmourModifierBreaksArmour(): void
@@ -100,7 +100,7 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice, armourModifier: 1);
 
-        $this->assertSame(PlayerState::STUNNED, $result['player']->getState());
+        self::assertSame(PlayerState::STUNNED, $result['player']->getState());
     }
 
     public function testInjuryModifierUpgradesSeverity(): void
@@ -112,7 +112,7 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolve($player, $dice, injuryModifier: 1);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
     }
 
     // ⛔⛔ OPRAVENO 16.09.2026 -- dav NEMA zadny modifikator.
@@ -130,8 +130,8 @@ final class InjuryResolverTest extends TestCase
         // No armour roll event, just injury
         // ⛔ ZMENENO 24.09.2026: "Stunned" po vyhozeni z hriste znamena REZERVY,
         //   ne omraceni na hristi -- `rules_bb2016.txt` r. 655-658.
-        $this->assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
-        $this->assertCount(1, $result['events']); // only injury roll
+        self::assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertCount(1, $result['events']); // only injury roll
     }
 
     public function testCrowdSurfCanCauseKO(): void
@@ -142,7 +142,7 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolveCrowdSurf($player, $dice);
 
-        $this->assertSame(PlayerState::KO, $result['player']->getState());
+        self::assertSame(PlayerState::KO, $result['player']->getState());
     }
 
     public function testCrowdSurfCanCauseCasualty(): void
@@ -153,7 +153,7 @@ final class InjuryResolverTest extends TestCase
 
         $result = $this->resolver->resolveCrowdSurf($player, $dice);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
     }
 
     // ⭐ ROZLISUJICI PRIPADY -- tady se pozna, jestli se pricita +1:
@@ -165,13 +165,13 @@ final class InjuryResolverTest extends TestCase
     public function testCrowdSurfHod7JdeDoRezervNeKo(): void
     {
         $result = $this->resolver->resolveCrowdSurf($this->makePlayer(armour: 10), new FixedDiceRoller([4, 3]));
-        $this->assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
     }
 
     public function testCrowdSurfHod9JeKoNeCasualty(): void
     {
         $result = $this->resolver->resolveCrowdSurf($this->makePlayer(armour: 10), new FixedDiceRoller([5, 4]));
-        $this->assertSame(PlayerState::KO, $result['player']->getState());
+        self::assertSame(PlayerState::KO, $result['player']->getState());
     }
 
     // ════════ TABULKA NASLEDKU (D68) -- balik G, 24.09.2026 ════════
@@ -193,15 +193,15 @@ final class InjuryResolverTest extends TestCase
             }
         }
 
-        $this->assertSame(48, array_sum($counts), 'D68 ma 48 poli, ne 68');
-        $this->assertSame(24, $counts['badly_hurt'] ?? 0, '11-38 = polovina vsech nasledku');
-        $this->assertSame(8, $counts['miss_next_game'] ?? 0, '41-48');
-        $this->assertSame(2, $counts['niggling'] ?? 0, '51-52');
-        $this->assertSame(2, $counts['ma_loss'] ?? 0, '53-54');
-        $this->assertSame(2, $counts['av_loss'] ?? 0, '55-56');
-        $this->assertSame(1, $counts['ag_loss'] ?? 0, '57');
-        $this->assertSame(1, $counts['st_loss'] ?? 0, '58');
-        $this->assertSame(8, $counts['dead'] ?? 0, '61-68 = kazda sesta casualty');
+        self::assertSame(48, array_sum($counts), 'D68 ma 48 poli, ne 68');
+        self::assertSame(24, $counts['badly_hurt'] ?? 0, '11-38 = polovina vsech nasledku');
+        self::assertSame(8, $counts['miss_next_game'] ?? 0, '41-48');
+        self::assertSame(2, $counts['niggling'] ?? 0, '51-52');
+        self::assertSame(2, $counts['ma_loss'] ?? 0, '53-54');
+        self::assertSame(2, $counts['av_loss'] ?? 0, '55-56');
+        self::assertSame(1, $counts['ag_loss'] ?? 0, '57');
+        self::assertSame(1, $counts['st_loss'] ?? 0, '58');
+        self::assertSame(8, $counts['dead'] ?? 0, '61-68 = kazda sesta casualty');
     }
 
     /** Hranice, na kterych se pozna posun o jedno pole. */
@@ -222,7 +222,7 @@ final class InjuryResolverTest extends TestCase
 
         foreach ($cases as [$tens, $units, $expected]) {
             $cas = $this->resolver->rollCasualty(new FixedDiceRoller([$tens, $units]));
-            $this->assertSame($expected, $cas['result'], "D68 {$tens}{$units}");
+            self::assertSame($expected, $cas['result'], "D68 {$tens}{$units}");
         }
     }
 
@@ -235,8 +235,8 @@ final class InjuryResolverTest extends TestCase
         // brneni 6+6=12 > AV8, zraneni 6+6=12 => casualty, nasledek 6+1 = 61 => DEAD
         $result = $this->resolver->resolve($this->makePlayer(armour: 8), new FixedDiceRoller([6, 6, 6, 6, 6, 1]));
 
-        $this->assertSame(PlayerState::DEAD, $result['player']->getState());
-        $this->assertNull($result['player']->getPosition());
+        self::assertSame(PlayerState::DEAD, $result['player']->getState());
+        self::assertNull($result['player']->getPosition());
     }
 
     /** POZITIVNI KONTROLA k testu vyse: tataz cesta, jiny nasledek => hrac NEumira. */
@@ -244,7 +244,7 @@ final class InjuryResolverTest extends TestCase
     {
         $result = $this->resolver->resolve($this->makePlayer(armour: 8), new FixedDiceRoller([6, 6, 6, 6, 1, 1]));
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
     }
 
     /** Vysledek se musi dat DOHLEDAT -- v lize se podle nej rozhoduje po zapase. */
@@ -257,10 +257,10 @@ final class InjuryResolverTest extends TestCase
             fn($e) => $e->getType() === 'casualty',
         ));
 
-        $this->assertCount(1, $casEvents);
-        $this->assertSame(5, $casEvents[0]->getData()['tens']);
-        $this->assertSame(7, $casEvents[0]->getData()['units']);
-        $this->assertSame('ag_loss', $casEvents[0]->getData()['result']);
+        self::assertCount(1, $casEvents);
+        self::assertSame(5, $casEvents[0]->getData()['tens']);
+        self::assertSame(7, $casEvents[0]->getData()['units']);
+        self::assertSame('ag_loss', $casEvents[0]->getData()['result']);
     }
 
     // ⭐ BALIK G, 24.09.2026 -- `rules_bb2016.txt` r. 655-658: "If a 'Stunned' result
@@ -270,13 +270,13 @@ final class InjuryResolverTest extends TestCase
     public function testCrowdSurfStunnedJdeDoRezervABezPozice(): void
     {
         $player = $this->makePlayer(armour: 10);
-        $this->assertNotNull($player->getPosition(), 'kontrola vychoziho stavu: hrac na hristi pozici MA');
+        self::assertNotNull($player->getPosition(), 'kontrola vychoziho stavu: hrac na hristi pozici MA');
 
         // 3+3=6 => na tabulce zraneni "Stunned"
         $result = $this->resolver->resolveCrowdSurf($player, new FixedDiceRoller([3, 3]));
 
-        $this->assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
-        $this->assertNull($result['player']->getPosition(), 'v rezervach hrac na hristi nestoji');
+        self::assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertNull($result['player']->getPosition(), 'v rezervach hrac na hristi nestoji');
     }
 
     // ⭐ POZITIVNI KONTROLA k testu vyse: tytez kostky, ale BEZNE zraneni (ne surf)
@@ -289,8 +289,8 @@ final class InjuryResolverTest extends TestCase
         // 3+3=6 na zraneni; brneni prorazime samostatne (10+10 > AV10)
         $result = $this->resolver->resolve($player, new FixedDiceRoller([5, 6, 3, 3]));
 
-        $this->assertSame(PlayerState::STUNNED, $result['player']->getState());
-        $this->assertNotNull($result['player']->getPosition(), 'omraceny hrac lezi NA HRISTI');
+        self::assertSame(PlayerState::STUNNED, $result['player']->getState());
+        self::assertNotNull($result['player']->getPosition(), 'omraceny hrac lezi NA HRISTI');
     }
 
     /** Nositel pily srazeny => +3 k brneni: 3+3 = 6 by AV8 neprorazilo, 9 ano (`rules_bb2016.txt` r. 8009-8011). */
@@ -299,7 +299,7 @@ final class InjuryResolverTest extends TestCase
         $player = $this->makePlayer(armour: 8, skills: [SkillName::Chainsaw]);
         $result = $this->resolver->resolve($player, new FixedDiceRoller([3, 3, 3, 3]));
 
-        $this->assertNotSame(PlayerState::STANDING, $result['player']->getState());
+        self::assertNotSame(PlayerState::STANDING, $result['player']->getState());
     }
 
     /** Hranice: 2+3 = 5, +3 = 8 = AV8 => brneni drzi. */
@@ -308,7 +308,7 @@ final class InjuryResolverTest extends TestCase
         $player = $this->makePlayer(armour: 8, skills: [SkillName::Chainsaw]);
         $result = $this->resolver->resolve($player, new FixedDiceRoller([2, 3]));
 
-        $this->assertSame(PlayerState::STANDING, $result['player']->getState());
+        self::assertSame(PlayerState::STANDING, $result['player']->getState());
     }
 
     /** Stab hazi "unmodified" brneni => bonus za pilu obeti se nepricita. */
@@ -317,7 +317,7 @@ final class InjuryResolverTest extends TestCase
         $player = $this->makePlayer(armour: 8, skills: [SkillName::Chainsaw]);
         $result = $this->resolver->resolve($player, new FixedDiceRoller([3, 3]), chainsawHolderBonus: false);
 
-        $this->assertSame(PlayerState::STANDING, $result['player']->getState());
+        self::assertSame(PlayerState::STANDING, $result['player']->getState());
     }
 
     // P276 (audit goblinů 10.11.2026): „If the player is ever Knocked Down or Placed Prone roll immediately for injury
@@ -331,9 +331,9 @@ final class InjuryResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 3]);
         $result = $this->resolver->resolve($bnc, $dice);
 
-        $this->assertSame(PlayerState::KO, $result['player']->getState());
-        $this->assertNull($result['player']->getPosition());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(PlayerState::KO, $result['player']->getState());
+        self::assertNull($result['player']->getPosition());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testP276BallAndChainMightyBlowNaZraneni(): void
@@ -342,6 +342,6 @@ final class InjuryResolverTest extends TestCase
         // 4+5 = 9 + MB = 10 ⇒ Casualty (bez MB KO); D6 1 + D8 1 = Badly Hurt
         $result = $this->resolver->resolve($bnc, new FixedDiceRoller([4, 5, 1, 1]), mightyBlow: true);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
     }
 }

@@ -39,9 +39,9 @@ final class StandUpRerollTest extends TestCase
         // vstání 3 = neúspěch · týmový přehoz 4 = vstane
         $r = (new ActionResolver(new FixedDiceRoller([3, 4])))->resolve($this->state(), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 7]);
 
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'ř. 929-933: hod na vstání se přehazuje');
-        $this->assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'ř. 929-933: hod na vstání se přehazuje');
+        self::assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     public function testWithoutARerollAFailedStandUpLeavesThePlayerProneWithoutATurnover(): void
@@ -49,9 +49,9 @@ final class StandUpRerollTest extends TestCase
         $dice = new FixedDiceRoller([3, 6]);
         $r = (new ActionResolver($dice))->resolve($this->state(0), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 7]);
 
-        $this->assertFalse($r->isTurnover(), 'ř. 694-695');
-        $this->assertSame(1, $dice->getRollCount());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($r->isTurnover(), 'ř. 694-695');
+        self::assertSame(1, $dice->getRollCount());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testAHumanCoachIsAskedAndTheRerollStandsThePlayerUpInABlitz(): void
@@ -62,20 +62,20 @@ final class StandUpRerollTest extends TestCase
         $s = $r1->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2])->getNewState();
 
         $q = $s->getPendingReroll();
-        $this->assertNotNull($q, 'kouče-člověka se nezeptal');
-        $this->assertSame(RollType::STAND_UP, $q->getRollType());
-        $this->assertSame(4, $q->getTarget());
-        $this->assertSame(RollCategory::MOVE, RollType::STAND_UP->category());
-        $this->assertNotNull(RollType::STAND_UP->consequence());
+        self::assertNotNull($q, 'kouče-člověka se nezeptal');
+        self::assertSame(RollType::STAND_UP, $q->getRollType());
+        self::assertSame(4, $q->getTarget());
+        self::assertSame(RollCategory::MOVE, RollType::STAND_UP->category());
+        self::assertNotNull(RollType::STAND_UP->consequence());
 
         // přehoz 4 = vstane · GFI na ránu 6 · rána 3 = PUSHED
         $r2 = new ActionResolver(new FixedDiceRoller([4, 6, 3]));
         $r2->setHumanSides([TeamSide::HOME]);
         $res = $r2->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertNull($res->getNewState()->getPendingReroll());
-        $this->assertSame(PlayerState::STANDING, $res->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(7, $res->getNewState()->requirePlayer(2)->requirePosition()->getX(), 'rána se nehodila');
+        self::assertNull($res->getNewState()->getPendingReroll());
+        self::assertSame(PlayerState::STANDING, $res->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(7, $res->getNewState()->requirePlayer(2)->requirePosition()->getX(), 'rána se nehodila');
     }
 
     public function testTheMoveOfferCountsTheFourPlusStandUpRoll(): void
@@ -87,8 +87,8 @@ final class StandUpRerollTest extends TestCase
             $cile[$t['x'] . ',' . $t['y']] = $t['successChance'];
         }
 
-        $this->assertSame(50, $cile['5,7'], 'vstání na místě: 4+ = 50 %');
-        $this->assertSame(42, $cile['6,7'], 'vstání 4+ a GFI 2+: 3/6 · 5/6');
+        self::assertSame(50, $cile['5,7'], 'vstání na místě: 4+ = 50 %');
+        self::assertSame(42, $cile['6,7'], 'vstání 4+ a GFI 2+: 3/6 · 5/6');
     }
     public function testJumpUpStandsUpWithCertaintyInTheMoveOffer(): void
     {
@@ -98,7 +98,7 @@ final class StandUpRerollTest extends TestCase
             ->build();
         $t = (new RulesEngine())->getValidMoveTargets($s, 1)[0];
 
-        $this->assertSame([5, 7, 100], [$t['x'], $t['y'], $t['successChance']], 'ř. 8197-8199: Jump Up vstává zdarma, bez hodu');
+        self::assertSame([5, 7, 100], [$t['x'], $t['y'], $t['successChance']], 'ř. 8197-8199: Jump Up vstává zdarma, bez hodu');
     }
 
     /**
@@ -117,7 +117,7 @@ final class StandUpRerollTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([3])))->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 7]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'vstal bez hodu');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'vstal bez hodu');
     }
 
     public function testTheGfiCapIsTwoThreeWithSprintAndZeroWhenRooted(): void
@@ -128,9 +128,9 @@ final class StandUpRerollTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
 
-        $this->assertSame(2, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(1)), 'ř. 1695-1697');
-        $this->assertSame(3, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(3)), 'Sprint ř. 8487-8490');
-        $this->assertSame(0, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(1)->withRooted(true)), 'Take Root ř. 8577-8578');
+        self::assertSame(2, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(1)), 'ř. 1695-1697');
+        self::assertSame(3, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(3)), 'Sprint ř. 8487-8490');
+        self::assertSame(0, \App\Engine\Pathfinder::maxGfi($s->requirePlayer(1)->withRooted(true)), 'Take Root ř. 8577-8578');
     }
     /**
      * Rozhodnutí uživatele 20.11. (P86, otázka 9): AI v BLITZU nepřehazuje neúspěšné vstání, když na cíl ani po vstání
@@ -145,9 +145,9 @@ final class StandUpRerollTest extends TestCase
         // vstání 3 = neúspěch; víc kostek není -- přehoz by spadl na „no more rolls“
         $r = (new ActionResolver(new FixedDiceRoller([3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(1, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz utracen na nedosažitelný cíl');
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(1, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz utracen na nedosažitelný cíl');
     }
 
     /** Pozitivní kontrola k předchozímu: cíl, na který po vstání dosáhne přes GFI (1 krok + rána), AI přehodí. */
@@ -159,9 +159,9 @@ final class StandUpRerollTest extends TestCase
         // vstání 3 · přehoz 4 · GFI kroku 6 · GFI rány 6 · rána 3 = PUSHED
         $r = (new ActionResolver(new FixedDiceRoller([3, 4, 6, 6, 3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(8, $r->getNewState()->requirePlayer(2)->requirePosition()->getX(), 'rána se nehodila');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(8, $r->getNewState()->requirePlayer(2)->requirePosition()->getX(), 'rána se nehodila');
     }
 
     /** Uživatel 20.11.: „člověka se zeptat“ -- omezení je jen pro AI. */
@@ -173,7 +173,7 @@ final class StandUpRerollTest extends TestCase
         $r->setHumanSides([TeamSide::HOME]);
 
         $q = $r->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2])->getNewState()->getPendingReroll();
-        $this->assertNotNull($q);
-        $this->assertSame(RollType::STAND_UP, $q->getRollType());
+        self::assertNotNull($q);
+        self::assertSame(RollType::STAND_UP, $q->getRollType());
     }
 }

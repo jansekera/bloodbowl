@@ -64,11 +64,11 @@ final class BallUnderPlayerBouncesTest extends TestCase
             ->resolve($this->stavOdtlaceniNaMic(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $obrance = $r->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([7, 7], [$obrance->getX(), $obrance->getY()], 'fixtura: odtlačen na pole s míčem');
-        $this->assertContains('ball_bounce', $this->typy($r), 'ř. 640-641');
-        $this->assertSame([8, 7], $this->mic($r), 'ř. 443-444: "it will bounce one square"');
-        $this->assertFalse($r->getNewState()->getBall()->isHeld(), 'ř. 442-443: "cannot pick up the ball"');
-        $this->assertFalse($r->isTurnover(), 'ř. 444: "This does not cause a turnover"');
+        self::assertSame([7, 7], [$obrance->getX(), $obrance->getY()], 'fixtura: odtlačen na pole s míčem');
+        self::assertContains('ball_bounce', $this->typy($r), 'ř. 640-641');
+        self::assertSame([8, 7], $this->mic($r), 'ř. 443-444: "it will bounce one square"');
+        self::assertFalse($r->getNewState()->getBall()->isHeld(), 'ř. 442-443: "cannot pick up the ball"');
+        self::assertFalse($r->isTurnover(), 'ř. 444: "This does not cause a turnover"');
     }
 
     public function testOdtlacenyASrazenyNaPoleSMicemMicOdrazi(): void
@@ -77,8 +77,8 @@ final class BallUnderPlayerBouncesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([6, 3, 1, 1])))
             ->resolve($this->stavOdtlaceniNaMic(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame([8, 7], $this->mic($r), 'ř. 896-900');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame([8, 7], $this->mic($r), 'ř. 896-900');
     }
 
     /** HOME id 1 na (5,5), AWAY na (5,4) ⇒ krok na (5,6) je úhyb na 3+; na (5,6) leží míč. */
@@ -99,9 +99,9 @@ final class BallUnderPlayerBouncesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 1, 1, 5])))
             ->resolve($this->stavUhybNaMic(), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč spadl');
-        $this->assertNotContains('pickup', $this->typy($r), 'ř. 442-443: spadlý míč nezvedá');
-        $this->assertSame([5, 7], $this->mic($r), 'ř. 896-900: "lands in the ball\'s square ... it will bounce"');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč spadl');
+        self::assertNotContains('pickup', $this->typy($r), 'ř. 442-443: spadlý míč nezvedá');
+        self::assertSame([5, 7], $this->mic($r), 'ř. 896-900: "lands in the ball\'s square ... it will bounce"');
     }
 
     public function testKdoSpadnePriUhybuAOdnesouHoMicPresToOdskoci(): void
@@ -110,8 +110,8 @@ final class BallUnderPlayerBouncesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 6, 6, 4, 4, 5])))
             ->resolve($this->stavUhybNaMic(), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
 
-        $this->assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč je KO');
-        $this->assertSame([5, 7], $this->mic($r), 'ř. 896-900: spadl na pole míče dřív, než ho odnesli');
+        self::assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč je KO');
+        self::assertSame([5, 7], $this->mic($r), 'ř. 896-900: spadl na pole míče dřív, než ho odnesli');
     }
 
     public function testKdoSpadnePriGfiNaPoleSMicemMicOdrazi(): void
@@ -128,8 +128,8 @@ final class BallUnderPlayerBouncesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 1, 5])))
             ->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 7]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč spadl');
-        $this->assertSame([5, 8], $this->mic($r), 'ř. 896-900');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč spadl');
+        self::assertSame([5, 8], $this->mic($r), 'ř. 896-900');
     }
 
     public function testHozenySpoluhracKteryDopadneNaPoleSMicemMicOdrazi(): void
@@ -147,9 +147,9 @@ final class BallUnderPlayerBouncesTest extends TestCase
             ->resolve($state, ActionType::THROW_TEAM_MATE, ['playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5]);
 
         $hozeny = $r->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([11, 5], [$hozeny->getX(), $hozeny->getY()], 'fixtura: dopadl na pole s míčem');
-        $this->assertSame([12, 5], $this->mic($r), 'ř. 443-444: "it will bounce one square"');
-        $this->assertFalse($r->getNewState()->getBall()->isHeld());
-        $this->assertFalse($r->isTurnover(), 'ř. 444: "This does not cause a turnover"');
+        self::assertSame([11, 5], [$hozeny->getX(), $hozeny->getY()], 'fixtura: dopadl na pole s míčem');
+        self::assertSame([12, 5], $this->mic($r), 'ř. 443-444: "it will bounce one square"');
+        self::assertFalse($r->getNewState()->getBall()->isHeld());
+        self::assertFalse($r->isTurnover(), 'ř. 444: "This does not cause a turnover"');
     }
 }

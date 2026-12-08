@@ -73,9 +73,9 @@ final class LeapRulesTest extends TestCase
             ));
         }
         $r = $this->skoc($s, 7, 7, [4]);
-        $this->assertSame(4, $this->skok($r)['target'] ?? null);
-        $this->assertTrue($this->skok($r)['success'] ?? false);
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(4, $this->skok($r)['target'] ?? null);
+        self::assertTrue($this->skok($r)['success'] ?? false);
+        self::assertFalse($r->isTurnover());
     }
 
     public function testSkokNaPoleJezdcemJednimSkokemBezGfi(): void
@@ -84,19 +84,19 @@ final class LeapRulesTest extends TestCase
         // přesně 2 rovně/šikmo ⇒ (7,6) jen skok + krok = 3 pole.
         $s = $this->obklopeny(ma: 2);
         $cesta = (new Pathfinder(new TacklezoneCalculator()))->findPathTo($s, $s->requirePlayer(1), new \App\ValueObject\Position(7, 6));
-        $this->assertNotNull($cesta);
-        $this->assertCount(1, $cesta->getSteps());
-        $this->assertTrue($cesta->getSteps()[0]->isLeap());
-        $this->assertFalse($cesta->getSteps()[0]->isGfi());
+        self::assertNotNull($cesta);
+        self::assertCount(1, $cesta->getSteps());
+        self::assertTrue($cesta->getSteps()[0]->isLeap());
+        self::assertFalse($cesta->getSteps()[0]->isGfi());
     }
 
     public function testSkokNadRamecPohybuHaziGfiZaKazdePole(): void
     {
         // MA 1, skok stojí 2 ⇒ jedno pole navíc ⇒ jeden GFI (ř. 1701): skok 6, GFI 1 ⇒ pád v cíli + brnění 1+1
         $r = $this->skoc($this->obklopeny(ma: 1), 7, 7, [6, 1, 1, 1]);
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame([7, 7], [$r->getNewState()->requirePlayer(1)->getPosition()?->getX(), $r->getNewState()->requirePlayer(1)->getPosition()?->getY()]);
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame([7, 7], [$r->getNewState()->requirePlayer(1)->getPosition()?->getX(), $r->getNewState()->requirePlayer(1)->getPosition()?->getY()]);
     }
 
     public function testSkokJenJednouZaKolo(): void
@@ -112,15 +112,15 @@ final class LeapRulesTest extends TestCase
                 $skoky += $krok->isLeap() ? 1 : 0;
             }
         }
-        $this->assertSame(0, $skoky);
+        self::assertSame(0, $skoky);
     }
 
     public function testAiPrehodiNepovedenySkokTymovymPrehozem(): void
     {
         // bez interaktivních přehozů (AI): skok 1 ⇒ týmový přehoz ⇒ 6 ⇒ skočí (ř. 929-931)
         $r = $this->skoc($this->obklopeny(prehozy: 1), 7, 7, [1, 6]);
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(7, $r->getNewState()->requirePlayer(1)->getPosition()?->getX());
-        $this->assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(7, $r->getNewState()->requirePlayer(1)->getPosition()?->getX());
+        self::assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
     }
 }

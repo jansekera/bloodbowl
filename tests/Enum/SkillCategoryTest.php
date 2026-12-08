@@ -13,19 +13,19 @@ final class SkillCategoryTest extends TestCase
     {
         $cases = SkillCategory::cases();
 
-        $this->assertCount(6, $cases);
-        $this->assertSame('General', SkillCategory::GENERAL->value);
-        $this->assertSame('Agility', SkillCategory::AGILITY->value);
-        $this->assertSame('Strength', SkillCategory::STRENGTH->value);
-        $this->assertSame('Passing', SkillCategory::PASSING->value);
-        $this->assertSame('Mutation', SkillCategory::MUTATION->value);
-        $this->assertSame('Extraordinary', SkillCategory::EXTRAORDINARY->value);
+        self::assertCount(6, $cases);
+        self::assertSame('General', SkillCategory::GENERAL->value);
+        self::assertSame('Agility', SkillCategory::AGILITY->value);
+        self::assertSame('Strength', SkillCategory::STRENGTH->value);
+        self::assertSame('Passing', SkillCategory::PASSING->value);
+        self::assertSame('Mutation', SkillCategory::MUTATION->value);
+        self::assertSame('Extraordinary', SkillCategory::EXTRAORDINARY->value);
     }
 
     public function testFromString(): void
     {
-        $this->assertSame(SkillCategory::GENERAL, SkillCategory::from('General'));
-        $this->assertSame(SkillCategory::AGILITY, SkillCategory::from('Agility'));
+        self::assertSame(SkillCategory::GENERAL, SkillCategory::from('General'));
+        self::assertSame(SkillCategory::AGILITY, SkillCategory::from('Agility'));
     }
 
     public function testFromInvalidThrows(): void

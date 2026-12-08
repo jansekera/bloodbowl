@@ -52,21 +52,21 @@ final class HailMaryAiTest extends TestCase
     public function testBombaSHmpNaVzdalenehoSoupere(): void
     {
         $cil = $this->hmpCile($this->bombaStav(true), true);
-        $this->assertCount(1, $cil);
+        self::assertCount(1, $cil);
         [$x, $y] = array_map('intval', explode(',', $cil[0]));
         // oba soupeři (22,7) a (22,8) v dosahu výbuchu
-        $this->assertLessThanOrEqual(1, max(abs($x - 22), abs($y - 7)));
-        $this->assertLessThanOrEqual(1, max(abs($x - 22), abs($y - 8)));
+        self::assertLessThanOrEqual(1, max(abs($x - 22), abs($y - 7)));
+        self::assertLessThanOrEqual(1, max(abs($x - 22), abs($y - 8)));
     }
 
     public function testBombaBezHmpNicMimoPravitko(): void
     {
-        $this->assertSame([], $this->hmpCile($this->bombaStav(false), true));
+        self::assertSame([], $this->hmpCile($this->bombaStav(false), true));
     }
 
     public function testBombaVeVaniciBezHmp(): void
     {
-        $this->assertSame([], $this->hmpCile($this->bombaStav(true, Weather::BLIZZARD), true));
+        self::assertSame([], $this->hmpCile($this->bombaStav(true, Weather::BLIZZARD), true));
     }
 
     /** Pravítko zůstává: pozitivní kontrola, že funkce cíle na pravítku nezahodí. */
@@ -74,7 +74,7 @@ final class HailMaryAiTest extends TestCase
     {
         $s = $this->bombaStav(true);
         $cile = CoachHeuristics::cileHoduProAi(new RulesEngine(), $s, $s->requirePlayer(1));
-        $this->assertContains('quick_pass', array_column($cile, 'range'));
+        self::assertContains('quick_pass', array_column($cile, 'range'));
     }
 
     private function prihravkaStav(bool $hmp, int $souperX = 3, int $souperY = 1, bool $dalsiCeka = false): \App\DTO\GameState
@@ -92,22 +92,22 @@ final class HailMaryAiTest extends TestCase
 
     public function testPrihravkaSHmpDoVolna(): void
     {
-        $this->assertSame(['22,7'], $this->hmpCile($this->prihravkaStav(true), false));
+        self::assertSame(['22,7'], $this->hmpCile($this->prihravkaStav(true), false));
     }
 
     public function testPrihravkaSHmpNeKdyzJeSouperDo3Poli(): void
     {
-        $this->assertSame([], $this->hmpCile($this->prihravkaStav(true, 20, 9), false));
+        self::assertSame([], $this->hmpCile($this->prihravkaStav(true, 20, 9), false));
     }
 
     public function testPrihravkaSHmpNeKdyzJesteNekdoNetahl(): void
     {
-        $this->assertSame([], $this->hmpCile($this->prihravkaStav(true, dalsiCeka: true), false));
+        self::assertSame([], $this->hmpCile($this->prihravkaStav(true, dalsiCeka: true), false));
     }
 
     public function testPrihravkaBezHmpNic(): void
     {
-        $this->assertSame([], $this->hmpCile($this->prihravkaStav(false), false));
+        self::assertSame([], $this->hmpCile($this->prihravkaStav(false), false));
     }
 
     public function testPrihravkaSHmpNeDozadu(): void
@@ -119,6 +119,6 @@ final class HailMaryAiTest extends TestCase
             ->withBallCarried(1)
             ->build();
         $s = $s->withPlayer($s->requirePlayer(2)->withHasActed(true));
-        $this->assertSame([], $this->hmpCile($s, false));
+        self::assertSame([], $this->hmpCile($s, false));
     }
 }

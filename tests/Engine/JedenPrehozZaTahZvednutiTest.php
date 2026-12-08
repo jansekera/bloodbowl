@@ -29,10 +29,10 @@ final class JedenPrehozZaTahZvednutiTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 5, 1, 1, 1, 1, 1, 1, 1])))
             ->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 5]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame($pred - 1, $r->getNewState()->getHomeTeam()->getRerolls(), 'jeden týmový přehoz za tah');
+        self::assertTrue($r->isTurnover());
+        self::assertSame($pred - 1, $r->getNewState()->getHomeTeam()->getRerolls(), 'jeden týmový přehoz za tah');
         $tymove = array_filter($r->getEvents(), static fn($e) => $e->getType() === 'reroll' && ($e->getData()['source'] ?? '') === 'Team Reroll');
-        $this->assertCount(1, $tymove);
+        self::assertCount(1, $tymove);
     }
 
     /** Týž princip u předávky: nechycená po týmovém přehozu, odraz ke spoluhráči ⇒ ten chytá bez přehozu. */
@@ -49,8 +49,8 @@ final class JedenPrehozZaTahZvednutiTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 5, 1, 1, 1, 1, 1, 1, 1])))
             ->resolve($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame($pred - 1, $r->getNewState()->getHomeTeam()->getRerolls(), 'jeden týmový přehoz za tah');
+        self::assertSame($pred - 1, $r->getNewState()->getHomeTeam()->getRerolls(), 'jeden týmový přehoz za tah');
         $tymove = array_filter($r->getEvents(), static fn($e) => $e->getType() === 'reroll' && ($e->getData()['source'] ?? '') === 'Team Reroll');
-        $this->assertCount(1, $tymove);
+        self::assertCount(1, $tymove);
     }
 }

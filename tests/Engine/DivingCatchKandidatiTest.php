@@ -82,7 +82,7 @@ final class DivingCatchKandidatiTest extends TestCase
         $r->setHumanSides($lide);
         $vysledek = self::sPrehozem($r, $r->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]));
         foreach ($odpovedi as $ano) {
-            $this->assertNotNull($vysledek->getNewState()->getPendingDivingCatch(), 'čeká se otázka');
+            self::assertNotNull($vysledek->getNewState()->getPendingDivingCatch(), 'čeká se otázka');
             $r = new ActionResolver(new FixedDiceRoller([4]));
             $r->setHumanSides($lide);
             $vysledek = $r->resolve($vysledek->getNewState(), ActionType::RESOLVE_DIVING_CATCH, ['use' => $ano]);
@@ -98,7 +98,7 @@ final class DivingCatchKandidatiTest extends TestCase
     private function otazka(GameState $s, array $lide, array $odpovedi = []): PendingDivingCatchDTO
     {
         $q = $this->prihraj($s, $lide, $odpovedi)->getNewState()->getPendingDivingCatch();
-        $this->assertNotNull($q, 'otázka nepřišla');
+        self::assertNotNull($q, 'otázka nepřišla');
 
         return $q;
     }
@@ -125,83 +125,83 @@ final class DivingCatchKandidatiTest extends TestCase
             ->build();
         $q = $this->otazka($s, [TeamSide::HOME]);
 
-        $this->assertSame(2, $q->getPlayerId());
-        $this->assertSame(0, $q->getOtherCandidates());
-        $this->assertNull($q->getAttemptingId());
+        self::assertSame(2, $q->getPlayerId());
+        self::assertSame(0, $q->getOtherCandidates());
+        self::assertNull($q->getAttemptingId());
     }
 
     public function testKoucSePtaNaKazdehoSvehoKandidata(): void
     {
         $prvni = $this->otazka($this->dvaDomaci(), [TeamSide::HOME]);
-        $this->assertSame(2, $prvni->getPlayerId());
-        $this->assertSame(1, $prvni->getOtherCandidates(), 'jeden další kandidát');
+        self::assertSame(2, $prvni->getPlayerId());
+        self::assertSame(1, $prvni->getOtherCandidates(), 'jeden další kandidát');
 
         $druha = $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [false]);
-        $this->assertSame(3, $druha->getPlayerId());
-        $this->assertNull($druha->getAttemptingId());
+        self::assertSame(3, $druha->getPlayerId());
+        self::assertNull($druha->getAttemptingId());
     }
 
     public function testNeProPrvnihoDruhyChyta(): void
     {
         $r = $this->prihraj($this->dvaDomaci(), [TeamSide::HOME], [false, true]);
 
-        $this->assertSame(1, $this->skoky($r));
-        $this->assertSame(3, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($r));
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAnoProPrvnihoNeProDruhehoPrvniChyta(): void
     {
         $r = $this->prihraj($this->dvaDomaci(), [TeamSide::HOME], [true, false]);
 
-        $this->assertSame(1, $this->skoky($r));
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($r));
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testDvaPokusyTehozTymuSeRusi(): void
     {
         $druha = $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [true]);
-        $this->assertSame(3, $druha->getPlayerId());
-        $this->assertSame(2, $druha->getAttemptingId(), 'kouč ví, že hráč 2 už skáče');
+        self::assertSame(3, $druha->getPlayerId());
+        self::assertSame(2, $druha->getAttemptingId(), 'kouč ví, že hráč 2 už skáče');
 
         $r = $this->prihraj($this->dvaDomaci(), [TeamSide::HOME], [true, true]);
-        $this->assertSame(0, $this->skoky($r), '"neither can use it" (ř. 8070-8071)');
-        $this->assertNull($r->getNewState()->getBall()->getCarrierId());
-        $this->assertSame([11, 7], $this->mic($r->getNewState()), 'odraz z pole dopadu');
+        self::assertSame(0, $this->skoky($r), '"neither can use it" (ř. 8070-8071)');
+        self::assertNull($r->getNewState()->getBall()->getCarrierId());
+        self::assertSame([11, 7], $this->mic($r->getNewState()), 'odraz z pole dopadu');
     }
 
     public function testStranaNaTahuSeRozhodujePrvni(): void
     {
         $lide = [TeamSide::HOME, TeamSide::AWAY];
         $prvni = $this->otazka($this->obeStrany(), $lide);
-        $this->assertSame(13, $prvni->getPlayerId(), 'na tahu HOME ⇒ napřed HOME, i když AWAY má nižší id');
-        $this->assertSame(1, $prvni->getOtherCandidates());
+        self::assertSame(13, $prvni->getPlayerId(), 'na tahu HOME ⇒ napřed HOME, i když AWAY má nižší id');
+        self::assertSame(1, $prvni->getOtherCandidates());
 
         $druha = $this->otazka($this->obeStrany(), $lide, [true]);
-        $this->assertSame(3, $druha->getPlayerId());
-        $this->assertSame(13, $druha->getAttemptingId(), 'druhá strana ví, že HOME skáče');
+        self::assertSame(3, $druha->getPlayerId());
+        self::assertSame(13, $druha->getAttemptingId(), 'druhá strana ví, že HOME skáče');
 
-        $this->assertSame(3, $this->otazka($this->obeStrany(TeamSide::AWAY), $lide)->getPlayerId(), 'na tahu AWAY ⇒ napřed AWAY');
+        self::assertSame(3, $this->otazka($this->obeStrany(TeamSide::AWAY), $lide)->getPlayerId(), 'na tahu AWAY ⇒ napřed AWAY');
     }
 
     public function testObeStranyAnoNikdoNechyta(): void
     {
         $r = $this->prihraj($this->obeStrany(), [TeamSide::HOME, TeamSide::AWAY], [true, true]);
 
-        $this->assertSame(0, $this->skoky($r));
-        $this->assertNull($r->getNewState()->getBall()->getCarrierId());
-        $this->assertSame([11, 7], $this->mic($r->getNewState()));
+        self::assertSame(0, $this->skoky($r));
+        self::assertNull($r->getNewState()->getBall()->getCarrierId());
+        self::assertSame([11, 7], $this->mic($r->getNewState()));
     }
 
     public function testJenJednaStranaAnoChyta(): void
     {
         $lide = [TeamSide::HOME, TeamSide::AWAY];
         $home = $this->prihraj($this->obeStrany(), $lide, [true, false]);
-        $this->assertSame(1, $this->skoky($home));
-        $this->assertSame(13, $home->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($home));
+        self::assertSame(13, $home->getNewState()->getBall()->getCarrierId());
 
         $away = $this->prihraj($this->obeStrany(), $lide, [false, true]);
-        $this->assertSame(1, $this->skoky($away));
-        $this->assertSame(3, $away->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($away));
+        self::assertSame(3, $away->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAIDvaKandidatiTezeStranySkociJenNejlepsi(): void
@@ -210,40 +210,40 @@ final class DivingCatchKandidatiTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller(array_merge(self::HODY_PRIHRAVKY, [3]))))
             ->resolve($this->dvaDomaci(agilita3: 4), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
 
-        $this->assertSame(1, $this->skoky($r));
-        $this->assertSame(3, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($r));
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAIObeStranySkociObeANikdoNechyta(): void
     {
         $r = $this->prihraj($this->obeStrany(), []);
 
-        $this->assertSame(0, $this->skoky($r));
-        $this->assertSame([11, 7], $this->mic($r->getNewState()));
+        self::assertSame(0, $this->skoky($r));
+        self::assertSame([11, 7], $this->mic($r->getNewState()));
     }
 
     public function testClovekNaTahuPrvniPakAISkoci(): void
     {
-        $this->assertSame(13, $this->otazka($this->obeStrany(), [TeamSide::HOME])->getPlayerId());
+        self::assertSame(13, $this->otazka($this->obeStrany(), [TeamSide::HOME])->getPlayerId());
 
         $ano = $this->prihraj($this->obeStrany(), [TeamSide::HOME], [true]);
-        $this->assertSame(0, $this->skoky($ano), 'AI skočila taky ⇒ nikdo');
-        $this->assertNull($ano->getNewState()->getBall()->getCarrierId());
+        self::assertSame(0, $this->skoky($ano), 'AI skočila taky ⇒ nikdo');
+        self::assertNull($ano->getNewState()->getBall()->getCarrierId());
 
         $ne = $this->prihraj($this->obeStrany(), [TeamSide::HOME], [false]);
-        $this->assertSame(1, $this->skoky($ne));
-        $this->assertSame(3, $ne->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($ne));
+        self::assertSame(3, $ne->getNewState()->getBall()->getCarrierId());
     }
 
     public function testClovekMimoTahVidiZeAIUzSkocila(): void
     {
         $q = $this->otazka($this->obeStrany(), [TeamSide::AWAY]);
-        $this->assertSame(3, $q->getPlayerId());
-        $this->assertSame(13, $q->getAttemptingId());
+        self::assertSame(3, $q->getPlayerId());
+        self::assertSame(13, $q->getAttemptingId());
 
         $ne = $this->prihraj($this->obeStrany(), [TeamSide::AWAY], [false]);
-        $this->assertSame(1, $this->skoky($ne));
-        $this->assertSame(13, $ne->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($ne));
+        self::assertSame(13, $ne->getNewState()->getBall()->getCarrierId());
     }
 
     public function testOtazkaSKandidatyPrezijeUlozeniStavu(): void
@@ -251,9 +251,9 @@ final class DivingCatchKandidatiTest extends TestCase
         $q = $this->prihraj($this->dvaDomaci(), [TeamSide::HOME], [true])->getNewState();
         $ulozena = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true))->getPendingDivingCatch();
 
-        $this->assertNotNull($ulozena);
-        $this->assertSame(1, $ulozena->getOtherCandidates());
-        $this->assertSame(2, $ulozena->getAttemptingId());
+        self::assertNotNull($ulozena);
+        self::assertSame(1, $ulozena->getOtherCandidates());
+        self::assertSame(2, $ulozena->getAttemptingId());
     }
 
     public function testVykopAIDvaPrijimajiciSkociJenJeden(): void
@@ -271,8 +271,8 @@ final class DivingCatchKandidatiTest extends TestCase
         $ball = new BallResolver($dice, new TacklezoneCalculator(), $scatter);
         $r = (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver()))->resolveKickoff($s, new Position(6, 7));
 
-        $this->assertCount(1, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'));
-        $this->assertSame(4, $r['state']->getBall()->getCarrierId());
+        self::assertCount(1, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'));
+        self::assertSame(4, $r['state']->getBall()->getCarrierId());
     }
 
     /**
@@ -307,12 +307,12 @@ final class DivingCatchKandidatiTest extends TestCase
     public function testVykopNaprvSePtaPrijimajiciPakKopajici(): void
     {
         $prvni = $this->otazkaVykopu([]);
-        $this->assertSame(3, $prvni->playerId, 'napřed přijímající (je na tahu)');
-        $this->assertNull($prvni->attemptingId);
+        self::assertSame(3, $prvni->playerId, 'napřed přijímající (je na tahu)');
+        self::assertNull($prvni->attemptingId);
 
         $druha = $this->otazkaVykopu([true]);
-        $this->assertSame(2, $druha->playerId);
-        $this->assertSame(3, $druha->attemptingId, 'kopající ví, že přijímající už skáče');
+        self::assertSame(2, $druha->playerId);
+        self::assertSame(3, $druha->attemptingId, 'kopající ví, že přijímající už skáče');
     }
 
     /**
@@ -321,8 +321,8 @@ final class DivingCatchKandidatiTest extends TestCase
      */
     public function testDalsiKandidatiNepocitajiTyKdoOdmitli(): void
     {
-        $this->assertSame(0, $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [false])->getOtherCandidates(), 'hráč 2 odmítl');
-        $this->assertSame(1, $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [true])->getOtherCandidates(), 'hráč 2 skáče');
+        self::assertSame(0, $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [false])->getOtherCandidates(), 'hráč 2 odmítl');
+        self::assertSame(1, $this->otazka($this->dvaDomaci(), [TeamSide::HOME], [true])->getOtherCandidates(), 'hráč 2 skáče');
 
         // AI (HOME, na tahu) má dva kandidáty a skočí jen s jedním ⇒ kouč AWAY má jednoho dalšího, ne dva.
         $s = (new GameStateBuilder())
@@ -333,8 +333,8 @@ final class DivingCatchKandidatiTest extends TestCase
             ->withBallCarried(1)
             ->build();
         $q = $this->otazka($s, [TeamSide::AWAY]);
-        $this->assertSame(13, $q->getPlayerId());
-        $this->assertSame(1, $q->getOtherCandidates());
+        self::assertSame(13, $q->getPlayerId());
+        self::assertSame(1, $q->getOtherCandidates());
     }
 
     // ---- P239 (uživatel 2.11.2026), parita s C++ `DivingCatchAiChoice.*` a `KickoffLanding.AiKicker*` ----
@@ -365,7 +365,7 @@ final class DivingCatchKandidatiTest extends TestCase
     {
         $r = (new ActionResolver(new FixedDiceRoller(array_merge(self::HODY_PRIHRAVKY, [4]))))
             ->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
-        $this->assertSame(1, $this->skoky($r));
+        self::assertSame(1, $this->skoky($r));
 
         return $r->getNewState()->getBall()->getCarrierId();
     }
@@ -373,19 +373,19 @@ final class DivingCatchKandidatiTest extends TestCase
     /** Šance i s přehozem (Catch ř. 7992-7995 ⇒ p + (1−p)·p): AG3 s Catch 3/4 > AG4 bez přehozu 2/3. Dřív AG4. */
     public function testAIBezPrehozuCatchPredLepsiAgilitou(): void
     {
-        $this->assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 0)));
+        self::assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 0)));
     }
 
     /** Týmový přehoz ve vlastním tahu se počítá: AG4 s přehozem 8/9 > AG3 s Catch 3/4. */
     public function testAIPrehozVeVlastnimTahuSePocita(): void
     {
-        $this->assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 3)));
+        self::assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 3)));
     }
 
     /** Shoda (AG3 s Catch × AG3 s týmovým přehozem, obojí 3/4) ⇒ hráč s Catch, přehoz se šetří. Dřív první (2). */
     public function testAIPriShodeSkaceHracSCatch(): void
     {
-        $this->assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([], [SkillName::Catch], 3, 3)));
+        self::assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([], [SkillName::Catch], 3, 3)));
     }
 
     /**
@@ -394,8 +394,8 @@ final class DivingCatchKandidatiTest extends TestCase
      */
     public function testAILonerTlumiJenTymovyPrehoz(): void
     {
-        $this->assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Loner], [], 3, 3)));
-        $this->assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch, SkillName::Loner], [], 4, 0)));
+        self::assertSame(3, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Loner], [], 3, 3)));
+        self::assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch, SkillName::Loner], [], 4, 0)));
     }
 
     /** Tah soupeře (FAQ ř. 9253): AWAY přehoz v zásobě nepomůže ⇒ AG3 s Catch 3/4 > AG4 2/3 (s přehozem by měl 8/9). */
@@ -408,7 +408,7 @@ final class DivingCatchKandidatiTest extends TestCase
             ->withAwayTeam(TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2))
             ->withBallCarried(1)
             ->build();
-        $this->assertSame(14, $this->aiSkokan($s));
+        self::assertSame(14, $this->aiSkokan($s));
     }
 
     /** Výkop (ř. 1261-1263): přehoz se nepočítá ani přijímajícím ⇒ AG3 s Catch skočí před AG4. Dřív AG4. */
@@ -424,7 +424,7 @@ final class DivingCatchKandidatiTest extends TestCase
         $ball = new BallResolver($dice, new TacklezoneCalculator(), $scatter);
         $r = (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver()))->resolveKickoff($s, new Position(6, 7));
 
-        $this->assertSame(1, $r['state']->getBall()->getCarrierId());
+        self::assertSame(1, $r['state']->getBall()->getCarrierId());
     }
 
     /**
@@ -455,9 +455,9 @@ final class DivingCatchKandidatiTest extends TestCase
     {
         foreach ([[[], []], [[TeamSide::HOME], [true]]] as [$lide, $odpovedi]) {
             $r = $this->vykopKopajiciNaLajne($lide, $odpovedi);
-            $this->assertCount(0, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'), 'dva pokusy ⇒ nikdo');
-            $this->assertNull($r['state']->getBall()->getCarrierId(), 'nikdo nechytá, žádný touchback');
-            $this->assertSame([11, 7], $this->mic($r['state']), 'dopad na (12,7), odraz D8 7');
+            self::assertCount(0, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'), 'dva pokusy ⇒ nikdo');
+            self::assertNull($r['state']->getBall()->getCarrierId(), 'nikdo nechytá, žádný touchback');
+            self::assertSame([11, 7], $this->mic($r['state']), 'dopad na (12,7), odraz D8 7');
         }
     }
 
@@ -465,15 +465,15 @@ final class DivingCatchKandidatiTest extends TestCase
     public function testVykopKopajiciAINeskociKdyzPrijimajiciOdmitne(): void
     {
         $r = $this->vykopKopajiciNaLajne([TeamSide::HOME], [false]);
-        $this->assertCount(0, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'));
-        $this->assertNull($r['state']->getBall()->getCarrierId());
-        $this->assertSame([11, 7], $this->mic($r['state']));
+        self::assertCount(0, array_filter($r['events'], static fn($e) => $e->getType() === 'diving_catch'));
+        self::assertNull($r['state']->getBall()->getCarrierId());
+        self::assertSame([11, 7], $this->mic($r['state']));
     }
 
     /** Recenze P239 LOW-5: přehoz v tahu už použitý (ř. 934-935) se nepočítá ⇒ AG3 s Catch 3/4 > AG4 2/3. */
     public function testAIPrehozUzPouzityVTomtoTahuSeNepocita(): void
     {
-        $this->assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 3, prehozPouzity: true)));
+        self::assertSame(2, $this->aiSkokan($this->dvaDomaciSkilly([SkillName::Catch], [], 4, 3, prehozPouzity: true)));
     }
 
     /**
@@ -492,8 +492,8 @@ final class DivingCatchKandidatiTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([6, 3])))
             ->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
 
-        $this->assertSame(1, $this->skoky($r));
-        $this->assertSame(3, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $this->skoky($r));
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId());
     }
 
     /**
@@ -513,7 +513,7 @@ final class DivingCatchKandidatiTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 1, 6, 3, 3, 3])))
             ->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(4, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(4, $r->getNewState()->getBall()->getCarrierId());
     }
 
     /** @param list<TeamSide> $strany */

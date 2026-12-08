@@ -53,13 +53,13 @@ final class RefereeQuestionTest extends TestCase
             ->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
         $q = $r->getNewState()->getPendingReferee();
-        $this->assertNotNull($q);
-        $this->assertSame(1, $q->getPlayerId());
-        $this->assertTrue($q->isFoul());
-        $this->assertTrue($q->canBribe());
-        $this->assertTrue($q->canArgue());
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNotNull($q);
+        self::assertSame(1, $q->getPlayerId());
+        self::assertTrue($q->isFoul());
+        self::assertTrue($q->canBribe());
+        self::assertTrue($q->canArgue());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testFaulOdpovedNicHracVyloucenUplatekZustane(): void
@@ -68,10 +68,10 @@ final class RefereeQuestionTest extends TestCase
         $r = $resolver->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => false]);
 
-        $this->assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(1, $r->getNewState()->getHomeTeam()->getBribes());
-        $this->assertNull($r->getNewState()->getPendingReferee());
+        self::assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(1, $r->getNewState()->getHomeTeam()->getBribes());
+        self::assertNull($r->getNewState()->getPendingReferee());
     }
 
     public function testFaulOdpovedUplatekHracZustaneBezTurnoveru(): void
@@ -80,9 +80,9 @@ final class RefereeQuestionTest extends TestCase
         $r = $resolver->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => false]);
 
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
     }
 
     public function testFaulOdpovedJenProtest6DoRezerv(): void
@@ -92,9 +92,9 @@ final class RefereeQuestionTest extends TestCase
         $r = $resolver->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => true]);
 
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(1, $r->getNewState()->getHomeTeam()->getBribes(), 'úplatek nepoužit');
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(1, $r->getNewState()->getHomeTeam()->getBribes(), 'úplatek nepoužit');
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testBezUplatkuAVyhozenymTreneremSeNepta(): void
@@ -102,8 +102,8 @@ final class RefereeQuestionTest extends TestCase
         $r = $this->resolver(new FixedDiceRoller([3, 3]))
             ->resolve($this->faul(0, true), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNull($r->getNewState()->getPendingReferee());
-        $this->assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertNull($r->getNewState()->getPendingReferee());
+        self::assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testAiSeNeptaAUplatekPouzije(): void
@@ -111,8 +111,8 @@ final class RefereeQuestionTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 3, 4])))
             ->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNull($r->getNewState()->getPendingReferee());
-        $this->assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
+        self::assertNull($r->getNewState()->getPendingReferee());
+        self::assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
     }
 
     private function konecDrive(int $bribes = 1): GameState
@@ -140,11 +140,11 @@ final class RefereeQuestionTest extends TestCase
         $r = $this->flow(new FixedDiceRoller(array_fill(0, 10, 5)))->resolvePostTouchdown($this->konecDrive());
 
         $q = $r['state']->getPendingReferee();
-        $this->assertNotNull($q);
-        $this->assertSame(3, $q->getPlayerId());
-        $this->assertFalse($q->isFoul());
-        $this->assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState());
-        $this->assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(4)->getState());
+        self::assertNotNull($q);
+        self::assertSame(3, $q->getPlayerId());
+        self::assertFalse($q->isFoul());
+        self::assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState());
+        self::assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(4)->getState());
     }
 
     public function testTajnaZbranOdpovediPoJednomHraci(): void
@@ -155,14 +155,14 @@ final class RefereeQuestionTest extends TestCase
         // hráč 3: nic ⇒ vyloučen; pak otázka na hráče 4
         $resolver = $this->resolver(new FixedDiceRoller([6]));
         $r = $resolver->resolve($s, ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => false]);
-        $this->assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(3)->getState());
-        $this->assertSame(4, $r->getNewState()->getPendingReferee()?->getPlayerId());
+        self::assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(3)->getState());
+        self::assertSame(4, $r->getNewState()->getPendingReferee()?->getPlayerId());
 
         // hráč 4: protest 6 ⇒ do rezerv, zůstává
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => true]);
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(4)->getState());
-        $this->assertSame(1, $r->getNewState()->getHomeTeam()->getBribes(), 'protest stačil, úplatek zůstal');
-        $this->assertNull($r->getNewState()->getPendingReferee());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(4)->getState());
+        self::assertSame(1, $r->getNewState()->getHomeTeam()->getBribes(), 'protest stačil, úplatek zůstal');
+        self::assertNull($r->getNewState()->getPendingReferee());
     }
 
     public function testCekajiciOtazkaBlokujeJineAkceAKontrolujeVolbu(): void
@@ -172,10 +172,10 @@ final class RefereeQuestionTest extends TestCase
         $s = $r->getNewState();
         $rules = new RulesEngine();
 
-        $this->assertNotSame([], $rules->validate($s, ActionType::END_TURN, []));
-        $this->assertNotSame([], $rules->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => false]), 'úplatek není');
-        $this->assertSame([], $rules->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => true]));
-        $this->assertSame([['type' => ActionType::RESOLVE_REFEREE->value]], $rules->getAvailableActions($s));
+        self::assertNotSame([], $rules->validate($s, ActionType::END_TURN, []));
+        self::assertNotSame([], $rules->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => false]), 'úplatek není');
+        self::assertSame([], $rules->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => true]));
+        self::assertSame([['type' => ActionType::RESOLVE_REFEREE->value]], $rules->getAvailableActions($s));
     }
 
     public function testStavSOtazkouPrezijeSerializaci(): void
@@ -184,6 +184,6 @@ final class RefereeQuestionTest extends TestCase
             ->resolve($this->faul(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $s = GameState::fromArray($r->getNewState()->toArray());
 
-        $this->assertEquals($r->getNewState()->getPendingReferee(), $s->getPendingReferee());
+        self::assertEquals($r->getNewState()->getPendingReferee(), $s->getPendingReferee());
     }
 }

@@ -23,7 +23,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 6, 5, id: 2)
             ->build();
 
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testBlitzOnProneTargetIsInvalid(): void
@@ -33,7 +33,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 7, 5, id: 2)
             ->build();
 
-        $this->assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 
     /** Pozitivni kontrola: stojici cil projde, jinak by testy vyse merily neco jineho. */
@@ -45,7 +45,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->build();
         $rules = new RulesEngine();
 
-        $this->assertSame([], $rules->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
-        $this->assertSame([], $rules->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], $rules->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], $rules->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 }

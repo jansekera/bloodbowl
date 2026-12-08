@@ -41,13 +41,13 @@ final class NewSkillsTest extends TestCase
             'playerId' => 1, 'x' => 10, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $pos = $result->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertEquals(10, $pos->getX());
+        self::assertEquals(10, $pos->getX());
 
         // Verify Sure Feet reroll event
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('reroll', $types);
+        self::assertContains('reroll', $types);
     }
 
     public function testSureFeetDoesNotPreventTeamRerollIfFailed(): void
@@ -68,7 +68,7 @@ final class NewSkillsTest extends TestCase
             'playerId' => 1, 'x' => 10, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testSureFeetNotUsedOnDodge(): void
@@ -95,9 +95,9 @@ final class NewSkillsTest extends TestCase
             fn($e) => $e->getType() === 'reroll',
         );
         // P100: dřív se smyčka nad nulou událostí tiše přeskočila; reroll tu MUSÍ nastat.
-        $this->assertNotEmpty($rerollEvents, 'fixtura: dodge měl selhat a přijít reroll');
+        self::assertNotEmpty($rerollEvents, 'fixtura: dodge měl selhat a přijít reroll');
         foreach ($rerollEvents as $e) {
-            $this->assertEquals('Team Reroll', $e->getData()['source']);
+            self::assertEquals('Team Reroll', $e->getData()['source']);
         }
     }
 
@@ -126,7 +126,7 @@ final class NewSkillsTest extends TestCase
 
         // Without NervesOfSteel: 7 - 3 + 2(TZ) - 1(quick) = 5
         // With NervesOfSteel: 7 - 3 + 0 - 1(quick) = 3
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     public function testNervesOfSteelIgnoresTzForCatch(): void
@@ -148,7 +148,7 @@ final class NewSkillsTest extends TestCase
 
         // Without NervesOfSteel: 7 - 3 + 2 = 6
         // With NervesOfSteel: 7 - 3 + 0 = 4
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     // ⛔⛔ OPRAVENO 15.09.2026 -- test tvrdil VADU ENGINU, ne pravidla.
@@ -173,7 +173,7 @@ final class NewSkillsTest extends TestCase
         $target = $ballResolver->getPickupTarget($state, $state->requirePlayer(1));
 
         // 7 - 3 - 1 + 2 (dve souperovy zony) = 5 -- Nerves of Steel na zvedani nepusobi
-        $this->assertEquals(5, $target);
+        self::assertEquals(5, $target);
     }
 
     // --- Thick Skull ---
@@ -204,7 +204,7 @@ final class NewSkillsTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 4, 4]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::STUNNED, $result['player']->getState());
+        self::assertEquals(PlayerState::STUNNED, $result['player']->getState());
     }
 
     public function testThickSkullNaDevitceZustavaKo(): void
@@ -228,7 +228,7 @@ final class NewSkillsTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 4, 5]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::KO, $result['player']->getState());
+        self::assertEquals(PlayerState::KO, $result['player']->getState());
     }
 
     public function testThickSkullDoesNotApplyToCasualty(): void
@@ -253,7 +253,7 @@ final class NewSkillsTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::INJURED, $result['player']->getState());
+        self::assertEquals(PlayerState::INJURED, $result['player']->getState());
     }
 
     public function testThickSkullDoesNotApplyToStunned(): void
@@ -278,7 +278,7 @@ final class NewSkillsTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 3, 3]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::STUNNED, $result['player']->getState());
+        self::assertEquals(PlayerState::STUNNED, $result['player']->getState());
     }
 
     // --- Horns ---
@@ -303,10 +303,10 @@ final class NewSkillsTest extends TestCase
 
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0] ?? null;
-        $this->assertNotNull($blockEvent);
+        self::assertNotNull($blockEvent);
         // With Horns: ST4 vs ST4 = 1 die, attacker chooses
-        $this->assertEquals(1, $blockEvent->getData()['diceCount']);
-        $this->assertTrue($blockEvent->getData()['attackerChooses']);
+        self::assertEquals(1, $blockEvent->getData()['diceCount']);
+        self::assertTrue($blockEvent->getData()['attackerChooses']);
     }
 
     public function testHornsDoesNotApplyToNormalBlock(): void
@@ -329,10 +329,10 @@ final class NewSkillsTest extends TestCase
 
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0] ?? null;
-        $this->assertNotNull($blockEvent);
+        self::assertNotNull($blockEvent);
         // Without Horns bonus: 2 dice, defender chooses
-        $this->assertEquals(2, $blockEvent->getData()['diceCount']);
-        $this->assertFalse($blockEvent->getData()['attackerChooses']);
+        self::assertEquals(2, $blockEvent->getData()['diceCount']);
+        self::assertFalse($blockEvent->getData()['attackerChooses']);
     }
 
     // --- Dauntless ---
@@ -357,10 +357,10 @@ final class NewSkillsTest extends TestCase
 
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0] ?? null;
-        $this->assertNotNull($blockEvent);
+        self::assertNotNull($blockEvent);
         // Dauntless equalized: 1 die, attacker chooses
-        $this->assertEquals(1, $blockEvent->getData()['diceCount']);
-        $this->assertTrue($blockEvent->getData()['attackerChooses']);
+        self::assertEquals(1, $blockEvent->getData()['diceCount']);
+        self::assertTrue($blockEvent->getData()['attackerChooses']);
     }
 
     public function testDauntlessFailureKeepsDisadvantage(): void
@@ -383,10 +383,10 @@ final class NewSkillsTest extends TestCase
 
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0] ?? null;
-        $this->assertNotNull($blockEvent);
+        self::assertNotNull($blockEvent);
         // Dauntless failed: still 2 dice defender chooses
-        $this->assertEquals(2, $blockEvent->getData()['diceCount']);
-        $this->assertFalse($blockEvent->getData()['attackerChooses']);
+        self::assertEquals(2, $blockEvent->getData()['diceCount']);
+        self::assertFalse($blockEvent->getData()['attackerChooses']);
     }
 
     public function testDauntlessNotUsedWhenStronger(): void
@@ -408,8 +408,8 @@ final class NewSkillsTest extends TestCase
 
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0] ?? null;
-        $this->assertNotNull($blockEvent);
-        $this->assertEquals(2, $blockEvent->getData()['diceCount']);
-        $this->assertTrue($blockEvent->getData()['attackerChooses']);
+        self::assertNotNull($blockEvent);
+        self::assertEquals(2, $blockEvent->getData()['diceCount']);
+        self::assertTrue($blockEvent->getData()['attackerChooses']);
     }
 }

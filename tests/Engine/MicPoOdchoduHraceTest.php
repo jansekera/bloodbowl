@@ -42,9 +42,9 @@ final class MicPoOdchoduHraceTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 6, 4, 5, 3, 7]);
         $r = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2, 'followUp' => false]);
         $po = $r->getNewState();
-        $this->assertSame(PlayerState::KO, $po->requirePlayer(2)->getState());
-        $this->assertNull($po->getBall()->getCarrierId());
-        $this->assertEquals(new Position(7, 7), $po->getBall()->getPosition());
+        self::assertSame(PlayerState::KO, $po->requirePlayer(2)->getState());
+        self::assertNull($po->getBall()->getCarrierId());
+        self::assertEquals(new Position(7, 7), $po->getBall()->getPosition());
     }
 
     public function testVyloucenyNosic_MicSeOdraziAzPoJehoOdchodu(): void
@@ -60,9 +60,9 @@ final class MicPoOdchoduHraceTest extends TestCase
         $dice = new FixedDiceRoller([1, 1, 3, 3, 7]); // + protest Argue the call 3 = nic (P287)
         $r = (new ActionResolver($dice))->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $po = $r->getNewState();
-        $this->assertNull($po->requirePlayer(1)->getPosition(), 'vyloučený je mimo hřiště');
-        $this->assertNull($po->getBall()->getCarrierId());
-        $this->assertEquals(new Position(5, 7), $po->getBall()->getPosition());
+        self::assertNull($po->requirePlayer(1)->getPosition(), 'vyloučený je mimo hřiště');
+        self::assertNull($po->getBall()->getCarrierId());
+        self::assertEquals(new Position(5, 7), $po->getBall()->getPosition());
     }
 
     public function testUpirBezThralla_MicSeOdraziAzPoJehoOdchodu(): void
@@ -77,8 +77,8 @@ final class MicPoOdchoduHraceTest extends TestCase
         $dice = new FixedDiceRoller([3, 7]);
         $resolver = new BigGuyCheckResolver(new InjuryResolver(), new BallResolver($dice, new TacklezoneCalculator(), new ScatterCalculator()));
         $r = $resolver->nakrmitUpira($state, $state->requirePlayer(1), $dice);
-        $this->assertNull($r['state']->requirePlayer(1)->getPosition());
-        $this->assertNull($r['state']->getBall()->getCarrierId());
-        $this->assertEquals(new Position(5, 7), $r['state']->getBall()->getPosition());
+        self::assertNull($r['state']->requirePlayer(1)->getPosition());
+        self::assertNull($r['state']->getBall()->getCarrierId());
+        self::assertEquals(new Position(5, 7), $r['state']->getBall()->getPosition());
     }
 }

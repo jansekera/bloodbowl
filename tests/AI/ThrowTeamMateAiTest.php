@@ -41,20 +41,20 @@ final class ThrowTeamMateAiTest extends TestCase
     {
         $s = $this->stav();
         $p = CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1));
-        $this->assertNotNull($p);
-        $this->assertSame(2, $p['targetId']);
-        $this->assertGreaterThanOrEqual(6 + 4, $p['targetX']);
+        self::assertNotNull($p);
+        self::assertSame(2, $p['targetId']);
+        self::assertGreaterThanOrEqual(6 + 4, $p['targetX']);
         $dosah = PassRange::fromOffset($p['targetX'] - 5, $p['targetY'] - 7);
-        $this->assertContains($dosah, [PassRange::QUICK_PASS, PassRange::SHORT_PASS]);
-        $this->assertSame([], (new RulesEngine())->validate($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1] + $p));
+        self::assertContains($dosah, [PassRange::QUICK_PASS, PassRange::SHORT_PASS]);
+        self::assertSame([], (new RulesEngine())->validate($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1] + $p));
     }
 
     public function testBezRightStuffNebOPouzitePrihravceNic(): void
     {
         $s = $this->stav(rightStuff: false);
-        $this->assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
+        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
         $s = $this->stav(prihravkaPouzita: true);
-        $this->assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
+        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
     }
 
     /** Kouči akci opravdu zvolí (dřív `default => null`). */
@@ -67,9 +67,9 @@ final class ThrowTeamMateAiTest extends TestCase
         ];
         foreach ($volani as [$kouc, $metoda, $argy]) {
             $r = (new \ReflectionMethod($kouc, $metoda))->invoke($kouc, ...$argy);
-            $this->assertNotNull($r, $kouc::class);
-            $this->assertSame(ActionType::THROW_TEAM_MATE, $r['action']);
-            $this->assertSame(2, $r['params']['targetId']);
+            self::assertNotNull($r, $kouc::class);
+            self::assertSame(ActionType::THROW_TEAM_MATE, $r['action']);
+            self::assertSame(2, $r['params']['targetId']);
         }
     }
 }

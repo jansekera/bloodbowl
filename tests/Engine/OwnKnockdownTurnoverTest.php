@@ -32,8 +32,8 @@ final class OwnKnockdownTurnoverTest extends TestCase
         // rovně na míč, odskok D8 3 = východ; druhý krok už ne
         $r = (new ActionResolver(new FixedDiceRoller([3, 3, 3, 3])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(11, $r->getNewState()->requirePlayer(1)->getPosition()?->getX(), 'pohyb končí');
+        self::assertTrue($r->isTurnover());
+        self::assertSame(11, $r->getNewState()->requirePlayer(1)->getPosition()?->getX(), 'pohyb končí');
     }
 
     public function testP281BallAndChainSraziSpoluhraceTurnover(): void
@@ -51,8 +51,8 @@ final class OwnKnockdownTurnoverTest extends TestCase
         // rovně ⇒ blok, všechny kostky DD (vynucené), odtlačení na (12,7), brnění 1+1
         $r = (new ActionResolver(new FixedDiceRoller([3, 6, 6, 6, 1, 1, 1, 1])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertNotSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertTrue($r->isTurnover());
+        self::assertNotSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->isTurnover());
     }
 
     public function testP281HozenyDopadneNaSpoluhraceTurnover(): void
@@ -69,8 +69,8 @@ final class OwnKnockdownTurnoverTest extends TestCase
             'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
         ]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
-        $this->assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
+        self::assertTrue($r->isTurnover());
     }
 
     public function testP284MightyBlowPlatiIProBlokBallAndChain(): void
@@ -84,6 +84,6 @@ final class OwnKnockdownTurnoverTest extends TestCase
             ->build();
         $r = (new ActionResolver(new FixedDiceRoller([3, 6, 6, 6, 4, 4, 3, 3])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(12)->getState());
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(12)->getState());
     }
 }

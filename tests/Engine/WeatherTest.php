@@ -48,7 +48,7 @@ final class WeatherTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals(Weather::SWELTERING_HEAT, $result['state']->getWeather());
+        self::assertEquals(Weather::SWELTERING_HEAT, $result['state']->getWeather());
     }
 
     public function testChangingWeatherToBlizzard(): void
@@ -64,7 +64,7 @@ final class WeatherTest extends TestCase
 
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
-        $this->assertEquals(Weather::BLIZZARD, $result['state']->getWeather());
+        self::assertEquals(Weather::BLIZZARD, $result['state']->getWeather());
     }
 
     public function testChangingWeatherGeneratesEvents(): void
@@ -82,8 +82,8 @@ final class WeatherTest extends TestCase
         $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('weather_change', $types);
-        $this->assertEquals(Weather::NICE, $result['state']->getWeather());
+        self::assertContains('weather_change', $types);
+        self::assertEquals(Weather::NICE, $result['state']->getWeather());
     }
 
     // --- Pass Weather Modifier Tests ---
@@ -104,7 +104,7 @@ final class WeatherTest extends TestCase
         $target = $passResolver->getAccuracyTarget($state, $player, PassRange::SHORT_PASS);
 
         // 7 - 3 + 0 - 0(short pass modifier) = 4
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     public function testPassAccuracyPlusOneInVerySunny(): void
@@ -123,7 +123,7 @@ final class WeatherTest extends TestCase
         $target = $passResolver->getAccuracyTarget($state, $player, PassRange::SHORT_PASS);
 
         // 7 - 3 + 0 - 0(short pass) + 1(weather) = 5
-        $this->assertEquals(5, $target);
+        self::assertEquals(5, $target);
     }
 
     // ⛔⛔ OPRAVENO 15.09.2026 -- tyhle dva testy tvrdily VADU ENGINU, ne pravidla.
@@ -146,7 +146,7 @@ final class WeatherTest extends TestCase
         $target = $passResolver->getAccuracyTarget($state, $player, PassRange::SHORT_PASS);
 
         // 7 - 3 + 0 - 0(short pass) = 4 -- dest nema vliv na prihravku
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     public function testPassAccuracyUnchangedInBlizzard(): void
@@ -165,7 +165,7 @@ final class WeatherTest extends TestCase
         $target = $passResolver->getAccuracyTarget($state, $player, PassRange::SHORT_PASS);
 
         // 7 - 3 + 0 - 0(short pass) = 4 -- Blizzard omezuje DOSAH, ne presnost
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     // --- Pickup Weather Modifier Tests ---
@@ -186,7 +186,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getPickupTarget($state, $player);
 
         // 7 - 3 - 1 + 0 = 3
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     public function testPickupUnchangedInVerySunny(): void
@@ -205,7 +205,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getPickupTarget($state, $player);
 
         // 7 - 3 - 1 + 0 = 3 (no change for Very Sunny)
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     public function testPickupPlusOneInPouringRain(): void
@@ -224,7 +224,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getPickupTarget($state, $player);
 
         // 7 - 3 - 1 + 0 + 1(weather) = 4
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     // ⭐ PRIDANO 15.09.2026: Big Hand ignoruje pri zvedani i Pouring Rain
@@ -243,7 +243,7 @@ final class WeatherTest extends TestCase
             ->build();
 
         // 7 - 3 - 1 = 3 -- dest se u Big Hand nepocita
-        $this->assertEquals(3, $ballResolver->getPickupTarget($state, $state->requirePlayer(1)));
+        self::assertEquals(3, $ballResolver->getPickupTarget($state, $state->requirePlayer(1)));
     }
 
     // ⛔ OPRAVENO 15.09.2026: Blizzard zvedani NEOVLIVNUJE (r. 1490-1494).
@@ -263,7 +263,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getPickupTarget($state, $player);
 
         // 7 - 3 - 1 + 0 = 3
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     // --- Catch Weather Modifier Tests ---
@@ -283,7 +283,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getCatchTarget($state, $player);
 
         // 7 - 3 + 0 - 0 = 4
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     public function testCatchPlusOneInPouringRain(): void
@@ -301,7 +301,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getCatchTarget($state, $player);
 
         // 7 - 3 + 0 - 0 + 1(weather) = 5
-        $this->assertEquals(5, $target);
+        self::assertEquals(5, $target);
     }
 
     // ⛔ OPRAVENO 15.09.2026: Blizzard chytani NEOVLIVNUJE (r. 1490-1494).
@@ -320,7 +320,7 @@ final class WeatherTest extends TestCase
         $target = $ballResolver->getCatchTarget($state, $player);
 
         // 7 - 3 + 0 - 0 = 4
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     // --- GFI Weather Modifier Tests ---
@@ -341,7 +341,7 @@ final class WeatherTest extends TestCase
         // Move 7 squares (1 GFI)
         $result = $moveHandler->resolve($state, ['playerId' => 1, 'x' => 12, 'y' => 7]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testGfiThreePlusInBlizzard(): void
@@ -363,9 +363,9 @@ final class WeatherTest extends TestCase
         // Move 7 squares (1 GFI), roll 2 fails in blizzard, team reroll also fails
         $result = $moveHandler->resolve($state, ['playerId' => 1, 'x' => 12, 'y' => 7]);
 
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(4, $dice->getRollCount(), 'po padu se hazi na brneni');
-        $this->assertContains('armour_roll', array_map(fn($e) => $e->getType(), $result->getEvents()));
+        self::assertTrue($result->isTurnover());
+        self::assertSame(4, $dice->getRollCount(), 'po padu se hazi na brneni');
+        self::assertContains('armour_roll', array_map(fn($e) => $e->getType(), $result->getEvents()));
     }
 
     public function testGfiThreeSucceedsInBlizzard(): void
@@ -383,7 +383,7 @@ final class WeatherTest extends TestCase
 
         $result = $moveHandler->resolve($state, ['playerId' => 1, 'x' => 12, 'y' => 7]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testGfiSureFeetInBlizzardUsesThreshold3(): void
@@ -402,7 +402,7 @@ final class WeatherTest extends TestCase
 
         $result = $moveHandler->resolve($state, ['playerId' => 1, 'x' => 12, 'y' => 7]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testGfiUnchangedInPouringRain(): void
@@ -420,7 +420,7 @@ final class WeatherTest extends TestCase
 
         $result = $moveHandler->resolve($state, ['playerId' => 1, 'x' => 12, 'y' => 7]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     // --- Sweltering Heat Tests ---
@@ -454,19 +454,19 @@ final class WeatherTest extends TestCase
         $result = $resolver->resolveKickoff($state, new Position(6, 5));
 
         foreach ([1, 2, 3, 4] as $id) {
-            $this->assertSame(
+            self::assertSame(
                 PlayerState::STANDING,
                 $result['state']->requirePlayer($id)->getState(),
                 "Hrac {$id} nesmi pri vykopu nikam zmizet",
             );
-            $this->assertFalse(
+            self::assertFalse(
                 $result['state']->requirePlayer($id)->isOutNextSetup(),
                 "Hraci {$id} se nesmi pri vykopu nastavit priznak heat",
             );
         }
 
         $swelter = array_filter($result['events'], fn($e) => $e->getType() === 'sweltering_heat');
-        $this->assertSame([], $swelter, 'Pri vykopu nesmi padnout zadna udalost heat');
+        self::assertSame([], $swelter, 'Pri vykopu nesmi padnout zadna udalost heat');
     }
 
 
@@ -488,8 +488,8 @@ final class WeatherTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(6, 5));
 
-        $this->assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState());
-        $this->assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(2)->getState());
+        self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState());
+        self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(2)->getState());
     }
 
     /**
@@ -513,21 +513,21 @@ final class WeatherTest extends TestCase
         $flow = new GameFlowResolver($dice);
         $newState = $this->callHeat($flow, $state, $events);
 
-        $this->assertTrue($newState->requirePlayer(1)->isOutNextSetup(), 'Hodil 1 => kolabuje');
-        $this->assertSame(
+        self::assertTrue($newState->requirePlayer(1)->isOutNextSetup(), 'Hodil 1 => kolabuje');
+        self::assertSame(
             PlayerState::STANDING,
             $newState->requirePlayer(1)->getState(),
             'Kolaps NENI KO -- stav se nemeni, meni se priznak',
         );
 
         foreach ([2, 3, 4] as $id) {
-            $this->assertFalse(
+            self::assertFalse(
                 $newState->requirePlayer($id)->isOutNextSetup(),
                 "Hrac {$id} hodil 5, nesmi kolabovat",
             );
         }
 
-        $this->assertCount(1, array_filter($events, fn($e) => $e->getType() === 'sweltering_heat'));
+        self::assertCount(1, array_filter($events, fn($e) => $e->getType() === 'sweltering_heat'));
     }
 
     /**
@@ -547,9 +547,9 @@ final class WeatherTest extends TestCase
         $events = [];
         $newState = $this->callHeat(new GameFlowResolver($dice), $state, $events);
 
-        $this->assertFalse($newState->requirePlayer(1)->isOutNextSetup());
-        $this->assertFalse($newState->requirePlayer(2)->isOutNextSetup());
-        $this->assertSame([], $events);
+        self::assertFalse($newState->requirePlayer(1)->isOutNextSetup());
+        self::assertFalse($newState->requirePlayer(2)->isOutNextSetup());
+        self::assertSame([], $events);
     }
 
     /**
@@ -580,10 +580,10 @@ final class WeatherTest extends TestCase
             ->build();
 
         $array = $state->toArray();
-        $this->assertEquals('blizzard', $array['weather']);
+        self::assertEquals('blizzard', $array['weather']);
 
         $restored = \App\DTO\GameState::fromArray($array);
-        $this->assertEquals(Weather::BLIZZARD, $restored->getWeather());
+        self::assertEquals(Weather::BLIZZARD, $restored->getWeather());
     }
 
     public function testWeatherDefaultsToNice(): void
@@ -593,7 +593,7 @@ final class WeatherTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $this->assertEquals(Weather::NICE, $state->getWeather());
+        self::assertEquals(Weather::NICE, $state->getWeather());
     }
 
     public function testWeatherWitherMethod(): void
@@ -604,7 +604,7 @@ final class WeatherTest extends TestCase
             ->build();
 
         $newState = $state->withWeather(Weather::POURING_RAIN);
-        $this->assertEquals(Weather::POURING_RAIN, $newState->getWeather());
-        $this->assertEquals(Weather::NICE, $state->getWeather()); // original unchanged
+        self::assertEquals(Weather::POURING_RAIN, $newState->getWeather());
+        self::assertEquals(Weather::NICE, $state->getWeather()); // original unchanged
     }
 }

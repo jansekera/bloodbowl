@@ -39,7 +39,7 @@ final class HandOffOncePerTurnTest extends TestCase
 
         // SEBEKONTROLA FIXTURY: hand-off se PŘED akcí nabízí.
         $before = array_column($rules->getAvailableActions($state), 'type');
-        $this->assertContains(
+        self::assertContains(
             ActionType::HAND_OFF->value,
             $before,
             'fixtura je vadná: hand-off se nenabízí ani napoprvé',
@@ -55,18 +55,18 @@ final class HandOffOncePerTurnTest extends TestCase
 
         // SEBEKONTROLA VÝSLEDKU: míč OPRAVDU přešel na hráče 2, který ještě
         // nejednal -- bez toho by druhý hand-off nešel z jiného důvodu.
-        $this->assertSame(
+        self::assertSame(
             2,
             $after->getBall()->getCarrierId(),
             'míč nepřešel, test neměří limit',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $after->requirePlayer(2)->hasActed(),
             'příjemce už jednal -- druhý hand-off by nešel i bez limitu',
         );
 
         $types = array_column($rules->getAvailableActions($after), 'type');
-        $this->assertNotContains(
+        self::assertNotContains(
             ActionType::HAND_OFF->value,
             $types,
             'druhý hand-off v témž kole -- míč by putoval řetězem',
@@ -87,7 +87,7 @@ final class HandOffOncePerTurnTest extends TestCase
         );
 
         $rules = new RulesEngine();
-        $this->assertNotContains(
+        self::assertNotContains(
             ActionType::HAND_OFF->value,
             array_column($rules->getAvailableActions($state), 'type'),
             'fixtura je vadná: limit není nastavený',
@@ -98,7 +98,7 @@ final class HandOffOncePerTurnTest extends TestCase
             $state->getTeamState(TeamSide::HOME)->resetForNewTurn(),
         );
 
-        $this->assertContains(
+        self::assertContains(
             ActionType::HAND_OFF->value,
             array_column($rules->getAvailableActions($state), 'type'),
             'nové kolo musí hand-off zase dovolit',

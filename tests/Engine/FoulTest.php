@@ -32,18 +32,18 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         // Check events
         $events = $result->getEvents();
         $foulEvent = $events[0];
-        $this->assertEquals('foul', $foulEvent->getType());
-        $this->assertTrue($foulEvent->getData()['armourBroken']);
+        self::assertEquals('foul', $foulEvent->getType());
+        self::assertTrue($foulEvent->getData()['armourBroken']);
 
         // Defender should be stunned from injury
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertEquals(PlayerState::STUNNED, $defender->getState());
+        self::assertEquals(PlayerState::STUNNED, $defender->getState());
     }
 
     public function testFoulArmorHolds(): void
@@ -61,14 +61,14 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         $foulEvent = $result->getEvents()[0];
-        $this->assertFalse($foulEvent->getData()['armourBroken']);
+        self::assertFalse($foulEvent->getData()['armourBroken']);
 
         // Defender stays prone (no injury)
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertEquals(PlayerState::PRONE, $defender->getState());
+        self::assertEquals(PlayerState::PRONE, $defender->getState());
     }
 
     public function testFoulDoublesCausesEjection(): void
@@ -88,20 +88,20 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Attacker should be ejected
         $attacker = $result->getNewState()->getPlayer(1);
-        $this->assertNotNull($attacker);
-        $this->assertEquals(PlayerState::EJECTED, $attacker->getState());
-        $this->assertNull($attacker->getPosition());
+        self::assertNotNull($attacker);
+        self::assertEquals(PlayerState::EJECTED, $attacker->getState());
+        self::assertNull($attacker->getPosition());
 
         // Check ejection event
         $ejectionEvents = array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'ejection',
         );
-        $this->assertCount(1, $ejectionEvents);
+        self::assertCount(1, $ejectionEvents);
     }
 
     public function testFoulDoublesWithArmorBreak(): void
@@ -120,15 +120,15 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Defender KO'd
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertEquals(PlayerState::KO, $defender->getState());
+        self::assertEquals(PlayerState::KO, $defender->getState());
 
         // Attacker ejected
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::EJECTED, $attacker->getState());
+        self::assertEquals(PlayerState::EJECTED, $attacker->getState());
     }
 
     public function testDirtyPlayerSiSchovaBonusNaZRANENI_kdyzBrneniProjdeSamo(): void
@@ -153,7 +153,7 @@ final class FoulTest extends TestCase
         ]);
 
         $obet = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::KO, $obet->getState(), 'r. 8045-8049: nevyuzity bonus patri na zraneni');
+        self::assertSame(PlayerState::KO, $obet->getState(), 'r. 8045-8049: nevyuzity bonus patri na zraneni');
     }
 
     public function testDirtyPlayerDaBonusNaBRNENI_kdyzJenTakProrazi(): void
@@ -173,7 +173,7 @@ final class FoulTest extends TestCase
         ]);
 
         $obet = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STUNNED, $obet->getState(), 'bonus se smi uplatnit jen jednou');
+        self::assertSame(PlayerState::STUNNED, $obet->getState(), 'bonus se smi uplatnit jen jednou');
     }
 
     public function testBezDirtyPlayeraZadnyBonusNikde(): void
@@ -190,7 +190,7 @@ final class FoulTest extends TestCase
         ]);
 
         $obet = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $obet->getState(), 'brneni 8 neni > 8, takze zadne zraneni');
+        self::assertSame(PlayerState::PRONE, $obet->getState(), 'brneni 8 neni > 8, takze zadne zraneni');
     }
 
     public function testDubletNaZRANENIvylouciFaulujiciho(): void
@@ -212,8 +212,8 @@ final class FoulTest extends TestCase
         ]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::EJECTED, $attacker->getState(), 'r. 1877-1878: dublet na zraneni take vylucuje');
-        $this->assertTrue($result->isTurnover(), 'vylouceni faulujiciho je turnover (r. 1879-1881)');
+        self::assertSame(PlayerState::EJECTED, $attacker->getState(), 'r. 1877-1878: dublet na zraneni take vylucuje');
+        self::assertTrue($result->isTurnover(), 'vylouceni faulujiciho je turnover (r. 1879-1881)');
     }
 
     public function testBezDubletuNaBrneniANiNaZraneniSeNevylucuje(): void
@@ -230,8 +230,8 @@ final class FoulTest extends TestCase
         ]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertNotSame(PlayerState::EJECTED, $attacker->getState(), 'bez dubletu se nevylucuje');
-        $this->assertFalse($result->isTurnover());
+        self::assertNotSame(PlayerState::EJECTED, $attacker->getState(), 'bez dubletu se nevylucuje');
+        self::assertFalse($result->isTurnover());
     }
 
     // PŘEPSÁNO 19.11.2026: `testDubletNaZraneniSeSneakyGitemNevylucuje` kódoval vadu (citoval jiné znění než
@@ -255,8 +255,8 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testFoulOncePerTurn(): void
@@ -276,7 +276,7 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Second foul should fail validation
         $rules = new RulesEngine();
@@ -284,7 +284,7 @@ final class FoulTest extends TestCase
             'playerId' => 3, 'targetId' => 4,
         ]);
 
-        $this->assertContains('Foul already used this turn', $errors);
+        self::assertContains('Foul already used this turn', $errors);
     }
 
     public function testFoulTargetMustBeProne(): void
@@ -300,7 +300,7 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertContains('Can only foul prone or stunned players', $errors);
+        self::assertContains('Can only foul prone or stunned players', $errors);
     }
 
     public function testFoulTargetMustBeAdjacent(): void
@@ -315,7 +315,7 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertContains('Target must be adjacent to foul', $errors);
+        self::assertContains('Target must be adjacent to foul', $errors);
     }
 
     public function testFoulOnStunnedPlayer(): void
@@ -341,7 +341,7 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testGetFoulTargets(): void
@@ -357,8 +357,8 @@ final class FoulTest extends TestCase
         $player = $state->requirePlayer(1);
         $targets = $rules->getFoulTargets($state, $player);
 
-        $this->assertCount(1, $targets);
-        $this->assertEquals(2, $targets[0]->getId());
+        self::assertCount(1, $targets);
+        self::assertEquals(2, $targets[0]->getId());
     }
 
     public function testFoulAppearsInAvailableActions(): void
@@ -372,7 +372,7 @@ final class FoulTest extends TestCase
         $actions = $rules->getAvailableActions($state);
 
         $foulActions = array_filter($actions, fn($a) => $a['type'] === 'foul');
-        $this->assertNotEmpty($foulActions, 'Foul should be available when adjacent prone enemy exists');
+        self::assertNotEmpty($foulActions, 'Foul should be available when adjacent prone enemy exists');
     }
 
     public function testFoulNotAvailableWithoutProneEnemy(): void
@@ -386,7 +386,7 @@ final class FoulTest extends TestCase
         $actions = $rules->getAvailableActions($state);
 
         $foulActions = array_filter($actions, fn($a) => $a['type'] === 'foul');
-        $this->assertEmpty($foulActions, 'Foul should not be available without adjacent prone/stunned enemy');
+        self::assertEmpty($foulActions, 'Foul should not be available without adjacent prone/stunned enemy');
     }
 
     public function testFoulBallCarrierEjected(): void
@@ -407,15 +407,15 @@ final class FoulTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Attacker ejected
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::EJECTED, $attacker->getState());
+        self::assertEquals(PlayerState::EJECTED, $attacker->getState());
 
         // Ball should not be held by ejected player
         $ball = $result->getNewState()->getBall();
-        $this->assertNotEquals(1, $ball->getCarrierId());
+        self::assertNotEquals(1, $ball->getCarrierId());
     }
 
     public function testFoulMarksAttackerAsActed(): void
@@ -433,7 +433,7 @@ final class FoulTest extends TestCase
         ]);
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($attacker->hasActed());
-        $this->assertTrue($attacker->hasMoved());
+        self::assertTrue($attacker->hasActed());
+        self::assertTrue($attacker->hasMoved());
     }
 }

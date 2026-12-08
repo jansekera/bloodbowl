@@ -32,7 +32,7 @@ final class RandomAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertInstanceOf(ActionType::class, $decision['action']);
+        self::assertInstanceOf(ActionType::class, $decision['action']);
     }
 
     public function testDecideActionReturnsEndTurnWhenNoActions(): void
@@ -47,7 +47,7 @@ final class RandomAICoachTest extends TestCase
 
         $decision = $this->ai->decideAction($state, $this->rules);
 
-        $this->assertSame(ActionType::END_TURN, $decision['action']);
+        self::assertSame(ActionType::END_TURN, $decision['action']);
     }
 
     public function testDecideActionCanChooseMove(): void
@@ -62,13 +62,13 @@ final class RandomAICoachTest extends TestCase
             $decision = $this->ai->decideAction($state, $this->rules);
             if ($decision['action'] === ActionType::MOVE) {
                 $gotMove = true;
-                $this->assertArrayHasKey('playerId', $decision['params']);
-                $this->assertArrayHasKey('x', $decision['params']);
-                $this->assertArrayHasKey('y', $decision['params']);
+                self::assertArrayHasKey('playerId', $decision['params']);
+                self::assertArrayHasKey('x', $decision['params']);
+                self::assertArrayHasKey('y', $decision['params']);
                 break;
             }
         }
-        $this->assertTrue($gotMove, 'RandomAI should sometimes choose MOVE');
+        self::assertTrue($gotMove, 'RandomAI should sometimes choose MOVE');
     }
 
     public function testDecideActionCanChooseBlock(): void
@@ -83,12 +83,12 @@ final class RandomAICoachTest extends TestCase
             $decision = $this->ai->decideAction($state, $this->rules);
             if ($decision['action'] === ActionType::BLOCK) {
                 $gotBlock = true;
-                $this->assertSame(1, $decision['params']['playerId']);
-                $this->assertSame(2, $decision['params']['targetId']);
+                self::assertSame(1, $decision['params']['playerId']);
+                self::assertSame(2, $decision['params']['targetId']);
                 break;
             }
         }
-        $this->assertTrue($gotBlock, 'RandomAI should sometimes choose BLOCK');
+        self::assertTrue($gotBlock, 'RandomAI should sometimes choose BLOCK');
     }
 
     public function testSetupFormationPlaces11Players(): void
@@ -104,7 +104,7 @@ final class RandomAICoachTest extends TestCase
         $newState = $this->ai->setupFormation($state, TeamSide::AWAY);
 
         $onPitch = $newState->getPlayersOnPitch(TeamSide::AWAY);
-        $this->assertCount(11, $onPitch);
+        self::assertCount(11, $onPitch);
     }
 
     public function testSetupFormationPlaces3OnLoS(): void
@@ -126,7 +126,7 @@ final class RandomAICoachTest extends TestCase
                 $losCount++;
             }
         }
-        $this->assertSame(3, $losCount);
+        self::assertSame(3, $losCount);
     }
 
     public function testSetupFormationRespectsWideZones(): void
@@ -153,8 +153,8 @@ final class RandomAICoachTest extends TestCase
                 $bottomWide++;
             }
         }
-        $this->assertLessThanOrEqual(2, $topWide);
-        $this->assertLessThanOrEqual(2, $bottomWide);
+        self::assertLessThanOrEqual(2, $topWide);
+        self::assertLessThanOrEqual(2, $bottomWide);
     }
 
     public function testSetupFormationPlayersOnCorrectSide(): void
@@ -170,10 +170,10 @@ final class RandomAICoachTest extends TestCase
         $newState = $this->ai->setupFormation($state, TeamSide::HOME);
 
         // P100: dřív smyčka nad prázdným hřištěm prošla bez tvrzení.
-        $this->assertCount(11, $newState->getPlayersOnPitch(TeamSide::HOME));
+        self::assertCount(11, $newState->getPlayersOnPitch(TeamSide::HOME));
         foreach ($newState->getPlayersOnPitch(TeamSide::HOME) as $player) {
             $pos = $player->requirePosition();
-            $this->assertLessThanOrEqual(12, $pos->getX(), 'Home players must be on left half');
+            self::assertLessThanOrEqual(12, $pos->getX(), 'Home players must be on left half');
         }
     }
 }

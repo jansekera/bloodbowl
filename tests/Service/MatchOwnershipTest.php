@@ -68,7 +68,7 @@ final class MatchOwnershipTest extends TestCase
         $races = new RaceRepository($this->pdo);
         $human = array_values(array_filter($races->findAll(), fn($r) => $r->getName() === 'Human'))[0];
         $race = $races->findByIdWithPositionals($human->getId());
-        $this->assertNotNull($race);
+        self::assertNotNull($race);
         $lineman = array_values(array_filter($race->getPositionals(), fn($p) => $p->getName() === 'Lineman'))[0];
 
         $team = $this->teams->createTeam($coachId, $human->getId(), 'MTest_' . $name);
@@ -83,7 +83,7 @@ final class MatchOwnershipTest extends TestCase
     public function testOwnerCreatesHotSeatMatchWithOwnTeams(): void
     {
         $state = $this->matches->createMatch($this->team($this->owner, 'A'), $this->team($this->owner, 'B'), $this->owner);
-        $this->assertGreaterThan(0, $state->getMatchId());
+        self::assertGreaterThan(0, $state->getMatchId());
     }
 
     public function testOtherCoachCannotUseForeignHomeTeam(): void
@@ -133,7 +133,7 @@ final class MatchOwnershipTest extends TestCase
         $state = $this->matches->createMatch($this->team($this->owner, 'A'), $this->team($this->owner, 'B'), $this->owner);
         // Not forbidden — whatever the game does with END_TURN in this phase is not this test's business.
         $result = $this->matches->submitAction($state->getMatchId(), ActionType::END_TURN, [], $this->owner);
-        $this->assertSame($state->getMatchId(), $result->getNewState()->getMatchId());
+        self::assertSame($state->getMatchId(), $result->getNewState()->getMatchId());
     }
 
     public function testInTwoCoachMatchEachCoachActsOnlyForOwnSide(): void

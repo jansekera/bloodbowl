@@ -71,13 +71,13 @@ final class SideStepAnyAdjacentSquareTest extends TestCase
 
         $r = $this->blok($state, [3, 3]);
 
-        $this->assertNotContains('chain_push', $this->typy($r), 'ř. 8474-8476: volné sousední pole existuje');
+        self::assertNotContains('chain_push', $this->typy($r), 'ř. 8474-8476: volné sousední pole existuje');
         $kam = $this->pole($r, 2);
-        $this->assertNotContains($kam, self::POLE_ODTLACENI);
-        $this->assertSame(1, (new Position(6, 7))->distanceTo(new Position(...$kam)), 'sousední pole');
-        $this->assertSame([7, 6], $this->pole($r, 3), 'nikdo další se nehnul');
-        $this->assertSame([7, 7], $this->pole($r, 4));
-        $this->assertSame([7, 8], $this->pole($r, 5));
+        self::assertNotContains($kam, self::POLE_ODTLACENI);
+        self::assertSame(1, (new Position(6, 7))->distanceTo(new Position(...$kam)), 'sousední pole');
+        self::assertSame([7, 6], $this->pole($r, 3), 'nikdo další se nehnul');
+        self::assertSame([7, 7], $this->pole($r, 4));
+        self::assertSame([7, 8], $this->pole($r, 5));
     }
 
     public function testVyberePoleMimoTriPoleOdtlaceniKdyzJeBezpecnejsi(): void
@@ -94,7 +94,7 @@ final class SideStepAnyAdjacentSquareTest extends TestCase
 
         $r = $this->blok($state, [3]);
 
-        $this->assertContains($this->pole($r, 2), [[6, 6], [6, 8], [5, 6], [5, 8]], 'ř. 8474-8476: "any adjacent square"');
+        self::assertContains($this->pole($r, 2), [[6, 6], [6, 8], [5, 6], [5, 8]], 'ř. 8474-8476: "any adjacent square"');
     }
 
     public function testBezVolnehoSousednihoPoleSkillNeplatiAHracJdeDoDavu(): void
@@ -116,10 +116,10 @@ final class SideStepAnyAdjacentSquareTest extends TestCase
 
         $r = $this->blok($state, [3, 3, 3, 3]);
 
-        $this->assertContains('crowd_surf', $this->typy($r), 'ř. 650-651');
-        $this->assertNotContains('chain_push', $this->typy($r));
-        $this->assertNull($r->getNewState()->requirePlayer(2)->getPosition());
-        $this->assertSame([6, 0], $this->pole($r, 3), 'řetěz se nekonal');
+        self::assertContains('crowd_surf', $this->typy($r), 'ř. 650-651');
+        self::assertNotContains('chain_push', $this->typy($r));
+        self::assertNull($r->getNewState()->requirePlayer(2)->getPosition());
+        self::assertSame([6, 0], $this->pole($r, 3), 'řetěz se nekonal');
     }
 
     public function testGrabASideStepSeRusiAPlatiBeznePoradi(): void
@@ -137,6 +137,6 @@ final class SideStepAnyAdjacentSquareTest extends TestCase
 
         $r = $this->blok($state, [3]);
 
-        $this->assertSame([7, 7], $this->pole($r, 2), 'ř. 8151-8153');
+        self::assertSame([7, 7], $this->pole($r, 2), 'ř. 8151-8153');
     }
 }

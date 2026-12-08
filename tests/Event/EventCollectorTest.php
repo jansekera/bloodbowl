@@ -24,9 +24,9 @@ final class EventCollectorTest extends TestCase
         $dispatcher->dispatch(new GameEventOccurred(1, $event1));
         $dispatcher->dispatch(new GameEventOccurred(1, $event2));
 
-        $this->assertCount(2, $collector->getEvents());
-        $this->assertSame($event1, $collector->getEvents()[0]);
-        $this->assertSame($event2, $collector->getEvents()[1]);
+        self::assertCount(2, $collector->getEvents());
+        self::assertSame($event1, $collector->getEvents()[0]);
+        self::assertSame($event2, $collector->getEvents()[1]);
     }
 
     public function testClearResetsEvents(): void
@@ -34,15 +34,15 @@ final class EventCollectorTest extends TestCase
         $collector = new EventCollector();
 
         $collector(new GameEventOccurred(1, GameEvent::endTurn('Home')));
-        $this->assertCount(1, $collector->getEvents());
+        self::assertCount(1, $collector->getEvents());
 
         $collector->clear();
-        $this->assertCount(0, $collector->getEvents());
+        self::assertCount(0, $collector->getEvents());
     }
 
     public function testEmptyByDefault(): void
     {
         $collector = new EventCollector();
-        $this->assertSame([], $collector->getEvents());
+        self::assertSame([], $collector->getEvents());
     }
 }

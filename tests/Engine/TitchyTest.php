@@ -36,7 +36,7 @@ final class TitchyTest extends TestCase
         );
 
         // 7-3 = 4, first TZ free (0 extra), Titchy -1 = 3
-        $this->assertSame(3, $target);
+        self::assertSame(3, $target);
     }
 
     public function testTitchyAndStuntyStack(): void
@@ -56,7 +56,7 @@ final class TitchyTest extends TestCase
         );
 
         // 7-3 = 4, Stunty -1, Titchy -1 = 2 (clamped at 2)
-        $this->assertSame(2, $target);
+        self::assertSame(2, $target);
     }
 
     public function testTitchyEnemyMakesDodgingAwayEasier(): void
@@ -77,7 +77,7 @@ final class TitchyTest extends TestCase
         );
 
         // 7-3 = 4, first TZ free, Titchy enemy -1 = 3
-        $this->assertSame(3, $target);
+        self::assertSame(3, $target);
     }
 
     public function testTitchyEnemyWithMultipleTZs(): void
@@ -98,7 +98,7 @@ final class TitchyTest extends TestCase
         );
 
         // 7-3 = 4, 2 TZs → +1, Titchy enemy -1 = 4
-        $this->assertSame(4, $target);
+        self::assertSame(4, $target);
     }
 
     public function testWithoutTitchyHigherTarget(): void
@@ -117,6 +117,6 @@ final class TitchyTest extends TestCase
         );
 
         // 7-3 = 4, first TZ free → 4+
-        $this->assertSame(4, $target);
+        self::assertSame(4, $target);
     }
 }

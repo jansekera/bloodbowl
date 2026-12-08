@@ -21,17 +21,17 @@ final class RaceRepositoryTest extends TestCase
     {
         $races = $this->repository->findAll();
 
-        $this->assertCount(26, $races);
+        self::assertCount(26, $races);
         $names = array_map(fn($r) => $r->getName(), $races);
-        $this->assertContains('Human', $names);
-        $this->assertContains('Orc', $names);
-        $this->assertContains('Skaven', $names);
-        $this->assertContains('Dwarf', $names);
-        $this->assertContains('Wood Elf', $names);
-        $this->assertContains('Chaos', $names);
-        $this->assertContains('Undead', $names);
-        $this->assertContains('Lizardmen', $names);
-        $this->assertContains('Dark Elf', $names);
+        self::assertContains('Human', $names);
+        self::assertContains('Orc', $names);
+        self::assertContains('Skaven', $names);
+        self::assertContains('Dwarf', $names);
+        self::assertContains('Wood Elf', $names);
+        self::assertContains('Chaos', $names);
+        self::assertContains('Undead', $names);
+        self::assertContains('Lizardmen', $names);
+        self::assertContains('Dark Elf', $names);
     }
 
     public function testFindById(): void
@@ -41,14 +41,14 @@ final class RaceRepositoryTest extends TestCase
 
         $found = $this->repository->findById($first->getId());
 
-        $this->assertNotNull($found);
-        $this->assertSame($first->getName(), $found->getName());
+        self::assertNotNull($found);
+        self::assertSame($first->getName(), $found->getName());
     }
 
     public function testFindByIdNotFound(): void
     {
         $found = $this->repository->findById(99999);
-        $this->assertNull($found);
+        self::assertNull($found);
     }
 
     public function testFindByIdWithPositionals(): void
@@ -58,13 +58,13 @@ final class RaceRepositoryTest extends TestCase
 
         $race = $this->repository->findByIdWithPositionals($first->getId());
 
-        $this->assertNotNull($race);
-        $this->assertNotEmpty($race->getPositionals());
+        self::assertNotNull($race);
+        self::assertNotEmpty($race->getPositionals());
 
         foreach ($race->getPositionals() as $pos) {
-            $this->assertSame($race->getId(), $pos->getRaceId());
-            $this->assertGreaterThan(0, $pos->getCost());
-            $this->assertGreaterThan(0, $pos->getStats()->getMovement());
+            self::assertSame($race->getId(), $pos->getRaceId());
+            self::assertGreaterThan(0, $pos->getCost());
+            self::assertGreaterThan(0, $pos->getStats()->getMovement());
         }
     }
 
@@ -72,10 +72,10 @@ final class RaceRepositoryTest extends TestCase
     {
         $races = $this->repository->findAllWithPositionals();
 
-        $this->assertCount(26, $races);
+        self::assertCount(26, $races);
 
         foreach ($races as $race) {
-            $this->assertNotEmpty($race->getPositionals(), "{$race->getName()} should have positionals");
+            self::assertNotEmpty($race->getPositionals(), "{$race->getName()} should have positionals");
         }
     }
 
@@ -90,16 +90,16 @@ final class RaceRepositoryTest extends TestCase
             }
         }
 
-        $this->assertNotNull($human);
-        $this->assertSame(50000, $human->getRerollCost());  // P321: ř. 8885
-        $this->assertTrue($human->hasApothecary());
+        self::assertNotNull($human);
+        self::assertSame(50000, $human->getRerollCost());  // P321: ř. 8885
+        self::assertTrue($human->hasApothecary());
 
         $positionalNames = array_map(fn($p) => $p->getName(), $human->getPositionals());
-        $this->assertContains('Lineman', $positionalNames);
-        $this->assertContains('Blitzer', $positionalNames);
-        $this->assertContains('Catcher', $positionalNames);
-        $this->assertContains('Thrower', $positionalNames);
-        $this->assertContains('Ogre', $positionalNames);
+        self::assertContains('Lineman', $positionalNames);
+        self::assertContains('Blitzer', $positionalNames);
+        self::assertContains('Catcher', $positionalNames);
+        self::assertContains('Thrower', $positionalNames);
+        self::assertContains('Ogre', $positionalNames);
     }
 
     public function testBlitzerHasBlockSkill(): void
@@ -113,7 +113,7 @@ final class RaceRepositoryTest extends TestCase
             }
         }
 
-        $this->assertNotNull($human);
+        self::assertNotNull($human);
 
         $blitzer = null;
         foreach ($human->getPositionals() as $pos) {
@@ -123,8 +123,8 @@ final class RaceRepositoryTest extends TestCase
             }
         }
 
-        $this->assertNotNull($blitzer);
+        self::assertNotNull($blitzer);
         $skillNames = array_map(fn($s) => $s->getName(), $blitzer->getStartingSkills());
-        $this->assertContains('Block', $skillNames);
+        self::assertContains('Block', $skillNames);
     }
 }

@@ -22,7 +22,7 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertCount(FeatureExtractor::NUM_FEATURES, $features);
+        self::assertCount(FeatureExtractor::NUM_FEATURES, $features);
     }
 
     public function testSymmetry(): void
@@ -41,12 +41,12 @@ final class FeatureExtractorTest extends TestCase
         $awayFeat = FeatureExtractor::extract($state, TeamSide::AWAY);
 
         // my_players_standing and opp_players_standing should be swapped
-        $this->assertEqualsWithDelta($homeFeat[4], $awayFeat[5], 0.001, 'my_standing vs opp_standing swapped');
-        $this->assertEqualsWithDelta($homeFeat[5], $awayFeat[4], 0.001, 'opp_standing vs my_standing swapped');
+        self::assertEqualsWithDelta($homeFeat[4], $awayFeat[5], 0.001, 'my_standing vs opp_standing swapped');
+        self::assertEqualsWithDelta($homeFeat[5], $awayFeat[4], 0.001, 'opp_standing vs my_standing swapped');
 
         // Rerolls should be swapped
-        $this->assertEqualsWithDelta($homeFeat[10], $awayFeat[11], 0.001, 'my_rerolls vs opp_rerolls');
-        $this->assertEqualsWithDelta($homeFeat[11], $awayFeat[10], 0.001, 'opp_rerolls vs my_rerolls');
+        self::assertEqualsWithDelta($homeFeat[10], $awayFeat[11], 0.001, 'my_rerolls vs opp_rerolls');
+        self::assertEqualsWithDelta($homeFeat[11], $awayFeat[10], 0.001, 'opp_rerolls vs my_rerolls');
     }
 
     public function testScoreDiff(): void
@@ -63,7 +63,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // score_diff = (2-1)/6 ≈ 0.167
-        $this->assertEqualsWithDelta(1.0 / 6.0, $features[0], 0.001);
+        self::assertEqualsWithDelta(1.0 / 6.0, $features[0], 0.001);
     }
 
     public function testBallCarrierDistance(): void
@@ -79,7 +79,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::AWAY);
 
         // carrier_dist_to_td = 20/26 for AWAY at x=20
-        $this->assertEqualsWithDelta(20.0 / 26.0, $features[15], 0.001);
+        self::assertEqualsWithDelta(20.0 / 26.0, $features[15], 0.001);
     }
 
     public function testBiasIsAlwaysOne(): void
@@ -91,8 +91,8 @@ final class FeatureExtractorTest extends TestCase
         $homeFeatures = FeatureExtractor::extract($state, TeamSide::HOME);
         $awayFeatures = FeatureExtractor::extract($state, TeamSide::AWAY);
 
-        $this->assertSame(1.0, $homeFeatures[29]);
-        $this->assertSame(1.0, $awayFeatures[29]);
+        self::assertSame(1.0, $homeFeatures[29]);
+        self::assertSame(1.0, $awayFeatures[29]);
     }
 
     public function testMySidelineFeature(): void
@@ -106,7 +106,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // 1 of 2 my players on sideline → 0.5
-        $this->assertEqualsWithDelta(0.5, $features[30], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[30], 0.001);
     }
 
     public function testOppSidelineFeature(): void
@@ -119,7 +119,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // 1 of 1 opponent on sideline → 1.0
-        $this->assertEqualsWithDelta(1.0, $features[31], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[31], 0.001);
     }
 
     public function testTurnsRemainingFeature(): void
@@ -134,7 +134,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // turnsRemaining = max(0, 9-1)/8 = 1.0
-        $this->assertEqualsWithDelta(1.0, $features[32], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[32], 0.001);
     }
 
     public function testScoreAdvantageWithBall(): void
@@ -152,7 +152,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // ahead by 1, have ball → (1+1)/4 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[33], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[33], 0.001);
     }
 
     public function testCarrierNearEndzone(): void
@@ -166,7 +166,7 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(1.0, $features[34], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[34], 0.001);
     }
 
     public function testStallIncentive(): void
@@ -187,7 +187,7 @@ final class FeatureExtractorTest extends TestCase
 
         // iHaveBall=true, leading (scoreAdv>0), turnsRemaining=8/8=1.0
         // stallIncentive = 1.0 * 1.5 (leading bonus) = 1.5
-        $this->assertEqualsWithDelta(1.5, $features[35], 0.001);
+        self::assertEqualsWithDelta(1.5, $features[35], 0.001);
     }
 
     public function testCarrierTzCount(): void
@@ -203,7 +203,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // 2 opp adjacent → 2/4 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[40], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[40], 0.001);
     }
 
     public function testScoringThreat(): void
@@ -217,7 +217,7 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(1.0, $features[41], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[41], 0.001);
     }
 
     public function testScoringThreatNotEnoughMovement(): void
@@ -231,7 +231,7 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(0.0, $features[41], 0.001);
+        self::assertEqualsWithDelta(0.0, $features[41], 0.001);
     }
 
     public function testOppScoringThreat(): void
@@ -245,7 +245,7 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(1.0, $features[42], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[42], 0.001);
     }
 
     public function testEngagedFractions(): void
@@ -258,8 +258,8 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(1.0, $features[43], 0.001); // my_engaged_fraction
-        $this->assertEqualsWithDelta(1.0, $features[44], 0.001); // opp_engaged_fraction
+        self::assertEqualsWithDelta(1.0, $features[43], 0.001); // my_engaged_fraction
+        self::assertEqualsWithDelta(1.0, $features[44], 0.001); // opp_engaged_fraction
     }
 
     public function testEngagedFractionsNoContact(): void
@@ -272,8 +272,8 @@ final class FeatureExtractorTest extends TestCase
 
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
-        $this->assertEqualsWithDelta(0.0, $features[43], 0.001); // my_engaged_fraction
-        $this->assertEqualsWithDelta(0.0, $features[44], 0.001); // opp_engaged_fraction
+        self::assertEqualsWithDelta(0.0, $features[43], 0.001); // my_engaged_fraction
+        self::assertEqualsWithDelta(0.0, $features[44], 0.001); // opp_engaged_fraction
     }
 
     public function testFreePlayersFeature(): void
@@ -287,7 +287,7 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // 1 standing, 0 engaged → 1 free / 11
-        $this->assertEqualsWithDelta(1.0 / 11.0, $features[47], 0.001);
+        self::assertEqualsWithDelta(1.0 / 11.0, $features[47], 0.001);
     }
 
     // NUM_FEATURES je 73 od `30539d65` ("restore feature parity with the
@@ -295,7 +295,7 @@ final class FeatureExtractorTest extends TestCase
     // PHP extraktoru chybely. Test zustal na 70 a od te doby PADAL.
     public function testFeatureCountIs73(): void
     {
-        $this->assertSame(73, FeatureExtractor::NUM_FEATURES);
+        self::assertSame(73, FeatureExtractor::NUM_FEATURES);
     }
 
     public function testBlockSkillFraction(): void
@@ -310,9 +310,9 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // my_block_skill_count: 1/2 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[48], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[48], 0.001);
         // opp_block_skill_count: 1/1 = 1.0
-        $this->assertEqualsWithDelta(1.0, $features[49], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[49], 0.001);
     }
 
     public function testDodgeSkillFraction(): void
@@ -327,9 +327,9 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // my_dodge_skill_count: 2/2 = 1.0
-        $this->assertEqualsWithDelta(1.0, $features[50], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[50], 0.001);
         // opp_dodge_skill_count: 0/1 = 0.0
-        $this->assertEqualsWithDelta(0.0, $features[51], 0.001);
+        self::assertEqualsWithDelta(0.0, $features[51], 0.001);
     }
 
     public function testGuardAndMightyBlowFractions(): void
@@ -343,9 +343,9 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // my_guard_count: 1/2 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[52], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[52], 0.001);
         // my_mighty_blow_count: 1/2 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[53], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[53], 0.001);
     }
 
     public function testClawAndRegenFractions(): void
@@ -359,9 +359,9 @@ final class FeatureExtractorTest extends TestCase
         $features = FeatureExtractor::extract($state, TeamSide::HOME);
 
         // my_claw_count: 1/2 = 0.5
-        $this->assertEqualsWithDelta(0.5, $features[54], 0.001);
+        self::assertEqualsWithDelta(0.5, $features[54], 0.001);
         // my_regen_count: 2/2 = 1.0 (fraction of ALL team players)
-        $this->assertEqualsWithDelta(1.0, $features[55], 0.001);
+        self::assertEqualsWithDelta(1.0, $features[55], 0.001);
     }
 
     public function testSkillFeaturesZeroWithNoSkills(): void
@@ -375,7 +375,7 @@ final class FeatureExtractorTest extends TestCase
 
         // All skill fractions should be 0
         for ($i = 48; $i <= 55; $i++) {
-            $this->assertEqualsWithDelta(0.0, $features[$i], 0.001, "Feature $i should be 0 with no skills");
+            self::assertEqualsWithDelta(0.0, $features[$i], 0.001, "Feature $i should be 0 with no skills");
         }
     }
 }

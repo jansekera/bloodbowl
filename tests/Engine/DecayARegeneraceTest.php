@@ -57,13 +57,13 @@ final class DecayARegeneraceTest extends TestCase
     public function testRegeneraceSeHaziIPoSmrti(): void
     {
         // brnění 6+6 · zranění 6+6 ⇒ Casualty · D68 6,1 = Dead · Regenerace 4 ⇒ rezervy
-        $this->assertSame(PlayerState::OFF_PITCH, $this->stav([SkillName::Regeneration], [6, 6, 6, 6, 6, 1, 4]));
+        self::assertSame(PlayerState::OFF_PITCH, $this->stav([SkillName::Regeneration], [6, 6, 6, 6, 6, 1, 4]));
     }
 
     public function testNeuspesnaRegeneracePoSmrtiNechaMrtveho(): void
     {
         // pozitivní kontrola: Regenerace 3 ⇒ mrtvý zůstává mrtvý
-        $this->assertSame(PlayerState::DEAD, $this->stav([SkillName::Regeneration], [6, 6, 6, 6, 6, 1, 3]));
+        self::assertSame(PlayerState::DEAD, $this->stav([SkillName::Regeneration], [6, 6, 6, 6, 6, 1, 3]));
     }
 
     public function testDecayNehaziZraneniDvakrat(): void
@@ -73,8 +73,8 @@ final class DecayARegeneraceTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 3, 3, 5, 5, 1, 1]);
         $stav = (new InjuryResolver())->resolve($this->hrac([SkillName::Decay]), $dice)['player']->getState();
 
-        $this->assertSame(PlayerState::STUNNED, $stav);
-        $this->assertSame(4, $dice->getRollCount(), 'jen brnění a jedno zranění');
+        self::assertSame(PlayerState::STUNNED, $stav);
+        self::assertSame(4, $dice->getRollCount(), 'jen brnění a jedno zranění');
     }
 
     public function testDecayHaziDvakratNaTabulceCasualtyAPlatiObaVysledky(): void
@@ -85,8 +85,8 @@ final class DecayARegeneraceTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 5, 5, 1, 1, 6, 1]);
         $stav = (new InjuryResolver())->resolve($this->hrac([SkillName::Decay]), $dice)['player']->getState();
 
-        $this->assertSame(PlayerState::DEAD, $stav);
-        $this->assertSame(8, $dice->getRollCount(), 'dva hody na tabulce Casualty');
+        self::assertSame(PlayerState::DEAD, $stav);
+        self::assertSame(8, $dice->getRollCount(), 'dva hody na tabulce Casualty');
     }
 
     public function testDecayJeJednaUdalostCasualtySObemaHody(): void
@@ -96,11 +96,11 @@ final class DecayARegeneraceTest extends TestCase
         $result = (new InjuryResolver())->resolve($this->hrac([SkillName::Decay]), new FixedDiceRoller([6, 6, 5, 5, 1, 1, 6, 1]));
 
         $cas = array_values(array_filter($result['events'], static fn($e) => $e->getType() === 'casualty'));
-        $this->assertCount(1, $cas, 'jedno zranění = jedna událost casualty');
+        self::assertCount(1, $cas, 'jedno zranění = jedna událost casualty');
         $data = $cas[0]->getData();
-        $this->assertSame([1, 1, 'badly_hurt'], [$data['tens'], $data['units'], $data['result']], 'první hod');
-        $this->assertSame(['tens' => 6, 'units' => 1, 'result' => 'dead'], $data['decay'], 'druhý hod (Decay)');
-        $this->assertSame('dead', $data['applied'], 'platí horší z obou');
+        self::assertSame([1, 1, 'badly_hurt'], [$data['tens'], $data['units'], $data['result']], 'první hod');
+        self::assertSame(['tens' => 6, 'units' => 1, 'result' => 'dead'], $data['decay'], 'druhý hod (Decay)');
+        self::assertSame('dead', $data['applied'], 'platí horší z obou');
     }
 
     public function testBezDecayPlatiJenPrvniHodNaTabulceCasualty(): void
@@ -109,8 +109,8 @@ final class DecayARegeneraceTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 5, 5, 1, 1, 6, 1]);
         $stav = (new InjuryResolver())->resolve($this->hrac([]), $dice)['player']->getState();
 
-        $this->assertSame(PlayerState::INJURED, $stav);
-        $this->assertSame(6, $dice->getRollCount());
+        self::assertSame(PlayerState::INJURED, $stav);
+        self::assertSame(6, $dice->getRollCount());
     }
 
     public function testDecayARegeneraceLeciObaVysledky(): void
@@ -119,7 +119,7 @@ final class DecayARegeneraceTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 5, 5, 6, 1, 6, 2, 4]);
         $stav = (new InjuryResolver())->resolve($this->hrac([SkillName::Decay, SkillName::Regeneration]), $dice)['player']->getState();
 
-        $this->assertSame(PlayerState::OFF_PITCH, $stav);
-        $this->assertSame(9, $dice->getRollCount());
+        self::assertSame(PlayerState::OFF_PITCH, $stav);
+        self::assertSame(9, $dice->getRollCount());
     }
 }

@@ -20,11 +20,11 @@ final class RaceTest extends TestCase
             'has_apothecary' => true,
         ]);
 
-        $this->assertSame(1, $race->getId());
-        $this->assertSame('Human', $race->getName());
-        $this->assertSame(60000, $race->getRerollCost());
-        $this->assertTrue($race->hasApothecary());
-        $this->assertSame([], $race->getPositionals());
+        self::assertSame(1, $race->getId());
+        self::assertSame('Human', $race->getName());
+        self::assertSame(60000, $race->getRerollCost());
+        self::assertTrue($race->hasApothecary());
+        self::assertSame([], $race->getPositionals());
     }
 
     public function testWithPositionals(): void
@@ -47,10 +47,10 @@ final class RaceTest extends TestCase
 
         $raceWithPos = $race->withPositionals([$template]);
 
-        $this->assertCount(1, $raceWithPos->getPositionals());
-        $this->assertSame('Lineman', $raceWithPos->getPositionals()[0]->getName());
+        self::assertCount(1, $raceWithPos->getPositionals());
+        self::assertSame('Lineman', $raceWithPos->getPositionals()[0]->getName());
         // Original unchanged
-        $this->assertSame([], $race->getPositionals());
+        self::assertSame([], $race->getPositionals());
     }
 
     public function testToArray(): void
@@ -64,10 +64,10 @@ final class RaceTest extends TestCase
 
         $array = $race->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('Orc', $array['name']);
-        $this->assertSame(60000, $array['reroll_cost']);
-        $this->assertTrue($array['has_apothecary']);
-        $this->assertSame([], $array['positionals']);
+        self::assertSame(1, $array['id']);
+        self::assertSame('Orc', $array['name']);
+        self::assertSame(60000, $array['reroll_cost']);
+        self::assertTrue($array['has_apothecary']);
+        self::assertSame([], $array['positionals']);
     }
 }

@@ -50,15 +50,15 @@ final class StuntyPassTest extends TestCase
         // rychlá (5,5)→(8,5): bez Stunty 7-3-1 = 3+ ⇒ hod 3 přesná; se Stunty 4+ ⇒ hod 3 nepřesná
         $bez = $this->udalost($this->prihraj(false, 8, [3, 6, 6, 6, 6, 6]), 'pass');
         $se = $this->udalost($this->prihraj(true, 8, [3, 2, 2, 2, 6, 6, 6]), 'pass');
-        $this->assertSame([3, 'accurate'], [$bez['target'] ?? null, $bez['result'] ?? null]);
-        $this->assertSame([4, 'inaccurate'], [$se['target'] ?? null, $se['result'] ?? null]);
+        self::assertSame([3, 'accurate'], [$bez['target'] ?? null, $bez['result'] ?? null]);
+        self::assertSame([4, 'inaccurate'], [$se['target'] ?? null, $se['result'] ?? null]);
     }
 
     public function testStuntyFumblujeKratkouNaDvojku(): void
     {
         // krátká (5,5)→(10,5): modifikátor 0 − 1 = −1 ⇒ hod 2 = 1 po úpravě = fumble (ř. 1742-1744)
         $se = $this->udalost($this->prihraj(true, 10, [2, 3, 6, 6, 6]), 'pass');
-        $this->assertSame('fumble', $se['result'] ?? null);
+        self::assertSame('fumble', $se['result'] ?? null);
     }
 
     public function testBombaStuntyBombardieraTakeSMinusJednou(): void
@@ -72,6 +72,6 @@ final class StuntyPassTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 2, 2, 2, 6, 6, 6, 6])))->resolve($s, ActionType::BOMB_THROW, [
             'playerId' => 1, 'targetX' => 8, 'targetY' => 7,
         ]);
-        $this->assertSame('inaccurate', $this->udalost($r, 'bomb_throw')['result'] ?? null);
+        self::assertSame('inaccurate', $this->udalost($r, 'bomb_throw')['result'] ?? null);
     }
 }

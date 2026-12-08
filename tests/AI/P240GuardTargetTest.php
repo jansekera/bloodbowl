@@ -43,22 +43,22 @@ final class P240GuardTargetTest extends TestCase
     /** Útočník ST 4 s Block mezi dvěma ST 3, kteří si navzájem asistují ⇒ na každého 1 kostka. */
     public function testBlokNaJednuKostkuVoliHraceSGuard(): void
     {
-        $this->assertSame(13, $this->cil(ActionType::BLOCK, 13, [SkillName::Block], 10, 7, 6, 8));
-        $this->assertSame(12, $this->cil(ActionType::BLOCK, 12, [SkillName::Block], 10, 7, 6, 8));
+        self::assertSame(13, $this->cil(ActionType::BLOCK, 13, [SkillName::Block], 10, 7, 6, 8));
+        self::assertSame(12, $this->cil(ActionType::BLOCK, 12, [SkillName::Block], 10, 7, 6, 8));
     }
 
     /** Wrestle bez Block: blok na 1 kostku zůstává v nabídce (uživatel: „je OK“) a míří na Guard. */
     public function testWrestleBezBlockBlokujeNaJednuKostkuHraceSGuard(): void
     {
-        $this->assertSame(13, $this->cil(ActionType::BLOCK, 13, [SkillName::Wrestle], 10, 7, 6, 8));
-        $this->assertSame(12, $this->cil(ActionType::BLOCK, 12, [SkillName::Wrestle], 10, 7, 6, 8));
+        self::assertSame(13, $this->cil(ActionType::BLOCK, 13, [SkillName::Wrestle], 10, 7, 6, 8));
+        self::assertSame(12, $this->cil(ActionType::BLOCK, 12, [SkillName::Wrestle], 10, 7, 6, 8));
     }
 
     /** Blitz: dva stejně vzdálení ST 3 daleko od sebe (bez asistencí, 2 kostky naše), Guard rozhodne. */
     public function testBlitzVoliHraceSGuard(): void
     {
-        $this->assertSame(13, $this->cil(ActionType::BLITZ, 13, [], 7, 7, 4, 10));
-        $this->assertSame(12, $this->cil(ActionType::BLITZ, 12, [], 7, 7, 4, 10));
+        self::assertSame(13, $this->cil(ActionType::BLITZ, 13, [], 7, 7, 4, 10));
+        self::assertSame(12, $this->cil(ActionType::BLITZ, 12, [], 7, 7, 4, 10));
     }
 
     /** Guard nepřebije kostky: 2 kostky naše na hráče bez Guard mají přednost před 1 kostkou na Guard. */
@@ -82,10 +82,10 @@ final class P240GuardTargetTest extends TestCase
             null,
             0,
         );
-        $this->assertSame(1, $kostky(12)['count']);
-        $this->assertSame(2, $kostky(13)['count']);
-        $this->assertTrue($kostky(13)['attackerChooses']);
+        self::assertSame(1, $kostky(12)['count']);
+        self::assertSame(2, $kostky(13)['count']);
+        self::assertTrue($kostky(13)['attackerChooses']);
 
-        $this->assertSame(13, $this->navrh($state, ActionType::BLOCK)['params']['targetId'] ?? null);
+        self::assertSame(13, $this->navrh($state, ActionType::BLOCK)['params']['targetId'] ?? null);
     }
 }

@@ -27,18 +27,18 @@ final class FoulAppearanceTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('foul_appearance', $types);
-        $this->assertNotContains('block', $types);
+        self::assertContains('foul_appearance', $types);
+        self::assertNotContains('block', $types);
 
         // Attacker marked as acted
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($attacker->hasActed());
+        self::assertTrue($attacker->hasActed());
 
         // Defender untouched
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
     }
 
     public function testFoulAppearancePassBlockProceeds(): void
@@ -56,8 +56,8 @@ final class FoulAppearanceTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('foul_appearance', $types);
-        $this->assertContains('block', $types);
+        self::assertContains('foul_appearance', $types);
+        self::assertContains('block', $types);
     }
 
     public function testFoulAppearanceNotTurnover(): void
@@ -73,7 +73,7 @@ final class FoulAppearanceTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testFoulAppearanceCheckedBeforeChainsaw(): void
@@ -90,9 +90,9 @@ final class FoulAppearanceTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('foul_appearance', $types);
-        $this->assertNotContains('chainsaw', $types);
-        $this->assertFalse($result->isTurnover());
+        self::assertContains('foul_appearance', $types);
+        self::assertNotContains('chainsaw', $types);
+        self::assertFalse($result->isTurnover());
     }
 
     public function testFoulAppearanceCheckedBeforeStab(): void
@@ -109,9 +109,9 @@ final class FoulAppearanceTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('foul_appearance', $types);
-        $this->assertNotContains('stab', $types);
-        $this->assertFalse($result->isTurnover());
+        self::assertContains('foul_appearance', $types);
+        self::assertNotContains('stab', $types);
+        self::assertFalse($result->isTurnover());
     }
 
     public function testFoulAppearanceRoll2Succeeds(): void
@@ -131,7 +131,7 @@ final class FoulAppearanceTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('foul_appearance', $types);
-        $this->assertContains('block', $types);
+        self::assertContains('foul_appearance', $types);
+        self::assertContains('block', $types);
     }
 }

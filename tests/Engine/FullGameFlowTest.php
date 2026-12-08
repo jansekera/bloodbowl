@@ -48,12 +48,12 @@ final class FullGameFlowTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::END_SETUP, []);
 
-        $this->assertEquals(GamePhase::PLAY, $result->getNewState()->getPhase());
-        $this->assertEquals(TeamSide::HOME, $result->getNewState()->getActiveTeam());
+        self::assertEquals(GamePhase::PLAY, $result->getNewState()->getPhase());
+        self::assertEquals(TeamSide::HOME, $result->getNewState()->getActiveTeam());
 
         // Ball should be on pitch (either caught or bounced)
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isOnPitch());
+        self::assertTrue($ball->isOnPitch());
     }
 
     public function testEndSetupKickoffTouchback(): void
@@ -120,11 +120,11 @@ final class FullGameFlowTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::END_SETUP, []);
 
-        $this->assertEquals(GamePhase::PLAY, $result->getNewState()->getPhase());
+        self::assertEquals(GamePhase::PLAY, $result->getNewState()->getPhase());
         // Ball should be on pitch (bounced to (9,5))
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isOnPitch());
-        $this->assertFalse($ball->isHeld());
+        self::assertTrue($ball->isOnPitch());
+        self::assertFalse($ball->isHeld());
     }
 
     public function testTouchdownDetectedAfterMove(): void
@@ -146,11 +146,11 @@ final class FullGameFlowTest extends TestCase
         $newState = $result->getNewState();
 
         // Ball should be at (25,7)
-        $this->assertEquals(25, $newState->getBall()->getPosition()?->getX());
+        self::assertEquals(25, $newState->getBall()->getPosition()?->getX());
 
         // GameFlowResolver should detect touchdown
         $gameFlow = $resolver->getGameFlowResolver();
-        $this->assertEquals(TeamSide::HOME, $gameFlow->checkTouchdown($newState));
+        self::assertEquals(TeamSide::HOME, $gameFlow->checkTouchdown($newState));
     }
 
     public function testTouchdownScoreAndReset(): void
@@ -166,15 +166,15 @@ final class FullGameFlowTest extends TestCase
 
         // Touchdown
         $tdResult = $gameFlow->resolveTouchdown($state, TeamSide::HOME);
-        $this->assertEquals(1, $tdResult['state']->getHomeTeam()->getScore());
+        self::assertEquals(1, $tdResult['state']->getHomeTeam()->getScore());
 
         // Post-touchdown
         $postResult = $gameFlow->resolvePostTouchdown($tdResult['state']);
-        $this->assertEquals(GamePhase::SETUP, $postResult['state']->getPhase());
+        self::assertEquals(GamePhase::SETUP, $postResult['state']->getPhase());
 
         // Players should be off pitch
         $player1 = $postResult['state']->requirePlayer(1);
-        $this->assertEquals(PlayerState::OFF_PITCH, $player1->getState());
+        self::assertEquals(PlayerState::OFF_PITCH, $player1->getState());
     }
 
     public function testMovePickupBallAtDestination(): void
@@ -194,10 +194,10 @@ final class FullGameFlowTest extends TestCase
             'playerId' => 1, 'x' => 7, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertEquals(1, $ball->getCarrierId());
+        self::assertTrue($ball->isHeld());
+        self::assertEquals(1, $ball->getCarrierId());
     }
 
     public function testMovePickupFailTurnover(): void
@@ -217,7 +217,7 @@ final class FullGameFlowTest extends TestCase
             'playerId' => 1, 'x' => 7, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testHandOffSuccess(): void
@@ -237,8 +237,8 @@ final class FullGameFlowTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testPassActionSuccess(): void
@@ -259,8 +259,8 @@ final class FullGameFlowTest extends TestCase
             'playerId' => 1, 'targetX' => 8, 'targetY' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testHalfTimeTransition(): void
@@ -287,8 +287,8 @@ final class FullGameFlowTest extends TestCase
         $newState = $result->getNewState();
 
         // Should transition to half-time
-        $this->assertEquals(GamePhase::HALF_TIME, $newState->getPhase());
-        $this->assertEquals(2, $newState->getHalf());
+        self::assertEquals(GamePhase::HALF_TIME, $newState->getPhase());
+        self::assertEquals(2, $newState->getHalf());
     }
 
     public function testGameOverAfterSecondHalf(): void
@@ -313,6 +313,6 @@ final class FullGameFlowTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::END_TURN, []);
 
-        $this->assertEquals(GamePhase::GAME_OVER, $result->getNewState()->getPhase());
+        self::assertEquals(GamePhase::GAME_OVER, $result->getNewState()->getPhase());
     }
 }

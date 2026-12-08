@@ -37,10 +37,10 @@ final class StakesTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
         $result = $injuryResolver->resolve($player, $dice, hasStakes: true);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('stakes_block_regen', $types);
-        $this->assertNotContains('regeneration', $types);
+        self::assertContains('stakes_block_regen', $types);
+        self::assertNotContains('regeneration', $types);
     }
 
     public function testWithoutStakesRegenerationWorks(): void
@@ -64,10 +64,10 @@ final class StakesTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1, 4]);
         $result = $injuryResolver->resolve($player, $dice, hasStakes: false);
 
-        $this->assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('regeneration', $types);
-        $this->assertNotContains('stakes_block_regen', $types);
+        self::assertContains('regeneration', $types);
+        self::assertNotContains('stakes_block_regen', $types);
     }
 
     public function testStakesNoEffectWithoutRegeneration(): void
@@ -91,10 +91,10 @@ final class StakesTest extends TestCase
         $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
         $result = $injuryResolver->resolve($player, $dice, hasStakes: true);
 
-        $this->assertSame(PlayerState::INJURED, $result['player']->getState());
+        self::assertSame(PlayerState::INJURED, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('stakes_block_regen', $types);
-        $this->assertNotContains('regeneration', $types);
+        self::assertNotContains('stakes_block_regen', $types);
+        self::assertNotContains('regeneration', $types);
     }
 
     public function testStakesInBlockContext(): void
@@ -120,9 +120,9 @@ final class StakesTest extends TestCase
         $result = $resolver->resolve($state, \App\Enum\ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::INJURED, $defender->getState());
+        self::assertSame(PlayerState::INJURED, $defender->getState());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stakes_block_regen', $types);
-        $this->assertNotContains('regeneration', $types);
+        self::assertContains('stakes_block_regen', $types);
+        self::assertNotContains('regeneration', $types);
     }
 }

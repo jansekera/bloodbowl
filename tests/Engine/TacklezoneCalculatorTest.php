@@ -26,7 +26,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $count = $this->calc->countTacklezones($state, new Position(6, 6), TeamSide::HOME);
-        $this->assertSame(0, $count);
+        self::assertSame(0, $count);
     }
 
     public function testAdjacentEnemyHasOneTacklezone(): void
@@ -37,7 +37,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $count = $this->calc->countTacklezones($state, new Position(5, 5), TeamSide::HOME);
-        $this->assertSame(1, $count);
+        self::assertSame(1, $count);
     }
 
     public function testMultipleAdjacentEnemies(): void
@@ -50,7 +50,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $count = $this->calc->countTacklezones($state, new Position(5, 5), TeamSide::HOME);
-        $this->assertSame(3, $count);
+        self::assertSame(3, $count);
     }
 
     public function testProneEnemyDoesNotExertTacklezone(): void
@@ -61,7 +61,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $count = $this->calc->countTacklezones($state, new Position(5, 5), TeamSide::HOME);
-        $this->assertSame(0, $count);
+        self::assertSame(0, $count);
     }
 
     public function testFarEnemyDoesNotExertTacklezone(): void
@@ -72,7 +72,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $count = $this->calc->countTacklezones($state, new Position(5, 5), TeamSide::HOME);
-        $this->assertSame(0, $count);
+        self::assertSame(0, $count);
     }
 
     public function testIsInTacklezone(): void
@@ -83,7 +83,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $player = $state->requirePlayer(1);
-        $this->assertTrue($this->calc->isInTacklezone($state, $player));
+        self::assertTrue($this->calc->isInTacklezone($state, $player));
     }
 
     public function testIsNotInTacklezone(): void
@@ -94,7 +94,7 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $player = $state->requirePlayer(1);
-        $this->assertFalse($this->calc->isInTacklezone($state, $player));
+        self::assertFalse($this->calc->isInTacklezone($state, $player));
     }
 
     public function testGetMarkingPlayers(): void
@@ -107,11 +107,11 @@ final class TacklezoneCalculatorTest extends TestCase
             ->build();
 
         $markers = $this->calc->getMarkingPlayers($state, new Position(5, 5), TeamSide::HOME);
-        $this->assertCount(2, $markers);
+        self::assertCount(2, $markers);
 
         $markerIds = array_map(fn($p) => $p->getId(), $markers);
-        $this->assertContains(10, $markerIds);
-        $this->assertContains(11, $markerIds);
+        self::assertContains(10, $markerIds);
+        self::assertContains(11, $markerIds);
     }
 
     public function testDodgeTargetBasicCalculation(): void
@@ -125,7 +125,7 @@ final class TacklezoneCalculatorTest extends TestCase
         $player = $state->requirePlayer(1);
         $destination = new Position(6, 5);
         $target = $this->calc->calculateDodgeTarget($state, $player, $destination);
-        $this->assertSame(4, $target); // 7 - 3 + max(0, 1-1) = 4
+        self::assertSame(4, $target); // 7 - 3 + max(0, 1-1) = 4
     }
 
     public function testDodgeTargetMinimum2(): void
@@ -137,7 +137,7 @@ final class TacklezoneCalculatorTest extends TestCase
 
         $player = $state->requirePlayer(1);
         $target = $this->calc->calculateDodgeTarget($state, $player, new Position(6, 5));
-        $this->assertSame(2, $target);
+        self::assertSame(2, $target);
     }
 
     public function testDodgeTargetMaximum6(): void
@@ -152,7 +152,7 @@ final class TacklezoneCalculatorTest extends TestCase
 
         $player = $state->requirePlayer(1);
         $target = $this->calc->calculateDodgeTarget($state, $player, new Position(6, 5));
-        $this->assertSame(6, $target);
+        self::assertSame(6, $target);
     }
 
     public function testDodgeSkillReducesTarget(): void
@@ -171,6 +171,6 @@ final class TacklezoneCalculatorTest extends TestCase
         //   Podle pravidel: AG3 => tabulka 4+, "+1 Making a Dodge roll",
         //   "-1 per opposing tackle zone on the square dodging to" (tady 1).
         //   => 4 - 1 + 1 = 4. Skill Dodge se v cili neprojevi vubec.
-        $this->assertSame(4, $target);
+        self::assertSame(4, $target);
     }
 }

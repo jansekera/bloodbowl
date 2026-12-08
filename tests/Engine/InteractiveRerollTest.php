@@ -33,29 +33,29 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         // Should NOT be a turnover — pending reroll
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         $pending = $result->getNewState()->getPendingReroll();
-        $this->assertNotNull($pending);
-        $this->assertEquals('dodge', $pending->getRollType()->value);
-        $this->assertEquals(1, $pending->getPlayerId());
+        self::assertNotNull($pending);
+        self::assertEquals('dodge', $pending->getRollType()->value);
+        self::assertEquals(1, $pending->getPlayerId());
         // ⛔ OPRAVENO 14.09.2026: cil je 3+, jak rika i komentar vys.
         //   Souper stoji na (5,4), cilove pole je (5,6) -- NENI sousedni,
         //   takze TZ na cilovem poli je NULA. Pravidla: AG3 => 4+, "+1 Making
         //   a Dodge roll", zadna TZ => 3+. Ocekavani 4 zapisovalo stary engine,
         //   kteremu u nulove TZ ten bonus chybel.
-        $this->assertEquals(3, $pending->getTarget());
-        $this->assertEquals(2, $pending->getRoll());
-        $this->assertFalse($pending->isProAvailable()); // no Pro skill
-        $this->assertTrue($pending->isTeamRerollAvailable());
-        $this->assertEquals(5, $pending->getTargetX());
-        $this->assertEquals(6, $pending->getTargetY());
+        self::assertEquals(3, $pending->getTarget());
+        self::assertEquals(2, $pending->getRoll());
+        self::assertFalse($pending->isProAvailable()); // no Pro skill
+        self::assertTrue($pending->isTeamRerollAvailable());
+        self::assertEquals(5, $pending->getTargetX());
+        self::assertEquals(6, $pending->getTargetY());
 
         // Player should still be at original position
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(5, $player->getPosition()?->getX());
-        $this->assertEquals(5, $player->getPosition()?->getY());
+        self::assertEquals(5, $player->getPosition()?->getX());
+        self::assertEquals(5, $player->getPosition()?->getY());
     }
 
     public function testDodgeInteractiveRerollAcceptTeamRerollSuccess(): void
@@ -74,24 +74,24 @@ final class InteractiveRerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertNotNull($result->getNewState()->getPendingReroll());
+        self::assertNotNull($result->getNewState()->getPendingReroll());
 
         // Step 2: accept team reroll → roll 4 = success (3+)
         $result2 = $resolver->resolve($result->getNewState(), ActionType::RESOLVE_REROLL, [
             'choice' => 'team_reroll',
         ]);
 
-        $this->assertTrue($result2->isSuccess());
-        $this->assertFalse($result2->isTurnover());
-        $this->assertNull($result2->getNewState()->getPendingReroll());
+        self::assertTrue($result2->isSuccess());
+        self::assertFalse($result2->isTurnover());
+        self::assertNull($result2->getNewState()->getPendingReroll());
 
         // Player should be at target position
         $player = $result2->getNewState()->requirePlayer(1);
-        $this->assertEquals(5, $player->getPosition()?->getX());
-        $this->assertEquals(6, $player->getPosition()?->getY());
+        self::assertEquals(5, $player->getPosition()?->getX());
+        self::assertEquals(6, $player->getPosition()?->getY());
 
         // Team reroll should be consumed
-        $this->assertTrue($result2->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
+        self::assertTrue($result2->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
     }
 
     public function testDodgeInteractiveRerollDeclineCausesTurnover(): void
@@ -112,16 +112,16 @@ final class InteractiveRerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertNotNull($result->getNewState()->getPendingReroll());
+        self::assertNotNull($result->getNewState()->getPendingReroll());
 
         // Decline reroll → turnover
         $result2 = $resolver->resolve($result->getNewState(), ActionType::RESOLVE_REROLL, [
             'choice' => 'decline',
         ]);
 
-        $this->assertTrue($result2->isTurnover());
+        self::assertTrue($result2->isTurnover());
         $player = $result2->getNewState()->getPlayer(1);
-        $this->assertEquals(PlayerState::PRONE, $player?->getState());
+        self::assertEquals(PlayerState::PRONE, $player?->getState());
     }
 
     public function testDodgeSkillRerollAutoUsedBeforeInteractive(): void
@@ -143,8 +143,8 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         // No pending reroll because team reroll is blocked after skill reroll
-        $this->assertNull($result->getNewState()->getPendingReroll());
-        $this->assertTrue($result->isTurnover());
+        self::assertNull($result->getNewState()->getPendingReroll());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testDodgeWithProAvailable(): void
@@ -164,9 +164,9 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         $pending = $result->getNewState()->getPendingReroll();
-        $this->assertNotNull($pending);
-        $this->assertTrue($pending->isProAvailable());
-        $this->assertTrue($pending->isTeamRerollAvailable());
+        self::assertNotNull($pending);
+        self::assertTrue($pending->isProAvailable());
+        self::assertTrue($pending->isTeamRerollAvailable());
     }
 
     // === GFI Interactive Reroll ===
@@ -188,9 +188,9 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         $pending = $result->getNewState()->getPendingReroll();
-        $this->assertNotNull($pending);
-        $this->assertEquals('gfi', $pending->getRollType()->value);
-        $this->assertEquals(2, $pending->getTarget());
+        self::assertNotNull($pending);
+        self::assertEquals('gfi', $pending->getRollType()->value);
+        self::assertEquals(2, $pending->getTarget());
     }
 
     public function testGfiInteractiveRerollSuccess(): void
@@ -208,18 +208,18 @@ final class InteractiveRerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 12,
         ]);
 
-        $this->assertNotNull($result->getNewState()->getPendingReroll());
+        self::assertNotNull($result->getNewState()->getPendingReroll());
 
         $result2 = $resolver->resolve($result->getNewState(), ActionType::RESOLVE_REROLL, [
             'choice' => 'team_reroll',
         ]);
 
-        $this->assertTrue($result2->isSuccess());
-        $this->assertFalse($result2->isTurnover());
+        self::assertTrue($result2->isSuccess());
+        self::assertFalse($result2->isTurnover());
 
         $player = $result2->getNewState()->getPlayer(1);
-        $this->assertEquals(5, $player?->getPosition()?->getX());
-        $this->assertEquals(12, $player?->getPosition()?->getY());
+        self::assertEquals(5, $player?->getPosition()?->getX());
+        self::assertEquals(12, $player?->getPosition()?->getY());
     }
 
     // === Non-interactive mode (AI) unchanged ===
@@ -241,12 +241,12 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         // Should auto-resolve — no pending reroll
-        $this->assertNull($result->getNewState()->getPendingReroll());
-        $this->assertTrue($result->isSuccess());
+        self::assertNull($result->getNewState()->getPendingReroll());
+        self::assertTrue($result->isSuccess());
 
         $player = $result->getNewState()->getPlayer(1);
-        $this->assertEquals(5, $player?->getPosition()?->getX());
-        $this->assertEquals(6, $player?->getPosition()?->getY());
+        self::assertEquals(5, $player?->getPosition()?->getX());
+        self::assertEquals(6, $player?->getPosition()?->getY());
     }
 
     // === PendingRerollDTO serialization ===
@@ -267,20 +267,20 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         $newState = $result->getNewState();
-        $this->assertNotNull($newState->getPendingReroll());
+        self::assertNotNull($newState->getPendingReroll());
 
         // Serialize and deserialize
         $array = $newState->toArray();
-        $this->assertArrayHasKey('pendingReroll', $array);
-        $this->assertNotNull($array['pendingReroll']);
+        self::assertArrayHasKey('pendingReroll', $array);
+        self::assertNotNull($array['pendingReroll']);
 
         $restored = \App\DTO\GameState::fromArray($array);
         $restoredPending = $restored->getPendingReroll();
-        $this->assertNotNull($restoredPending);
-        $this->assertEquals('dodge', $restoredPending->getRollType()->value);
-        $this->assertEquals(1, $restoredPending->getPlayerId());
+        self::assertNotNull($restoredPending);
+        self::assertEquals('dodge', $restoredPending->getRollType()->value);
+        self::assertEquals(1, $restoredPending->getPlayerId());
         // ⛔ OPRAVENO 14.09.2026 -- tentyz duvod jako vys (nulova TZ => 3+).
-        $this->assertEquals(3, $restoredPending->getTarget());
+        self::assertEquals(3, $restoredPending->getTarget());
     }
 
     // === Validation ===
@@ -302,15 +302,15 @@ final class InteractiveRerollTest extends TestCase
         ]);
 
         $stateWithPending = $result->getNewState();
-        $this->assertNotNull($stateWithPending->getPendingReroll());
+        self::assertNotNull($stateWithPending->getPendingReroll());
 
         // Trying to move another player should be blocked by RulesEngine
         $rulesEngine = new \App\Engine\RulesEngine();
         $errors = $rulesEngine->validate($stateWithPending, ActionType::MOVE, [
             'playerId' => 2, 'x' => 10, 'y' => 11,
         ]);
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('pending reroll', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('pending reroll', $errors[0]);
     }
 
     // === Pro reroll flow ===
@@ -336,7 +336,7 @@ final class InteractiveRerollTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertNotNull($result->getNewState()->getPendingReroll());
+        self::assertNotNull($result->getNewState()->getPendingReroll());
 
         // Choose Pro → pro check roll 2 (fail, < 4)
         $result2 = $resolver->resolve($result->getNewState(), ActionType::RESOLVE_REROLL, [
@@ -345,17 +345,17 @@ final class InteractiveRerollTest extends TestCase
 
         // Pro failed, but team reroll should still be available
         $pending2 = $result2->getNewState()->getPendingReroll();
-        $this->assertNotNull($pending2, 'Should offer team reroll after failed Pro');
-        $this->assertFalse($pending2->isProAvailable());
-        $this->assertTrue($pending2->isTeamRerollAvailable());
+        self::assertNotNull($pending2, 'Should offer team reroll after failed Pro');
+        self::assertFalse($pending2->isProAvailable());
+        self::assertTrue($pending2->isTeamRerollAvailable());
 
         // Accept team reroll → Pro roll 5 (smi), dodge reroll 5 = success (3+)
         $result3 = $resolver->resolve($result2->getNewState(), ActionType::RESOLVE_REROLL, [
             'choice' => 'team_reroll',
         ]);
 
-        $this->assertTrue($result3->isSuccess());
+        self::assertTrue($result3->isSuccess());
         $player = $result3->getNewState()->getPlayer(1);
-        $this->assertEquals(6, $player?->getPosition()?->getY());
+        self::assertEquals(6, $player?->getPosition()?->getY());
     }
 }
