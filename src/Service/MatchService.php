@@ -24,6 +24,7 @@ use App\Exception\ForbiddenException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Repository\MatchEventRepository;
+use App\Roster\PlayerValue;
 use App\Repository\MatchPlayerRepository;
 use App\Repository\MatchRepository;
 use App\Repository\PlayerRepository;
@@ -127,6 +128,7 @@ final class MatchService
                 ]);
 
                 $learnedSkills = $this->playerRepo?->getLearnedSkillNames($player->getId()) ?? [];
+                $skills = array_map(fn($s) => SkillName::from($s->getName()), $player->getSkills());
                 $mp = MatchPlayerDTO::create(
                     id: Raw::int($mpRow, 'id'),
                     playerId: $player->getId(),
@@ -134,9 +136,15 @@ final class MatchService
                     number: $player->getNumber(),
                     positionalName: $player->getPositionalName() ?? 'Unknown',
                     stats: $player->getStats(),
-                    skills: array_map(fn($s) => SkillName::from($s->getName()), $player->getSkills()),
+                    skills: $skills,
                     teamSide: $side,
                     position: new Position(-1, -1), // Off pitch until setup
+                    // P351: hodnota hráče z katalogu (cena pozice + skilly nad startovní výbavu, ř. 2513-2522)
+                    cost: PlayerValue::bezVlastnosti(
+                        $team->getRaceName() ?? throw new \LogicException("Tým {$team->getId()} bez rasy"),
+                        $player->getPositionalName() ?? throw new \LogicException("Hráč {$player->getId()} bez pozice"),
+                        $skills,
+                    ),
                     learnedSkills: $learnedSkills,
                 );
                 $mp = $mp->withPosition(null)->withState(\App\Enum\PlayerState::OFF_PITCH);

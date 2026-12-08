@@ -248,4 +248,33 @@ final class BombTargetTest extends TestCase
         $s = self::hailMary([[TeamSide::HOME, 22, 10, [], PlayerState::PRONE]]);
         self::assertNull(BombTarget::vyber($s, $s->requirePlayer(1), false));
     }
+
+    /**
+     * P351 (uživatel 8.12.: „cena pole se měří podle ceny hráče“, „cenu dej i našim - zasáhnout našeho cenného je
+     * horší“): zásah váží hodnota hráče, lineman 50 tis. = 1. Parita s C++ BombTtmMacros.P351*.
+     */
+    public function testTheBombGoesForTheMoreValuablePlayer(): void
+    {
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+            ->addPlayer(TeamSide::AWAY, 8, 3, skills: [SkillName::NoHands], id: 12, cost: 50000)
+            ->addPlayer(TeamSide::AWAY, 8, 11, movement: 5, strength: 5, agility: 2, armour: 9, skills: [SkillName::NoHands], id: 13, cost: 140000)
+            ->withBallOffPitch()->build();
+        self::assertEqualsWithDelta(1.0, self::cena($s, 8, 3), self::EPS);
+        self::assertEqualsWithDelta(2.8, self::cena($s, 8, 11), self::EPS);
+        self::assertEqualsWithDelta(1.4, self::cena($s, 9, 11), self::EPS, 'sousední na 4+ ⇒ polovina');
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        self::assertTrue($v['pos']->equals(new Position(8, 11)));
+    }
+
+    public function testHittingOurValuablePlayerCostsMore(): void
+    {
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 12, 7, id: 2, cost: 50000)
+            ->addPlayer(TeamSide::HOME, 12, 11, id: 3, cost: 140000)
+            ->withBallOffPitch()->build();
+        self::assertSame([-1.0, true], BombTarget::cena($s, new Position(13, 7), TeamSide::HOME));
+        self::assertSame([-2.8, true], BombTarget::cena($s, new Position(13, 11), TeamSide::HOME));
+    }
 }

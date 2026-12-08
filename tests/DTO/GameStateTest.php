@@ -54,6 +54,7 @@ final class GameStateTest extends TestCase
             [],
             TeamSide::HOME,
             new Position(5, 5),
+            50000,
         );
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
@@ -70,9 +71,9 @@ final class GameStateTest extends TestCase
 
     public function testGetTeamPlayers(): void
     {
-        $p1 = MatchPlayerDTO::create(1, 1, 'P1', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
-        $p2 = MatchPlayerDTO::create(2, 2, 'P2', 2, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(6, 5));
-        $p3 = MatchPlayerDTO::create(3, 3, 'P3', 3, 'Lineman', new PlayerStats(5, 3, 3, 9), [], TeamSide::AWAY, new Position(15, 5));
+        $p1 = MatchPlayerDTO::create(1, 1, 'P1', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
+        $p2 = MatchPlayerDTO::create(2, 2, 'P2', 2, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(6, 5), 50000);
+        $p3 = MatchPlayerDTO::create(3, 3, 'P3', 3, 'Lineman', new PlayerStats(5, 3, 3, 9), [], TeamSide::AWAY, new Position(15, 5), 50000);
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
@@ -84,7 +85,7 @@ final class GameStateTest extends TestCase
 
     public function testResetPlayersForNewTurn(): void
     {
-        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
         $movedPlayer = $player->withHasMoved(true)->withHasActed(true)->withMovementRemaining(0);
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
@@ -107,7 +108,7 @@ final class GameStateTest extends TestCase
      */
     public function testStunnedPlayerTurnsFaceUpAtEndOfTurnNotAtItsStart(): void
     {
-        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
         $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player->withStunned()], BallState::offPitch(), false, null);
@@ -124,7 +125,7 @@ final class GameStateTest extends TestCase
 
     public function testStunnedThisTurnSurvivesSerialization(): void
     {
-        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
 
         self::assertTrue(MatchPlayerDTO::fromArray($player->withStunned()->toArray())->isStunnedThisTurn());
         self::assertFalse(MatchPlayerDTO::fromArray($player->toArray())->isStunnedThisTurn());
@@ -132,7 +133,7 @@ final class GameStateTest extends TestCase
 
     public function testSerializationRoundTrip(): void
     {
-        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [SkillName::Block], TeamSide::HOME, new Position(5, 5));
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [SkillName::Block], TeamSide::HOME, new Position(5, 5), 50000);
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
         $ball = BallState::carried(new Position(5, 5), 1);
@@ -157,7 +158,7 @@ final class GameStateTest extends TestCase
     // R37: hráč z parametrů akce — neexistující id = neplatný požadavek (InvalidArgumentException ⇒ API 400)
     public function testActionPlayerRejectsAnUnknownId(): void
     {
-        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
         $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), false, null);

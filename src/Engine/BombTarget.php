@@ -35,7 +35,7 @@ final class BombTarget
 
     /**
      * Cena výbuchu na poli `$c` pro stranu `$strana`: cílové pole srazí vždy, sousední na 4+ (r. 7968-7972); stojící
-     * soupeř +1 (ležící 0,3, jen zranění), náš −2 (turnover) × šance zásahu. Soupeř v cílovém poli, který bombu chytit
+     * soupeř +1 (ležící 0,3, jen zranění), náš −2 (turnover) × šance zásahu × hodnota hráče / 50 tis. (P351). Soupeř v cílovém poli, který bombu chytit
      * může, jen × šance, že přesnou bombu nechytí (+1, Catch přehodí; review M2) — na agilního se proto míří vedle.
      *
      * @param array<int, array<int, MatchPlayerDTO>>|null $obsazeni mapa [x][y] (vyber); null = dotaz na stav
@@ -51,7 +51,9 @@ final class BombTarget
                 continue;
             }
             $stred = $q === $c;   // první prvek seznamu je sám cíl
-            $zasah = $stred ? 1.0 : 0.5;
+            // P351 (uživatel 8.12.: „cena pole se měří podle ceny hráče“, „cenu dej i našim“): zásah váží hodnota
+            //   hráče, lineman 50 tis. = 1 (parita s C++ helpers.cpp bombValueWith)
+            $zasah = ($stred ? 1.0 : 0.5) * $p->getCost() / 50000;
             if ($p->getTeamSide() === $strana) {
                 $nas = true;
                 $v -= 2.0 * $zasah;

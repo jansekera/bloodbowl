@@ -123,5 +123,5 @@ function getTv1500RaceRoster(TeamSide $side, string $race): array
         throw new \InvalidArgumentException("TV1500 soupiska není pro rasu: {$race}. Je pro: " . implode(', ', array_keys(TV1500_ROSTERS)));
     }
 
-    return buildRosterFromEntries($side, TV1500_ROSTERS[$race]);
+    return buildRosterFromEntries($side, TV1500_ROSTERS[$race], $race);
 }

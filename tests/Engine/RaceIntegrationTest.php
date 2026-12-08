@@ -123,6 +123,7 @@ final class RaceIntegrationTest extends TestCase
             skills: [SkillName::MightyBlow, SkillName::Regeneration],
             teamSide: TeamSide::HOME,
             position: new \App\ValueObject\Position(5, 5),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();

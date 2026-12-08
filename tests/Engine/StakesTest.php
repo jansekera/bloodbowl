@@ -28,6 +28,7 @@ final class StakesTest extends TestCase
             skills: [SkillName::Regeneration],
             teamSide: TeamSide::AWAY,
             position: new Position(5, 5),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();
@@ -55,6 +56,7 @@ final class StakesTest extends TestCase
             skills: [SkillName::Regeneration],
             teamSide: TeamSide::AWAY,
             position: new Position(5, 5),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();
@@ -82,6 +84,7 @@ final class StakesTest extends TestCase
             skills: [],
             teamSide: TeamSide::AWAY,
             position: new Position(5, 5),
+            cost: 50000,
         )->withState(PlayerState::PRONE);
 
         $injuryResolver = new InjuryResolver();

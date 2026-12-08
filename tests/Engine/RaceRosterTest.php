@@ -65,7 +65,8 @@ final class RaceRosterTest extends TestCase
     {
         $players = getRaceRoster(TeamSide::HOME, 'High Elf');
         $blitzers = array_filter($players, fn($p) => $p->getPositionalName() === 'Blitzer');
-        self::assertCount(4, $blitzers);
+        // OPRAVENO 8.12.2026 (P351) — tady bylo 4 (kódovalo vadu soupisky). Pravidla ř. 8849: Blitzers 0-2.
+        self::assertCount(2, $blitzers);
 
         $blitzer = reset($blitzers);
         self::assertEquals(7, $blitzer->getStats()->getMovement());
