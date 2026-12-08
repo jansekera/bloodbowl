@@ -18,6 +18,7 @@ inline void placePlayer(GameState& gs, int id, Position pos, TeamSide side,
     p.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st),
                static_cast<int8_t>(ag), static_cast<int8_t>(av)};
     p.movementRemaining = static_cast<int8_t>(ma);
+    p.cost = 50;   // P351: hodnota linemana (v zápase ji nastaví buildTeam ze soupisky)
 }
 
 }  // namespace bb::test

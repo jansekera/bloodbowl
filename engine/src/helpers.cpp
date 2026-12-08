@@ -425,8 +425,11 @@ double bombValueWith(const GameState& state, const Lookup& playerAt, Position c,
             if (!p) continue;
             const bool centre = dx == 0 && dy == 0;
             const double hit = centre ? 1.0 : 0.5;
-            if (p->teamSide == mySide) { hitsUs = true; v -= 2.0 * hit; continue; }
-            double w = p->state == PlayerState::STANDING ? 1.0 : 0.3;
+            // P351 (uživatel 8.12.: „cena pole se měří podle ceny hráče“, „cenu dej i našim - zasáhnout našeho
+            //   cenného je horší“): zásah váží hodnota hráče ze soupisky, lineman 50 tis. = 1.
+            const double cena = p->cost / 50.0;
+            if (p->teamSide == mySide) { hitsUs = true; v -= 2.0 * hit * cena; continue; }
+            double w = (p->state == PlayerState::STANDING ? 1.0 : 0.3) * cena;
             if (centre && canCatchBomb(*p)) {
                 // přesná bomba: chytá s +1 (Diving Catch platí); Catch přehodí neúspěch
                 double fail = (calculateCatchTarget(state, *p, 1, true) - 1) / 6.0;
