@@ -1186,8 +1186,12 @@ std::vector<Position> sidelineLaggardTargets(bool oppFrenzy, Position* finalPos,
 
 TEST(OneCageLaggards, LaggardDoesNotStepOntoTheSideline) {
     Position fin;
-    for (const Position& t : sidelineLaggardTargets(false, &fin))
+    const std::vector<Position> ts = sidelineLaggardTargets(false, &fin);
+    // review 8.12. (nález 9): bez přesunu by test prošel naprázdno — zaostalec jde (dnes na (8,4)) a skončí mimo kraj
+    ASSERT_FALSE(ts.empty()) << "zaostalec z kraje vůbec nešel";
+    for (const Position& t : ts)
         EXPECT_TRUE(t.y != 0 && t.y != 14) << "zaostalec poslán na krajní řadu (" << int(t.x) << "," << int(t.y) << ")";
+    EXPECT_TRUE(fin.y > 0 && fin.y < 14) << "zaostalec skončil na krajní řadě (" << int(fin.x) << "," << int(fin.y) << ")";
 }
 
 // Proti Frenzy ani o řadu vedle kraje (táž doktrína): druhý blok ho z řady 1 dotlačí do davu. Deska, kde vpřed
@@ -4408,6 +4412,77 @@ TEST(OneCageN24, MarkerWhoseCornerIsMissingAfterP232GoesAsLaggard) {
     }
     Board b = after(true);
     EXPECT_FALSE(markerCostsCorners(b.s, 1, 9, {9, 9})) << "pozitivní kontrola: roh doplní #6 ⇒ markovač zůstane";
+}
+
+// ⭐ P342 krok řadiče (review 8.12.2026, nálezy 1–4 a 10: test dřív volal jen markerCostsCorners — výběr markovače,
+//   úprava fronty a kontrola P232 testované nebyly). Deska PŘED tahem: nosič (12,7), rohy #2 #3 #4, roh (11,8) prázdný,
+//   soupeř #13 (6,12). Fronta: markovač #9 z `from9` na (7,11) k #13. Požadavky:
+//   (a) markovač, bez kterého klec příští tah obsadí víc rohů, se stáhne — markovací přesun z fronty pryč, nestojí u #13;
+//   (b) i když není ve frontě poslední (za ním neškodný markovač #8 daleko u #14 — ten zůstane);
+//   (c) stažení nesmí zvednout hrozbu na nosiče nad mez P232 proti desce na začátku tahu: stál-li #9 na startu soupeři
+//       v cestě k nosiči a jako zaostalý by z ní odešel, zůstane markovat (dřív se hrozba po stažení s mezí P232
+//       vůbec neporovnala a když P232 vyřadil přesun zaostalce, markovač zůstal na startu — ani markování, ani roh).
+//   Pozitivní kontroly: roh doplní jiný (#6) ⇒ nic; bez P232 (ExtraOff) se v (c) stáhne.
+TEST(OneCageN24, TheControllerWithdrawsTheCostlyMarkerOnlyWithinTheP232Limit) {
+    auto board = [](Position from9, bool otherCovers, bool farMarker) {
+        Board b(1);
+        b.put(1, TeamSide::HOME, {12, 7});
+        b.put(2, TeamSide::HOME, {11, 6});
+        b.put(3, TeamSide::HOME, {13, 8});
+        b.put(4, TeamSide::HOME, {13, 6});
+        b.put(9, TeamSide::HOME, from9);
+        if (otherCovers) b.put(6, TeamSide::HOME, {9, 10});
+        if (farMarker) {
+            b.put(8, TeamSide::HOME, {20, 3}, 3);
+            b.put(14, TeamSide::AWAY, {21, 2}, 4).stats.agility = 3;
+        }
+        b.put(13, TeamSide::AWAY, {6, 12}, 7).stats.agility = 3;
+        b.s.ball = BallState::carried({12, 7}, 1);
+        return b;
+    };
+    auto markOf = [](int id, Position to) {
+        Macro m{MacroType::REPOSITION, id, -1, to};
+        m.cageManaged = true;
+        return m;
+    };
+    auto marksAt = [](const std::vector<Macro>& q, int id, Position to) {
+        return std::any_of(q.begin(), q.end(), [&](const Macro& m) { return m.playerId == id && m.targetPos == to; });
+    };
+    const Position mark9{7, 11}, mark8{20, 2};
+    {   // (a)
+        Board b = board({9, 9}, false, false);
+        std::vector<Macro> q{markOf(9, mark9)};
+        EXPECT_EQ(withdrawCostlyMarker(b.s, q, 0, {9}, {}, {mark9}), 9);
+        EXPECT_FALSE(marksAt(q, 9, mark9)) << "markovací přesun #9 z fronty pryč";
+        for (const Macro& m : q) {
+            if (m.playerId == 9) {
+                EXPECT_GT(m.targetPos.distanceTo({6, 12}), 1) << "#9 jako zaostalý ne u #13";
+            }
+        }
+    }
+    {   // pozitivní kontrola (a): roh doplní #6
+        Board b = board({9, 9}, true, false);
+        std::vector<Macro> q{markOf(9, mark9)};
+        EXPECT_EQ(withdrawCostlyMarker(b.s, q, 0, {9}, {}, {mark9}), -1);
+        EXPECT_TRUE(marksAt(q, 9, mark9));
+    }
+    {   // (b) nákladný markovač není poslední
+        Board b = board({9, 9}, false, true);
+        std::vector<Macro> q{markOf(9, mark9), markOf(8, mark8)};
+        EXPECT_EQ(withdrawCostlyMarker(b.s, q, 0, {9, 8}, {}, {mark9, mark8}), 9);
+        EXPECT_FALSE(marksAt(q, 9, mark9));
+        EXPECT_TRUE(marksAt(q, 8, mark8)) << "neškodný markovač #8 markuje dál";
+    }
+    {   // (c) #9 na startu (10,9) stojí #13 v cestě k nosiči; jako zaostalý by odešel z cesty (sonda 8.12.: 0,04 → 0,33)
+        Board b = board({10, 9}, false, false);
+        ASSERT_LT(blitzThreat(b.s, b.s.getPlayer(1)), 0.1) << "předpoklad: #9 na startu drží hrozbu na nosiče nízko";
+        std::vector<Macro> q{markOf(9, mark9)};
+        EXPECT_EQ(withdrawCostlyMarker(b.s, q, 0, {9}, {}, {mark9}), -1) << "P232: hrozba na nosiče by vzrostla";
+        EXPECT_TRUE(marksAt(q, 9, mark9)) << "markovač markuje dál";
+        ExtraOff off(kP232KeepThreat);
+        std::vector<Macro> q2{markOf(9, mark9)};
+        EXPECT_EQ(withdrawCostlyMarker(b.s, q2, 0, {9}, {}, {mark9}), 9) << "pozitivní kontrola: bez P232 se stáhne";
+    }
 }
 
 // ⭐ N22b na řadiči (review 30.11.2026: plánovač N22b povolil krok se 3 rohy, ale při postupu klece se planMarkers nevolá

@@ -25,14 +25,17 @@ double MCTSNode::puct(double parentVisits, double C) const {
     return q + u;
 }
 
-MCTSNode* MCTSNode::bestChild(double C) const {
+MCTSNode* MCTSNode::bestChild(double C, bool maximize) const {
     if (children.empty()) return nullptr;
     double parentLogN = std::log(static_cast<double>(visits));
+    // soupeř volí nejhorší pro hledající stranu: Q se otočí, průzkum (počty návštěv) znaménko nemá
+    const double sign = maximize ? 1.0 : -1.0;
 
     MCTSNode* best = nullptr;
     double bestUCB = -std::numeric_limits<double>::max();
     for (auto& child : const_cast<std::vector<MCTSNode>&>(children)) {
-        double u = child.ucb(parentLogN, C);
+        double u = child.visits == 0 ? child.ucb(parentLogN, C)
+                                     : sign * child.totalValue / child.visits + C * std::sqrt(parentLogN / child.visits);
         if (u > bestUCB) {
             bestUCB = u;
             best = &child;
@@ -41,8 +44,9 @@ MCTSNode* MCTSNode::bestChild(double C) const {
     return best;
 }
 
-MCTSNode* MCTSNode::bestChildPUCT(double C) const {
+MCTSNode* MCTSNode::bestChildPUCT(double C, bool maximize) const {
     if (children.empty()) return nullptr;
+    const double sign = maximize ? 1.0 : -1.0;   // jako bestChild
     double parentVisits = static_cast<double>(visits);
 
     // Compute FPU (First Play Urgency): average Q of visited children
@@ -51,7 +55,7 @@ MCTSNode* MCTSNode::bestChildPUCT(double C) const {
     int visitedCount = 0;
     for (auto& child : children) {
         if (child.visits > 0) {
-            visitedSum += child.totalValue / child.visits;
+            visitedSum += sign * child.totalValue / child.visits;
             visitedCount++;
         }
     }
@@ -60,7 +64,7 @@ MCTSNode* MCTSNode::bestChildPUCT(double C) const {
     MCTSNode* best = nullptr;
     double bestScore = -std::numeric_limits<double>::max();
     for (auto& child : const_cast<std::vector<MCTSNode>&>(children)) {
-        double q = (child.visits == 0) ? fpu : child.totalValue / child.visits;
+        double q = (child.visits == 0) ? fpu : sign * child.totalValue / child.visits;
         double u = C * child.prior * std::sqrt(parentVisits) / (1.0 + child.visits);
         double score = q + u;
         if (score > bestScore) {
@@ -127,7 +131,7 @@ Action MCTSSearch::search(const GameState& state) {
         }
 
         // 1. Select
-        MCTSNode* node = select(&root);
+        MCTSNode* node = select(&root, searchingSide);
 
         // 2. Expand (if not terminal)
         GameState sim = state.clone();
@@ -176,12 +180,16 @@ Action MCTSSearch::search(const GameState& state) {
     return actions[0];
 }
 
-MCTSNode* MCTSSearch::select(MCTSNode* root) {
+// OPRAVENO 8. 12. 2026 (review R10, nález 8) — výběr vždy maximalizoval hodnotu hledající strany, i v uzlech, kde
+//   po END_TURN volí soupeř: strom modeloval soupeře, který nám pomáhá. R10 předtím smazal nepoužitý parametr
+//   `searchingSide` (varování) — příznak vady, ne vadu. Teď jako MacroMCTSSearch::select.
+MCTSNode* MCTSSearch::select(MCTSNode* root, TeamSide searchingSide) {
     MCTSNode* node = root;
     while (node->expanded && !node->children.empty()) {
+        const bool maximize = node->actingTeam == searchingSide;
         MCTSNode* child = config_.policy
-            ? node->bestChildPUCT(config_.explorationC)
-            : node->bestChild(config_.explorationC);
+            ? node->bestChildPUCT(config_.explorationC, maximize)
+            : node->bestChild(config_.explorationC, maximize);
         if (!child) break;
         node = child;
     }
@@ -189,6 +197,7 @@ MCTSNode* MCTSSearch::select(MCTSNode* root) {
 }
 
 void MCTSSearch::expand(MCTSNode* node, const GameState& state) {
+    node->actingTeam = state.activeTeam;
     if (state.phase == GamePhase::GAME_OVER ||
         state.phase == GamePhase::TOUCHDOWN ||
         state.phase == GamePhase::HALF_TIME) {

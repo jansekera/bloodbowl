@@ -72,11 +72,14 @@ struct MCTSNode {
     double totalValue = 0.0;
     bool expanded = false;
     float prior = 1.0f;  // Prior probability from policy network (default uniform)
+    // Kdo v tomto uzlu volí (8.12.2026, review R10 nález 8): strom přes END_TURN pokračuje tahem soupeře a ten volí
+    //   nejhorší pro hledající stranu — totalValue je vždy z pohledu hledající strany (jako MacroMCTSNode::actingTeam).
+    TeamSide actingTeam = TeamSide::HOME;
 
     double ucb(double parentLogN, double C) const;
     double puct(double parentVisits, double C) const;
-    MCTSNode* bestChild(double C) const;
-    MCTSNode* bestChildPUCT(double C) const;
+    MCTSNode* bestChild(double C, bool maximize = true) const;
+    MCTSNode* bestChildPUCT(double C, bool maximize = true) const;
     MCTSNode* mostVisitedChild() const;
 };
 
@@ -102,9 +105,12 @@ public:
     int lastIterations() const { return lastIterations_; }
     double lastBestValue() const { return lastBestValue_; }
     const std::vector<ChildVisitInfo>& lastChildVisits() const { return lastChildVisits_; }
+    // jen pro testy (review R10 nález 8): kdo v uzlu volí a jak podle toho vybírá select
+    void expandForTest(MCTSNode* node, const GameState& state) { expand(node, state); }
+    MCTSNode* selectForTest(MCTSNode* root, TeamSide searchingSide) { return select(root, searchingSide); }
 
 private:
-    MCTSNode* select(MCTSNode* root);
+    MCTSNode* select(MCTSNode* root, TeamSide searchingSide);
     void expand(MCTSNode* node, const GameState& state);
     double simulate(const GameState& state, TeamSide perspective);
     void backpropagate(MCTSNode* node, double value);

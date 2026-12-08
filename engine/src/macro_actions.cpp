@@ -1149,6 +1149,13 @@ static double worstReplyCost(const GameState& state, const Player& p,
 // odskočí (0,33 < 0,39), AG3 zůstane (0,46), AG3 proti Mighty Blow odskočí (0,51 < 0,54) — jak chce uživatel.
 constexpr double kReleaseCost = 0.05;
 
+int sidelineRowsAgainst(const GameState& state, TeamSide side) {
+    bool oppFrenzy = false;
+    state.forEachOnPitch(side == TeamSide::HOME ? TeamSide::AWAY : TeamSide::HOME,
+                         [&](const Player& o) { oppFrenzy = oppFrenzy || o.hasSkill(SkillName::Frenzy); });
+    return oppFrenzy ? 2 : 1;
+}
+
 static Position agileEscapeSquare(const GameState& state, const Player& p) {
     // P219b (uživatel 19.10.2026: „AG 3 bez dodge je samo na hraně a elfové s AG 4 mají odskakovat skoro
     //   všude“; „AG 3 by mělo dodgovat jen pokud např. stojí u MB“; „AG3 bez dodge jo proti MB“; „umíš
@@ -1172,10 +1179,13 @@ static Position agileEscapeSquare(const GameState& state, const Player& p) {
     const double stayCost = worstReplyCost(state, p, p.position, true);
     struct Cand { int column; double cost; int steps; Position pos; };
     std::vector<Cand> cands;
+    // OPRAVENO 8. 12. 2026 (review, týž princip jako P345) — tady bylo jen „ne na řadu 0/14“; doktrína P131 (uživatel
+    //   03.10.: „a když mám frenzy tak ne ani o jedno vedle“) proti Frenzy zakazuje i řadu 1/13.
+    const int edgeRows = sidelineRowsAgainst(state, mySide);
     for (int dx = -budget; dx <= budget; ++dx) {
         for (int dy = -budget; dy <= budget; ++dy) {
             const Position c{static_cast<int8_t>(p.position.x + dx), static_cast<int8_t>(p.position.y + dy)};
-            if (!c.isOnPitch() || c.y == 0 || c.y == 14) continue;   // ne na kraj (vytlačení do publika)
+            if (!c.isOnPitch() || withinSidelineRows(c.y, edgeRows)) continue;   // ne na kraj (vytlačení do publika)
             if (state.getPlayerAtPosition(c) != nullptr) continue;
             if (countTacklezones(state, c, mySide) > 0) continue;
             int column = 0;
@@ -1215,6 +1225,7 @@ static Position agileEscapeSquare(const GameState& state, const Player& p) {
 // P211e: nejbližší pole k `around` (do 3 polí), které neleží v cizí tacklezoně, je volné a není na
 // kraji hřiště; při shodě blíž hráči. {-1,-1} = žádné.
 static Position nearestSquareOutOfContact(const GameState& state, Position around, const Player& p) {
+    const int edgeRows = sidelineRowsAgainst(state, p.teamSide);   // 8.12.2026: proti Frenzy i řada 1/13 (P131)
     for (int r = 0; r <= 3; ++r) {
         Position best{-1, -1};
         int bestFromPlayer = 999;
@@ -1222,7 +1233,7 @@ static Position nearestSquareOutOfContact(const GameState& state, Position aroun
             for (int dy = -r; dy <= r; ++dy) {
                 if (std::max(std::abs(dx), std::abs(dy)) != r) continue;
                 const Position c{static_cast<int8_t>(around.x + dx), static_cast<int8_t>(around.y + dy)};
-                if (!c.isOnPitch() || c.y == 0 || c.y == 14) continue;
+                if (!c.isOnPitch() || withinSidelineRows(c.y, edgeRows)) continue;
                 const Player* occ = state.getPlayerAtPosition(c);
                 if (occ && occ->id != p.id) continue;
                 if (countTacklezones(state, c, p.teamSide) > 0) continue;
@@ -3280,7 +3291,9 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 // defended endzone (same X idiom as Strategy 4's screenX),
                 // in the carrier's own lane, clamped off the sidelines.
                 int laneX = (oppCarrierPtr->position.x + myEndzone) / 2;
-                int laneY = std::clamp(static_cast<int>(oppCarrierPtr->position.y), 1, 13);
+                // 8.12.2026: proti Frenzy i řada 1/13 pryč (doktrína P131, sidelineRowsAgainst) — dřív vždy 1..13
+                const int edge = sidelineRowsAgainst(state, mySide);
+                int laneY = std::clamp(static_cast<int>(oppCarrierPtr->position.y), edge, 14 - edge);
                 Position lane{static_cast<int8_t>(std::clamp(laneX, 1, 24)),
                               static_cast<int8_t>(laneY)};
                 // Gate: only a defender who is goal-side of the carrier

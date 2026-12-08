@@ -793,6 +793,32 @@ TEST(MacroActions, P211OnDefenseTheEscapeStaysInItsRow) {
     EXPECT_LE(std::abs(esc.targetPos.y - 7), 1) << "odskok o pole, ne o řady stranou";
 }
 
+// Doktrína P131 (uživatel 03.10.2026: „nestoupat na kraj hřiště - a když mám frenzy tak ne ani o jedno vedle“) platí
+//   i pro odskok na konci tahu (review 8.12.2026, týž princip jako P345 zaostalec): dřív jen „ne na řadu 0/14“.
+//   Běžec u horního kraje (10,1) v kontaktu se soupeřem (11,1); obrana odskakuje do sloupce 9. Ležící soupeři
+//   (bez zón) zaberou (9,2)–(9,4) ⇒ ve sloupci 9 zbývá jen (9,1). Bez Frenzy tam odskočí (pozitivní kontrola, že
+//   deska pravidla rozliší); soupeř s Frenzy ⇒ jinam aspoň na řadu 2, nebo vůbec.
+TEST(MacroActions, P211EscapeKeepsTwoRowsFromTheSidelineAgainstFrenzy) {
+    auto escape = [](bool frenzy) {
+        GameState state = p211State(false);
+        state.getPlayer(1).position = {10, 1};
+        state.getPlayer(12).position = {11, 1};
+        if (frenzy) state.getPlayer(12).skills.add(SkillName::Frenzy);
+        int id = 14;
+        for (int8_t y = 2; y <= 4; ++y) {
+            Player& pr = state.getPlayer(id++);
+            pr.id = static_cast<int>(id - 1); pr.teamSide = TeamSide::AWAY; pr.state = PlayerState::PRONE;
+            pr.position = {9, y}; pr.stats = {6, 3, 3, 8};
+        }
+        Macro esc;
+        return endOfTurnEscape(state, esc) ? esc.targetPos : Position{-1, -1};
+    };
+    const Position plain = escape(false);
+    ASSERT_EQ(plain, (Position{9, 1})) << "předpoklad: bez Frenzy odskok na řadu 1 (" << int(plain.x) << "," << int(plain.y) << ")";
+    const Position fr = escape(true);
+    EXPECT_TRUE(fr.x < 0 || (fr.y >= 2 && fr.y <= 12)) << "proti Frenzy odskok u kraje (" << int(fr.x) << "," << int(fr.y) << ")";
+}
+
 // Hráč bez Dodge s AG 3 v kontaktu neutíká (RepositionNotForEngagedPlayer výš) — a agilní hráč
 // neuteče, když všechna pole v dosahu leží v cizí tacklezoně.
 TEST(MacroActions, P211NoEscapeWhenEverySquareIsCovered) {
@@ -851,6 +877,35 @@ TEST(MacroActions, DefensiveRepositionTargetsCarrierLane) {
         }
     }
     EXPECT_TRUE(hasLaneIntercept);
+}
+
+// Doktrína P131 (uživatel 03.10.2026: „a když mám frenzy tak ne ani o jedno vedle“) i pro obranný průsek (review
+//   8.12.2026, týž princip jako P345): řada průseku se ořezávala vždy na 1..13 a pole mimo kontakt (P211e) bralo
+//   i řadu 1. Nosič soupeře na řadě 1 ⇒ průsek (4,1); s Frenzy (4,2). Ve druhé části stojí soupeř #13 (3,3) u (4,2)
+//   ⇒ P211e hledá nejbližší pole mimo kontakt — nejblíž obránci (6,0) je (5,1) na řadě 1, proti Frenzy zakázané.
+TEST(MacroActions, InterceptLaneKeepsTwoRowsFromTheSidelineAgainstFrenzy) {
+    auto laneTarget = [](bool frenzy, bool contact) {
+        GameState state = makeMinimalState();
+        state.getPlayer(12).position = {8, 1};
+        state.ball = BallState::carried({8, 1}, 12);
+        state.getPlayer(1).position = contact ? Position{6, 0} : Position{5, 7};
+        if (frenzy) state.getPlayer(12).skills.add(SkillName::Frenzy);
+        if (contact) {
+            Player& o = state.getPlayer(13);
+            o.id = 13; o.teamSide = TeamSide::AWAY; o.state = PlayerState::STANDING;
+            o.position = {3, 3}; o.stats = {6, 3, 3, 8}; o.movementRemaining = 6;
+        }
+        std::vector<Macro> macros;
+        getAvailableMacros(state, macros);
+        Position t{-1, -1};
+        for (auto& m : macros)
+            if (m.type == MacroType::REPOSITION && m.playerId == 1) t = m.targetPos;
+        return t;
+    };
+    EXPECT_EQ(laneTarget(false, false), (Position{4, 1})) << "pozitivní kontrola: bez Frenzy průsek na řadě 1";
+    EXPECT_EQ(laneTarget(true, false), (Position{4, 2})) << "proti Frenzy průsek aspoň na řadě 2";
+    const Position c = laneTarget(true, true);
+    EXPECT_TRUE(c.y >= 2 && c.y <= 12) << "P211e proti Frenzy u kraje (" << int(c.x) << "," << int(c.y) << ")";
 }
 
 // Guard (passes pre- and post-patch): a defender already beaten by the
