@@ -70,6 +70,24 @@ int pathStepsToward(const GameState& state, const Player& player,
 double pathFailProb(const GameState& state, const Player& player,
                     Position target, int budget, Position blockedSquare);
 
+// P346 (8.12.2026): `pathFailProb` k více cílům téhož hráče nad TÝMŽ stavem — hledání (obě ceny rizika, druhé jen
+//   když je některý cíl potřeba a první ho nenašlo) proběhne jednou, ne pro každý cíl. `failProb(t)` vrací přesně
+//   `pathFailProb(state, player, t, budget, {-1,-1})`. Hráč se kopíruje; `state` se mezi voláními nesmí změnit.
+class PathFailProbe {
+public:
+    PathFailProbe(const GameState& state, const Player& player, int budget);
+    double failProb(Position target);
+
+private:
+    const GameState& state_;
+    const Player player_;
+    const int budget_;
+    int runs_ = 0;   // kolik hledání už proběhlo (0, 1 = bezpečně napřed, 2 = i se starou cenou)
+    std::vector<int> key1_, key2_;
+    std::vector<int8_t> steps1_, steps2_;
+    std::vector<int16_t> parent1_, parent2_;
+};
+
 // ⭐ P245 (uživatel 4.11.2026: „poslat obranu tak, aby zavazela nosiči co nejvíce“ + „nosič — zvlášť agilní
 //   nebo zoufalý v posledním kole — může udělat dodge … ať mu nenecháme cestu s ne příliš riskantním dodge“).
 //   Výhled nosiče na JEHO PŘÍŠTÍ tah (plný pohyb + GFI, úhyby i Dodge jako `pathFailProb` — tatáž cena,
