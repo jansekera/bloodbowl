@@ -2,6 +2,9 @@
 #include "bb/pathfinder.h"
 #include "bb/helpers.h"
 #include <cmath>
+#include <algorithm>
+#include <random>
+#include <vector>
 
 using namespace bb;
 
@@ -405,7 +408,10 @@ TEST(RiskWeightedPath, NonDodgeMoverIsBitIdenticalAcrossTheWholePitch) {
     // P170 (07.10.2026): konstanta přepsána podruhé — cena rizika ve výběru cesty stoupla ze 4
     // na 24 polí za jistý pád (záměrná změna, viz `kRiskSafeFirst`). Co zámek hlídá, se nemění.
     // Dřív 4592050832043868488.
-    EXPECT_EQ(acc, 4991738763181773338ull)
+    // P349 (8.12.2026): potřetí — `pathFailProb` skládá GFI správně (úspěch (5/6)^n, pravidla ř. 1701-1703; dřív součin
+    //   přírůstků selhání). Ověřeno: se starým vzorcem GFI dává přepsaný kód (DodgeRolls) přesně starou konstantu.
+    // Dřív 4991738763181773338.
+    EXPECT_EQ(acc, 176206099868003409ull)
         << "chovani hrace BEZ dovednosti Dodge se zmenilo -- zdvojeny stav "
            "prosakuje do vrstvy 0 a nasazena cesta M14b se tise premerila";
 }
@@ -761,35 +767,119 @@ TEST(Pathfinder, APlayerOffThePitchReachesNothing) {
                                << int(reach.empty() ? 0 : reach[0].y) << ")";
 }
 
-// P346 (8.12.2026): `PathFailProbe` hledá jednou pro všechny cíle — musí vracet PŘESNĚ totéž co `pathFailProb` (obě ceny
-//   rizika, druhé hledání jen pro cíle, které první nedosáhlo), na každém poli a při každém rozpočtu.
-TEST(Pathfinder, PathFailProbeAnswersExactlyLikePathFailProb) {
-    int compared = 0, reached = 0;
-    for (int variant = 0; variant < 4; ++variant) {
-        GameState s = makeThreeDodgeCorridor(variant & 1, (variant & 2) ? 11 : 0);
-        mkPlayer(s, 13, TeamSide::AWAY, {4, 2}, 3);
-        mkPlayer(s, 14, TeamSide::AWAY, {7, 3}, 3);
-        mkPlayer(s, 2, TeamSide::HOME, {6, 2}, 3);
-        const Player& mover = s.getPlayer(1);
-        for (int budget = -1; budget <= 8; ++budget) {
-            PathFailProbe probe(s, mover, budget);
-            for (int x = 0; x < 14; ++x) for (int y = 0; y < Position::PITCH_HEIGHT; ++y) {
-                const Position t{static_cast<int8_t>(x), static_cast<int8_t>(y)};
-                const double want = pathFailProb(s, mover, t, budget, kNoBlock);
-                EXPECT_EQ(probe.failProb(t), want) << "varianta " << variant << " rozpočet " << budget << " cíl (" << x << "," << y << ")";
-                ++compared;
-                if (want > 0.0) ++reached;
-            }
-        }
-    }
-    EXPECT_GT(reached, 100) << "pozitivní kontrola: cesty s rizikem se opravdu porovnaly (" << compared << " dotazů)";
+// ============================================================================
+// P349 (uživatel 8.12.2026, „1 ano“): nejhorší odpověď soupeře se ČTE — `readArrivalFail` počítá jen hody, kterým se
+//   žádná cesta nevyhne. Pravidla: GFI ř. 1701-1703 (každé pole navíc D6, na 1 pád); úhyb ř. 480-486 (hází se při
+//   VÝSTUPU z tacklezóny); AG3 úhyb 4+, +1 za úhyb, −1 za každou zónu na cílovém poli.
+// ============================================================================
+TEST(ReadArrival, TwoGfiSucceedOnFiveSixthsSquared) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    const Player& p = mkPlayer(s, 1, TeamSide::HOME, {5, 7}, 3);   // MA6, volné hřiště
+    const double want = 1.0 - (5.0 / 6.0) * (5.0 / 6.0);
+    EXPECT_NEAR(readArrivalFail(s, p, {13, 7}, 8), want, 1e-12);
+    // OPRAVENO 8.12. i v hledané cestě: dřív 1 − 5/6 · (1 − 5/36) = 0,282 místo 0,306
+    EXPECT_NEAR(pathFailProb(s, p, {13, 7}, 8, kNoBlock), want, 1e-12);
+    EXPECT_EQ(readArrivalFail(s, p, {14, 7}, 8), -1.0) << "9 polí s rozpočtem 8 nedojde";
 }
 
-#ifndef NDEBUG
-TEST(PathfinderDeathTest, PathFailProbeRefusesAPlayerMovedAfterConstruction) {
-    GameState s = makeThreeDodgeCorridor(false);
-    PathFailProbe probe(s, s.getPlayer(1), 4);
-    s.getPlayer(1).position = {5, 5};
-    EXPECT_DEATH(probe.failProb({8, 0}), "");
+TEST(ReadArrival, LeavingAMarkCostsTheEasiestDodge) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    const Player& p = mkPlayer(s, 12, TeamSide::AWAY, {5, 7}, 3);
+    mkPlayer(s, 1, TeamSide::HOME, {6, 7}, 3);                        // markuje ho
+    // nejlehčí první krok vede mimo zónu: AG3 na 3+, selže 2/6
+    EXPECT_NEAR(readArrivalFail(s, p, {9, 7}, 6), 2.0 / 6.0, 1e-12);
+    s.getPlayer(1).position = {7, 7};                                 // pozitivní kontrola: nemarkuje ⇒ žádný hod
+    EXPECT_EQ(readArrivalFail(s, p, {9, 7}, 6), 0.0);
 }
-#endif
+
+TEST(ReadArrival, TheGapOfACageCostsADodgeOnlyWhenEveryWayInIsMarked) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    const Player& p = mkPlayer(s, 12, TeamSide::AWAY, {2, 7}, 3);
+    mkPlayer(s, 1, TeamSide::HOME, {5, 6}, 3);
+    mkPlayer(s, 2, TeamSide::HOME, {5, 8}, 3);
+    // na (5,7) se vstupuje jen z polí v zóně a samo má 2 zóny: AG3 4+, +1, −2 = 5+, selže 4/6
+    EXPECT_NEAR(readArrivalFail(s, p, {5, 7}, 6), 4.0 / 6.0, 1e-12);
+    s.getPlayer(2).position = {9, 12};                                // (4,8) a (6,8) bez zóny ⇒ vstoupí bez úhybu
+    EXPECT_EQ(readArrivalFail(s, p, {5, 7}, 6), 0.0);
+}
+
+// Soupeř stojí u mezery a sám je markovaný: buď vkročí rovnou (úhyb do mezery), nebo uhne jinam — a pak ho úhyb
+//   do mezery čeká stejně. Úhyb ven na volné pole sám nestačí.
+TEST(ReadArrival, AMarkedPlayerNextToTheGapStillDodgesIntoIt) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    mkPlayer(s, 1, TeamSide::HOME, {5, 6}, 3);
+    mkPlayer(s, 2, TeamSide::HOME, {5, 8}, 3);
+    const Player& p = mkPlayer(s, 12, TeamSide::AWAY, {6, 7}, 3);     // v zóně obou
+    // rovnou: (5,7) má 2 zóny ⇒ 5+, selže 4/6; oklikou: ven na 3+ a pak stejně 5+ ⇒ horší. Nejlepší pro něj 4/6.
+    EXPECT_NEAR(readArrivalFail(s, p, {5, 7}, 6), 4.0 / 6.0, 1e-12);
+}
+
+TEST(ReadArrival, BodiesInTheWayDoNotLowerTheThreat) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    const Player& p = mkPlayer(s, 12, TeamSide::AWAY, {5, 7}, 3);
+    for (int x = 0; x <= 10; ++x) mkPlayer(s, 13 + x, TeamSide::AWAY, {static_cast<int8_t>(x), 4}, 3);   // vlastní zeď
+    ASSERT_EQ(pathFailProb(s, p, {5, 1}, 6, kNoBlock), -1.0) << "pozitivní kontrola: hledání zeď obejít nestihne";
+    EXPECT_EQ(readArrivalFail(s, p, {5, 1}, 6), 0.0) << "čtení objížďky nepočítá — nejhorší případ";
+}
+
+// Slib čtení: nikdy méně nebezpečné než hledaná cesta (selhání ≤ hledané), a kam hledání dojde, tam čtení taky.
+TEST(ReadArrival, NeverSaferThanTheSearchedPath) {
+    std::mt19937 rng(349);
+    int compared = 0, lower = 0;
+    for (int board = 0; board < 100; ++board) {
+        GameState s;
+        s.phase = GamePhase::PLAY;
+        std::vector<Position> used;
+        auto freeSquare = [&]() {
+            for (;;) {
+                const Position q{static_cast<int8_t>(rng() % 12), static_cast<int8_t>(rng() % Position::PITCH_HEIGHT)};
+                if (std::find(used.begin(), used.end(), q) == used.end()) { used.push_back(q); return q; }
+            }
+        };
+        for (int id = 1; id <= 16; ++id) {
+            const TeamSide side = id <= 8 ? TeamSide::HOME : TeamSide::AWAY;
+            Player& q = mkPlayer(s, id <= 8 ? id : 3 + id, side, freeSquare(), 1 + static_cast<int>(rng() % 5));
+            if (rng() % 4 == 0) q.skills.add(SkillName::Dodge);
+            if (rng() % 5 == 0) q.skills.add(SkillName::Tackle);
+            if (rng() % 9 == 0) q.skills.add(SkillName::BreakTackle);
+            if (rng() % 7 == 0) q.state = PlayerState::PRONE;
+        }
+        const Player& mover = s.getPlayer(12);
+        if (mover.state != PlayerState::STANDING) continue;
+        for (int budget = 1; budget <= 8; budget += 3)
+            for (int x = 0; x < 12; ++x) for (int y = 0; y < Position::PITCH_HEIGHT; ++y) {
+                const Position t{static_cast<int8_t>(x), static_cast<int8_t>(y)};
+                if (s.getPlayerAtPosition(t)) continue;
+                const double searched = pathFailProb(s, mover, t, budget, kNoBlock);
+                if (searched < 0.0) continue;
+                const double read = readArrivalFail(s, mover, t, budget);
+                ++compared;
+                ASSERT_GE(read, 0.0) << "deska " << board << " cíl (" << x << "," << y << ") rozpočet " << budget;
+                EXPECT_LE(read, searched + 1e-12) << "deska " << board << " cíl (" << x << "," << y << ") rozpočet " << budget;
+                if (read < searched - 1e-9) ++lower;
+            }
+    }
+    EXPECT_GT(compared, 1500);
+    EXPECT_GT(lower, 30) << "pozitivní kontrola: čtení se od hledání někde liší (jinak test nic neměří)";
+}
+
+// P349 (review M1): brána P245 bod 3 („nosič by stejně skóroval“) se čte — šance nikdy pod hledanou (nejhorší případ).
+TEST(ReadArrival, TheCarriersTouchdownChanceIsReadAndNeverBelowTheSearch) {
+    GameState s;
+    s.phase = GamePhase::PLAY;
+    s.activeTeam = TeamSide::AWAY;
+    Player& c = mkPlayer(s, 1, TeamSide::HOME, {17, 7}, 3);           // 8 polí do zóny x = 25, MA 6 ⇒ 2× GFI
+    EXPECT_NEAR(readCarrierTdChance(s, c), (5.0 / 6.0) * (5.0 / 6.0), 1e-12);
+    EXPECT_GE(readCarrierTdChance(s, c) + 1e-12, carrierNextTurnOutlook(s, c, 1.0 / 3.0).tdChance);
+    for (int y = 3; y <= 11; ++y) mkPlayer(s, 9 + y, TeamSide::AWAY, {21, static_cast<int8_t>(y)}, 3);   // zeď v cestě
+    EXPECT_GE(readCarrierTdChance(s, c) + 1e-12, carrierNextTurnOutlook(s, c, 1.0 / 3.0).tdChance);
+    EXPECT_GT(readCarrierTdChance(s, c), carrierNextTurnOutlook(s, c, 1.0 / 3.0).tdChance + 0.05)
+        << "pozitivní kontrola: zeď hledání zdrží, čtení ne";
+    c.position = {16, 7};                                             // 9 polí: nedoběhne
+    EXPECT_EQ(readCarrierTdChance(s, c), 0.0);
+}

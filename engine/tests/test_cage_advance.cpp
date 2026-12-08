@@ -1,4 +1,8 @@
 #include <gtest/gtest.h>
+#include "bb/game_simulator.h"
+#include "bb/one_cage.h"
+#include "bb/policies.h"
+#include "bb/roster.h"
 #include "bb/cage_advance.h"
 #include "bb/pathfinder.h"
 #include "bb/macro_mcts.h"
@@ -1441,7 +1445,9 @@ TEST(BlitzThreat, P228WeakerDirtyCornerMeansTheCarrierIsHitStrongerOrReinforcedI
 // i šikmo: na řádku nosiče stojí zeď, o tři řádky níž je volno.
 TEST(CageAdvance, PicksTheFarthestSquareWhereTheCarrierIsSafeNotJustStraightAhead) {
     GameState state = makeCageState();
-    for (int i = 0; i < 3; ++i) putPlayer(state, 13 + i, TeamSide::AWAY, {15, static_cast<int8_t>(5 + i)}, 6);
+    // P349 (8.12.2026): zeď MA 6 → 4. Příchod soupeře se od P349 čte bez objížděk; s MA 6 nedává deska žádné pole pod mezí
+    //   (nejlepší 0,22, krok s rizikem) a test by neměřil výběr bezpečného pole. S MA 4 jde nosič šikmo mimo řádky zdi (0,09).
+    for (int i = 0; i < 3; ++i) putPlayer(state, 13 + i, TeamSide::AWAY, {15, static_cast<int8_t>(5 + i)}, 4);
     CageAdvancePlanner planner(nullptr, cageConfig(), 42);
     CageAdvancePlan plan = planner.build(state);
     ASSERT_TRUE(plan.valid);
@@ -1451,6 +1457,8 @@ TEST(CageAdvance, PicksTheFarthestSquareWhereTheCarrierIsSafeNotJustStraightAhea
     for (const auto& m : plan.macros) if (m.playerId == 1) target = m.targetPos;
     ASSERT_TRUE(target.isOnPitch());
     EXPECT_EQ(countTacklezones(state, target, TeamSide::HOME, 1), 0) << "nosič nekončí v zóně soupeře";
+    EXPECT_NE(target.y, 7) << "ne rovně do zdi na řádcích 5–7, šikmo";   // review P349 L6
+    EXPECT_GE(target.x, 14) << "mezi bezpečnými nejdál";
 }
 
 // P177 (uživatel 08.10.2026: „rychlejší týmy mohou s klecí dojít spíše bezpečně než co nejdál —
@@ -1696,4 +1704,55 @@ TEST(CageAdvance, BlitzReachOfAProneSlowPlayerCountsHisGoForIts) {
     EXPECT_EQ(blitzReachOf(p), 5);
     p.state = PlayerState::STUNNED;
     EXPECT_EQ(blitzReachOf(p), -1);
+}
+
+// ============================================================================
+// ⭐ P349 HLÍDAČ „POČÍTÁ MÍSTO ČTENÍ“ (uživatel 8.12.2026: „do měsíčních kontrol přidej kontrolu zpomalení — co bude
+//   hlídat přímo tyto situace, kdy se počítá místo čtení“). Hledání cesty pro hráče strany, která NENÍ na tahu, oceňuje
+//   soupeřovu odpověď — a ta se čte (doktrína 3.9., CLAUDE.md „Hodnocení tahu AI“). Hry greedy s logem tahu (hrozba na
+//   nosiče každý tah), na začátku každého tahu řadič klece, nabídka maker a šance soupeře na volný míč: čítač = 0.
+//   Výjimka jen pojmenovaná (`OffTurnSearchAllowed`) — dnes P245 trasa soupeřova nosiče (čeká na rozhodnutí).
+// ============================================================================
+
+TEST(OffTurnSearch, TheOpponentsReplyIsReadNotSearched) {
+    const TeamRoster* dwarf = getDevelopedRoster("dwarf", 1200);
+    const TeamRoster* orc = getDevelopedRoster("orc", 1200);
+    ASSERT_NE(dwarf, nullptr);
+    ASSERT_NE(orc, nullptr);
+    resetOffTurnSearchCount();
+    int probed = 0, withCarrier = 0;
+    for (uint32_t seed = 3490; seed < 3493; ++seed) {
+        DiceRoller dice(seed);
+        int lastKey = -1;
+        auto policy = [&](const GameState& s) {
+            const int key = s.half * 1000 + s.getTeamState(s.activeTeam).turnNumber * 10 + static_cast<int>(s.activeTeam);
+            if (s.phase == GamePhase::PLAY && key != lastKey) {
+                lastKey = key;
+                ++probed;
+                std::vector<Macro> offer;
+                getAvailableMacros(s, offer);
+                opponentPickupChance(s, opponent(s.activeTeam));
+                if (s.ball.isHeld && s.ball.carrierId > 0 && s.getPlayer(s.ball.carrierId).teamSide == s.activeTeam) {
+                    ++withCarrier;
+                    CageController cc(nullptr, MCTSConfig{}, seed);
+                    Macro m;
+                    for (int i = 0; i < 8 && cc.next(s, m); ++i) {}
+                }
+            }
+            return greedyPolicy(s, dice);
+        };
+        simulateGameLogged(*dwarf, *orc, policy, policy, dice);
+    }
+    ASSERT_GT(withCarrier, 10) << "předpoklad: řadič klece opravdu běžel (" << probed << " tahů)";
+    EXPECT_EQ(offTurnSearchCount(), 0) << "někde se nejhorší odpověď soupeře HLEDÁ — má se číst";
+
+    // pozitivní kontrola: hledání cesty za soupeře (jak to dělala hrozba před P349) hlídač vidí
+    GameState s = makeCageState();
+    const Player& opp = putPlayer(s, 13, TeamSide::AWAY, {16, 7}, 6);
+    resetOffTurnSearchCount();
+    pathFailProb(s, opp, {13, 7}, 7, Position{-1, -1});
+    EXPECT_GT(offTurnSearchCount(), 0) << "hlídač nevidí hledání za soupeře";
+    resetOffTurnSearchCount();
+    pathFailProb(s, s.getPlayer(2), {10, 6}, 4, Position{-1, -1});
+    EXPECT_EQ(offTurnSearchCount(), 0) << "hledání za stranu na tahu (vlastní tah) se nepočítá";
 }

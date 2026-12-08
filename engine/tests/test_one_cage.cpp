@@ -2624,22 +2624,36 @@ TEST(OneCageMate, TheEscapeMayUseGoingForItOnlyWhenNoRollFreeSafeSquareExists) {
         return b;
     };
     {   // P241: 2× GFI do dosahu soupeře ne; pozitivní kontrola: bez P241 tamtéž útěk s 2× GFI (dřívější stav)
-        Board b = board(3, 6);
+        // P349 (8.12.2026): deska přestavěna. Od P349 se hrozba čte; silný soupeř (MA 6, ST 5) na (6,7) dosáhne na každé
+        //   pole útěku a rána z něj je nad mezí ⇒ útěk do jeho dosahu nezvolí ani řadič bez P241 a kontrola nic neměřila.
+        //   Teď: nosič i příjemce MA 2 (sám neuteče, útěk na 4 pole = 2× GFI), silný soupeř pomalý (MA 3, ohrožuje nosiče,
+        //   na pole útěku nedosáhne) a slabý rychlý (18,3) ST 2 — na (13,11) dosáhne, ale rána ST 2 na ST 3 je pod mezí.
+        auto p241 = []() {
+            Board b(2);
+            b.put(1, TeamSide::HOME, {8, 7}, 2);
+            b.put(6, TeamSide::HOME, {9, 7}, 2, 3, {SkillName::Catch}).stats.agility = 4;
+            b.put(13, TeamSide::AWAY, {6, 7}, 3, 5);
+            b.put(14, TeamSide::AWAY, {18, 3}, 6, 2);
+            b.s.ball = BallState::carried({8, 7}, 1);
+            return b;
+        };
+        Board b = p241();
         CageController cc(nullptr, cfg(), 1);
         Macro m;
         const bool any = cc.next(b.s, m);
         const Player& r = b.s.getPlayer(6);
         if (any && m.type == MacroType::HAND_OFF_SCORE) {
-            EXPECT_LT(r.position.distanceTo(m.targetPos), 5) << "příjemce MA 3 přes 2× GFI do dosahu soupeře";
+            EXPECT_LT(r.position.distanceTo(m.targetPos), 4) << "příjemce MA 2 přes 2× GFI do dosahu soupeře";
         }
         setExtraFeaturesOff(kP241DoubleGfi);
-        Board b0 = board(3, 6);
+        Board b0 = p241();
         CageController cc0(nullptr, cfg(), 1);
         Macro m0;
         ASSERT_TRUE(cc0.next(b0.s, m0));
         setExtraFeaturesOff(0);
         ASSERT_EQ(m0.type, MacroType::HAND_OFF_SCORE) << "pozitivní kontrola: bez P241 útěk s 2× GFI";
-        EXPECT_EQ(b0.s.getPlayer(6).position.distanceTo(m0.targetPos), 5);
+        EXPECT_EQ(b0.s.getPlayer(6).position.distanceTo(m0.targetPos), 4);
+        EXPECT_TRUE(anyOpponentReaches(b0.s, TeamSide::HOME, m0.targetPos)) << "předpoklad: pole útěku je v dosahu soupeře";
     }
     {
         Board b = board(3);
@@ -3502,15 +3516,19 @@ TEST(OneCageWallClear, AStandFirmInTheChainDoesNotPushTheCorner) {
     expectHitsKeepTheCage(b);
 }
 
-// Přesuny rány nesmí zvednout hrozbu na nosiče (P232, review P233 F4): hráč 8 na (10,7) drží zónou cestu silného
-//   soupeře zezadu (8,7) ke kleci; jeho odchod k zdi by hrozbu zvedl (0,29 → 0,41).
+// Přesuny rány nesmí zvednout hrozbu na nosiče (P232, review P233 F4): hráč 8 na (10,7) markuje ležícího hbitého soupeře
+//   (9,7) — po vstání musí uhnout ze zóny; jeho odchod k zdi úhyb zruší a hrozbu zvedne (0,34 → 0,41).
+// P349 (8.12.2026): dřív soupeř stál na (8,7) a hráč 8 mu zónou zavíral CESTU ke kleci (druhá řada těl). Nejhorší odpověď se
+//   od P349 čte (jen úhyb ze startu a do mezery), cestu nehledá ⇒ tahle ochrana se v hrozbě neprojeví (zapsáno v knize P349);
+//   pojistka P232 se proto ověřuje na markování startovního pole, které čtení vidí.
 // N7 vypnuto: s follow-upem v hrozbě je hrozba už před tahem 0,49 (asistence blokaře na poli rohu) a odchod hráče 8
 //   ji nezvedne o víc než 0,01 — pozitivní kontrola pojistky P232 by tu nic neměřila.
 TEST(OneCageWallClear, AnAssistDoesNotOpenTheWayToTheCarrier) {
     ExtraOff n7off(kN7FollowUpThreat | kN7bAllBlockers);
     Board b = wallWithHelpers(4);
     b.s.getPlayer(8).position = {10, 7};
-    b.put(18, TeamSide::AWAY, {8, 7}, 6, 5).stats.agility = 4;
+    b.put(18, TeamSide::AWAY, {9, 7}, 6, 5).stats.agility = 6;
+    b.s.getPlayer(18).state = PlayerState::PRONE;
     const double before = blitzThreat(b.s, b.s.getPlayer(1));
     Board unguarded = b;
     const std::vector<Hit> hits = wallClearTurn(b);
@@ -3849,14 +3867,19 @@ TEST(OneCageN21a, AHitThatCostsACornerIsPlayedOnlyWhenItStopsAThreatToTheCarrier
     }
 }
 
-// N1b (uživatel 25.11.: „block jednou kostkou s block nebo wrestle povoluji“). Táž deska, soupeř na (14,7) má ST 5 ⇒
-// blok hráče 6 (ST 4 + 2 asistence rohů proti ST 5 + 1 asistence) je na 1 kostku. Bez Block rána nepřijde, s Block ano.
+// N1b (uživatel 25.11.: „block jednou kostkou s block nebo wrestle povoluji“). Táž deska, soupeř na (14,7) má ST 6 ⇒
+// blok hráče 6 (ST 4 + 2 asistence rohů proti ST 6) je na 1 kostku. Bez Block rána nepřijde, s Block ano.
 TEST(OneCageClearPath, OneDieHitOnlyWithBlockOrWrestle) {
     P217Off p217;
     auto board = [](std::vector<SkillName> sk) {
         Board b = pathBoard();
-        b.put(13, TeamSide::AWAY, {14, 7}, 6, 5);
+        b.put(13, TeamSide::AWAY, {14, 7}, 6, 6);
         b.put(6, TeamSide::HOME, {15, 6}, 4, 4, sk);
+        // P349 (8.12.2026): soupeř 14 z (15,5) na (16,4) a soupeř 13 ST 5 → 6. Od P349 se hrozba čte; po sražení soupeře 14
+        //   (rána hráče 6 na 2 kostky) by klec postoupila s přijatelným rizikem (0,22 pod hranicí 0,30) a N6 (víc kostek
+        //   napřed) by bil jeho — test má měřit ránu na 1 kostku, jedinou, která cestu uvolní. Bez asistence soupeře 14 drží
+        //   1 kostku ST 6 (ST 4 + 2 asistence rohů = 6).
+        b.s.getPlayer(14).position = {16, 4};
         return b;
     };
     {
@@ -4091,9 +4114,11 @@ TEST(OneCageClearPath, N1cHitsEvenWhenTheRiskyStepWasAccepted) {
         Board b = pathBoard(false);
         b.put(2, TeamSide::HOME, {11, 6}, 4, 4);
         b.put(7, TeamSide::HOME, {10, 6}, 1);
-        b.put(14, TeamSide::AWAY, {15, 5}, 8);
-        b.put(15, TeamSide::AWAY, {15, 9}, 8);
-        b.put(16, TeamSide::AWAY, {16, 7}, 8);
+        // P349 (8.12.2026): MA 8 → 4. Od P349 se příchod soupeře čte (objížďky se nepočítají), s MA 8 je každý krok nad mezí
+        //   rizika a plánovač stojí — předpoklad „krok přijatý s rizikem“ (0,24 > 0,15) platí s MA 4.
+        b.put(14, TeamSide::AWAY, {15, 5}, 4);
+        b.put(15, TeamSide::AWAY, {15, 9}, 4);
+        b.put(16, TeamSide::AWAY, {16, 7}, 4);
         return b;
     };
     Board b = board();
