@@ -14,10 +14,10 @@ use App\ValueObject\Position;
 
 final class Pathfinder
 {
-    private const GFI_SQUARES = 2;
+    private const int GFI_SQUARES = 2;
     /** Hod na vstání pod 3 pole pohybu (`rules_bb2016.txt` ř. 690-692). */
-    public const CIL_VSTANI = 4;
-    private const SPRINT_GFI_SQUARES = 3;
+    public const int CIL_VSTANI = 4;
+    private const int SPRINT_GFI_SQUARES = 3;
 
     private readonly TacklezoneCalculator $tzCalc;
 

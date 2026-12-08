@@ -1,48 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Konstanta FAUL_VYHOZENI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta HAIL_MARY_VOLNO nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta KOSTKA_TURNOVER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta KOSTKA_TURNOVER_S_BLOCKEM nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta NOUZE_PRAH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta TTM_MIN_ZISK nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/CoachHeuristics.php
-
-		-
-			message: '#^Konstanta NUM_FEATURES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/FeatureExtractor.php
-
-		-
 			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 3
@@ -75,150 +33,6 @@ parameters:
 		-
 			message: '#^Cannot access offset ''value_weights'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta ADVANCE_DAMP_WITH_CAGE nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta ASSIST_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta BLOCK_DICE_VALUE nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_APPROACH_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_CORNER_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_DIRTY_HARD_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_GFI_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_GFI_REACH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_HOLD_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_MIN_CORNERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CAGE_OUTRUN_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CARRIER_CLEAN_CORNER_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CARRIER_NEXT_TO_ENEMY_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CATCH_FAIL_WEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CENA_TURNOVERU nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta CENA_TURNOVERU_MIC nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta P240_GUARD_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta PICKUP_FAIL_WEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta PICKUP_SPECIALIST_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta PICKUP_UNCONTESTED_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta RISK_FREE_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta RISK_REFUSE_BELOW nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta RISK_REFUSE_PENALTY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/AI/LearningAICoach.php
-
-		-
-			message: '#^Konstanta RISK_REFUSE_PENALTY_CARRIER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
 			count: 1
 			path: src/AI/LearningAICoach.php
 
@@ -553,90 +367,6 @@ parameters:
 			path: src/DTO/ReplayContext.php
 
 		-
-			message: '#^Konstanta MAX_PRESKOKU nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/Action/BombThrowHandler.php
-
-		-
-			message: '#^Konstanta MAX_BOUNCES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/BallResolver.php
-
-		-
-			message: '#^Konstanta CHAINSAW_ARMOUR_BONUS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/InjuryResolver.php
-
-		-
-			message: '#^Konstanta RYCHLY_TYM_MA nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/KickoffResolver.php
-
-		-
-			message: '#^Konstanta CIL_VSTANI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/Pathfinder.php
-
-		-
-			message: '#^Konstanta GFI_SQUARES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/Pathfinder.php
-
-		-
-			message: '#^Konstanta SPRINT_GFI_SQUARES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/Pathfinder.php
-
-		-
-			message: '#^Konstanta CANCELLED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/RefereeCall.php
-
-		-
-			message: '#^Konstanta RESERVES nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/RefereeCall.php
-
-		-
-			message: '#^Konstanta SENT_OFF nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/RefereeCall.php
-
-		-
-			message: '#^Konstanta MAX_PLAYERS_ON_PITCH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/RulesEngine.php
-
-		-
-			message: '#^Konstanta DIRECTION_OFFSETS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Engine/ScatterCalculator.php
-
-		-
-			message: '#^Konstanta RULER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Enum/PassRange.php
-
-		-
-			message: '#^Konstanta MAX_DB_INTEGER nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Http/RouteIds.php
-
-		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\<string, mixed\>\)\: App\\Entity\\Coach given\.$#'
 			identifier: argument.type
 			count: 1
@@ -737,66 +467,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Repository/TeamRepository.php
-
-		-
-			message: '#^Konstanta SESSION_KEY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Service/AuthService.php
-
-		-
-			message: '#^Konstanta LEVEL_THRESHOLDS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Service/SPPService.php
-
-		-
-			message: '#^Konstanta STARTING_TREASURY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Service/TeamService.php
-
-		-
-			message: '#^Konstanta APOTHECARY_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Konstanta ASSISTANT_COACH_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Konstanta CHEERLEADER_COST nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Konstanta MAX_PLAYERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Konstanta MIN_PLAYERS nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/Validation/RosterValidator.php
-
-		-
-			message: '#^Konstanta PITCH_HEIGHT nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/ValueObject/Position.php
-
-		-
-			message: '#^Konstanta PITCH_WIDTH nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: src/ValueObject/Position.php
 
 		-
 			message: '#^Cannot access offset ''params'' on mixed\.$#'
@@ -1033,18 +703,6 @@ parameters:
 			path: tests/AI/ThrowTeamMateAiTest.php
 
 		-
-			message: '#^Konstanta ALLOWED nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Architecture/LayerDependenciesTest.php
-
-		-
-			message: '#^Konstanta SRC nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Architecture/LayerDependenciesTest.php
-
-		-
 			message: '#^Cannot call method getPositionalName\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -1171,22 +829,10 @@ parameters:
 			path: tests/Engine/BombaKamHoditTest.php
 
 		-
-			message: '#^Konstanta HODY_PRIHRAVKY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/DivingCatchKandidatiTest.php
-
-		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Engine/DivingCatchKandidatiTest.php
-
-		-
-			message: '#^Konstanta HODY_PRIHRAVKY nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/DivingCatchKoucTest.php
 
 		-
 			message: '#^Parameter \#1 \$data of static method App\\DTO\\GameState\:\:fromArray\(\) expects array\<string, mixed\>, mixed given\.$#'
@@ -1241,30 +887,6 @@ parameters:
 			identifier: method.nonObject
 			count: 13
 			path: tests/Engine/RaceRosterTest.php
-
-		-
-			message: '#^Konstanta ROLL_BETWEEN nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/ReallyStupidSupportTest.php
-
-		-
-			message: '#^Konstanta CIL_X nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/RiskWeightedPathTest.php
-
-		-
-			message: '#^Konstanta CIL_Y nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/RiskWeightedPathTest.php
-
-		-
-			message: '#^Konstanta POLE_ODTLACENI nemá typ \(PHP 8\.3\: `const int X \= …`\)\.$#'
-			identifier: bb.untypedConstant
-			count: 1
-			path: tests/Engine/SideStepAnyAdjacentSquareTest.php
 
 		-
 			message: '#^Binary operation "\." between mixed and ''\>'' results in an error\.$#'

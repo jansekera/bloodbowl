@@ -23,9 +23,9 @@ use App\Enum\TeamSide;
  */
 final class RefereeCall
 {
-    public const CANCELLED = 'cancelled';
-    public const RESERVES = 'reserves';
-    public const SENT_OFF = 'sent_off';
+    public const string CANCELLED = 'cancelled';
+    public const string RESERVES = 'reserves';
+    public const string SENT_OFF = 'sent_off';
 
     /** Co tým může proti výroku udělat: úplatek v zásobě, trenér na lavičce (smí protestovat). */
     public static function canBribe(GameState $state, TeamSide $side): bool

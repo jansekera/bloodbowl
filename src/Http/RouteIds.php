@@ -10,7 +10,7 @@ namespace App\Http;
  */
 final class RouteIds
 {
-    private const MAX_DB_INTEGER = 2147483647;
+    private const int MAX_DB_INTEGER = 2147483647;
 
     public static function outOfRange(string $uri): bool
     {

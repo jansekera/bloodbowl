@@ -18,7 +18,7 @@ use App\Validation\RosterValidator;
 
 final class TeamService
 {
-    private const STARTING_TREASURY = 1000000;
+    private const int STARTING_TREASURY = 1000000;
 
     public function __construct(
         private readonly TeamRepository $teamRepository,

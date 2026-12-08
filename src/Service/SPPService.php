@@ -13,7 +13,7 @@ use App\Enum\SkillCategory;
 final class SPPService
 {
     /** @var array<int, int> Level thresholds (total SPP required) */
-    private const LEVEL_THRESHOLDS = [6, 16, 31, 51, 76, 176];
+    private const array LEVEL_THRESHOLDS = [6, 16, 31, 51, 76, 176];
 
     /**
      * Collect match stats from game events.

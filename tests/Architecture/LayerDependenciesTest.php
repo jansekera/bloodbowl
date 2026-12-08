@@ -16,10 +16,10 @@ use PHPUnit\Framework\TestCase;
  */
 final class LayerDependenciesTest extends TestCase
 {
-    private const SRC = __DIR__ . '/../../src';
+    private const string SRC = __DIR__ . '/../../src';
 
     /** vrstva => vrstvy, na kterých smí záviset (vlastní vrstva je povolená vždy) */
-    private const ALLOWED = [
+    private const array ALLOWED = [
         'Engine' => ['DTO', 'Enum', 'ValueObject', 'Exception'],
         'DTO' => ['Enum', 'ValueObject', 'Exception'],
         'Entity' => ['Enum', 'ValueObject', 'Exception'],

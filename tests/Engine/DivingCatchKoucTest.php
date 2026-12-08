@@ -43,7 +43,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DivingCatchKoucTest extends TestCase
 {
-    private const HODY_PRIHRAVKY = [2, 2, 5, 3, 7];
+    private const array HODY_PRIHRAVKY = [2, 2, 5, 3, 7];
 
     /**
      * @param list<int> $kostky
