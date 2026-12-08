@@ -599,7 +599,7 @@ final class KickoffResolver
         $currentPos = $pos;
 
         for ($step = 0; $step < 3; $step++) {
-            $nextPos = $this->stepToward($currentPos, $ballPos);
+            $nextPos = $currentPos->stepToward($ballPos);
             if ($nextPos === null || $nextPos->equals($currentPos)) {
                 break;
             }
@@ -623,20 +623,6 @@ final class KickoffResolver
         return ['state' => $state, 'events' => $events];
     }
 
-    private function stepToward(Position $from, Position $to): ?Position
-    {
-        $dx = $to->getX() - $from->getX();
-        $dy = $to->getY() - $from->getY();
-
-        $sx = $dx === 0 ? 0 : ($dx > 0 ? 1 : -1);
-        $sy = $dy === 0 ? 0 : ($dy > 0 ? 1 : -1);
-
-        if ($sx === 0 && $sy === 0) {
-            return null;
-        }
-
-        return new Position($from->getX() + $sx, $from->getY() + $sy);
-    }
 
     private function hasKickPlayer(GameState $state, TeamSide $side): bool
     {

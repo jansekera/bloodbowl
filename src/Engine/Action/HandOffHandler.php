@@ -29,12 +29,8 @@ final class HandOffHandler implements ActionHandlerInterface
         $playerId = Raw::int($params, 'playerId');
         $targetId = Raw::int($params, 'targetId');
 
-        $giver = $state->getPlayer($playerId);
-        $receiver = $state->getPlayer($targetId);
-
-        if ($giver === null || $receiver === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $giver = $state->actionPlayer($playerId);
+        $receiver = $state->actionPlayer($targetId);
 
         $giverPos = $giver->getPosition();
         $receiverPos = $receiver->getPosition();

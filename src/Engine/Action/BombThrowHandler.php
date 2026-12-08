@@ -55,10 +55,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         $targetY = Raw::int($params, 'targetY');
         $targetPos = new Position($targetX, $targetY);
 
-        $thrower = $state->getPlayer($throwerId);
-        if ($thrower === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $thrower = $state->actionPlayer($throwerId);
         if ($thrower->hasSkill(SkillName::Bombardier) === false) {
             throw new \InvalidArgumentException('Player must have Bombardier skill');
         }
@@ -126,11 +123,16 @@ final class BombThrowHandler implements ActionHandlerInterface
 
         $modifier = $range === null ? 0 : $this->passResolver->getThrowRollModifierForRulerBand($state, $thrower, $range);
         $accuracyTarget = max(2, min(6, 7 - $thrower->getStats()->getAgility() - $modifier));
-        $roll = $this->dice->rollD6();
-        $fumble = $roll === 1 || $roll + $modifier <= 1;
-        $accurate = $hailMary === false && $fumble === false && $roll >= $accuracyTarget;
-        $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
-        $events[] = GameEvent::bombThrow($throwerId, $roll, $resultStr);
+        // R37 (8.12.2026): hod bombou jednou — první hod i hod po přehozu (dřív dvě kopie)
+        $hodBombou = function () use ($modifier, $hailMary, $accuracyTarget, $throwerId, &$events): array {
+            $roll = $this->dice->rollD6();
+            $fumble = $roll === 1 || $roll + $modifier <= 1;
+            $accurate = $hailMary === false && $fumble === false && $roll >= $accuracyTarget;
+            $events[] = GameEvent::bombThrow($throwerId, $roll, $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate'));
+
+            return [$roll, $fumble, $accurate];
+        };
+        [$roll, $fumble, $accurate] = $hodBombou();
 
         // PRIDANO 6.11.2026 (P251, uzivatel: „bombu jen na fumble“) -- driv se fumble bomby
         //   neprehazoval vubec. R. 7957-7958: "All skills that may be used when a ball is thrown
@@ -160,11 +162,7 @@ final class BombThrowHandler implements ActionHandlerInterface
             $thrower = $res['thrower'];
             $skillRerolled = $res['rerolled'];
             if ($skillRerolled === true) {
-                $roll = $this->dice->rollD6();
-                $fumble = $roll === 1 || $roll + $modifier <= 1;
-                $accurate = $hailMary === false && $fumble === false && $roll >= $accuracyTarget;
-                $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
-                $events[] = GameEvent::bombThrow($throwerId, $roll, $resultStr);
+                [$roll, $fumble, $accurate] = $hodBombou();
             }
         }
 

@@ -37,12 +37,8 @@ final class FoulHandler implements ActionHandlerInterface
         $attackerId = Raw::int($params, 'playerId');
         $targetId = Raw::int($params, 'targetId');
 
-        $attacker = $state->getPlayer($attackerId);
-        $defender = $state->getPlayer($targetId);
-
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($attackerId);
+        $defender = $state->actionPlayer($targetId);
 
         $attackerPos = $attacker->getPosition();
         $defenderPos = $defender->getPosition();

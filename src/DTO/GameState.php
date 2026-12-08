@@ -173,6 +173,15 @@ final class GameState
     }
 
     /** Hrac, ktery ve stavu byt MUSI -- jinak je to chyba volajiciho, ne stav hry. */
+    /**
+     * Hráč z parametrů akce — neexistující id je neplatný požadavek (InvalidArgumentException ⇒ API 400).
+     * R37 (8.12.2026): dřív patnáctkrát `getPlayer` + `=== null` + throw v obsluhách akcí.
+     */
+    public function actionPlayer(int $id): MatchPlayerDTO
+    {
+        return $this->getPlayer($id) ?? throw new \InvalidArgumentException('Player not found');
+    }
+
     public function requirePlayer(int $id): MatchPlayerDTO
     {
         return $this->getPlayer($id) ?? throw new \LogicException("Player {$id} is not in the game state");

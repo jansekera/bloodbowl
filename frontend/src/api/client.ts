@@ -99,24 +99,12 @@ export class ApiClient {
         return res.data;
     }
 
-    private async get<T>(path: string): Promise<T> {
-        const response = await fetch(`${this.baseUrl}${path}`, {
-            headers: { 'Accept': 'application/json' },
-        });
-
-        if (!response.ok) {
-            const error = (await response.json().catch(() => ({}))) as ApiError;
-            throw new ApiClientError(
-                error.error ?? error.errors?.[0] ?? `HTTP ${response.status}`,
-                response.status,
-            );
-        }
-
-        return (await response.json()) as T;
+    private get<T>(path: string): Promise<T> {
+        return this.request<T>(path, { headers: { 'Accept': 'application/json' } });
     }
 
-    private async post<T>(path: string, body: Record<string, unknown>): Promise<T> {
-        const response = await fetch(`${this.baseUrl}${path}`, {
+    private post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+        return this.request<T>(path, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -124,6 +112,11 @@ export class ApiClient {
             },
             body: JSON.stringify(body),
         });
+    }
+
+    // R37 (8.12.2026): jedno zpracování odpovědi a chyby pro GET i POST (dřív dvě kopie)
+    private async request<T>(path: string, init: RequestInit): Promise<T> {
+        const response = await fetch(`${this.baseUrl}${path}`, init);
 
         if (!response.ok) {
             const error = (await response.json().catch(() => ({}))) as ApiError;

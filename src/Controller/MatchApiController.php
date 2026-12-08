@@ -7,9 +7,6 @@ namespace App\Controller;
 use App\Enum\ActionType;
 use App\Http\JsonApi;
 use App\Http\Input;
-use App\Exception\ForbiddenException;
-use App\Exception\NotFoundException;
-use App\Exception\ValidationException;
 use App\Service\AuthService;
 use App\Service\MatchService;
 
@@ -30,46 +27,34 @@ final class MatchApiController
         $homeTeamId = Input::intOr($body, 'home_team_id', 0);
         $awayTeamId = Input::intOr($body, 'away_team_id', 0);
 
-        try {
-            $gameState = $this->matchService->createMatch(
-                $homeTeamId,
-                $awayTeamId,
-                $coach->getId(),
-            );
+        $gameState = $this->matchService->createMatch(
+            $homeTeamId,
+            $awayTeamId,
+            $coach->getId(),
+        );
 
-            $this->json([
-                'data' => $gameState->toClientArray(),
-                '_links' => [
-                    'self' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}"],
-                    'state' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}/state"],
-                    'actions' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}/actions", 'method' => 'POST'],
-                ],
-            ], 201);
-        } catch (ForbiddenException $e) {
-            $this->json(['error' => $e->getMessage()], 403);
-        } catch (ValidationException $e) {
-            $this->json(['errors' => $e->getErrors()], 422);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->json([
+            'data' => $gameState->toClientArray(),
+            '_links' => [
+                'self' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}"],
+                'state' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}/state"],
+                'actions' => ['href' => "/api/v1/matches/{$gameState->getMatchId()}/actions", 'method' => 'POST'],
+            ],
+        ], 201);
     }
 
     public function getState(int $matchId): void
     {
-        try {
-            $state = $this->matchService->getGameState($matchId);
+        $state = $this->matchService->getGameState($matchId);
 
-            $this->json([
-                'data' => $state->toClientArray(),
-                '_links' => [
-                    'self' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                    'actions' => ['href' => "/api/v1/matches/{$matchId}/actions", 'method' => 'POST'],
-                    'events' => ['href' => "/api/v1/matches/{$matchId}/events"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->json([
+            'data' => $state->toClientArray(),
+            '_links' => [
+                'self' => ['href' => "/api/v1/matches/{$matchId}/state"],
+                'actions' => ['href' => "/api/v1/matches/{$matchId}/actions", 'method' => 'POST'],
+                'events' => ['href' => "/api/v1/matches/{$matchId}/events"],
+            ],
+        ]);
     }
 
     public function submitAction(int $matchId): void
@@ -97,10 +82,6 @@ final class MatchApiController
                     'actions' => ['href' => "/api/v1/matches/{$matchId}/actions", 'method' => 'POST'],
                 ],
             ]);
-        } catch (ValidationException $e) {
-            $this->json(['errors' => $e->getErrors()], 422);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
         } catch (\InvalidArgumentException $e) {
             $this->json(['error' => $e->getMessage()], 400);
         }
@@ -162,21 +143,18 @@ final class MatchApiController
 
 
     /**
-     * Data k zápasu s odkazem na jeho stav; neexistující zápas / hráč ⇒ 404 (R37: dřív šestkrát týž blok).
+     * Data k zápasu s odkazem na jeho stav (R37: dřív šestkrát týž blok); neexistující zápas ⇒ NotFoundException ⇒ 404
+     * (ErrorResponse — jedno místo pro chybové odpovědi API).
      *
      * @param callable(): mixed $data
      */
     private function stateLinked(int $matchId, callable $data): void
     {
-        try {
-            $this->json([
-                'data' => $data(),
-                '_links' => [
-                    'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
-                ],
-            ]);
-        } catch (NotFoundException $e) {
-            $this->json(['error' => $e->getMessage()], 404);
-        }
+        $this->json([
+            'data' => $data(),
+            '_links' => [
+                'state' => ['href' => "/api/v1/matches/{$matchId}/state"],
+            ],
+        ]);
     }
 }

@@ -100,4 +100,14 @@ final class PositionTest extends TestCase
         $pos = new Position(5, 7);
         self::assertSame('(5,7)', (string) $pos);
     }
+
+    // R37: krok k cíli — jedno místo pro výkop (Kick-Off Return) i Pass Block
+    public function testStepTowardMovesOneSquareIncludingDiagonals(): void
+    {
+        $from = new Position(5, 5);
+        self::assertTrue((new Position(6, 6))->equals($from->stepToward(new Position(9, 8)) ?? new Position(0, 0)));
+        self::assertTrue((new Position(4, 5))->equals($from->stepToward(new Position(1, 5)) ?? new Position(0, 0)));
+        self::assertTrue((new Position(5, 4))->equals($from->stepToward(new Position(5, 0)) ?? new Position(0, 0)));
+        self::assertNull($from->stepToward(new Position(5, 5)), 'už stojí na cíli');
+    }
 }

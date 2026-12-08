@@ -1,0 +1,20 @@
+{
+  "//": "R37 (pátek, plán evidence/pravidla_a_postupy_20261205.md; zavedeno 8.12.2026): duplicitní kód — každý nový klon se opravuje (DRY). Bloky importů nejsou logika.",
+  "path": [
+    "src",
+    "frontend/src"
+  ],
+  "minTokens": 60,
+  "threshold": 0,
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.bak*"
+  ],
+  "ignorePattern": [
+    "(^|\\n)\\s*use [A-Za-z\\\\]+( as \\w+)?;"
+  ],
+  "reporters": [
+    "console"
+  ],
+  "exitCode": 1
+}
