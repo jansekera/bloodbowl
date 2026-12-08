@@ -1,0 +1,22 @@
+{
+    // P339 (páteční plán, krok 3; zavedeno 8.12.2026): mutační testy PHP — přežilý mutant = chybějící test, opravuje se.
+    //   Spouští `make check-mutation` (moduly změněné za měsíc) — ne v denním make check (pomalé).
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "tmpDir": "var/infection-tmp",
+    // 8.12.: s výchozími 10 s se 1582 mutantů přeskočilo (testy, které je pokrývají, trvají déle)
+    "timeout": 60,
+    "source": {
+        "directories": ["src"]
+    },
+    "logs": {
+        "text": "var/infection.log",
+        "summary": "var/infection-summary.log"
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    "testFrameworkOptions": "--no-progress",
+    "mutators": {
+        "@default": true
+    }
+}

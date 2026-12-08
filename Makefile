@@ -5,7 +5,7 @@
 
 JOBS ?= 6
 
-.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed install-hooks check-cov
+.PHONY: check check-all check-php check-front check-cpp check-lint check-smoke check-py check-e2e check-asan check-speed install-hooks check-cov check-mutation
 
 # R29 (8.12.2026): pre-commit hook z gitu (tools/git-hooks) — rychlé kontroly souborů ve stagingu
 install-hooks:
@@ -72,6 +72,11 @@ check-cov:
 	  --html-details engine/build-cov/coverage.html --txt-summary --print-summary > engine/build-cov/coverage.txt
 	@tail -3 engine/build-cov/coverage.txt
 	@bash engine/tools/check_cov.sh engine/build-cov/coverage.txt
+
+# P339 (8.12.2026): mutační testy PHP — měsíčně moduly změněné za měsíc (`make check-mutation`), celé src
+#   `make check-mutation ALL=1`; MSI nesmí klesnout pod evidence/php_msi_baseline.txt. Log: var/infection.log
+check-mutation:
+	bash engine/tools/check_mutation.sh $(if $(ALL),all,)
 
 # P349 (8.12.2026): kontrola zpomalení — měsíčně (první pátek). Časy C++ testů proti evidence/test_times_baseline.txt
 #   a hlídač „počítá místo čtení“ (OffTurnSearch.*) s výpisem jeho výjimek. Podrobnosti v engine/tools/check_speed.sh.
