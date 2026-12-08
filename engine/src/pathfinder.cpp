@@ -1,7 +1,6 @@
 #include "bb/pathfinder.h"
 #include "bb/helpers.h"
 #include "bb/macro_actions.h"   // gfiSequenceFailProb -- JEDNA definice ceny GFI
-#include <cassert>
 #include <cstring>
 #include <cmath>
 #include <algorithm>
@@ -173,6 +172,12 @@ namespace {
 //                       vyčerpat a cíl se jeví nedosažitelný, i když kratší cesta přes hod vede.
 //   Volající proto hledá napřed „bezpečně“ a teprve když tak k cíli nedojde, zopakuje hledání
 //   se starou cenou (`searchRoutes` níže) — dosah hráče se tím nezmenšuje.
+thread_local long g_offTurnSearches = 0;   // thread_local jako ostatní čítače souboru (review P349 L3)
+thread_local int g_offTurnAllowed = 0;
+// Hledání pro hráče strany, která není na tahu, se počítá (hlídač P349); všechna hledání souboru volají tohle.
+inline void countOffTurn(const GameState& state, const Player& player) {
+    if (state.phase == GamePhase::PLAY && player.teamSide != state.activeTeam && g_offTurnAllowed == 0) ++g_offTurnSearches;
+}
 static constexpr double kRiskSafeFirst = 24.0;
 static constexpr double kRiskShortFirst = 4.0;
 void riskWeightedDijkstra(const GameState& state, const Player& player,
@@ -202,6 +207,9 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
     //   z gridIdx(-1,-1) = -27: zápis key[-27]/steps[-27] mimo pole na zásobníku a sousedé (0,0)… vypadali dosažitelní.
     //   Pojistka byla jen u jednoho volajícího (greedyExpandMacro); tady kryje všechna hledání (searchRoutes a spol.).
     if (!player.position.isOnPitch()) return;   // nic dosažitelné (key = kInfCost)
+    // P349 hlídač (uživatel 8.12.: „kontrola zpomalení — co bude hlídat přímo situace, kdy se počítá místo čtení“): hledání cesty
+    //   pro hráče strany, která NENÍ na tahu, oceňuje soupeřovu odpověď — ta se má číst. Čítá se, test chce nulu.
+    countOffTurn(state, player);
     const int startIdx = gridIdx(player.position.x, player.position.y);
     key[startIdx] = 0;      // start je ve vrstve 0: reroll netknuty
     steps[startIdx] = 0;
@@ -694,122 +702,127 @@ double pathFailProb(const GameState& state, const Player& player,
     return chainFailProb(state, player, parent, targetIdx);
 }
 
-PathFailProbe::PathFailProbe(const GameState& state, const Player& player, int budget)
-    : state_(state), player_(player), budget_(budget) {}
+namespace {
+// ⭐⭐⭐ M6/B3(a)-follow-up (10.09.2026): úhyby jedné cesty s přehozem z Dodge EXAKTNĚ (dvě stavové veličiny, jako
+//   `estimateApproachFailChance`, macro_actions.cpp):
+//     R = P(všechny dosavadní úhyby vyšly PŘIROZENĚ, přehoz netknutý)
+//     S = P(všechny dosavadní úhyby vyšly, ale přehoz už je pryč)
+//   Krok s přirozenou pst. selhání `p` (q = 1-p) a přípustností `e` (u opouštěného pole NENÍ soused s Tackle, ř. 8566-8571):
+//     e:  S' = R*p*q + S*q ;  R' = R*q          !e: S' = S*q ;  R' = R*q
+//   P(cesta prošla bez pádu na úhybu) = R + S. Hráč BEZ Dodge: jeden součin. Break Tackle (P77) platí jen na PRVNÍ úhyb.
+// ⛔ NEZAMĚŇOVAT S APROXIMACÍ VE VÝBĚRU CESTY (`riskWeightedDijkstra`) — tohle je PRAVDĚPODOBNOST pro go/no-go.
+// P349 (8.12.2026): jedno místo pro hledanou cestu (`chainFailProb`) i pro čtení (`readArrivalFail`).
+struct DodgeRolls {
+    const GameState& state;
+    const Player& player;
+    Player walker;
+    const bool hasDodge;
+    double plain = 1.0, live = 1.0, gone = 0.0;
+    DodgeRolls(const GameState& s, const Player& p) : state(s), player(p), walker(p), hasDodge(p.hasSkill(SkillName::Dodge)) {}
+    void leave(Position from, Position to) {
+        const double pFail = (calculateDodgeTarget(state, walker, to, from) - 1) / 6.0;
+        spendBreakTackleOnDodge(walker);
+        const double q = 1.0 - pFail;
+        if (!hasDodge) { plain *= q; return; }
+        gone = tackleNegatesDodgeReroll(state, player, from) ? gone * q : live * pFail * q + gone * q;
+        live *= q;                                                     // až PO S, které staré R potřebuje
+    }
+    double success() const { return hasDodge ? live + gone : plain; }
+};
 
-double PathFailProbe::failProb(Position target) {
-    // Hledání se počítá líně a z kopie hráče — volající, který hráče na desce posouvá (hitByOpponent), ho musí před
-    //   každým dotazem vrátit (review P346). Ladicí sestavy to hlídají.
-    assert(player_.id < 1 || player_.id > GameState::PLAYERS_TOTAL || state_.getPlayer(player_.id).position == player_.position);
-    if (budget_ <= 0) return -1.0;
-    if (target == player_.position) return 0.0;
-    const int sq = gridIdx(target.x, target.y);
-    // Totéž co searchRoutes: napřed bezpečná cena (podle kFeatPathRisk), a když cíl nedosáhla, stará cena.
-    if (runs_ < 1) {
-        key1_.resize(kNodeCount); steps1_.resize(kNodeCount); parent1_.resize(kNodeCount);
-        riskWeightedDijkstra(state_, player_, budget_, Position{-1, -1}, key1_.data(), steps1_.data(), parent1_.data(),
-                             /*preferStraight=*/true, (cageFeatureOn(kFeatPathRisk) ? kRiskSafeFirst : kRiskShortFirst));
-        runs_ = 1;
-    }
-    int idx = bestLayerIdx(key1_.data(), sq);
-    if (idx >= 0) return chainFailProb(state_, player_, parent1_.data(), idx);
-    if (runs_ < 2) {
-        key2_.resize(kNodeCount); steps2_.resize(kNodeCount); parent2_.resize(kNodeCount);
-        riskWeightedDijkstra(state_, player_, budget_, Position{-1, -1}, key2_.data(), steps2_.data(), parent2_.data(),
-                             /*preferStraight=*/true, kRiskShortFirst);
-        runs_ = 2;
-    }
-    idx = bestLayerIdx(key2_.data(), sq);
-    if (idx < 0) return -1.0;
-    return chainFailProb(state_, player_, parent2_.data(), idx);
+// GFI celé cesty: každé pole navíc je samostatný hod D6, na 1 pád (pravidla ř. 1701-1703) ⇒ úspěch (5/6)^n.
+// OPRAVENO 8. 12. 2026 (P349) — `chainFailProb` násobil úspěch po krocích `1 − (F(k) − F(k−1))`, tedy přírůstkem
+//   SELHÁNÍ, ne podmíněným úspěchem: u 2 GFI 71,8 % místo 69,4 %, chyba ve prospěch toho, kdo jde.
+double gfiSuccess(const GameState& state, const Player& player, int steps) {
+    const int gfi = std::clamp(steps - movementAfterStandUp(player), 0, maxGfiSquares(player));
+    return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather == Weather::BLIZZARD);
 }
+} // namespace
 
 static double chainFailProb(const GameState& state, const Player& player, const int16_t* parent,
                             int targetIdx) {
     const int startIdx = gridIdx(player.position.x, player.position.y);
-
-    // Zrekonstruuj CELOU cestu (ne jen prvni krok jako nextStepToward) --
-    // parent[] jde od cile zpatky ke startu. `chain` nese INDEXY UZLU
-    // (pole + vrstva rerollu), pole se z nich vytahuje `% GRID_SIZE`.
+    // Celá cesta od cíle zpět ke startu; `chain` nese INDEXY UZLŮ (pole + vrstva přehozu), pole je `% GRID_SIZE`.
     int chain[kNodeCount];
     int n = 0;
     for (int idx = targetIdx; idx != startIdx; idx = parent[idx]) {
-        if (idx < 0 || n >= kNodeCount) return -1.0;  // nemelo by nastat pri validnim key[]
+        if (idx < 0 || n >= kNodeCount) return -1.0;  // nemělo by nastat při validním key[]
         chain[n++] = idx;
     }
-
-    // Stejne konstanty jako `riskWeightedDijkstra` (rerollAvailable natvrdo
-    // false -- viz odduvodneni tamtez), aby se cenilo totez, co se pak
-    // skutecne pojede.
-    const bool rerollAvailable = false;
-    const bool blizzard = (state.weather == Weather::BLIZZARD);
-    const int freeSteps = movementAfterStandUp(player);
-    const int gfiCap = maxGfiSquares(player);
-
-    // ⭐⭐⭐ M6/B3(a)-follow-up (10.09.2026): TADY JE OSETRENI REROLLU EXAKTNI.
-    //   Na rozdil od `riskWeightedDijkstra` vyse (ktera VYBIRA cestu a musi si
-    //   vystacit s jednim skalarem na uzel, viz jeji komentar o aproximaci)
-    //   tahle funkce chodi po UZ ZVOLENE, plne zname ceste -- takze si smi
-    //   drzet cele rozdeleni pres dva stavy, presne jako
-    //   `estimateApproachFailChance` (macro_actions.cpp):
-    //     R = P(vsechny dosavadni dodge vysly PRIROZENE, reroll netknuty)
-    //     S = P(vsechny dosavadni dodge vysly, ale reroll uz je pryc)
-    //   Krok s prirozenou pst. selhani `p` (q = 1-p) a pripustnosti `e`
-    //   (`e` = u opousteneho pole NENI soused s Tackle, r. 8566-8571):
-    //     e:  S' = R*p*q + S*q ;  R' = R*q
-    //     !e: S' = S*q         ;  R' = R*q
-    //   P(cesta prosla bez dodge-selhani) = R + S, a to se s GFI clenem
-    //   spoji touz nezavislou soucinovou kombinaci, jakou uz funkce pouziva.
-    // ⛔ NEZAMENOVAT S APROXIMACI VE VYBERU CESTY. Tohle vraci
-    //   PRAVDEPODOBNOST, na ktere se dela go/no-go rozhodnuti (W-GFI), takze
-    //   "konzervativni preplaceni" by tu byla vada, ne bezpecna strana.
-    // ⚠️ Hrac BEZ dovednosti jde PUVODNI vetvi (jeden skalar `successProb`,
-    //   tytez operace v temz poradi), aby se jeho cislo nezmenilo ani o ULP.
-    const bool hasDodge = player.hasSkill(SkillName::Dodge);
-    double rerollLive = 1.0;   // R
-    double rerollGone = 0.0;   // S
-
+    // Týmový přehoz se nepočítá (rerollAvailable natvrdo false, jako `riskWeightedDijkstra`): sdílený zdroj celého tahu,
+    //   viz `evidence/celotah_situace.md` A7. Úhyb se hází při VÝSTUPU z tacklezóny (ř. 480-486), obtížnost z cíle.
+    DodgeRolls dodges(state, player);
     Position cur = player.position;
-    double successProb = 1.0;
-    int stepCount = 0;
-    // review P77: Break Tackle je 1x za kolo -- Sila plati jen pro PRVNI uhyb
-    // na ceste, kde ji opravdu pouzije (tyz stav, jaky nastavi move_handler).
-    Player walker = player;
     for (int i = n - 1; i >= 0; --i) {
         const int nSq = chain[i] % GRID_SIZE;
-        Position np{static_cast<int8_t>(nSq % GRID_W),
-                    static_cast<int8_t>(nSq / GRID_W)};
-        // ⛔ Taz oprava jako v `riskWeightedDijkstra` vyse (r. 480-486):
-        //   brana je pole, ktere se OPOUSTI (`cur`), ne cilove (`np`).
-        if (countTacklezones(state, cur, player.teamSide) > 0) {
-            const int dodgeTarget = calculateDodgeTarget(state, walker, np, cur);
-            spendBreakTackleOnDodge(walker);
-            const double pFail = (dodgeTarget - 1) / 6.0;
-            if (!hasDodge) {
-                successProb *= (1.0 - pFail);
-            } else {
-                const double q = 1.0 - pFail;
-                if (!tackleNegatesDodgeReroll(state, player, cur)) {
-                    rerollGone = rerollLive * pFail * q + rerollGone * q;
-                } else {
-                    rerollGone = rerollGone * q;
-                }
-                rerollLive = rerollLive * q;   // az PO S, ktere stare R potrebuje
-            }
-        }
-        const int nStep = stepCount + 1;
-        const int gfiBefore = std::clamp(stepCount - freeSteps, 0, gfiCap);
-        const int gfiAfter  = std::clamp(nStep      - freeSteps, 0, gfiCap);
-        if (gfiAfter > gfiBefore) {
-            const double dFail = gfiSequenceFailProb(gfiAfter, rerollAvailable, blizzard)
-                               - gfiSequenceFailProb(gfiBefore, rerollAvailable, blizzard);
-            successProb *= (1.0 - dFail);
-        }
+        const Position np{static_cast<int8_t>(nSq % GRID_W), static_cast<int8_t>(nSq / GRID_W)};
+        if (countTacklezones(state, cur, player.teamSide) > 0) dodges.leave(cur, np);
         cur = np;
-        stepCount = nStep;
     }
-    if (hasDodge) successProb *= (rerollLive + rerollGone);
-    return 1.0 - successProb;
+    return 1.0 - dodges.success() * gfiSuccess(state, player, n);
+}
+
+// ⭐ P349 (uživatel 8.12.2026: „hledání cest jsem vždy chtěl nahradit nejnebezpečnějším číslem bez složitých výpočtů“ —
+//   „1 ano“; doktrína 3.9. „nejhorší případ se čte, ne hledá“). Šance, že hráč NEDOJDE na `target`, ČTENÁ, ne hledaná:
+//   jen hody, kterým se žádná cesta nevyhne —
+//     GFI podle vzdálenosti (Čebyšev, bez objížděk);
+//     úhyb ze startu, stojí-li v naší zóně (nejlehčí první krok, který ho k cíli nevzdálí za rozpočet);
+//     úhyb do cíle, jsou-li VŠECHNA pole, odkud na cíl může vstoupit, v zóně (mezera v kleci; nejlehčí z nich).
+//   Úhyby po cestě, těla v cestě a objížďky se nepočítají ⇒ číslo je VŽDY ≤ hledané selhání (nebezpečnější pro nás).
+//   Co tím chybí (druhá řada těl, dlouhá objížďka), patří k měření, ne k odhadu. −1 = dál než rozpočet nebo neprojde.
+double readArrivalFail(const GameState& state, const Player& player, Position target, int budget) {
+    const Position start = player.position;
+    if (!start.isOnPitch() || !target.isOnPitch()) return -1.0;
+    const int d = start.distanceTo(target);
+    if (d == 0) return 0.0;                                            // už tam stojí (i s nulovým rozpočtem)
+    if (budget <= 0 || d > budget) return -1.0;
+    const TeamSide side = player.teamSide;
+    const bool startMarked = countTacklezones(state, start, side) > 0;
+    // Z kandidátů na úhyb ten, po kterém hráč projde NEJSPÍŠ (ne nejnižší číslo: přehoz z Dodge může Tackle u jednoho
+    //   pole zrušit a u jiného ne) — jinak by čtené číslo mohlo vyjít pod hledané.
+    auto easiest = [](const DodgeRolls& before, Position from, Position to, double& bestPass, Position& bestFrom,
+                      Position& bestTo) {
+        DodgeRolls trial = before;
+        trial.leave(from, to);
+        if (trial.success() > bestPass) { bestPass = trial.success(); bestFrom = from; bestTo = to; }
+    };
+    double pass = -1.0;                                                // nejlepší šance projít přes obě možnosti
+    // (1) první krok rovnou na cíl (sousedí): jediný hod je úhyb ze startu, stojí-li v zóně
+    if (d == 1) {
+        DodgeRolls r(state, player);
+        if (startMarked) r.leave(start, target);
+        pass = r.success() * gfiSuccess(state, player, 1);
+    }
+    // (2) přes jiná pole (aspoň max(d, 2) kroků): úhyb ze startu na nejlehčí první pole a úhyb do cíle, jsou-li VŠECHNA pole,
+    //   odkud na cíl lze vstoupit, v zóně (mezera v kleci). Kroky mezi tím se nečtou (objížďka, úhyby po cestě).
+    const int viaSteps = std::max(d, 2);
+    if (viaSteps <= budget) {
+        DodgeRolls r(state, player);
+        bool ok = true;
+        if (startMarked) {
+            double p1 = -1.0;
+            Position from{-1, -1}, to{-1, -1};
+            for (const Position& n : start.getAdjacent())
+                if (n.isOnPitch() && n != target && !state.getPlayerAtPosition(n) && 1 + n.distanceTo(target) <= budget)
+                    easiest(r, start, n, p1, from, to);
+            if (to.x < 0) ok = false; else r.leave(from, to);
+        }
+        bool anyFree = false, anyIn = false;
+        double p2 = -1.0;
+        Position from{-1, -1}, to{-1, -1};
+        for (const Position& m : target.getAdjacent()) {
+            if (!ok) break;
+            if (!m.isOnPitch() || m == start || state.getPlayerAtPosition(m) || 1 + start.distanceTo(m) > budget) continue;
+            anyIn = true;
+            if (countTacklezones(state, m, side) == 0) { anyFree = true; break; }
+            easiest(r, m, target, p2, from, to);
+        }
+        if (ok && anyIn) {
+            if (!anyFree) r.leave(from, to);
+            pass = std::max(pass, r.success() * gfiSuccess(state, player, viaSteps));
+        }
+    }
+    return pass < 0.0 ? -1.0 : 1.0 - pass;
 }
 
 // P245: pole, kam hráč v tomto tahu dojde bez hodu (bez úhybu i bez GFI).
@@ -875,7 +888,8 @@ double opponentPickupChance(const GameState& state, TeamSide side) {
         if (dist > budget) return;
         const double pick = nextTurnMoveChance(state, w) * pickupRollChance(state, w, ball);
         if (pick <= best) return;                         // P305: (1 − pád) × zvednutí ≤ zvednutí — trasu nehledat
-        const double fail = (dist == 0) ? 0.0 : pathFailProb(state, w, ball, budget, Position{-1, -1});
+        // P349: soupeřova nejlepší odpověď se ČTE (readArrivalFail), nehledá — dřív pathFailProb
+        const double fail = readArrivalFail(state, w, ball, budget);
         if (fail < 0.0) return;                           // nedosažitelné
         best = std::max(best, (1.0 - fail) * pick);
     });
@@ -993,6 +1007,7 @@ bool canReachAdjacentTo(const GameState& state, const Player& player,
 
     bool occupied[GRID_SIZE];
     markOccupied(state, occupied);
+    countOffTurn(state, player);
     int startIdx = gridIdx(player.position.x, player.position.y);
     visited[startIdx] = true;
     costAt[startIdx] = startCost;
@@ -1070,6 +1085,7 @@ int optimalPathStepsToAdjacent(const GameState& state, const Player& player,
     PathNode q[GRID_SIZE]; int h = 0, t = 0;
     bool occupied[GRID_SIZE];
     markOccupied(state, occupied);
+    countOffTurn(state, player);
     const int s0 = gridIdx(player.position.x, player.position.y);
     dist[s0] = 0;
     q[t++] = {player.position.x, player.position.y, 0, false};
@@ -1094,6 +1110,29 @@ int optimalPathStepsToAdjacent(const GameState& state, const Player& player,
     }
     return best;
 }
+
+// P349 (review M1): brána P245 bod 3 se ptala „skóroval by nosič stejně?“ hledáním jeho cesty — teď se čte.
+double readCarrierTdChance(const GameState& state, const Player& carrier) {
+    const Player w = nextTurnSelf(carrier);
+    const int budget = movementAfterStandUp(w) + maxGfiSquares(w);
+    if (!w.isOnPitch()) return 0.0;
+    const int ezX = (w.teamSide == TeamSide::HOME) ? 25 : 0;
+    if (w.position.x == ezX) return 1.0;
+    const double act = nextTurnMoveChance(state, w);
+    double best = 0.0;
+    for (int y = 0; y < GRID_H; ++y) {
+        const Position t{static_cast<int8_t>(ezX), static_cast<int8_t>(y)};
+        if (state.getPlayerAtPosition(t)) continue;
+        const double f = readArrivalFail(state, w, t, budget);
+        if (f >= 0.0) best = std::max(best, act * (1.0 - f));
+    }
+    return best;
+}
+
+long offTurnSearchCount() { return g_offTurnSearches; }
+void resetOffTurnSearchCount() { g_offTurnSearches = 0; }
+OffTurnSearchAllowed::OffTurnSearchAllowed(const char*) { ++g_offTurnAllowed; }
+OffTurnSearchAllowed::~OffTurnSearchAllowed() { --g_offTurnAllowed; }
 
 } // namespace bb
 

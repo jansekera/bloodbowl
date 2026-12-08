@@ -1651,14 +1651,20 @@ static Position obstructSquare(const GameState& state, const Player& p, const Pl
     // ⛔ Uživatel 4.11.: „zase děláš dlouhé hledání místo krátkého počítání nej možnosti?“ ⇒ žádné zkoušení
     //   polí. Nosičova nejlepší cesta se spočítá JEDNOU; obránce si stoupne tak, aby jeho tackle zóna padla
     //   na její nejbližší pole od nosiče, kam dojde bez hodu a mimo kontakt (při shodě pole, které jich
-    //   kryje nejvíc). Pak jediná kontrola: není-li to pro obranu lepší než cíl původní větve, zůstává ten.
+    //   kryje nejvíc). Pak jediná kontrola: není-li to pro obranu lepší než stav teď (obránce, kde stojí), zůstává
+    //   cíl původní větve (P349, uživatel 8.12.: dva stavy — cíl původní větve se už nesrovnává).
     ++g_p245[0];
     const bool lastTurn = carrierLastTurn(state, carrier);
     std::vector<Position> route;   // od cíle k nosiči
     GameState sim = state;
     Player& me = sim.getPlayer(p.id);
     const Player& simCarrier = sim.getPlayer(carrier.id);
-    carrierNextTurnOutlook(state, carrier, kP245CarrierRisk, &route);
+    // P245 dva stavy (uživatel 8.12.2026: „najdu nej cestu pro nosiče — to zablokuje náš — pak se zkontroluje, že se šance
+    //   nosiče zhoršila — dva stavy, ne více“): výhled teď (z hledání trasy) × výhled s obráncem na trase. Náš obránce
+    //   dojde, kam ho posíláme (jen pole bez hodu) — nic dalšího se nepočítá. Dřív třetí stav: obránce na cíli původní větve.
+    // Hlídač P349: jediná schválená výjimka — trasa soupeřova nosiče je mechanismus P245 (čtení bez trasy by ho vypnulo).
+    const OffTurnSearchAllowed allow("P245 zástěna: trasa soupeřova nosiče, 2 stavy (uživatel 8.12.2026)");
+    const CarrierOutlook now = carrierNextTurnOutlook(state, carrier, kP245CarrierRisk, &route);
     if (route.empty()) return fallback;
     std::vector<Position> reach;
     diceFreeReach(state, p, reach);
@@ -1675,9 +1681,7 @@ static Position obstructSquare(const GameState& state, const Player& p, const Pl
     if (best.x < 0 || best == fallback) return fallback;
     me.position = best;
     const CarrierOutlook withBest = carrierNextTurnOutlook(sim, simCarrier, kP245CarrierRisk);
-    me.position = fallback.isOnPitch() ? fallback : p.position;
-    const CarrierOutlook withFallback = carrierNextTurnOutlook(sim, simCarrier, kP245CarrierRisk);
-    if (!outlookBetterForDefense(withBest, withFallback, lastTurn)) return fallback;
+    if (!outlookBetterForDefense(withBest, now, lastTurn)) return fallback;
     ++g_p245[1];
     return best;
 }
@@ -2616,7 +2620,8 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 const bool hunterMode = carrierHunter(blitzer) && teamFasterOrMoreAgile(state, mySide);
                 const double hit = estimateBlitzOdds(state, blitzer, tgt, false).success;
                 if (!hunterMode && hit < 0.5) {
-                    if (carrierNextTurnOutlook(state, tgt, kP245CarrierRisk).tdChance > 0.5) ++g_p245[3];
+                    // P349 (review M1): „stejně by skóroval“ se čte (≥ hledané ⇒ při pochybnosti horší pokus povolen)
+                    if (readCarrierTdChance(state, tgt) > 0.5) ++g_p245[3];
                     else if (b4) ++g_p249[2];
                     else { ++g_p245[2]; continue; }
                 }

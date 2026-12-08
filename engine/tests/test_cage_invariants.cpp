@@ -1004,12 +1004,17 @@ TEST(RiskyForward, AStepAboveTheEdgeIsReplacedByTheLowestBandStep) {
 // N7 (29.11.2026) vypnuto: měří se pojistka P232 na starém modelu hrozby. S follow-upem blokaře v hrozbě P228 je hrozba
 //   po kroku klece vysoká už bez zaostalců, přesun Wild Animal zaostalce 2 na roh (11,6) ji podle modelu nezvedne ⇒ pojistka
 //   ho pustí (ověřeno: s N7 hráč 2 na (11,6), bez N7 zůstane na (7,6)).
+// P349 (8.12.2026): od P349 se hrozba čte a zaostalec na rohu (11,6) ji na téhle desce SNIŽUJE (0,46 → 0,37) — pojistka ho
+//   oprávněně pustila a test neměřil nic. Přidán ležící hbitý soupeř (6,6), kterého zaostalec 2 markuje: jeho odchod ruší
+//   soupeři úhyb ze startu a hrozbu zvedne (0,46 → 0,55, výpis BB_CAGE_DEBUG „P232 hráč 2 zůstane“).
 TEST(RiskyForward, WildAnimalLaggardsDoNotRaiseTheThreatEither) {
     const uint64_t newer = kN7FollowUpThreat | kN7bAllBlockers;
     for (uint64_t off : {newer, uint64_t{kP232KeepThreat} | newer}) {
         setExtraFeaturesOff(off);
         Board b = riskBoard(22, 8, 4, true);
         for (int id : {2, 3, 6, 7}) b.s.getPlayer(id).skills.add(SkillName::WildAnimal);
+        b.put(22, TeamSide::AWAY, {6, 6}, 8, 4).stats.agility = 6;
+        b.s.getPlayer(22).state = PlayerState::PRONE;
         CageController cc(nullptr, cfg(), 1);
         playAll(cc, b);
         Macro m;

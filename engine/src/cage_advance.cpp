@@ -271,14 +271,14 @@ static double hitByOpponent(GameState& sim, const GameState& state, const Player
     o.movementRemaining = static_cast<int8_t>(ma);
     o.hasMoved = false;
     o.hasActed = false;
-    PathFailProbe routes(sim, o, reach);   // P346: jedno hledání pro všechna pole kolem nosiče (o stojí doma při každém dotazu)
     for (const Position& a : around) {
         double arrive;
         if (a == home) {
             arrive = 1.0;
         } else {
             if (sim.getPlayerAtPosition(a) || home.distanceTo(a) > reach) continue;
-            const double fail = routes.failProb(a);
+            // P349: čte se, nehledá (doktrína 3.9.; změřeno 8.12. na 409 stavech: čtené ≥ hledané všude, nad mez 0,15 jen 1,7 %)
+            const double fail = readArrivalFail(sim, o, a, reach);
             if (fail < 0.0) continue;                              // nedojde
             arrive = 1.0 - fail;
         }
