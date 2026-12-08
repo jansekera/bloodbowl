@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\Engine\Formation;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
@@ -211,37 +212,7 @@ final class GreedyAICoach implements AICoachInterface
 
     public function setupFormation(GameState $state, TeamSide $side): GameState
     {
-        $offPitchPlayers = [];
-        foreach ($state->getTeamPlayers($side) as $player) {
-            if ($player->getState() === PlayerState::OFF_PITCH) {
-                $offPitchPlayers[] = $player;
-            }
-        }
-
-        if ($side === TeamSide::HOME) {
-            $positions = [
-                new Position(12, 6), new Position(12, 7), new Position(12, 8),
-                new Position(8, 4), new Position(8, 6), new Position(8, 8), new Position(8, 10),
-                new Position(4, 3), new Position(4, 5), new Position(4, 9), new Position(4, 11),
-            ];
-        } else {
-            $positions = [
-                new Position(13, 6), new Position(13, 7), new Position(13, 8),
-                new Position(17, 4), new Position(17, 6), new Position(17, 8), new Position(17, 10),
-                new Position(21, 3), new Position(21, 5), new Position(21, 9), new Position(21, 11),
-            ];
-        }
-
-        $count = min(count($offPitchPlayers), count($positions));
-        for ($i = 0; $i < $count; $i++) {
-            $state = $state->withPlayer(
-                $offPitchPlayers[$i]
-                    ->withPosition($positions[$i])
-                    ->withState(PlayerState::STANDING),
-            );
-        }
-
-        return $state;
+        return Formation::place($state, $side, Formation::basic($side));
     }
 
     /**
