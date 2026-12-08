@@ -9,7 +9,7 @@ fail=0
 
 mapfile -t php < <(staged 'src/*.php' 'tests/*.php' 'public/*.php' | grep -v '^tests/PHPStan/Rules/data/')
 if [ ${#php[@]} -gt 0 ]; then
-  vendor/bin/php-cs-fixer fix --dry-run --path-mode=intersection --quiet -- "${php[@]}" \
+  vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --path-mode=intersection --quiet -- "${php[@]}" \
     || { echo "pre-commit: formát PHP (vendor/bin/php-cs-fixer fix)"; fail=1; }
   vendor/bin/phpstan analyse --no-progress --error-format=raw -- "${php[@]}" >/tmp/bb-precommit-phpstan.$$ 2>&1 \
     || { grep -v '^Note:\|Module' /tmp/bb-precommit-phpstan.$$; echo "pre-commit: PHPStan"; fail=1; }
