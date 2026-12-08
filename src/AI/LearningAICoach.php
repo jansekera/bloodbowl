@@ -15,6 +15,7 @@ use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\ValueObject\Position;
 
+/** @phpstan-import-type MoveTarget from \App\Engine\RulesEngine */
 final class LearningAICoach implements AICoachInterface
 {
     /** ⭐ PHP33: obsazeny ROH klece. */
@@ -218,7 +219,7 @@ final class LearningAICoach implements AICoachInterface
      * ⇒ A klic je `playerId`, protoze v ramci jednoho rozhodnuti je stav
      *   jedina dalsi promenna a ta je konstantni.
      *
-     * @var array<int, list<array<string, mixed>>>
+     * @var array<int, list<MoveTarget>>
      */
     private array $poleCache = [];
 
@@ -278,10 +279,10 @@ final class LearningAICoach implements AICoachInterface
             $data = $json !== false ? json_decode($json, true) : null;
             if (is_array($data) && isset($data['type']) && $data['type'] === 'neural') {
                 $this->modelType = 'neural';
-                $this->W1 = $data['W1'];
-                $this->b1 = $data['b1'];
-                $this->W2 = $data['W2'];
-                $this->b2 = $data['b2'];
+                $this->W1 = Raw::floatRows($data['W1'] ?? null, 'W1');
+                $this->b1 = Raw::floats($data['b1'] ?? null, 'b1');
+                $this->W2 = Raw::floatRows($data['W2'] ?? null, 'W2');
+                $this->b2 = Raw::floats($data['b2'] ?? null, 'b2');
             } else {
                 // ⛔⛔⛔ OPRAVA 11.09.2026: TADY SE NAČÍTAL CELÝ OBJEKT JSON.
                 //   `array_map('floatval', $data)` jelo přes KLÍČE NEJVYŠŠÍ
@@ -303,10 +304,10 @@ final class LearningAICoach implements AICoachInterface
                 //   STARŠÍ formát souboru (holé pole floatů). Formát se změnil
                 //   na strukturovaný objekt a tohle místo se neaktualizovalo.
                 //   Proto se podporují OBA tvary, ne jen ten nový.
-                $raw = (isset($data['value_weights']) && is_array($data['value_weights']))
+                $raw = (is_array($data) && isset($data['value_weights']) && is_array($data['value_weights']))
                     ? $data['value_weights']
                     : $data;
-                $this->weights = self::normalizeWeights(array_values(array_map('floatval', $raw)));
+                $this->weights = self::normalizeWeights(Raw::floats($raw, 'value_weights'));
             }
         } else {
             $this->weights = array_fill(0, FeatureExtractor::NUM_FEATURES, 0.0);
@@ -555,7 +556,7 @@ final class LearningAICoach implements AICoachInterface
      * ⭐ Pouziva tutez cestu jako pohyb (`getValidMoveTargets`), takze se
      *   riziko oceni STEJNE jako u dodge a GFI -- viz `RISK_WEIGHT`.
      *
-     * @param list<array<string, mixed>>|null $cile
+     * @param list<MoveTarget>|null $cile
      */
     private function sanceDojitK(GameState $state, RulesEngine $rules, int $playerId, MatchPlayerDTO $cil, ?array $cile = null): ?float
     {
@@ -619,7 +620,7 @@ final class LearningAICoach implements AICoachInterface
     /**
      * Pohybova pole hrace v aktualnim rozhodnuti. Viz `$poleCache`.
      *
-     * @return list<array<string, mixed>>
+     * @return list<MoveTarget>
      */
     private function moznaPole(GameState $state, RulesEngine $rules, int $playerId): array
     {

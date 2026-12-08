@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\Engine\ActionResolver;
+use App\ValueObject\Raw;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
@@ -46,7 +47,7 @@ final class BlitzSurfingTest extends TestCase
         $lastMove = end($moveEvents);
         self::assertNotFalse($lastMove);
         // The approach square should be at Y=1 (pushes defender toward sideline)
-        $toStr = $lastMove->getData()['to'];
+        $toStr = Raw::string($lastMove->getData(), 'to');
         self::assertMatchesRegularExpression('/\(\d+,1\)/', $toStr);
     }
 
@@ -72,7 +73,7 @@ final class BlitzSurfingTest extends TestCase
         ));
         $lastMove = end($moveEvents);
         self::assertNotFalse($lastMove);
-        $toStr = $lastMove->getData()['to'];
+        $toStr = Raw::string($lastMove->getData(), 'to');
         // Approach at Y=13
         self::assertMatchesRegularExpression('/\(\d+,13\)/', $toStr);
     }

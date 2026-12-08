@@ -177,6 +177,7 @@ const RACE_ROSTERS = [
     ],
 ];
 
+/** @return array<int, MatchPlayerDTO> */
 function getRaceRoster(TeamSide $side, string $race): array
 {
     if (!isset(RACE_ROSTERS[$race])) {

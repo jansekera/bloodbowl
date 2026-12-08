@@ -42,50 +42,50 @@ final class ReplayAnswers
 
     public function withDivingCatch(bool $use): self
     {
-        return $this->pridat('divingCatch', $use);
+        return $this->copy(divingCatch: [...$this->divingCatch, $use]);
     }
 
     /** @param array{x: int, y: int} $target */
     public function withBombTarget(array $target): self
     {
-        return $this->pridat('bombTargets', $target);
+        return $this->copy(bombTargets: [...$this->bombTargets, $target]);
     }
 
     /** @param array{bribe: bool, argue: bool} $choice */
     public function withReferee(array $choice): self
     {
-        return $this->pridat('referee', $choice);
+        return $this->copy(referee: [...$this->referee, $choice]);
     }
 
     public function withReroll(string $choice): self
     {
-        return $this->pridat('rerolls', $choice);
+        return $this->copy(rerolls: [...$this->rerolls, $choice]);
     }
 
     public function withBlockDie(int $faceIndex): self
     {
-        return $this->pridat('blockDice', $faceIndex);
+        return $this->copy(blockDice: [...$this->blockDice, $faceIndex]);
     }
 
     public function withJuggernaut(bool $push): self
     {
-        return $this->pridat('juggernaut', $push);
+        return $this->copy(juggernaut: [...$this->juggernaut, $push]);
     }
 
     public function withPilingOn(bool $use): self
     {
-        return $this->pridat('pilingOn', $use);
+        return $this->copy(pilingOn: [...$this->pilingOn, $use]);
     }
 
     public function withWrestle(bool $use): self
     {
-        return $this->pridat('wrestle', $use);
+        return $this->copy(wrestle: [...$this->wrestle, $use]);
     }
 
     /** @param array{x: int, y: int}|null $square */
     public function withSideStep(?array $square): self
     {
-        return $this->pridat('sideStep', $square);
+        return $this->copy(sideStep: [...$this->sideStep, $square]);
     }
 
     /**
@@ -94,12 +94,17 @@ final class ReplayAnswers
      */
     public function predradit(self $a): self
     {
-        $pole = [];
-        foreach ($this->toArray() as $k => $v) {
-            $pole[$k] = [...$a->toArray()[$k], ...$v];
-        }
-
-        return self::zPoli($pole);
+        return new self(
+            [...$a->divingCatch, ...$this->divingCatch],
+            [...$a->bombTargets, ...$this->bombTargets],
+            [...$a->referee, ...$this->referee],
+            [...$a->rerolls, ...$this->rerolls],
+            [...$a->blockDice, ...$this->blockDice],
+            [...$a->juggernaut, ...$this->juggernaut],
+            [...$a->pilingOn, ...$this->pilingOn],
+            [...$a->wrestle, ...$this->wrestle],
+            [...$a->sideStep, ...$this->sideStep],
+        );
     }
 
     /** @return array<string, list<mixed>> */
@@ -130,8 +135,8 @@ final class ReplayAnswers
                 static fn(mixed $a): array => ['bribe' => (bool) ((array) $a)['bribe'], 'argue' => (bool) ((array) $a)['argue']],
                 (array) ($data['referee'] ?? []),
             )),
-            array_values(array_map('strval', (array) ($data['rerolls'] ?? []))),
-            array_values(array_map('intval', (array) ($data['blockDice'] ?? []))),
+            Raw::strings($data['rerolls'] ?? [], 'rerolls'),
+            Raw::ints($data['blockDice'] ?? [], 'blockDice'),
             array_values(array_map('boolval', (array) ($data['juggernaut'] ?? []))),
             array_values(array_map('boolval', (array) ($data['pilingOn'] ?? []))),
             array_values(array_map('boolval', (array) ($data['wrestle'] ?? []))),
@@ -139,17 +144,38 @@ final class ReplayAnswers
         );
     }
 
-    private function pridat(string $druh, mixed $odpoved): self
-    {
-        $pole = $this->toArray();
-        $pole[$druh][] = $odpoved;
-
-        return self::zPoli($pole);
-    }
-
-    /** @param array<string, list<mixed>> $pole */
-    private static function zPoli(array $pole): self
-    {
-        return new self(...$pole);
+    /**
+     * @param list<bool>|null $divingCatch
+     * @param list<array{x: int, y: int}>|null $bombTargets
+     * @param list<array{bribe: bool, argue: bool}>|null $referee
+     * @param list<string>|null $rerolls
+     * @param list<int>|null $blockDice
+     * @param list<bool>|null $juggernaut
+     * @param list<bool>|null $pilingOn
+     * @param list<bool>|null $wrestle
+     * @param list<array{x: int, y: int}|null>|null $sideStep
+     */
+    private function copy(
+        ?array $divingCatch = null,
+        ?array $bombTargets = null,
+        ?array $referee = null,
+        ?array $rerolls = null,
+        ?array $blockDice = null,
+        ?array $juggernaut = null,
+        ?array $pilingOn = null,
+        ?array $wrestle = null,
+        ?array $sideStep = null,
+    ): self {
+        return new self(
+            $divingCatch ?? $this->divingCatch,
+            $bombTargets ?? $this->bombTargets,
+            $referee ?? $this->referee,
+            $rerolls ?? $this->rerolls,
+            $blockDice ?? $this->blockDice,
+            $juggernaut ?? $this->juggernaut,
+            $pilingOn ?? $this->pilingOn,
+            $wrestle ?? $this->wrestle,
+            $sideStep ?? $this->sideStep,
+        );
     }
 }

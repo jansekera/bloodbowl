@@ -153,7 +153,7 @@ final class PendingBlockDTO
         return new self(
             attackerId: Raw::int($data, 'attackerId'),
             defenderId: Raw::int($data, 'defenderId'),
-            faces: array_values(array_map(fn(string $f) => BlockDiceFace::from($f), (array) $data['faces'])),
+            faces: array_map(BlockDiceFace::from(...), Raw::strings($data['faces'] ?? null, 'faces')),
             attackerChooses: (bool) $data['attackerChooses'],
             isBlitz: (bool) ($data['isBlitz'] ?? false),
             isFrenzy: (bool) ($data['isFrenzy'] ?? false),

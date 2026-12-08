@@ -16,6 +16,7 @@ use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\ValueObject\Position;
 
+/** @phpstan-import-type MoveTarget from \App\Engine\RulesEngine */
 final class GreedyAICoach implements AICoachInterface
 {
     private readonly StrengthCalculator $strCalc;
@@ -31,7 +32,7 @@ final class GreedyAICoach implements AICoachInterface
      *   `decideAction()` a na jeho zacatku se ZAHAZUJE. Uvnitr jednoho
      *   rozhodnuti se deska nemeni -- kouc nic neprovadi, jen ocenuje nabidku.
      *
-     * @var array<int, list<array<string, mixed>>>
+     * @var array<int, list<MoveTarget>>
      */
     private array $poleCache = [];
 
@@ -51,7 +52,7 @@ final class GreedyAICoach implements AICoachInterface
     /**
      * Pohybova pole hrace v aktualnim rozhodnuti. Viz `$poleCache`.
      *
-     * @return list<array<string, mixed>>
+     * @return list<MoveTarget>
      */
     private function moznaPole(GameState $state, RulesEngine $rules, int $playerId): array
     {
@@ -286,7 +287,7 @@ final class GreedyAICoach implements AICoachInterface
      *    AG 3 => 50, AG 4 => 67. Pod 50 % se pripocitava tvrda privazka --
      *    uzivatel 12.09.: "ma ho zastavit, ze je dodge hodne nebezpecny pro nej."
      *
-     * @param array<string, mixed> $target
+     * @param MoveTarget $target
      */
     private static function riskPenalty(array $target, bool $isCarrier): float
     {

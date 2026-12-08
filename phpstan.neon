@@ -1,14 +1,14 @@
 includes:
-    - phpstan-baseline.neon
+    # Baseline vyprázdněna 8.12.2026 (uživatel: „oprav i starou baseline“; 1314 → 0) — nové nálezy se opravují, žádná baseline.
     # R1–R3 (pátek, plán evidence/pravidla_a_postupy_20261205.md; zavedeno 8.12.2026): přísná pravidla (==, empty(),
-    #   in_array bez true, dynamické volání …), zastaralé API a správné asserty PHPUnit. Staré nálezy do baseline — jen ubývá.
+    #   in_array bez true, dynamické volání …), zastaralé API a správné asserty PHPUnit. Nálezy se opravují, ne potlačují.
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - vendor/phpstan/phpstan-phpunit/extension.neon
     - vendor/phpstan/phpstan-phpunit/rules.neon
 
 parameters:
-    # max (uživatel 5.12.2026: „PHPStan na nejvyšší level“); staré nálezy v phpstan-baseline.neon — opravovat postupně, baseline jen ubývá
+    # max (uživatel 5.12.2026: „PHPStan na nejvyšší level“); bez baseline od 8.12.2026
     level: max
     # R3: neinicializované vlastnosti, velikost písmen ve jménech funkcí (jako Brasty); baseline, která už nesedí, spadne
     checkUninitializedProperties: true

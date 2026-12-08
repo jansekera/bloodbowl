@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\FeatureExtractor;
+use App\ValueObject\Raw;
 use App\AI\GameLogger;
 use App\DTO\TeamStateDTO;
 use App\Enum\TeamSide;
@@ -50,7 +51,7 @@ final class GameLoggerTest extends TestCase
         self::assertIsArray($lines);
         self::assertCount(1, $lines);
 
-        $record = json_decode($lines[0], true);
+        $record = Raw::toMap(json_decode($lines[0], true), 'záznam logu');
         self::assertSame('state', $record['type']);
         self::assertArrayHasKey('features', $record);
         self::assertSame('home', $record['perspective']);
@@ -73,7 +74,7 @@ final class GameLoggerTest extends TestCase
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         self::assertIsArray($lines);
-        $record = json_decode($lines[0], true);
+        $record = Raw::toMap(json_decode($lines[0], true), 'záznam logu');
 
         self::assertSame('result', $record['type']);
         self::assertSame(2, $record['home_score']);
@@ -95,9 +96,9 @@ final class GameLoggerTest extends TestCase
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         self::assertIsArray($lines);
-        $record = json_decode($lines[0], true);
+        $record = Raw::toMap(json_decode($lines[0], true), 'záznam logu');
 
-        self::assertCount(FeatureExtractor::NUM_FEATURES, $record['features']);
+        self::assertCount(FeatureExtractor::NUM_FEATURES, Raw::arr($record, 'features'));
     }
 
     public function testOneLinePerLogStateCall(): void

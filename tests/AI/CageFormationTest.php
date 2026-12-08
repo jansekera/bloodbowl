@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\ValueObject\Raw;
 use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
@@ -73,14 +74,14 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        $dx = abs($decision['params']['x'] - 10);
-        $dy = abs($decision['params']['y'] - 7);
+        $dx = abs(Raw::int($decision['params'], 'x') - 10);
+        $dy = abs(Raw::int($decision['params'], 'y') - 7);
         self::assertTrue(
             $dx === 1 && $dy === 1,
             sprintf(
                 'kouč šel na (%d,%d) — to je hrana nebo mimo klec, ne roh',
-                $decision['params']['x'],
-                $decision['params']['y'],
+                Raw::int($decision['params'], 'x'),
+                Raw::int($decision['params'], 'y'),
             ),
         );
     }
@@ -138,7 +139,7 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        $krok = max(abs($decision['params']['x'] - 10), abs($decision['params']['y'] - 7));
+        $krok = max(abs(Raw::int($decision['params'], 'x') - 10), abs(Raw::int($decision['params'], 'y') - 7));
         // ⭐ Upřesněno uživatelem 12.09.: nejpomalejší klec nezastaví — dožene
         //    ji přes GFI, jen se aktivuje poslední, protože to je riziko.
         //    Strop je tedy MA nejpomalejšího + 2 pole na GFI.
@@ -163,7 +164,7 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        $krok = max(abs($decision['params']['x'] - 10), abs($decision['params']['y'] - 7));
+        $krok = max(abs(Raw::int($decision['params'], 'x') - 10), abs(Raw::int($decision['params'], 'y') - 7));
         self::assertGreaterThan(
             1,
             $krok,
@@ -199,14 +200,14 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        $odstup = max(abs($decision['params']['x'] - 12), abs($decision['params']['y'] - 7));
+        $odstup = max(abs(Raw::int($decision['params'], 'x') - 12), abs(Raw::int($decision['params'], 'y') - 7));
         self::assertGreaterThan(
             1,
             $odstup,
             sprintf(
                 'nosič skončil na (%d,%d), tedy vedle soupeře',
-                $decision['params']['x'],
-                $decision['params']['y'],
+                Raw::int($decision['params'], 'x'),
+                Raw::int($decision['params'], 'y'),
             ),
         );
     }
@@ -231,8 +232,8 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        self::assertSame(13, $decision['params']['x'], 'nešel pro míč');
-        self::assertSame(8, $decision['params']['y'], 'nešel pro míč');
+        self::assertSame(13, Raw::int($decision['params'], 'x'), 'nešel pro míč');
+        self::assertSame(8, Raw::int($decision['params'], 'y'), 'nešel pro míč');
     }
 
     public function testUncontestedBallIsPickedUpByTheSpecialist(): void
@@ -277,8 +278,8 @@ final class CageFormationTest extends TestCase
             $decision['params']['playerId'],
             'pro nekrytý míč šel někdo jiný než specialista',
         );
-        self::assertSame(13, $decision['params']['x']);
-        self::assertSame(7, $decision['params']['y']);
+        self::assertSame(13, Raw::int($decision['params'], 'x'));
+        self::assertSame(7, Raw::int($decision['params'], 'y'));
     }
 
     public function testRiskIsPricedByWhoTakesIt(): void
@@ -327,7 +328,7 @@ final class CageFormationTest extends TestCase
         foreach ([1, 3] as $id) {
             $b = $build->invoke($ai, $state, $rules, ActionType::MOVE, $id, TeamSide::HOME, 0.0);
             self::assertNotNull($b, "fixtura je vadná: hráč {$id} nemá postavený pohyb");
-            $skore[$id] = $b['score'];
+            $skore[$id] = Raw::toFloat(Raw::toMap($b, 'akce')['score'] ?? null, 'score');
         }
 
         self::assertLessThan(
@@ -363,14 +364,14 @@ final class CageFormationTest extends TestCase
         $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
-        $vzdalenostOdSoupere = max(abs($decision['params']['x'] - 12), abs($decision['params']['y'] - 5));
+        $vzdalenostOdSoupere = max(abs(Raw::int($decision['params'], 'x') - 12), abs(Raw::int($decision['params'], 'y') - 5));
         self::assertGreaterThan(
             1,
             $vzdalenostOdSoupere,
             sprintf(
                 'kouč zaujal roh (%d,%d), který má soupeře vedle sebe',
-                $decision['params']['x'],
-                $decision['params']['y'],
+                Raw::int($decision['params'], 'x'),
+                Raw::int($decision['params'], 'y'),
             ),
         );
     }
@@ -407,8 +408,8 @@ final class CageFormationTest extends TestCase
             $decision['params']['playerId'],
             'pro míč šel hráč s AG 2 (33 %) místo hráče s AG 4 (67 %)',
         );
-        self::assertSame(13, $decision['params']['x']);
-        self::assertSame(7, $decision['params']['y']);
+        self::assertSame(13, Raw::int($decision['params'], 'x'));
+        self::assertSame(7, Raw::int($decision['params'], 'y'));
     }
 
     public function testCarrierPicksSpaceWhereTheCageCanBeClean(): void
@@ -431,8 +432,8 @@ final class CageFormationTest extends TestCase
         self::assertSame(ActionType::MOVE, $decision['action']);
         // Žádný z rohů cílového pole nesmí mít soupeře v sousedství.
         foreach ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [$dx, $dy]) {
-            $rx = $decision['params']['x'] + $dx;
-            $ry = $decision['params']['y'] + $dy;
+            $rx = Raw::int($decision['params'], 'x') + $dx;
+            $ry = Raw::int($decision['params'], 'y') + $dy;
             foreach ([[14, 6], [14, 7], [14, 8]] as [$sx, $sy]) {
                 self::assertGreaterThan(
                     1,
@@ -441,8 +442,8 @@ final class CageFormationTest extends TestCase
                         'roh (%d,%d) cílového pole (%d,%d) má soupeře vedle sebe',
                         $rx,
                         $ry,
-                        $decision['params']['x'],
-                        $decision['params']['y'],
+                        Raw::int($decision['params'], 'x'),
+                        Raw::int($decision['params'], 'y'),
                     ),
                 );
             }

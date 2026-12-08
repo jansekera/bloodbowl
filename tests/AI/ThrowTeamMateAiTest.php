@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\CoachHeuristics;
+use App\ValueObject\Raw;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\Engine\RulesEngine;
@@ -68,8 +69,9 @@ final class ThrowTeamMateAiTest extends TestCase
         foreach ($volani as [$kouc, $metoda, $argy]) {
             $r = (new \ReflectionMethod($kouc, $metoda))->invoke($kouc, ...$argy);
             self::assertNotNull($r, $kouc::class);
+            $r = Raw::toMap($r, $kouc::class);
             self::assertSame(ActionType::THROW_TEAM_MATE, $r['action']);
-            self::assertSame(2, $r['params']['targetId']);
+            self::assertSame(2, Raw::map($r, 'params')['targetId'] ?? null);
         }
     }
 }

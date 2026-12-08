@@ -119,6 +119,77 @@ final class Raw
         return $out;
     }
 
+    public static function toFloat(mixed $v, string $what): float
+    {
+        if (is_int($v) || is_float($v)) {
+            return (float) $v;
+        }
+        if (is_string($v) && is_numeric($v)) {
+            return (float) $v;
+        }
+        throw self::invalid(sprintf('%s: čekáno číslo, je %s', $what, get_debug_type($v)));
+    }
+
+    /**
+     * Seznam čísel (váhy modelu z JSONu) — dřív `array_map('floatval', …)` z nesmyslu tiše 0.
+     *
+     * @return list<float>
+     */
+    public static function floats(mixed $v, string $what): array
+    {
+        if (is_array($v) === false) {
+            throw self::invalid(sprintf('%s: čekán seznam čísel, je %s', $what, get_debug_type($v)));
+        }
+        $out = [];
+        foreach ($v as $item) {
+            $out[] = self::toFloat($item, $what . '[]');
+        }
+        return $out;
+    }
+
+    /** @return list<list<float>> */
+    public static function floatRows(mixed $v, string $what): array
+    {
+        if (is_array($v) === false) {
+            throw self::invalid(sprintf('%s: čekána matice čísel, je %s', $what, get_debug_type($v)));
+        }
+        $out = [];
+        foreach ($v as $row) {
+            $out[] = self::floats($row, $what . '[]');
+        }
+        return $out;
+    }
+
+    /**
+     * Seznam celých čísel (id, kostky) — dřív `array_map('intval', (array) …)` z nesmyslu tiše 0.
+     *
+     * @return list<int>
+     */
+    public static function ints(mixed $v, string $what): array
+    {
+        if (is_array($v) === false) {
+            throw self::invalid(sprintf('%s: čekán seznam čísel, je %s', $what, get_debug_type($v)));
+        }
+        $out = [];
+        foreach ($v as $item) {
+            $out[] = self::toInt($item, $what . '[]');
+        }
+        return $out;
+    }
+
+    /** @return list<string> */
+    public static function strings(mixed $v, string $what): array
+    {
+        if (is_array($v) === false) {
+            throw self::invalid(sprintf('%s: čekán seznam řetězců, je %s', $what, get_debug_type($v)));
+        }
+        $out = [];
+        foreach ($v as $item) {
+            $out[] = self::toString($item, $what . '[]');
+        }
+        return $out;
+    }
+
     public static function toInt(mixed $v, string $what): int
     {
         if (is_int($v) === true) {

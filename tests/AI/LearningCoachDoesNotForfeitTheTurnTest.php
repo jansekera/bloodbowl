@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\ValueObject\Raw;
 use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
@@ -100,11 +101,12 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
                 continue;
             }
             $seenCandidate = true;
+            $score = Raw::toFloat(Raw::toMap($built, 'akce')['score'] ?? null, 'score');
             self::assertLessThan(
                 $endTurnScore,
-                $built['score'],
+                $score,
                 'fixtura je vadná: ' . $t->value . ' skóruje nad END_TURN ('
-                . $built['score'] . ' >= ' . $endTurnScore . '), vada se nemůže projevit',
+                . $score . ' >= ' . $endTurnScore . '), vada se nemůže projevit',
             );
         }
         self::assertTrue(

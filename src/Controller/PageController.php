@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\RaceRepository;
+use App\Http\Input;
 use App\Service\AuthService;
 use Twig\Environment;
 
@@ -40,8 +41,8 @@ final class PageController
 
     public function loginAction(): void
     {
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
+        $email = Input::stringOr($_POST, 'email', '');
+        $password = Input::stringOr($_POST, 'password', '');
 
         if ($this->authService->login($email, $password) === true) {
             header('Location: /');
@@ -67,9 +68,9 @@ final class PageController
 
     public function registerAction(): void
     {
-        $name = $_POST['name'] ?? '';
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
+        $name = Input::stringOr($_POST, 'name', '');
+        $email = Input::stringOr($_POST, 'email', '');
+        $password = Input::stringOr($_POST, 'password', '');
 
         try {
             $this->authService->register($name, $email, $password);
