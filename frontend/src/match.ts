@@ -1328,7 +1328,7 @@ async function initReplay(): Promise<void> {
         const events = await api.getAllEvents(matchId);
         if (events.length === 0) return;
 
-        replayControlsEl.style.display = '';
+        replayControlsEl.hidden = false;
         replayControls.setEvents(events);
         replayControls.setOnStep((event) => {
             gameLog.addEvents([event]);

@@ -10,6 +10,7 @@ export default defineConfig({
             input: {
                 main: resolve(__dirname, 'frontend/src/main.ts'),
                 match: resolve(__dirname, 'frontend/src/match.ts'),
+                confirm: resolve(__dirname, 'frontend/src/confirm.ts'),
             },
             output: {
                 entryFileNames: '[name].js',
