@@ -20,7 +20,7 @@ export class PitchGeometry {
     readonly canvasWidth: number;
     readonly canvasHeight: number;
 
-    constructor(cellSize: number = 32, paddingX: number = 40, paddingY: number = 40) {
+    constructor(cellSize = 32, paddingX = 40, paddingY = 40) {
         this.cellSize = cellSize;
         this.paddingX = paddingX;
         this.paddingY = paddingY;

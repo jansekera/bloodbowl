@@ -17,7 +17,7 @@ function mockContainer() {
 function player(id: number, teamSide: 'home' | 'away', skills: string[]): MatchPlayer {
     return {
         id, playerId: id, name: `P${id}`, number: id, positionalName: 'x',
-        stats: { movement: 6, strength: 3, agility: 3, armour: 8 } as MatchPlayer['stats'],
+        stats: { movement: 6, strength: 3, agility: 3, armour: 8 },
         skills, state: 'standing', position: { x: 5, y: 5 }, hasMoved: false, hasActed: false,
         movementRemaining: 6, teamSide,
     };
@@ -72,7 +72,7 @@ describe('ActionPanel escapes team names', () => {
     it.each([['game_over', 2], ['game_over', 0], ['play', 0]])('phase %s (home score %i)', (phase, score) => {
         const c = mockContainer();
         const panel = new ActionPanel(c as unknown as HTMLElement, vi.fn());
-        panel.update(named(phase as string, score as number), true);
+        panel.update(named(phase, score), true);
         expect(c.innerHTML).not.toContain('<img');
         expect(c.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     });

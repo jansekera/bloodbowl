@@ -64,7 +64,7 @@ export class MatchSummary {
         this.overlay.style.display = 'flex';
 
         const closeBtn = this.overlay.querySelector('.match-summary__close');
-        closeBtn?.addEventListener('click', () => this.hide());
+        closeBtn?.addEventListener('click', () => { this.hide(); });
     }
 
     hide(): void {

@@ -41,7 +41,7 @@ function init(): void {
         );
 
         // Draw ball on carrier
-        if (gameState.ball?.isHeld && gameState.ball.carrierId) {
+        if (gameState.ball.isHeld && gameState.ball.carrierId) {
             const carrier = stateManager.getPlayerById(gameState.ball.carrierId);
             if (carrier?.position) {
                 renderer.drawBallOnPlayer(carrier.position);
@@ -93,7 +93,7 @@ function init(): void {
         const selection = stateManager.getSelection();
         const player = stateManager.getPlayerAtPosition(gridPos);
 
-        if (player && player.teamSide === 'home') {
+        if (player?.teamSide === 'home') {
             // Select home player
             if (selection.selectedPlayerId === player.id) {
                 stateManager.clearSelection();
@@ -102,12 +102,13 @@ function init(): void {
                 stateManager.selectPlayer(player.id);
 
                 // Demo: highlight reachable positions
-                if (player.state === 'standing' && !player.hasMoved) {
+                const current = stateManager.getGameState();
+                if (player.state === 'standing' && !player.hasMoved && player.position && current) {
                     const reachable = getReachablePositions(
-                        player.position!,
+                        player.position,
                         player.stats.movement,
                         renderer.geometry,
-                        stateManager.getGameState()!.players,
+                        current.players,
                     );
                     stateManager.setValidTargets('move', reachable);
                 }
@@ -143,11 +144,12 @@ function getReachablePositions(
 
     const visited = new Set<string>();
     const result: { x: number; y: number }[] = [];
-    const queue: Array<{ x: number; y: number; dist: number }> = [{ ...start, dist: 0 }];
+    const queue: { x: number; y: number; dist: number }[] = [{ ...start, dist: 0 }];
     visited.add(`${start.x},${start.y}`);
 
     while (queue.length > 0) {
-        const current = queue.shift()!;
+        const current = queue.shift();
+        if (!current) break;
 
         if (current.dist > 0 && !occupied.has(`${current.x},${current.y}`)) {
             result.push({ x: current.x, y: current.y });

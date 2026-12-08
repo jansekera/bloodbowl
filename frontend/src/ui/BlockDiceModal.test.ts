@@ -30,10 +30,13 @@ function mockElement() {
         querySelectorAll(selector: string) {
             if (selector !== '.block-dice-modal__die') return [];
             // kostky bez data-index (vybira souper) maji dataset prazdny
-            return [...html.matchAll(/class="block-dice-modal__die [^"]*"( data-index="(\d+)")?/g)].map(m => ({
-                dataset: m[2] === undefined ? {} : { index: m[2] },
-                addEventListener: (_e: string, h: Handler) => dieHandlers.set(m[2] ?? 'none', h),
-            }));
+            return [...html.matchAll(/class="block-dice-modal__die [^"]*"( data-index="(\d+)")?/g)].map(m => {
+                const index = m.at(2);   // nepovinná skupina: bez data-index undefined (m[2] typ tvrdí string)
+                return {
+                    dataset: index === undefined ? {} : { index },
+                    addEventListener: (_e: string, h: Handler) => dieHandlers.set(index ?? 'none', h),
+                };
+            });
         },
         querySelector(selector: string) {
             if (selector === '.block-dice-modal__accept') {

@@ -88,10 +88,10 @@ export class BlockDiceModal {
         this.container.querySelectorAll('.block-dice-modal__die').forEach(btn => {
             const index = (btn as HTMLElement).dataset.index;
             if (index !== undefined) {
-                btn.addEventListener('click', () => choose(parseInt(index, 10)));
+                btn.addEventListener('click', () => { choose(parseInt(index, 10)); });
             }
         });
-        this.container.querySelector('.block-dice-modal__accept')?.addEventListener('click', () => choose(null));
+        this.container.querySelector('.block-dice-modal__accept')?.addEventListener('click', () => { choose(null); });
 
         // Bind reroll handlers
         this.container.querySelectorAll('.block-dice-modal__reroll').forEach(btn => {

@@ -29,8 +29,8 @@ export class ScoreBoard {
         const activeClass = (side: 'home' | 'away') =>
             state.activeTeam === side ? 'scoreboard__team--active' : '';
 
-        const weather = getWeatherDisplay(state.weather ?? 'nice');
-        const weatherIcon = this.weatherIcon(state.weather ?? 'nice');
+        const weather = getWeatherDisplay(state.weather);
+        const weatherIcon = this.weatherIcon(state.weather);
         const team = state.activeTeam === 'home' ? state.homeTeam : state.awayTeam;
 
         // Action usage indicators for active team

@@ -117,7 +117,7 @@ describe('GameStateManager', () => {
 
         const player = mgr.getPlayerAtPosition({ x: 5, y: 5 });
         expect(player).not.toBeNull();
-        expect(player!.id).toBe(1);
+        expect(player?.id).toBe(1);
     });
 
     it('returns null for empty position', () => {

@@ -6,9 +6,9 @@ export type ReplayCallback = (action: 'prev' | 'next' | 'play' | 'pause' | 'spee
 export class ReplayControls {
     private container: HTMLElement;
     private events: GameEvent[] = [];
-    private currentIndex: number = -1;
-    private isPlaying: boolean = false;
-    private speed: number = 1;
+    private currentIndex = -1;
+    private isPlaying = false;
+    private speed = 1;
     private playTimer: ReturnType<typeof setInterval> | null = null;
     private onStep: ((event: GameEvent) => void) | null = null;
 

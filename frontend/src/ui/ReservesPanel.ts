@@ -25,7 +25,7 @@ export class ReservesPanel {
     }
 
     update(state: GameState | null, isPlayerTurn: boolean): void {
-        if (!state || state.phase !== 'setup') {
+        if (state?.phase !== 'setup') {
             this.container.style.display = 'none';
             return;
         }
