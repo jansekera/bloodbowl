@@ -62,11 +62,11 @@ final class RosterValidator
     {
         $errors = [];
 
-        if (!$raceHasApothecary) {
+        if ($raceHasApothecary === false) {
             $errors[] = "This race cannot hire an apothecary";
         }
 
-        if ($teamHasApothecary) {
+        if ($teamHasApothecary === true) {
             $errors[] = "Team already has an apothecary";
         }
 

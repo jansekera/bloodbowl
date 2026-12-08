@@ -49,7 +49,7 @@ final class KickoffResolver
         //       when his team kicks off. The player MAY NOT BE SET UP IN
         //       EITHER WIDE ZONE OR ON THE LINE OF SCRIMMAGE." Puvodne stacilo
         //       byt kdekoli na hristi a stat.
-        if ($this->hasKickPlayer($state, $kickingTeamSide)) {
+        if ($this->hasKickPlayer($state, $kickingTeamSide) === true) {
             $originalD6 = $d6;
             $d6 = intdiv($d6, 2);
             $events[] = GameEvent::kickSkill(0, $originalD6, $d6);
@@ -72,7 +72,7 @@ final class KickoffResolver
         $events = array_merge($events, $kickoffTableResult['events']);
 
         // Check if ball landed in receiving half
-        if (!$landingPos->isOnPitch() || !$this->scatterCalc->isInReceivingHalf($landingPos, $receivingTeam)) {
+        if ($landingPos->isOnPitch() === false || $this->scatterCalc->isInReceivingHalf($landingPos, $receivingTeam) === false) {
             // Touchback
             $touchbackResult = $this->resolveTouchback($state, $receivingTeam);
             $events = array_merge($events, $touchbackResult['events']);
@@ -110,7 +110,7 @@ final class KickoffResolver
             naTahu: $receivingTeam,
         );
         $diverPos = $diver?->getPosition();
-        if ($diver !== null && $diverPos !== null && !$this->scatterCalc->isInReceivingHalf($diverPos, $receivingTeam)) {
+        if ($diver !== null && $diverPos !== null && $this->scatterCalc->isInReceivingHalf($diverPos, $receivingTeam) === false) {
             $events[] = GameEvent::divingCatch($diver->getId());
             $touchbackResult = $this->resolveTouchback($state, $receivingTeam);
             return ['state' => $touchbackResult['state'], 'events' => array_merge($events, $touchbackResult['events'])];
@@ -128,7 +128,7 @@ final class KickoffResolver
 
         // Míč se odrazil ven nebo za lajnu (ř. 280-282, FAQ ř. 9315-9318) — `resolveBounce` ho tam nechal.
         $ball = $state->getBall();
-        if (!$ball->isHeld() && !$this->scatterCalc->isInReceivingHalf($ball->requirePosition(), $receivingTeam)) {
+        if ($ball->isHeld() === false && $this->scatterCalc->isInReceivingHalf($ball->requirePosition(), $receivingTeam) === false) {
             $touchbackResult = $this->resolveTouchback($state, $receivingTeam);
             return ['state' => $touchbackResult['state'], 'events' => array_merge($events, $touchbackResult['events'])];
         }
@@ -572,7 +572,7 @@ final class KickoffResolver
             if ($player->getState() !== PlayerState::STANDING) {
                 continue;
             }
-            if (!$player->hasSkill(SkillName::KickOffReturn)) {
+            if ($player->hasSkill(SkillName::KickOffReturn) === false) {
                 continue;
             }
             $pos = $player->getPosition();
@@ -603,19 +603,19 @@ final class KickoffResolver
             if ($nextPos === null || $nextPos->equals($currentPos)) {
                 break;
             }
-            if (!$nextPos->isOnPitch()) {
+            if ($nextPos->isOnPitch() === false) {
                 break;
             }
             if ($state->getPlayerAtPosition($nextPos) !== null) {
                 break;
             }
             $currentPos = $nextPos;
-            if ($currentPos->equals($ballPos)) {
+            if ($currentPos->equals($ballPos) === true) {
                 break;
             }
         }
 
-        if (!$currentPos->equals($pos)) {
+        if ($currentPos->equals($pos) === false) {
             $events[] = GameEvent::kickOffReturn($bestPlayer->getId(), (string) $pos, (string) $currentPos);
             $state = $state->withPlayer($bestPlayer->withPosition($currentPos));
         }
@@ -641,7 +641,7 @@ final class KickoffResolver
     private function hasKickPlayer(GameState $state, TeamSide $side): bool
     {
         foreach ($state->getPlayersOnPitch($side) as $player) {
-            if (!$player->hasSkill(SkillName::Kick) || $player->getState() !== PlayerState::STANDING) {
+            if ($player->hasSkill(SkillName::Kick) === false || $player->getState() !== PlayerState::STANDING) {
                 continue;
             }
 
@@ -754,7 +754,7 @@ final class KickoffResolver
     {
         $fame = 0;
         foreach ($state->getPlayersOnPitch($side) as $player) {
-            if ($player->hasSkill(SkillName::FanFavourite)) {
+            if ($player->hasSkill(SkillName::FanFavourite) === true) {
                 $fame++;
             }
         }

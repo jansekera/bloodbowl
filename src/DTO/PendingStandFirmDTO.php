@@ -183,7 +183,7 @@ final class PendingStandFirmDTO
             $answers[(int) $a['playerId']] = (bool) $a['use'];
         }
         $pole = static function (mixed $p): ?Position {
-            if (!is_array($p) && !is_object($p)) {
+            if (is_array($p) === false && is_object($p) === false) {
                 return null;
             }
             $p = (array) $p;

@@ -43,12 +43,12 @@ final class Database
 
     private static function bootstrap(): void
     {
-        if (self::$bootstrapped) {
+        if (self::$bootstrapped === true) {
             return;
         }
 
         $envFile = __DIR__ . '/../.env';
-        if (file_exists($envFile)) {
+        if (file_exists($envFile) === true) {
             $dotenv = \Dotenv\Dotenv::createUnsafeImmutable(__DIR__ . '/..');
             $dotenv->safeLoad();
         }

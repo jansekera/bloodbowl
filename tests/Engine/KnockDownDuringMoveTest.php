@@ -185,7 +185,7 @@ final class KnockDownDuringMoveTest extends TestCase
         );
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        if (!in_array('leap', $types, true)) {
+        if (in_array('leap', $types, true) === false) {
             // P100: dřív markTestSkipped — rozbitá fixtura se tvářila jako přeskočený test, ne jako chyba.
             self::fail('fixtura leap nespustila -- neměří se tím nic');
         }

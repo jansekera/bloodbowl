@@ -21,7 +21,7 @@ final class AuthService
 
     public function register(string $name, string $email, string $password): Coach
     {
-        if ($this->coachRepository->emailExists($email)) {
+        if ($this->coachRepository->emailExists($email) === true) {
             throw new \RuntimeException('Email already registered');
         }
 
@@ -36,7 +36,7 @@ final class AuthService
     public function login(string $email, string $password): bool
     {
         $coach = $this->coachRepository->findByEmail($email);
-        if ($coach === null || !password_verify($password, $coach->getPasswordHash())) {
+        if ($coach === null || password_verify($password, $coach->getPasswordHash()) === false) {
             return false;
         }
 

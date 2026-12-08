@@ -92,7 +92,7 @@ final class AIIntegrationTest extends TestCase
                 $result = $resolver->resolve($state, $decision['action'], $decision['params']);
                 $state = $result->getNewState();
 
-                if ($result->isTurnover()) {
+                if ($result->isTurnover() === true) {
                     break;
                 }
             } catch (\Exception $e) {

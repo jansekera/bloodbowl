@@ -33,7 +33,7 @@ final class ThrowReroll
     public static function available(GameState $state, MatchPlayerDTO $player, bool $teamAllowed = true): array
     {
         return [
-            'pro' => $player->hasSkill(SkillName::Pro) && !$player->isProUsedThisTurn(),
+            'pro' => $player->hasSkill(SkillName::Pro) && $player->isProUsedThisTurn() === false,
             'team' => $teamAllowed && $state->getTeamState($player->getTeamSide())->canUseReroll(),
         ];
     }
@@ -121,11 +121,11 @@ final class ThrowReroll
         ?SkillName $skillZdarma = null,
     ): array {
         $smi = self::available($state, $thrower, $teamAllowed);
-        if (!$smi['pro'] && !$smi['team'] && !($skillZdarma !== null && $thrower->hasSkill($skillZdarma))) {
+        if ($smi['pro'] === false && $smi['team'] === false && ($skillZdarma !== null && $thrower->hasSkill($skillZdarma)) === false) {
             return ['state' => $state, 'thrower' => $thrower, 'ok' => false];
         }
         $res = self::reroll($dice, $state->withPlayer($thrower), $thrower, $thrower->getTeamSide(), $teamAllowed, $events, $kouc, $druh, $hod, $cil, $skillZdarma, $kam);
-        if (!$res['rerolled']) {
+        if ($res['rerolled'] === false) {
             return ['state' => $res['state'], 'thrower' => $res['thrower'], 'ok' => false];
         }
         $roll = $dice->rollD6();
@@ -146,7 +146,7 @@ final class ThrowReroll
     public static function teamReroll(DiceRollerInterface $dice, GameState $state, MatchPlayerDTO $thrower, TeamSide $side, array &$events): array
     {
         $state = $state->withTeamState($side, $state->getTeamState($side)->withRerollUsed());
-        if ($thrower->hasSkill(SkillName::Loner)) {
+        if ($thrower->hasSkill(SkillName::Loner) === true) {
             $lonerRoll = $dice->rollD6();
             $events[] = GameEvent::lonerCheck($thrower->getId(), $lonerRoll, $lonerRoll >= 4);
             if ($lonerRoll < 4) {
@@ -176,7 +176,7 @@ final class ThrowReroll
         \Closure $volba,
     ): array {
         $smi = self::available($state, $thrower, $teamAllowed);
-        if (!$smi['pro'] && !$smi['team']) {
+        if ($smi['pro'] === false && $smi['team'] === false) {
             return ['state' => $state, 'thrower' => $thrower, 'rerolled' => false];
         }
         $vybral = $volba($smi['pro'], $smi['team'], false, $state);
@@ -186,16 +186,16 @@ final class ThrowReroll
         if ($vybral === 'pro') {
             $thrower = $thrower->withProUsedThisTurn(true);
             $state = $state->withPlayer($thrower);
-            if (ProCheck::roll($dice, $thrower, $events)['allowed']) {
+            if (ProCheck::roll($dice, $thrower, $events)['allowed'] === true) {
                 return ['state' => $state, 'thrower' => $thrower, 'rerolled' => true];
             }
-            if (!$smi['team'] || $volba(false, true, true, $state) === 'decline') {
+            if ($smi['team'] === false || $volba(false, true, true, $state) === 'decline') {
                 return ['state' => $state, 'thrower' => $thrower, 'rerolled' => false];
             }
         }
         $tym = self::teamReroll($dice, $state, $thrower, $side, $events);
         $state = $tym['state'];
-        if (!$tym['ok']) {
+        if ($tym['ok'] === false) {
             return ['state' => $state, 'thrower' => $thrower, 'rerolled' => false];
         }
         // po neúspěšném Pro přehazuje týmový přehoz HOD PRO (ř. 8387), ne původní kostku

@@ -32,7 +32,7 @@ final class BallAndChainGrabTest extends TestCase
     private function fanatik(bool $grab, array $obrance = [], bool $obranceLezi = false): GameState
     {
         $skills = [SkillName::BallAndChain, SkillName::NoHands];
-        if ($grab) {
+        if ($grab === true) {
             $skills[] = SkillName::Grab;
         }
         $b = (new GameStateBuilder())

@@ -34,7 +34,7 @@ final class FollowUpPredHodyTest extends TestCase
         if ($dx < 25) {   // pole za obráncem po stranách obsazená ⇒ odtlačení rovně
             $b = $b->addPlayer(TeamSide::AWAY, $dx + 1, 6, id: 3)->addPlayer(TeamSide::AWAY, $dx + 1, 8, id: 4);
         }
-        if ($nosic) {
+        if ($nosic === true) {
             $b = $b->withBallCarried(2);
         }
 

@@ -29,10 +29,10 @@ final class ThrowTarget
         $range = PassRange::fromOffset($target->getX() - $from->getX(), $target->getY() - $from->getY());
         $vanice = $state->getWeather() === Weather::BLIZZARD;
         if ($range === null) {
-            $hailMary = $thrower->hasSkill(SkillName::HailMaryPass) && !$vanice;
+            $hailMary = $thrower->hasSkill(SkillName::HailMaryPass) && $vanice === false;
             return ['range' => null, 'hailMary' => $hailMary, 'chyba' => $hailMary ? null : 'Target is out of range'];
         }
-        if (!$range->povolenaZaPocasi($state->getWeather())) {
+        if ($range->povolenaZaPocasi($state->getWeather()) === false) {
             return ['range' => $range, 'hailMary' => false, 'chyba' => 'Blizzard: only quick or short passes can be attempted'];
         }
         return ['range' => $range, 'hailMary' => false, 'chyba' => null];
@@ -54,11 +54,11 @@ final class ThrowTarget
         for ($x = 0; $x < Position::PITCH_WIDTH; $x++) {
             for ($y = 0; $y < Position::PITCH_HEIGHT; $y++) {
                 $cil = new Position($x, $y);
-                if ($odkud->equals($cil)) {
+                if ($odkud->equals($cil) === true) {
                     continue;
                 }
                 ['range' => $range, 'hailMary' => $hailMary, 'chyba' => $chyba] = self::posud($state, $hazec, $odkud, $cil);
-                if ($chyba !== null || ($hailMary && !$sHailMary)) {
+                if ($chyba !== null || ($hailMary && $sHailMary === false)) {
                     continue;
                 }
                 $cile[] = ['x' => $x, 'y' => $y, 'range' => $range === null ? 'hail_mary' : $range->value];

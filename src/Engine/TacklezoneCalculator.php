@@ -35,10 +35,10 @@ final class TacklezoneCalculator
             if ($exceptPlayerId !== null && $enemy->getId() === $exceptPlayerId) {
                 continue;
             }
-            if (!$enemy->getState()->exertsTacklezone()) {
+            if ($enemy->getState()->exertsTacklezone() === false) {
                 continue;
             }
-            if ($enemy->hasLostTacklezones()) {
+            if ($enemy->hasLostTacklezones() === true) {
                 continue;
             }
 
@@ -75,10 +75,10 @@ final class TacklezoneCalculator
         $enemySide = $friendlySide->opponent();
 
         foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-            if (!$enemy->getState()->exertsTacklezone()) {
+            if ($enemy->getState()->exertsTacklezone() === false) {
                 continue;
             }
-            if ($enemy->hasLostTacklezones()) {
+            if ($enemy->hasLostTacklezones() === true) {
                 continue;
             }
 
@@ -100,7 +100,7 @@ final class TacklezoneCalculator
         $enemySide = $friendlySide->opponent();
 
         foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-            if (!$enemy->hasSkill(SkillName::DisturbingPresence)) {
+            if ($enemy->hasSkill(SkillName::DisturbingPresence) === false) {
                 continue;
             }
             // ⛔ OPRAVENO 15.09.2026 -- tady byl `canAct()`, tedy jen STANDING.
@@ -133,7 +133,7 @@ final class TacklezoneCalculator
         //   ⭐ "May" + doktrina "vol nejlepsi vysledek" ⇒ sila se pouzije jen
         //   tehdy, kdyz je VYSSI nez obratnost.
         $agility = $player->getStats()->getAgility();
-        if ($this->breakTackleAvailable($player)) {
+        if ($this->breakTackleAvailable($player) === true) {
             $agility = $player->getStats()->getStrength();
         }
 
@@ -154,10 +154,10 @@ final class TacklezoneCalculator
         if ($source !== null) {
             $enemySide = $player->getTeamSide()->opponent();
             foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-                if (!$enemy->hasSkill(SkillName::PrehensileTail)) {
+                if ($enemy->hasSkill(SkillName::PrehensileTail) === false) {
                     continue;
                 }
-                if ($enemy->hasLostTacklezones() || !$enemy->getState()->exertsTacklezone()) {
+                if ($enemy->hasLostTacklezones() || $enemy->getState()->exertsTacklezone() === false) {
                     continue;
                 }
                 $enemyPos = $enemy->getPosition();
@@ -168,10 +168,10 @@ final class TacklezoneCalculator
 
             // Diving Tackle: +2 from one adjacent enemy at source with the skill
             foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-                if (!$enemy->hasSkill(SkillName::DivingTackle)) {
+                if ($enemy->hasSkill(SkillName::DivingTackle) === false) {
                     continue;
                 }
-                if ($enemy->hasLostTacklezones() || !$enemy->getState()->exertsTacklezone()) {
+                if ($enemy->hasLostTacklezones() || $enemy->getState()->exertsTacklezone() === false) {
                     continue;
                 }
                 $enemyPos = $enemy->getPosition();
@@ -207,28 +207,28 @@ final class TacklezoneCalculator
         //   „Stunties that are armed with a Secret Weapon are not allowed to ignore enemy tackle zones“.
         // P321 — Swoop (ř. 8561-8564): „When a player with both the Swoop and Stunty skills dodges, they do not ignore any
         //   modifiers for enemy tackle zones on the square they are moving to“.
-        if ($player->hasSkill(SkillName::Stunty) && !$player->hasSkill(SkillName::SecretWeapon)
-            && !$player->hasSkill(SkillName::Swoop)) {
+        if ($player->hasSkill(SkillName::Stunty) && $player->hasSkill(SkillName::SecretWeapon) === false
+            && $player->hasSkill(SkillName::Swoop) === false) {
             $target -= $tzAtDest;
         }
 
         // Titchy: -1 dodge target (easier dodge, stacks with Stunty)
-        if ($player->hasSkill(SkillName::Titchy)) {
+        if ($player->hasSkill(SkillName::Titchy) === true) {
             $target--;
         }
 
         // Two Heads: -1 dodge target
-        if ($player->hasSkill(SkillName::TwoHeads)) {
+        if ($player->hasSkill(SkillName::TwoHeads) === true) {
             $target--;
         }
 
         // Titchy enemies: easier to dodge away from (-1 per Titchy enemy exerting TZ at destination)
         $enemySideForTitchy = $player->getTeamSide()->opponent();
         foreach ($state->getPlayersOnPitch($enemySideForTitchy) as $enemy) {
-            if (!$enemy->hasSkill(SkillName::Titchy)) {
+            if ($enemy->hasSkill(SkillName::Titchy) === false) {
                 continue;
             }
-            if (!$enemy->getState()->exertsTacklezone() || $enemy->hasLostTacklezones()) {
+            if ($enemy->getState()->exertsTacklezone() === false || $enemy->hasLostTacklezones()) {
                 continue;
             }
             $enemyPos = $enemy->getPosition();
@@ -249,7 +249,7 @@ final class TacklezoneCalculator
     public function breakTackleAvailable(MatchPlayerDTO $player): bool
     {
         return $player->hasSkill(SkillName::BreakTackle)
-            && !$player->isBreakTackleUsedThisTurn()
+            && $player->isBreakTackleUsedThisTurn() === false
             && $player->getStats()->getStrength() > $player->getStats()->getAgility();
     }
 }

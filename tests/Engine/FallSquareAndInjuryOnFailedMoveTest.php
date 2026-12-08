@@ -40,7 +40,7 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
         $b = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 5, 4, id: 2);
-        if ($nosic) {
+        if ($nosic === true) {
             $b->withBallCarried(1);
         }
         $s = $b->build();

@@ -36,7 +36,7 @@ final class BlitzHandler implements ActionHandlerInterface
         //   move … He may make one block during the move. The block may be made at any point during the
         //   move“ -- cil se pri ohlaseni nerika, hrac pak chodi kamkoli (MOVE) a ranu da, kdy chce
         //   (BLITZ s cilem). Kontrola pred akci (Wild Animal s +2) uz probehla v `ActionResolver`.
-        if (!isset($params['targetId'])) {
+        if (isset($params['targetId']) === false) {
             $side = $state->getPlayer($attackerId)?->getTeamSide();
             if ($side === null) {
                 throw new \InvalidArgumentException('Player not found');
@@ -104,7 +104,7 @@ final class BlitzHandler implements ActionHandlerInterface
                 'x' => $attackerPos->getX(),
                 'y' => $attackerPos->getY(),
                 'partial' => true,
-                'aiNeprehazujeVstani' => !$naDosah,
+                'aiNeprehazujeVstani' => $naDosah === false,
             ]);
             $state = $vstani->getNewState();
             $events = $vstani->getEvents();
@@ -169,7 +169,7 @@ final class BlitzHandler implements ActionHandlerInterface
             ]);
 
             // P86: před pohybem mohlo proběhnout vstání -- jeho události se při turnoveru pohybu nesmí ztratit.
-            if ($moveResult->isTurnover()) {
+            if ($moveResult->isTurnover() === true) {
                 return ActionResult::turnover($moveResult->getNewState(), array_merge($events, $moveResult->getEvents()));
             }
 
@@ -184,7 +184,7 @@ final class BlitzHandler implements ActionHandlerInterface
 
             // Na cíl se nedosáhlo -- přiblížili jsme se a končíme. Hráč si
             // NEČISTÍ `hasMoved`/`hasActed`: žádný blok už nepřijde.
-            if (!$blockPossible) {
+            if ($blockPossible === false) {
                 return ActionResult::success($state, $events);
             }
 
@@ -230,7 +230,7 @@ final class BlitzHandler implements ActionHandlerInterface
 
         $events = array_merge($events, $blockResult->getEvents());
 
-        if ($blockResult->isTurnover()) {
+        if ($blockResult->isTurnover() === true) {
             return ActionResult::turnover($blockResult->getNewState(), $events);
         }
 
@@ -248,7 +248,7 @@ final class BlitzHandler implements ActionHandlerInterface
     {
         $hrac = $state->getPlayer($attackerId);
         $pole = $hrac?->getPosition();
-        if ($hrac === null || $pole === null || $hrac->getState() !== PlayerState::PRONE || !$hrac->isRooted()) {
+        if ($hrac === null || $pole === null || $hrac->getState() !== PlayerState::PRONE || $hrac->isRooted() === false) {
             return null;
         }
         $side = $hrac->getTeamSide();

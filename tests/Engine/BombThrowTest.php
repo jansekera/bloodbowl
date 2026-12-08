@@ -238,7 +238,7 @@ final class BombThrowTest extends TestCase
     private function hazec(array $skills = [], int $rerolls = 2, bool $used = false): \App\DTO\GameState
     {
         $team = \App\DTO\TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, $rerolls);
-        if ($used) {
+        if ($used === true) {
             $team = $team->withRerollUsed();
         }
 
@@ -421,7 +421,7 @@ final class BombThrowTest extends TestCase
             ->addPlayer(TeamSide::AWAY, $cilX, 7, id: 12)
             ->withHomeTeam(\App\DTO\TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 0))
             ->withBallOffPitch();
-        if ($zachycujici) {
+        if ($zachycujici === true) {
             $b = $b->addPlayer(TeamSide::AWAY, $zx, $zy, id: 13);
         }
         return $b->build();

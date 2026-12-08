@@ -78,13 +78,13 @@ final class PendingRerollDTO
      */
     public function assertChoice(string $choice): void
     {
-        if ($choice === 'pro' && !$this->proAvailable) {
+        if ($choice === 'pro' && $this->proAvailable === false) {
             throw new \InvalidArgumentException('Pro not available');
         }
-        if ($choice === 'team_reroll' && !$this->teamRerollAvailable) {
+        if ($choice === 'team_reroll' && $this->teamRerollAvailable === false) {
             throw new \InvalidArgumentException('Team reroll not available');
         }
-        if (!in_array($choice, ['pro', 'team_reroll', 'decline'], true)) {
+        if (in_array($choice, ['pro', 'team_reroll', 'decline'], true) === false) {
             throw new \InvalidArgumentException("Invalid reroll choice: {$choice}");
         }
     }

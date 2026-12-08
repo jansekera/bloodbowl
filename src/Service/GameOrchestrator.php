@@ -59,7 +59,7 @@ final class GameOrchestrator
         // Enable interactive blocks for human players (přehozy: `setHumanSides`, P294)
         $aiTeam = $state->getAiTeam();
         $isHumanTurn = $aiTeam === null || $state->getActiveTeam() !== $aiTeam;
-        if ($isHumanTurn) {
+        if ($isHumanTurn === true) {
             $resolver->setInteractiveBlocks(true);
         }
         // P206 (b): o lékárníkovi se ptá kouč-člověk — i když se jeho hráč zranil v tahu soupeře
@@ -85,7 +85,7 @@ final class GameOrchestrator
         }
 
         // Handle turnover → END_TURN
-        if ($result->isTurnover()) {
+        if ($result->isTurnover() === true) {
             $endTurnResult = $resolver->resolve($newState, ActionType::END_TURN, []);
             $newState = $endTurnResult->getNewState();
             $allEvents = array_merge($allEvents, $endTurnResult->getEvents());
@@ -114,7 +114,7 @@ final class GameOrchestrator
         // AI auto-play for setup
         $aiTeam = $newState->getAiTeam();
         if ($aiTeam !== null && $newState->getActiveTeam() === $aiTeam && $newState->getPhase()->isSetup()
-            && !$newState->hasPendingReplayQuestion()) {
+            && $newState->hasPendingReplayQuestion() === false) {
             $newState = $this->aiCoach->setupFormation($newState, $aiTeam);
             $setupResult = $resolver->resolve($newState, ActionType::END_SETUP, []);
             $newState = $setupResult->getNewState();
@@ -125,7 +125,7 @@ final class GameOrchestrator
         //   ve výkopu po END_SETUP AI; AI by jinak volbu odpověděla sama nebo ukončila tah)
         if ($aiTeam !== null && $newState->getActiveTeam() === $aiTeam && $newState->getPhase()->isPlayable()
             && $newState->getPendingApothecary() === null && $newState->getPendingStandFirm() === null
-            && !$newState->hasPendingReplayQuestion()) {
+            && $newState->hasPendingReplayQuestion() === false) {
             $aiTurnService = new AITurnService($this->aiCoach, $this->rulesEngine, $lide);
             if ($this->gameLogger !== null) {
                 $aiTurnService->setGameLogger($this->gameLogger);

@@ -28,7 +28,7 @@ final class PageController
 
     public function loginPage(): void
     {
-        if ($this->authService->isLoggedIn()) {
+        if ($this->authService->isLoggedIn() === true) {
             header('Location: /');
             return;
         }
@@ -43,7 +43,7 @@ final class PageController
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
 
-        if ($this->authService->login($email, $password)) {
+        if ($this->authService->login($email, $password) === true) {
             header('Location: /');
         } else {
             echo $this->twig->render('login.html.twig', [
@@ -55,7 +55,7 @@ final class PageController
 
     public function registerPage(): void
     {
-        if ($this->authService->isLoggedIn()) {
+        if ($this->authService->isLoggedIn() === true) {
             header('Location: /');
             return;
         }

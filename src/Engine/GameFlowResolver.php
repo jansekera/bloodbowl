@@ -47,7 +47,7 @@ final class GameFlowResolver
     public function checkTouchdown(GameState $state): ?TeamSide
     {
         $ball = $state->getBall();
-        if (!$ball->isHeld()) {
+        if ($ball->isHeld() === false) {
             return null;
         }
 
@@ -101,7 +101,7 @@ final class GameFlowResolver
     public function resolvePostTouchdown(GameState $state): array
     {
         // Check if we have remaining turns
-        if (!$this->hasRemainingTurns($state)) {
+        if ($this->hasRemainingTurns($state) === false) {
             if ($state->getHalf() >= 2) {
                 $state = $state->withPhase(GamePhase::GAME_OVER);
                 return ['state' => $state, 'events' => [
@@ -171,7 +171,7 @@ final class GameFlowResolver
         }
 
         foreach ($state->getPlayers() as $player) {
-            if (!$player->getState()->isOnPitch()) {
+            if ($player->getState()->isOnPitch() === false) {
                 continue;
             }
             if ($this->dice->rollD6() !== 1) {
@@ -206,7 +206,7 @@ final class GameFlowResolver
             $success = $roll >= 4;
             $events[] = GameEvent::koRecovery($player->getId(), $roll, $success);
 
-            if ($success) {
+            if ($success === true) {
                 // Hrac se vraci do rezerv (OFF_PITCH, pripraven k rozestaveni)
                 $state = $state->withPlayer(
                     $player->withState(PlayerState::OFF_PITCH)->withPosition(null),
@@ -284,7 +284,7 @@ final class GameFlowResolver
                 $player = $player->withMovedThisTurn(false)->withPlayedThisDrive(false);
                 $state = $state->withPlayer($player);
             }
-            if ($player->getState()->isOnPitch()) {
+            if ($player->getState()->isOnPitch() === true) {
                 $state = $state->withPlayer(
                     $player
                         ->withState(PlayerState::OFF_PITCH)
@@ -320,7 +320,7 @@ final class GameFlowResolver
             $jesteVeHre = $stav->isOnPitch() || $stav === PlayerState::KO || $stav === PlayerState::OFF_PITCH;
             if ($player->hasSkill(SkillName::SecretWeapon) && $hral && $jesteVeHre) {
                 // P291: hráče kouče-člověka rozhodčí vyřídí až po jeho odpovědi (před setupem dalšího drive)
-                if ($this->coach->decides($player->getTeamSide())) {
+                if ($this->coach->decides($player->getTeamSide()) === true) {
                     $fronta[] = $player->getId();
                     continue;
                 }
@@ -381,12 +381,12 @@ final class GameFlowResolver
             $hasLeader = false;
             foreach ($state->getPlayers() as $player) {
                 if ($player->getTeamSide() === $side && $player->hasSkill(SkillName::Leader)
-                    && !in_array($player->getState(), [PlayerState::INJURED, PlayerState::EJECTED], true)) {
+                    && in_array($player->getState(), [PlayerState::INJURED, PlayerState::EJECTED], true) === false) {
                     $hasLeader = true;
                     break;
                 }
             }
-            if ($hasLeader) {
+            if ($hasLeader === true) {
                 $teamState = $state->getTeamState($side);
                 $state = $state->withTeamState($side, $teamState->withRerolls($teamState->getRerolls() + 1));
                 $events[] = GameEvent::leaderBonus($teamState->getName());
