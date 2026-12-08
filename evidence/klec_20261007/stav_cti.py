@@ -1,5 +1,8 @@
 # Měřidlo pravidla „nosič po našem tahu: v kleci, nebo mimo dosah, nebo TD – nic čtvrtého“.  stav_cti.py soubor.pkl [...]
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 for f in sys.argv[1:]:
     R=pickle.load(open(f,"rb")); V=collections.Counter(r["vysl"] for r in R)
     print(f"=== {f}: poločasů {len(R)} · TD {V['TD']} · soupeř první {V['TD soupeře']}")

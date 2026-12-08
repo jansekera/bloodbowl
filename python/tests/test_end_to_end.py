@@ -12,7 +12,6 @@ import tempfile
 from pathlib import Path
 
 import pytest
-
 from blood_bowl.cli_runner import CLIRunner
 from blood_bowl.features import NUM_FEATURES
 from blood_bowl.trainer import LinearTrainer

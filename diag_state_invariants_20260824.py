@@ -13,7 +13,12 @@ g0040 -- "an entire second half of 108 moves, 19 blocks, three fouls and a
 casualty, played WITHOUT A BALL", protože výkop dopadl na hráče, ten ho
 neudržel, a míč zůstal mimo hřiště na (-1,-1). Našlo se to náhodou, 1 ze 120.
 """
-import gzip, json, glob, os, sys, collections
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
 from multiprocessing import Pool
 
 ON_PITCH = (0, 1, 2)   # STANDING, PRONE, STUNNED

@@ -13,8 +13,10 @@ a otázka zní: **je vzdálenost k endzoně vůbec někdy větší než M(t)?**
 Tedy: prohráváme drivy ROZVRHEM (nebylo to stihnutelné), nebo VYUŽITÍM
 (stihnutelné bylo, ale nejeli jsme)?
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -34,7 +36,6 @@ def main():
         ours = next((s for s, v in side_of.items() if v == "dwarf"), None)
         if ours is None:
             continue
-        theirs = "away" if ours == "home" else "home"
         fwd = 1 if ours == "home" else -1
         endzone = 25 if fwd == 1 else 0
         logs = r["turn_logs"]

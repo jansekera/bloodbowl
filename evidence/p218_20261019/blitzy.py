@@ -4,7 +4,11 @@
 #   cíl = nosič míče soupeře? · cíl sražen · blitzující sražen už v našem tahu · turnover v tahu ·
 #   blitzující na konci tahu stojí vedle stojícího soupeře (kontakt) · blitzující sražen v příštím tahu soupeře.
 # blitzy.py KOREN vystup.pkl [semínek]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 SOUPERI = ["dwarf", "orc", "human"]
 sys.path.insert(0, KOREN)

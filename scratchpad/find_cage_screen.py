@@ -1,4 +1,7 @@
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import defaultdict
 
 DATA = '/home/jenda/claude/blood-bowl/corpus_baseline_20260819_data'

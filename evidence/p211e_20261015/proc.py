@@ -3,7 +3,12 @@
 # beze změny (main 2d76f8db+). Za každého takového hráče: začal v kontaktu? co v tahu dělal (makra),
 # turnover v tahu? nese míč? Zápasy jako P211 (skaveni, lesní elfové × trpaslíci/orkové/lidé).
 # proc.py KOREN vystup.pkl [semínek]
-import sys, os, pickle, multiprocessing as mp, collections as C
+import collections as C
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 NASI = ["skaven", "wood-elf"]; SOUPERI = ["dwarf", "orc", "human"]
 sys.path.insert(0, KOREN)
@@ -26,7 +31,6 @@ def hra(a):
         nas = s.active_team == my
         if nas:
             start = {p.id: (kt._stoji(p) and v_tz(s, p)) for p in kt.hraci(s) if agil(p)}
-            nosic0 = s.ball.carrier_id if s.ball.is_held else -1
         kroky, po, _ = kt.plan_tahu(s, ai="macro_mcts", seed=50000 + 100 * g + tah)
         if nas:
             to = any(k["turnover"] for k in kroky)

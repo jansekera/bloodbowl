@@ -30,8 +30,7 @@ PROJECT_ROOT = str(Path(__file__).parent.parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from run_iteration import (_RACES, _benchmark_game, _gate_game,
-                           _race_guard_verdict)
+from run_iteration import _RACES, _benchmark_game, _gate_game, _race_guard_verdict
 
 
 class _FakeResult:

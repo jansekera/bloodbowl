@@ -12,7 +12,10 @@ posledního kola. Pokud σ spadne, je původní síla z velké části selekce.
 H3: Pearson korelace per-drive agregátů + per-turn korelace uvnitř kol.
 Bootstrap po HRÁCH (kola v téže hře nejsou nezávislá).
 """
-import json, math, random, sys
+import json
+import math
+import random
+import sys
 from collections import defaultdict
 
 random.seed(7)

@@ -8,17 +8,20 @@ zápasů podle toho, KDO nedal.
 z prvních čtyř hráčů a u všech ras vyjde "Lineman". Na hlavní otázku to nemá
 vliv, ale číslo v tom sloupci se NESMÍ číst.
 """
-import sys, glob, json, gzip
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0,'/home/jan/claude/bloodbowl')
 import diag_rules_checks_20260812 as R
+
 st=Counter(); byopp={}
 for path in sorted(glob.glob('corpus_baseline_20260819_data/*.json.gz')):
     r=R.load(path)
     L=r["turn_logs"]
     if not L: continue
     first=L[0]
-    def names(s): return " ".join(p["name"] for p in first[f"{s}_players"][:4])
+    def names(s, first=first): return " ".join(p["name"] for p in first[f"{s}_players"][:4])
     ours = "home" if ("Longbeard" in names("home") or "Troll Slayer" in names("home")) else (
            "home" if False else ("away" if ("Longbeard" in names("away") or "Troll Slayer" in names("away")) else None))
     if ours is None: continue

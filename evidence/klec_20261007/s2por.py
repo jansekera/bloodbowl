@@ -1,4 +1,7 @@
-import sys, pickle, collections
+import pickle
+import sys
+
+
 def rohy_pred(r):
     b=r["pred"]; return sum(1 for (dx,dy) in ((-1,-1),(1,-1),(-1,1),(1,1)) if b[3+dy][3+dx]=="o")
 for f in sys.argv[1:]:

@@ -1,6 +1,9 @@
 # Pozitivní kontrola P220 (27.10.2026): kolikrát P220 ve skutečně hraném tahu zastavil přesun agilního hráče.
 # Táž sada a semínka jako mereni.py, jen rameno "vse" (maska 0), bez odpovědi soupeře navíc.
-import sys, os, multiprocessing as mp
+import multiprocessing as mp
+import os
+import sys
+
 KOREN = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 sys.path.insert(0, KOREN)
 NASI = ["wood-elf", "skaven"]; SOUPERI = ["dwarf", "orc", "human"]

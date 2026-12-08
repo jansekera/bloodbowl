@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Křížový korpus 21.-22.08.: rasa proti rase. Čte jen to, co je v záznamu."""
-import gzip, json, glob, os, sys, collections
+import collections
+import glob
+import gzip
+import json
+import os
 from multiprocessing import Pool
 
 ROOT = 'crosses_20260821_data'

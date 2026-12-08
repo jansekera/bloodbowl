@@ -1,5 +1,8 @@
 # Kde končí útočný poločas bez TD. diag.py KOŘEN vystup.pkl [rasa=dwarf] [semínek=40]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import pickle
+import sys
+
 KOREN=sys.argv[1]; VYST=sys.argv[2]; RASA=sys.argv[3] if len(sys.argv)>3 else "dwarf"; N=int(sys.argv[4]) if len(sys.argv)>4 else 40
 RASY=["dwarf","wood-elf","skaven","orc","human"]
 sys.path.insert(0,KOREN)

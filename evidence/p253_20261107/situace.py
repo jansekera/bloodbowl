@@ -4,7 +4,11 @@
 # (stejné semínko). Ramena: vse · bez (P253 vypnuto). P247 (přehoz nepřesné přihrávky v enginu) vypínač nemá — platí v obou.
 # Měří se: TD náš v našem tahu, míč u nás po našem tahu / po tahu soupeře, turnover, TD soupeře, přihrávka zahrána,
 # čítače P253 (pozitivní kontrola: nabídka jen díky přehozům, nabídka vyřazena kvůli přednosti).
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 2
 NASI = os.environ.get("NASI", "skaven,woodelf,human").split(","); SOUPERI = ["orc", "human", "dwarf"]

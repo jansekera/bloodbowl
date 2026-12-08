@@ -29,8 +29,8 @@ N=150 result, 45.5% draws (n=145) -- this session's fresh baseline
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -75,5 +75,5 @@ total = wins + draws + losses
 print(f"\n=== MIRROR gate champion vs champion  fpu-children0-fix  n={total} (of {N} requested) ===", flush=True)
 print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
       f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-print(f"  Compare to pre-fix reference (diag_halfclock_fix_150, N=150): "
-      f"45.5% draws, 29.0% home win, 25.5% home loss (n=145).", flush=True)
+print("  Compare to pre-fix reference (diag_halfclock_fix_150, N=150): "
+      "45.5% draws, 29.0% home win, 25.5% home loss (n=145).", flush=True)

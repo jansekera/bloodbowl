@@ -20,7 +20,12 @@ hned ten sám tah, co seberou míč."* Stačí blitz + příjemce už stojící 
 Dolní mez by chtěla simulaci; tahle horní mez stačí na otázku, jestli se tím
 má plánovač vůbec zabývat.
 """
-import gzip, json, glob, os, sys, collections
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
 from multiprocessing import Pool
 
 W, H = 26, 15

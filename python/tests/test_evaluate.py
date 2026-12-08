@@ -2,12 +2,11 @@
 import csv
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import pytest
-
+from blood_bowl.cli_runner import MatchResult, TournamentResult
 from blood_bowl.evaluate import evaluate_agent
-from blood_bowl.cli_runner import TournamentResult, MatchResult
 
 
 class TestEvaluateAgent:
@@ -45,10 +44,7 @@ class TestEvaluateAgent:
 class TestPlotTraining:
     def test_creates_png_file(self):
         """plot_training should create a PNG file."""
-        try:
-            import matplotlib
-        except ImportError:
-            pytest.skip('matplotlib not installed')
+        pytest.importorskip('matplotlib')
 
         from blood_bowl.visualize import plot_training
 

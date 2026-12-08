@@ -8,11 +8,21 @@ Výstup: JSONL, jeden řádek na hru:
    def_drives:[{outcome}]}
 Definice drivů a kategorií jsou importované, ne opsané.
 """
-import sys, glob, json, gzip
+import glob
+import json
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 from diag_drive_failure_20260811 import (
-    load_game, build_id_map, split_drives, holder_side, td_scorer_side,
-    receiving_side, is_bug_drive, analyze_receiving_drive)
+    analyze_receiving_drive,
+    build_id_map,
+    holder_side,
+    is_bug_drive,
+    load_game,
+    receiving_side,
+    split_drives,
+    td_scorer_side,
+)
 
 DATA = sys.argv[1]
 OUT = sys.argv[2]

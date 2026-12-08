@@ -1,6 +1,9 @@
 # Blitz do kostek, kde volí obránce: pozná se jen tehdy, když zvolená stěna je pro útočníka HORŠÍ než jiná
 # hozená (útočník by ji nevybral). Shodné kostky (např. 0,0) nerozliší ⇒ jde o dolní odhad.
-import sys, pickle, collections
+import collections
+import pickle
+import sys
+
 Z = pickle.load(open(sys.argv[1], "rb"))
 def cena(f, z):   # jak dobrá je stěna pro útočníka
     a, d = z.get("blitzer_skilly", []), z.get("cil_skilly", [])

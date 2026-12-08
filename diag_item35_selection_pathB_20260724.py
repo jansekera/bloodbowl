@@ -24,8 +24,7 @@ import sys
 from multiprocessing import Pool
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
-from run_iteration import (_gate_game, _imap_watchdog, _pool_init, TV,
-                            GATE_VF_BLEND)
+from run_iteration import GATE_VF_BLEND, TV, _gate_game, _imap_watchdog, _pool_init
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 150
 MCTS_ITERATIONS = 100
@@ -71,9 +70,9 @@ tb_total = tb_w + tb_d + tb_l
 az_wr = 100 * (az_w + 0.5 * az_d) / az_total
 tb_wr = 100 * (tb_w + 0.5 * tb_d) / tb_total
 
-print(f"\n=== Path B result ===", flush=True)
+print("\n=== Path B result ===", flush=True)
 print(f"az_train  vs frozen: {az_w}W {az_d}D {az_l}L -> {az_wr:.1f}% WR (n={az_total})", flush=True)
 print(f"train_best vs frozen: {tb_w}W {tb_d}D {tb_l}L -> {tb_wr:.1f}% WR (n={tb_total})", flush=True)
 print(f"Path B picks: {'az_train' if az_wr >= tb_wr else 'train_best'} "
       f"(delta {abs(az_wr - tb_wr):.1f}pp)", flush=True)
-print(f"For comparison: vs-random filter picked az_train (94.5% > 93.0%, 1.5pp gap).", flush=True)
+print("For comparison: vs-random filter picked az_train (94.5% > 93.0%, 1.5pp gap).", flush=True)

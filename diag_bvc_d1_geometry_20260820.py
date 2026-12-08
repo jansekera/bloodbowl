@@ -6,8 +6,10 @@ do hloubky 1-2 pole (|dy|<=1) stojí další naše tělo.
 Otázka: vyskytuje se to v korpusu aspoň náhodou?  Jmenovatel = obranná kola
 se stojícím soupeřovým nosičem (týž jako diag_basing_vs_columns).
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

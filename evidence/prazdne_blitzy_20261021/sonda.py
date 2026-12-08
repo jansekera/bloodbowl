@@ -4,7 +4,11 @@
 # (Stand Firm · oboustranný pád s Block · Wrestle · pád blitzujícího · turnover před blokem · jiné).
 # Stejné nastavení her jako diag.py P220 (elfové + skaveni × trpaslík/ork/člověk, útok i obrana), jen jedno
 # rameno: aktuální main (P219 odstraněn).
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 NASI = ["wood-elf", "skaven"]; SOUPERI = ["dwarf", "orc", "human"]
 SKILLY = ["Block", "Dodge", "StandFirm", "Wrestle", "SideStep", "Tackle", "Frenzy", "Juggernaut",

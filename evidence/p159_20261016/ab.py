@@ -4,7 +4,12 @@
 # a počty POKUSŮ o riskantní hody (každá událost se "success") podle typu — rozliší "méně pokusů" od "menší neúspěšnosti".
 # Navíc počet aktivací (maker) za tah: kdyby AI jen méně hrála, klesne i tohle.
 # ab.py KOREN vystup.pkl [semínek]  ·  RISK=1 v prostředí = odklad zapnutý (risk_deferral), jinak vypnutý
-import sys, os, pickle, time, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 12
 RISK = {"DODGE", "GFI", "PICKUP", "CATCH", "PASS", "HAND_OFF", "LEAP", "INTERCEPTION", "FOUL", "THROW_TEAMMATE", "STAND_UP"}
 NASI = ["skaven", "wood-elf"]; SOUPERI = ["dwarf", "orc", "human"]

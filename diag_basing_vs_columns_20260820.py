@@ -19,8 +19,10 @@ Krok 4: díra pevných Y {3,5,7,9,11}: nosič na křídle (y 0-1 / 13-14).
 ⚠️ Vše je KORELACE na korpusu, kde engine ani L, ani sloupce cíleně nehraje
 (audit macro_actions.cpp 20.08.) — kategorie vznikají náhodou.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter, defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

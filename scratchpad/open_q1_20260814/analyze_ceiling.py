@@ -15,8 +15,10 @@ Scénáře (vždy Δchess = nový − současný, po hrách, s bootstrapem po hr
   S_def   : obranné drivy „soupeř TD" se změní na „bez TD" (obranný protějšek)
 Citlivost: Δchess na 1 konvertovaný drive v každém scénáři.
 """
-import json, random, sys
-from collections import Counter, defaultdict
+import json
+import random
+import sys
+from collections import Counter
 
 GAMES = [json.loads(l) for l in open(sys.argv[1])]
 random.seed(42)

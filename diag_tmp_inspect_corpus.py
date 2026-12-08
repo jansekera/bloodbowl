@@ -1,4 +1,6 @@
-import gzip, json
+import gzip
+import json
+
 g = json.load(gzip.open("blitzlanding_replic_20260825_corpus_data/g0000.json.gz"))
 print(list(g.keys()))
 t = g["turn_logs"][5]

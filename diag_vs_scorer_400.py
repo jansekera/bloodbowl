@@ -5,6 +5,7 @@ If it wins comfortably vs greedy, the 0-0 collapse is a same-search mirror artif
 (deprioritize panic). If greedy scores freely and champion can't answer -> genuine defect.
 """
 import sys
+
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from blood_bowl.cpp_runner import CPPRunner
 
@@ -24,4 +25,4 @@ for opp in ("greedy", "random"):
     print(f"\n=== champion(macro_mcts) vs {opp}  n={n} ===")
     print(f"home win : {homew}/{n} = {100*homew/n:.0f}%   draws {draws}/{n}")
     print(f"home TD/g: {home_td:.2f}   AWAY(conceded) TD/g: {away_td:.2f}")
-    print(f"  PASS(defends): home win >=70% AND away TD/g < 1.0")
+    print("  PASS(defends): home win >=70% AND away TD/g < 1.0")

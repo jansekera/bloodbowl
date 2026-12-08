@@ -10,8 +10,10 @@ Otázka P5: nosič, který NENÍ Runner, a vedle stojí volný Runner -- předá
 míč? Runner nese 3,41 pole/kolo, Longbeard 1,50 (11.08.), takže je to výměna
 nosiče, ne postup.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -35,7 +37,7 @@ def run(paths, race="dwarf"):
             continue
         st["her"] += 1
         logs = r["turn_logs"]
-        for i, S in enumerate(logs):
+        for _i, S in enumerate(logs):
             if S["active_team"] != ours:
                 continue
             st["našich kol"] += 1

@@ -7,8 +7,10 @@ PROJECT_ROOT = Path(__file__).parent.resolve()
 sys.path.insert(0, str(PROJECT_ROOT / 'engine' / 'build'))
 sys.path.insert(0, str(PROJECT_ROOT / 'python'))
 
-import bb_engine
 from multiprocessing import Pool
+
+import bb_engine
+
 
 def run_one(seed):
     races = ['human', 'orc', 'skaven', 'dwarf', 'wood-elf']

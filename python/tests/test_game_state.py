@@ -1,7 +1,5 @@
 """Tests for the game state data classes."""
-import json
-import pytest
-from blood_bowl.game_state import GameState, MatchPlayer, TeamState, BallState, Position
+from blood_bowl.game_state import GameState, Position
 
 
 def make_sample_state():

@@ -20,7 +20,13 @@
 #    se běh po odpojení dá navázat (semafory `AB_DONE` / `OK` tomu nasvědčují,
 #    ale ověřeno to není), a jak se mezi sezeními přenese `.so` a korpus.
 # ============================================================================
-import argparse, os, re, shutil, subprocess, sys, time
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BIN  = os.path.join(ROOT, 'diag_f1_cage_advance')

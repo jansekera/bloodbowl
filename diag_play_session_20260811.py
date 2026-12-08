@@ -1,4 +1,8 @@
-import gzip,json,os,sys
+import gzip
+import json
+import os
+import sys
+
 ST="/tmp/play_state.json"
 def load_init():
     r=json.load(gzip.open("diag_replay_mine_20260811b_data/g0000.json.gz","rt"))

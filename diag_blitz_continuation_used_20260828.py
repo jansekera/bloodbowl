@@ -14,7 +14,11 @@ ze snímku na začátku kola platí.
 
 Spouští se PÁROVĚ na dva korpusy se stejnými seedy: rameno ZAP vs VYP.
 """
-import gzip, json, glob, collections, sys
+import collections
+import glob
+import gzip
+import json
+import sys
 from multiprocessing import Pool
 
 DIRS = [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]
@@ -49,7 +53,6 @@ def one(path):
         blocked_at = {}                    # id -> pozice v okamziku bloku
         blocked_target = {}                # id -> id obrance
         moved_after = collections.Counter()
-        followup_sq = {}                   # id -> UVOLNENE pole obrance
         # ⛔ JMENOVATEL. Follow-up existuje JEN tam, kde obrance pole opravdu
         # uvolnil -- tedy po PUSH. Puvodni verze delila vsemi bloky, takze
         # "odmitnuto v 99 %" bylo ve skutecnosti "v 99 % nebylo co odmitnout".

@@ -7,11 +7,13 @@ Zbývá tvar: zákaz („ani jeden"), nebo rozpočet („čím míň, tím líp"
 Bere se DRIVE (jen plné, >=7 našich kol -- stejný filtr jako σ-tabulka),
 koš = průměrný počet špinavých rohů na kolo, hodnota = podíl drivů s TD.
 """
-import sys, glob, math
+import glob
+import sys
 from collections import defaultdict
+
 sys.path.insert(0, '/home/jan/claude/bloodbowl')
-from diag_rules_checks_20260812 import load, players, threatens, adj, STANDING
-from diag_drive_failure_20260811 import td_scorer_side, build_id_map
+from diag_drive_failure_20260811 import build_id_map, td_scorer_side
+from diag_rules_checks_20260812 import STANDING, adj, load, players, threatens
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     '/home/jan/claude/bloodbowl/corpus_baseline_20260817_data'

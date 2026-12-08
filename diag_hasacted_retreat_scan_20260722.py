@@ -16,10 +16,9 @@ For every BLOCK event where the attacker's target is NOT knocked down
 Quantifies how often a blitzer/blocker is left stranded adjacent with no
 retreat, and whether it was actually exploited next turn.
 """
+import glob
 import gzip
 import json
-import glob
-from collections import Counter
 
 files = sorted(glob.glob("diag_replay_mine_20260721_data/g*.json.gz"))
 

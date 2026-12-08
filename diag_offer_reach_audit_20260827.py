@@ -38,7 +38,6 @@ Použití: nice -n 19 python3 diag_offer_reach_audit_20260827.py [korpus] [N_her
 import glob
 import gzip
 import json
-import math
 import sys
 import time
 from collections import Counter, deque
@@ -348,7 +347,7 @@ def main():
                 else:
                     R[("KOLA", "_…z toho v obraně")] += 1
 
-            def fresh():
+            def fresh(mine=mine, opp_race=opp_race, theirs=theirs):
                 m = clone(mine)
                 th = clone(theirs)
                 return Board(m, th, "dwarf", opp_race), m, th
@@ -358,7 +357,7 @@ def main():
                 b, m, th = fresh()
                 c = next(p for p in m if p["has_ball"])
                 d = abs(c["x"] - ez)
-                ideal = b.bfs((c["x"], c["y"]), c["ma"] + 2, lambda x, y: x == ez)
+                ideal = b.bfs((c["x"], c["y"]), c["ma"] + 2, lambda x, y, ez=ez: x == ez)
                 by = score_route_y(b, c, ez, dx)
                 res, pos, st, dg = b.walk(c, (ez, by), c["ma"], 14, stop_x=ez)
                 R[("SCORE", "nabídnuto")] += 1
@@ -427,7 +426,7 @@ def main():
                             if dg > 0:
                                 R[("HAND_OFF_SCORE", "_nosič cestou opouští TZ (dodge)")] += 1
                     if ok:
-                        ideal = b.bfs((tm["x"], tm["y"]), tm["ma"] + 2, lambda x, y: x == ez)
+                        ideal = b.bfs((tm["x"], tm["y"]), tm["ma"] + 2, lambda x, y, ez=ez: x == ez)
                         res, pos, st, dg = b.walk(tm, (ez, tm["y"]), tm["ma"], 14, stop_x=ez)
                         if res == "arrived":
                             R[("HAND_OFF_SCORE", "dojde (příjemce do endzóny)")] += 1
@@ -465,7 +464,7 @@ def main():
                     else:
                         b, m, th = fresh()
                         tm = next(p for p in m if p["id"] == best["id"])
-                        ideal = b.bfs((tm["x"], tm["y"]), tm["ma"] + 2, lambda x, y: x == ez)
+                        ideal = b.bfs((tm["x"], tm["y"]), tm["ma"] + 2, lambda x, y, ez=ez: x == ez)
                         res, pos, st, dg = b.walk(tm, (ez, tm["y"]), tm["ma"], 14, stop_x=ez)
                         if res == "arrived":
                             R[("PASS_SCORE", "dojde (příjemce do endzóny)")] += 1
@@ -519,7 +518,7 @@ def main():
                                 R[("CHAIN_SCORE", f"NEDOJDE: relay neskončí vedle střelce ({res})")] += 1
                                 ok = False
                         if ok:
-                            ideal = b.bfs((sc["x"], sc["y"]), sc["ma"] + 2, lambda x, y: x == ez)
+                            ideal = b.bfs((sc["x"], sc["y"]), sc["ma"] + 2, lambda x, y, ez=ez: x == ez)
                             res, pos, st, dg = b.walk(sc, (ez, sc["y"]), sc["ma"], 14, stop_x=ez)
                             if res == "arrived":
                                 R[("CHAIN_SCORE", "dojde (střelec do endzóny)")] += 1
@@ -554,7 +553,7 @@ def main():
                     p = next(q for q in m if q["id"] == p0["id"])
                     R[("PICKUP", "nabídnuto")] += 1
                     ideal = b.bfs((p["x"], p["y"]), p["ma"] + 2,
-                                  lambda x, y: (x, y) == (ball["x"], ball["y"]))
+                                  lambda x, y, ball=ball: (x, y) == (ball["x"], ball["y"]))
                     res, pos, st, dg = b.walk(p, (ball["x"], ball["y"]), p["ma"], p["ma"] + 2)
                     if res == "arrived":
                         R[("PICKUP", "dojde na míč")] += 1
@@ -655,7 +654,7 @@ def main():
                     R[("BLITZ", "_kol, kde NIKDO nedosáhne na ŽÁDNÉHO soupeře (nezávisle na výběru cíle)")] += 1
                 elif not any(can_blitz_reach(board, bl, cands[0][1]) is not None for bl in stand_mine):
                     R[("BLITZ", "_kol, kde top-1 cíl je nedosažitelný, ač JINÝ soupeř dosažitelný je")] += 1
-                for s, d in cands[:k]:
+                for _s, d in cands[:k]:
                     R[("BLITZ", "nabídnuto")] += 1
                     if tie:
                         R[("BLITZ", "_remíza skóre na hraně výběru (cíl nejistý)")] += 1
@@ -700,7 +699,7 @@ def main():
                     R[("BLITZ_AND_SCORE", "blitzovat může spoluhráč")] += 1
                     b, m, th = fresh()
                     c = next(p for p in m if p["has_ball"])
-                    ideal = b.bfs((c["x"], c["y"]), c["ma"] + 2, lambda x, y: x == ez)
+                    ideal = b.bfs((c["x"], c["y"]), c["ma"] + 2, lambda x, y, ez=ez: x == ez)
                     if ideal is None:
                         R[("BLITZ_AND_SCORE", "_…ale nosič nemá cestu ani BFS (blokující stojí v ní)")] += 1
 

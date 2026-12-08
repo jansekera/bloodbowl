@@ -1,4 +1,7 @@
-import sys, pickle, collections, math
+import math
+import pickle
+import sys
+
 A=pickle.load(open(sys.argv[1],"rb")); B=pickle.load(open(sys.argv[2],"rb"))   # A = báze, B = nová
 ka={(r["prij"],r["kop"],r["g"]):r for r in A}; kb={(r["prij"],r["kop"],r["g"]):r for r in B}
 klice=sorted(set(ka)&set(kb)); print("párů", len(klice), "(báze", len(A), ", nová", len(B), ")")

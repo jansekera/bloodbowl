@@ -16,8 +16,12 @@ tady ztratili". Pro každého jejich stojícího hráče:
 ⚠️ HORNÍ MEZ, a volná: bez tackle zón, dodge, hodů a bez toho, že jim v cestě
    stojíme; dosah Chebyshevem. Když i tak vyjde nízko, hrozba je vzácná.
 """
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter
+
 
 def cheb(ax,ay,bx,by): return max(abs(ax-bx),abs(ay-by))
 
@@ -64,7 +68,7 @@ def main(limit):
     print("  KDYBYCHOM MÍČ ZTRATILI TADY, skóruje soupeř ve SVÉM PŘÍŠTÍM kole?\n")
     for k in ('dosahne_na_mic','BEHEM_skoruje','PRIHRAVKOU_skoruje','SKORUJE_JAKKOLI','JEN_prihravkou'):
         print(f"    {k:24s} {T[k]:6d}  {100*T[k]/n:5.1f} %")
-    print(f"\n  ⛔ číslo 64 % z 25.08. se NECITUJE -- mělo tvar 'tempo na víc kol', tedy odhad.")
+    print("\n  ⛔ číslo 64 % z 25.08. se NECITUJE -- mělo tvar 'tempo na víc kol', tedy odhad.")
 
 if __name__=='__main__':
     main(int(sys.argv[1]) if len(sys.argv)>1 else 400)

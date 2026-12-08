@@ -29,7 +29,7 @@ sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 
 import diag_utils as du
-from run_iteration import (GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game)
+from run_iteration import GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _gate_game
 
 W = "weights_best.json"
 POLICY_PATH = "weights_policy.json"

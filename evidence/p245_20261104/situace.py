@@ -3,7 +3,11 @@
 # Měří se (mechanismus napřed): výhled soupeřova nosiče po našem tahu — šance na TD v jeho tahu (i s úhyby)
 #   a nejbližší doběh k zóně s rizikem do 1/3; pak tah soupeře: TD, míč ztracen, o kolik sloupců nosič postoupil;
 #   turnover v našem tahu; blitz na nosiče zahrán.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 6
 NASI = ["human", "orc", "dwarf"]; SOUPERI = ["orc", "human", "skaven"]

@@ -23,8 +23,8 @@ Method:
 Emits one JSON line per qualifying decision to the output path.
 Usage: diag_cage_vs_block_outcomes.py SEED_START N_GAMES OUT.jsonl
 """
-import sys, json
-import numpy as np
+import json
+import sys
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 import bb_engine

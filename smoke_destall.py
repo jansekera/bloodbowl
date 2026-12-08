@@ -4,6 +4,7 @@ sides, vfBlend=0, MCTS100. Compares draw / nil-nil / TD-per-game vs baseline.
 Baseline (cage build, same harness): draws ~75%, nil-nil ~75%, ~0.42 TD/game.
 """
 import sys
+
 sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 from blood_bowl.cpp_runner import CPPRunner
@@ -28,4 +29,4 @@ print(f"\n=== DE-STALL SMOKE n={n} (champion both sides, MCTS{SIMS}, vfBlend=0) 
 print(f"draws    : {draws}/{n} = {100*draws/n:.0f}%   (baseline ~75%)")
 print(f"nil-nil  : {nilnil}/{n} = {100*nilnil/n:.0f}%   (baseline ~75%)")
 print(f"TD/game  : {tds/n:.2f}             (baseline ~0.42)")
-print(f"scores   : " + " ".join(f"{r.home_score}-{r.away_score}" for r in games))
+print("scores   : " + " ".join(f"{r.home_score}-{r.away_score}" for r in games))

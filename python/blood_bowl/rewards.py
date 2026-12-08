@@ -16,6 +16,7 @@ winner-only reward (draw == 0.0), bypassing the score-aware reward entirely.
 Both the replay path and the full-log path now route through terminal_value().
 """
 from __future__ import annotations
+
 from typing import List
 
 

@@ -8,7 +8,9 @@ Diagnostika, ne brána — žádný pass/fail práh. Rozsuzuje:
   záporná Δ u OBOU matchupů  => naučená policy trpaslíka kazí
   záporná jen u dw-we        => spíš víc pomáhá rychlému soupeři
 """
-import json, math, os
+import json
+import math
+import os
 from collections import defaultdict
 
 D = os.path.dirname(os.path.abspath(__file__))

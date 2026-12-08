@@ -17,11 +17,16 @@ i uvnitř tahu po pohybech, takže tohle je spodní odhad příležitostí):
 Empirická křížová kontrola: BLOCK eventy Slayer -> cíl ST>=4 (mělo by být
 vzácné a jen přes převahu asistencí).
 """
-import sys, os, glob, gzip, json
+import glob
+import gzip
+import json
+import os
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import importlib
+
 ex = importlib.import_module("diag_exposure_scan_20260812")
 
 DATA = "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

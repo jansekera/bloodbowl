@@ -24,11 +24,13 @@ počtu volných těl (uživatelovo pravidlo „strop je funkce volných těl").
 ⚠️ KRUHOVOST: tempa se odvozují na PRVNÍ půlce korpusu a K9f se vyhodnocuje
 na DRUHÉ. Jinak by reference vznikla z týchž kol, která se jí měří.
 """
-import sys, glob, math
+import glob
+import math
+import sys
 from collections import defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
-from diag_drive_failure_20260811 import td_scorer_side
 
 STANDING = 0
 DIAG = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -89,7 +91,7 @@ def learn_paces(paths, pct):
     volných těl vydává."""
     agg = defaultdict(list)
     for p in paths:
-        for phase, free, dist, dx, turn in turns_of(p):
+        for phase, free, _dist, dx, _turn in turns_of(p):
             k = (phase, min(free, 9)) if phase == "KLEC" else (phase, None)
             agg[k].append(dx)
     out = {}

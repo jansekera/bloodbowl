@@ -1,7 +1,9 @@
 # Kryti po blitzu (30.09.2026): kolikrat se hrac po sve rane v tomtez kole jeste pohnul?
 import sys
+
 sys.path.insert(0, sys.argv[4] if len(sys.argv) > 4 else '.')
 import bb_engine as b
+
 W = '/home/jenda/claude/blood-bowl/weights_best.json'
 ITER = int(sys.argv[2]) if len(sys.argv) > 2 else 50
 OFF = int(sys.argv[3]) if len(sys.argv) > 3 else 2000

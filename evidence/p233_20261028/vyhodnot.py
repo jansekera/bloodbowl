@@ -1,5 +1,8 @@
 # Cílené P233: průměry na 100 pozic, párové rozdíly vůči "vse" (± SE) a v kolika pozicích se ramena liší.
-import sys, pickle, math
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], "rb"))
 M = ["zed", "ran", "prolom", "posun", "radu", "hrozba", "nosic_srazen", "mic_ztracen", "turnover", "rohy_srazeny", "nasi_srazeni", "td", "cas"]
 def tab(zz, nadpis):

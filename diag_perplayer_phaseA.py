@@ -88,8 +88,15 @@ import bb_engine as bb  # noqa: E402
 from blood_bowl.rewards import episode_returns, terminal_value  # noqa: E402
 
 from diag_perplayer_grounding import (  # noqa: E402
-    Board, player_table, cheb, DIAG, bfs_can_blitz, bfs_safe_reachable,
-    block_dice, load_games, TV,
+    DIAG,
+    TV,
+    Board,
+    bfs_can_blitz,
+    bfs_safe_reachable,
+    block_dice,
+    cheb,
+    load_games,
+    player_table,
 )
 
 GAMMA = 0.99

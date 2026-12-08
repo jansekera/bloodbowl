@@ -11,11 +11,15 @@ Výstup JSONL, řádek na drive:
    turns:[{t, dx, k9a_need, k9a_got, blocks, filled, clean, dirty, reach0, fb2, idle}]}
 dx/k9a jen v kolech, kdy TÝŽ nosič drží míč na začátku i konci kola (jako K9a).
 """
-import sys, glob, json, math
+import glob
+import json
+import math
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import (load, players, threatens, adj, STANDING)
+from diag_drive_failure_20260811 import build_id_map, is_bug_drive, receiving_side
 from diag_exposure_scan_20260812 import Board, predictors
-from diag_drive_failure_20260811 import build_id_map, receiving_side, is_bug_drive
+from diag_rules_checks_20260812 import STANDING, adj, load, players, threatens
 
 DATA = sys.argv[1]
 OUT = sys.argv[2]

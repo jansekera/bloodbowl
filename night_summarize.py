@@ -20,7 +20,11 @@
 #   (1) leak → (2) jmenovatel → (3) n_nonzero → (4) teprve pak delta.
 #   Když (1) neprojde, delta se NEVYTISKNE. Nedá se přečíst od konce.
 # ============================================================================
-import re, sys, glob, math, os
+import glob
+import math
+import os
+import re
+import sys
 
 # n_nonzero přibylo do harnessu až 17.08. — u starších logů smí chybět, ale MUSÍ
 # se to říct nahlas, ne spadnout na „log se nedá přečíst" (to je táž vada, jakou

@@ -1,7 +1,9 @@
-import pickle, sys, math
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], 'rb'))
 M = ["radu", "prolom", "posun", "td", "turnover", "nosic_srazen", "mic_ztracen", "rohu", "rohy_srazeny", "nasi_srazeni", "cas"]
-import math
 def tab(rows, nazev):
     rows = [r for r in rows if r["ramena"]["vse"]["mel_mic"]]
     n = len(rows)
@@ -10,7 +12,7 @@ def tab(rows, nazev):
     print(f"## {nazev} — {n} tahů s míčem, ramena se liší v {lisi}\n")
     print("| na 100 tahů | vše | bez P230 | rozdíl ± SE |\n|---|---:|---:|---:|")
     for m in M:
-        val = lambda r, a: (r["ramena"][a][m] or 0)
+        val = lambda r, a, m=m: (r["ramena"][a][m] or 0)
         d = [val(r, "vse") - val(r, "bez230") for r in rows]
         mu = sum(d) / n; se = math.sqrt(sum((x - mu) ** 2 for x in d) / max(1, n - 1) / n)
         print(f"| {m} | {100*sum(val(r,'vse') for r in rows)/n:.1f} | {100*sum(val(r,'bez230') for r in rows)/n:.1f} | {100*mu:+.1f} ± {100*se:.1f} |")

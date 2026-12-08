@@ -8,7 +8,11 @@
 # (hrál předávku / přihrávku, ale stál na místě — diag.py ho počítá jako „jen došel“); naši v kontaktu celkem;
 # turnover našeho tahu; soupeři sraženi naším tahem; blitz a jeho výsledek; v odpovědi soupeře sraženi naši
 # (všichni i agilní z kategorií).
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 NASI = ["wood-elf", "skaven"]; SOUPERI = ["dwarf", "orc", "human"]
 RAMENA = {"vse": 0, "bez220": 128}

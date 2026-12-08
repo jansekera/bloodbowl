@@ -54,10 +54,15 @@ sys.path.insert(0, str(ROOT / 'engine/build'))
 
 from blood_bowl.rewards import episode_returns, terminal_value  # noqa: E402
 
-from diag_perplayer_grounding import load_games, player_table, Board  # noqa: E402
+from diag_perplayer_grounding import Board, load_games, player_table  # noqa: E402
 from diag_perplayer_phaseA import (  # noqa: E402
-    extract_f73, candidate_features, CANDIDATE_NAMES,
-    ep_pred_std, within_ep_r2, within_ep_corr, between_ep_r2,
+    CANDIDATE_NAMES,
+    between_ep_r2,
+    candidate_features,
+    ep_pred_std,
+    extract_f73,
+    within_ep_corr,
+    within_ep_r2,
 )
 
 GAMMA = 0.99

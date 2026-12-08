@@ -9,8 +9,10 @@ povýšit dnešní neschopnost na strop.
 ⇒ Kapacita se čte JEN z kol, kde klec skutečně stojí. Řezy podle přísnosti:
    všechna · >=2 rohy · 4 rohy · 4 rohy a všechny čisté · CELÉ PRAVIDLO
 """
-import sys, glob
+import glob
+import sys
 from collections import defaultdict
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

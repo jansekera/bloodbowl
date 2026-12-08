@@ -28,8 +28,11 @@ import sys
 sys.path.insert(0, "engine/build")
 
 from blitz_reachability_freeness_20260723 import (
-    load_roster_stats, turn_start_board, reachable_targets, dice_estimate,
     PITCH_H,
+    dice_estimate,
+    load_roster_stats,
+    reachable_targets,
+    turn_start_board,
 )
 
 DATA_GLOB = "diag_replay_mine_20260721_data/g*.json.gz"

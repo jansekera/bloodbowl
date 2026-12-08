@@ -25,7 +25,11 @@ Práh z předregistrace `evidence/weekend_prereg_20260814.md`:
   ZAMÍTNUTO kterékoli trpasličí rameno <= -0,02
   jinak    NEROZHODNUTO (zapisuje se jako neúspěch, ne jako naděje)
 """
-import glob, json, math, os, sys
+import glob
+import json
+import math
+import os
+import sys
 from collections import defaultdict
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "dauntless_ab_20260814"

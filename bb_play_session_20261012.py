@@ -59,8 +59,8 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "engine", "build"))
 import bb_engine as bb  # noqa: E402
-import bb_kontrola_tahu as kt  # noqa: E402
 
+import bb_kontrola_tahu as kt  # noqa: E402
 
 
 def _role_lide(p, st, sk):
@@ -543,7 +543,7 @@ def board(state):
     #   NE z cele desky -- 26 sloupcu na plnou sirku se v terminalu zalomi
     #   do necitelneho zmatku. Vcetne mice, kdyby lezel mimo hrace.
     occx = [x for (x, y) in cell] + [state.ball.position.x]
-    occy = [y for (x, y) in cell] + [state.ball.position.y]
+    [y for (x, y) in cell] + [state.ball.position.y]
     xlo, xhi = max(0, min(occx)), min(25, max(occx))   # uživatel 02.10.: bez okraje navíc, hřiště je široké
     ylo, yhi = 0, 14   # 29.11.2026 uživatel: „nevidím nižší Y“ — vždy celá výška hřiště (prázdné řádky nevadí, 30.10.)
     venku = [(sq, v) for sq, v in cell.items() if not (xlo <= sq[0] <= xhi)]
@@ -580,7 +580,7 @@ def board(state):
     lines.append(hline)
     lines.append(xhdr)
     if venku:
-        lines.append(f"⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
+        lines.append("⚠️ MIMO VYREZ stoji: " + ", ".join(f"{v}@{sq}" for sq, v in sorted(venku)))
     lines.append("")
     nas, jej = (1, 0) if NASI_AWAY else (0, 1)
     vztah = ("jejich", "náš") if NASI_AWAY else ("náš", "jejich")

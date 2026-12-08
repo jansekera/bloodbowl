@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """OQ1 doplněk: prediktory uvnitř košů need0 + kontroly po kategoriích drivů.
 (Tentýž kód, kterým vznikla tabulka v §2 a §5 reportu.)"""
-import json, math, sys
+import json
+import math
 from collections import defaultdict
+
 DR = [json.loads(l) for l in open("scratchpad/open_q1_20260814/drive_checks.jsonl")]
 GM = {g["game"]: g for g in (json.loads(l) for l in open("scratchpad/open_q1_20260814/games.jsonl"))}
 
@@ -60,7 +62,7 @@ print("nespárováno:",miss)
 for c in ("A","C","D1","D2"):
     rs=cats[c]
     if not rs: continue
-    def m(k):
+    def m(k, rs=rs):
         v=[a[k] for a in rs if a[k] is not None]; return sum(v)/len(v)
     print(f"  {c:3} n={len(rs):<5} tempo={m('tempo'):5.2f} bloky={m('blocks'):5.2f} "
           f"clean={m('clean'):5.2f} reach0={m('reach0'):5.2f} idle={m('idle'):5.2f}")

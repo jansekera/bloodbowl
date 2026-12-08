@@ -43,15 +43,15 @@ rohů_ŠPINAVÝCH musí reprodukovat tabulku 18.08., jinak σ nečíst.
 
 ⛔ Jen čtení korpusu; žádný engine.  Pouštět s nice -n 19.
 """
-import sys, glob, math
+import glob
+import math
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import (load, players, threatens, adj, STANDING,
-                                        key, TACKLE, dodge_cost,
-                                        DODGE_COST_THRESHOLD)
+from diag_drive_failure_20260811 import build_id_map, td_scorer_side
 from diag_exposure_scan_20260812 import Board, predictors
-from diag_drive_failure_20260811 import td_scorer_side, build_id_map
+from diag_rules_checks_20260812 import DODGE_COST_THRESHOLD, STANDING, adj, dodge_cost, load, players, threatens
 
 ORTH = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 DIAG = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -192,7 +192,7 @@ def main():
                            if not any(adj(d, t) for t in threat)]
             occ_all = set(occ_us) | set(occ_them) | {(cx, cy)}
 
-            def free_reach(bpos, corner):
+            def free_reach(bpos, corner, occ_all=occ_all, threat=threat):
                 """Dojde tělo (stojící, mimo TZ) do rohu BEZ HODU?"""
                 d = cheb(bpos, corner)
                 if d == 1:
@@ -292,7 +292,7 @@ def main():
                 df = P1["FB2"] - P0["FB2"]
                 fb2_delta[max(-3, min(3, df))] += 1
                 # markoval by nově? (u čistého rohu z definice ne — kontrola)
-                for pid, c in moved_ids.items():
+                for _pid, c in moved_ids.items():
                     if any(adj(c, t) for t in threat):
                         marked_after += 1
 
@@ -333,7 +333,7 @@ def main():
               f"(n={len(dodge_costs_step)})")
 
     m5 = st["(5) rohů ZADARMO (párování)"]
-    print(f"\n(5) TURN-LEVEL (párování (5č)-těl na čisté prázdné rohy):")
+    print("\n(5) TURN-LEVEL (párování (5č)-těl na čisté prázdné rohy):")
     print(f"  kol s ≥1 rohem zadarmo: {st['kol s ≥1 rohem zadarmo']}"
           f"  ({100*st['kol s ≥1 rohem zadarmo']/n:.1f} % z n, "
           f"{100*st['kol s ≥1 rohem zadarmo']/Q:.1f} % z Q)")

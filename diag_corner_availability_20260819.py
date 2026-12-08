@@ -7,8 +7,10 @@ KDE STOJÍ NOSIČ. Tohle se ptá o patro výš: kolik rohů je nedostupných pro
 že je nosič postavil na pole, které nejde obsadit (lajna, soupeř), a ne proto,
 že se tělo špatně rozhodlo.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 

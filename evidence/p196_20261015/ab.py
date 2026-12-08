@@ -3,7 +3,13 @@
 # 3000+g / 50000+100g+tah). Předregistrace (kniha P196): MECHANISMUS napřed — tahy „no_actions“
 # (čekám pokles k ~0) a „rescue“ (záchrana K6), pak čas plánu tahu, TD až nakonec.
 # ab.py KOREN vystup.pkl [semínek]
-import sys, os, time, pickle, itertools, multiprocessing as mp
+import itertools
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 RASY = ["dwarf", "wood-elf", "skaven", "orc", "human"]
 sys.path.insert(0, KOREN)
@@ -12,7 +18,7 @@ sys.path.insert(0, KOREN)
 def hra(a):
     prij, kop, g = a
     import bb_kontrola_tahu as kt
-    bb = kt.bb; H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
+    bb = kt.bb; _H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
     assert os.path.realpath(bb.__file__).startswith(os.path.realpath(KOREN)), bb.__file__
     s = bb.GameState(); bb.setup_half(s, bb.get_developed_roster(prij, 1500), bb.get_developed_roster(kop, 1500), A)
     s.kicking_team = A

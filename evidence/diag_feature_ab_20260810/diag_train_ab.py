@@ -322,7 +322,7 @@ def main():
     by_race = {}
     for g in games:
         by_race.setdefault(g[0], []).append(g)
-    for r, gs in by_race.items():
+    for _r, gs in by_race.items():
         for i, g in enumerate(gs):
             fold_map[g] = i % FOLDS
     fold_of = [fold_map[d["game"]] for d in decs]
@@ -332,7 +332,6 @@ def main():
     results = {}
     for arm in ["old", "new"]:
         per_seed = []
-        cf_per_seed = []
         for seed in SEEDS:
             oof = [None] * len(decs)
             nets_by_fold = {}

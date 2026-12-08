@@ -18,8 +18,10 @@ jedno, ze kterého jde postavit PLNÁ ČISTÁ klec bez dalších sousedů?**
     našeho kola -- v jejich kole se pohnou, takže je to podmínka na konec
     NAŠEHO kola, přesně jak ji měří K29**.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -38,7 +40,6 @@ def can_fill(corners, bodies):
     reach = []
     for c in corners:
         reach.append([i for i, b in enumerate(bodies) if cheb((b["x"], b["y"]), c) <= b["ma"]])
-    used = set()
 
     def go(k, used_mask):
         if k == m:

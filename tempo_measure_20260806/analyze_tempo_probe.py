@@ -3,8 +3,9 @@
 # Vstup: tempo_measure_20260806/probe_m{M}_g{G}.log (formát diag_f1_adoption_probe
 # po 41fd8c5). Výstup: tabulky pro report (TEMPO rozpad, drive outcomy,
 # baseline vs grind-shadow konverze, DICEY pto histogram u grind běhů).
-import re, sys, glob, os
-from collections import Counter, defaultdict
+import os
+import re
+from collections import Counter
 
 D = os.path.dirname(os.path.abspath(__file__))
 

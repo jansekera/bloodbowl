@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Zrcadlová utkání (stejná rasa na obou stranách) MUSÍ být symetrická.
 Nejsou. Hledám mechanismus: kdo dostává výkop a kdo skóruje."""
-import gzip, json, glob, os, collections
+import collections
+import glob
+import gzip
+import json
 from multiprocessing import Pool
+
 
 def one(path):
     d = json.load(gzip.open(path))

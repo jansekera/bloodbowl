@@ -5,9 +5,12 @@ Run B: dwarf vs skaven, policy ON  (blend 0.2, weights_best_policy) - 16 her
 Run C: wood-elf vs skaven, policy OFF - 8 her (kontrast pro shodu policy s elfim searchem)
 Vsechno nice -19, Pool(2). Jen cteni produkce, zapis do scratchpadu.
 """
-import os, sys, pickle
-import numpy as np
+import os
+import pickle
+import sys
 from multiprocessing import Pool
+
+import numpy as np
 
 sys.path.insert(0, '/home/jan/claude/bloodbowl/engine/build')
 os.chdir('/home/jan/claude/bloodbowl')

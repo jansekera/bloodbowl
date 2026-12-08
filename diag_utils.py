@@ -69,7 +69,6 @@ from pathlib import Path
 sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 from run_iteration import (  # noqa: E402
-    _benchmark_game,
     _gate_game,
     _imap_watchdog,
     _pool_init,

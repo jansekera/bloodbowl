@@ -5,13 +5,18 @@
 # commit 407527c6). Jen náš tah + odpověď soupeře (nic dál).
 # Naši: základní nemrtví = zombíci MA 4, ST 3, bez Block (pomalá klec). Soupeř: základní chaos, beastmeni MA 6, ST 3,
 # bez Block (rychlejší zeď). Geometrie jako testy OneCageWallClear: klec kolem (12,7), zeď na x = 14.
-import sys, os, json
+import json
+import os
+import sys
+
 KOREN, SIT, SEED, VYST = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KOREN)
 sys.path.insert(0, os.path.join(D, "..", "p232_20261028"))
-import bb_kontrola_tahu as kt
 import mereni as m232
+
+import bb_kontrola_tahu as kt
+
 bb = kt.bb
 H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
 assert os.path.realpath(bb.__file__).startswith(os.path.realpath(KOREN)), bb.__file__
@@ -55,7 +60,7 @@ def pozice(sit):
     for pid, (x, y) in zip(zbytek, sit.get("lezi", [])): dej(A, pid, x, y, bb.PlayerState.PRONE)
     zbytek = zbytek[len(sit.get("lezi", [])):]
     for pid, (x, y) in zip(zbytek, [(20, 3), (20, 7), (20, 11), (22, 5), (22, 9), (23, 7)]): dej(A, pid, x, y)
-    nosic = s.get_player(1) if s.get_player(1).team_side == H else None
+    s.get_player(1) if s.get_player(1).team_side == H else None
     s.ball.position = bb.Position(12, 7); s.ball.is_held = True; s.ball.carrier_id = _id_at(s, 12, 7)
     s.kicking_team = A; s.active_team = H; s.phase = bb.GamePhase.PLAY; s.half = 1
     s.home_team.turn_number = 3; s.away_team.turn_number = 2

@@ -47,9 +47,8 @@ ROOT = Path('/home/jan/claude/bloodbowl')
 sys.path.insert(0, str(ROOT / 'python'))
 
 from blood_bowl import replay_buffer as rb  # noqa: E402,F401 (Transition unpickling)
-
-from sklearn.linear_model import RidgeCV  # noqa: E402
 from sklearn.ensemble import HistGradientBoostingRegressor  # noqa: E402
+from sklearn.linear_model import RidgeCV  # noqa: E402
 from sklearn.neural_network import MLPRegressor  # noqa: E402
 from sklearn.preprocessing import StandardScaler  # noqa: E402
 

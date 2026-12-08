@@ -1,6 +1,6 @@
 """Tests for the CLI runner."""
-import pytest
 from pathlib import Path
+
 from blood_bowl.cli_runner import CLIRunner, MatchResult
 
 

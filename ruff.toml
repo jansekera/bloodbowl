@@ -1,0 +1,9 @@
+# R22 (pátek, plán evidence/pravidla_a_postupy_20261205.md; zavedeno 8.12.2026): lint Pythonu — pyflakes (nepoužité,
+#   nedefinované), bugbear (pasti jako proměnná cyklu v closure), isort. Nálezy se opravují, ne potlačují.
+# Kontrola: make check-lint (venv/bin/ruff) · oprava, kde jde: venv/bin/ruff check --fix
+target-version = "py38"   # venv je na Pythonu 3.8 (CLAUDE.md)
+line-length = 160
+extend-exclude = ["venv", "venv.py312-jiny-stroj-20261001", "node_modules", "vendor", "engine/build", "engine/build-asan", "engine/third_party"]
+
+[lint]
+select = ["F", "B", "I"]

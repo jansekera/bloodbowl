@@ -8,11 +8,14 @@ Rohy = čtyři diagonály nosiče, stejná definice jako K29
 (`diag_rules_checks_20260812.py`). Počítá se jen v kolech, kdy daná strana
 míč DRŽÍ.
 """
-import glob, gzip, json, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-from diag_rules_checks_20260812 import load, players, STANDING
+from diag_rules_checks_20260812 import STANDING, players
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else \
     "/home/jan/claude/bloodbowl/diag_replay_mine_20260813_big_data"

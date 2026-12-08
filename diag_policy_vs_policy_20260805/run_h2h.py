@@ -21,10 +21,10 @@ import hashlib
 import json
 import math
 import os
+import sys
 import time
 from multiprocessing import Pool
 
-import sys
 sys.path.insert(0, '/home/jan/claude/bloodbowl/engine/build')
 os.chdir('/home/jan/claude/bloodbowl')
 

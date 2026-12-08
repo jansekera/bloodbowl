@@ -13,7 +13,10 @@ vyhrává tím, že hraje za trpaslíka elfa — a to je varování, ne úspěch
 `movementRemaining` jako HORNÍ MEZ, takže se prochází stejně velký nebo větší
 čtverec než engine. Vliv: kandidátů je víc, ne míň — směr závěru to neotáčí.
 """
-import gzip, json, glob, sys
+import glob
+import gzip
+import json
+import sys
 from collections import Counter
 
 DEPTH, HALF = 4, 2          # cage_advance.h: CORRIDOR_DEPTH / CORRIDOR_HALF_WIDTH

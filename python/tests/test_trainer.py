@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from blood_bowl.trainer import LinearTrainer, NeuralTrainer, create_trainer, load_trainer
 
 

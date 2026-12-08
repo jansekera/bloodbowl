@@ -1,5 +1,8 @@
 # Vyhodnocení kalibrace: pásma předpovědi × skutečná četnost ze K odpovědí na stav (Wilsonův 95% interval).
-import sys, pickle, math
+import math
+import pickle
+import sys
+
 z = pickle.load(open(sys.argv[1], "rb"))
 def wilson(k, n):
     if n == 0: return (0, 0)

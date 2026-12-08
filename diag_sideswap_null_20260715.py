@@ -67,7 +67,7 @@ print(f"pooled decisive share (candidate): {share:.1%}  "
       f"(95% CI +/- {ci:.1%}, decisive n={dec})")
 print(f"null deviation from 50%: {dev * 100:+.1f}pp   sigma={sigma:.1%}   "
       f"|dev|/sigma = {abs(dev) / sigma:.2f}")
-print(f"old UNSWAPPED null reference: ~59.9% decisive share")
+print("old UNSWAPPED null reference: ~59.9% decisive share")
 
 print(f"\narm cand@HOME (n={n0}): {W0}W {D0}D {L0}L   "
       f"win {W0 / n0:.1%}  draw {D0 / n0:.1%}  loss {L0 / n0:.1%}")

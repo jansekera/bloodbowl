@@ -6,9 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
-from blood_bowl.training_loop import run_training, _train_on_log, _append_benchmark_csv
 from blood_bowl.trainer import LinearTrainer, NeuralTrainer, create_trainer, load_trainer
+from blood_bowl.training_loop import _append_benchmark_csv, _train_on_log
 
 
 class TestTrainingLoop:

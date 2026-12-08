@@ -1,5 +1,9 @@
 # Rozbor měření P249e/f: python3.8 rozbor.py situace.pkl
-import sys, pickle, math, collections
+import collections
+import math
+import pickle
+import sys
+
 S = pickle.load(open(sys.argv[1], "rb"))
 print("situací", len(S), dict(collections.Counter(s["nasi"] for s in S)))
 M = ["blitz_nosic", "blok_nosic", "mic_nas_tah", "mic_u_nas_po_nas", "mic_u_nas_po_soup", "td_soupere", "turnover"]

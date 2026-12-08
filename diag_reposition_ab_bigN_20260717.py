@@ -92,7 +92,7 @@ def compare() -> None:
         if p.exists():
             arms[a] = du.load_arm(p)
     print(f"\n{'=' * 16} COMPARE {'=' * 16}\n")
-    for a, (lbl, seeds, res) in arms.items():
+    for a, (_lbl, _seeds, res) in arms.items():
         print(gate_summary(a, res, ARMS[a]["n"]))
     print()
     if "off" in arms and "on" in arms:

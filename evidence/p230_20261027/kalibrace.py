@@ -3,7 +3,11 @@
 # Hraje se náš útok (soupeř kope). Po každém našem tahu s míčem: předpověď řadiče `carrier_blitz_threat`,
 # pak K odpovědí soupeře ZE STEJNÉHO STAVU s různým semínkem (kostky) ⇒ četnost „nosič sražen“ / „míč ztracen“
 # pro ten jeden stav. Jen náš tah + odpověď soupeře, nic dál; hra pokračuje první odpovědí.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]); K = int(sys.argv[4])
 DVOJICE = [("orc", "human"), ("orc", "wood-elf"), ("orc", "skaven"), ("human", "wood-elf"), ("human", "skaven"),
            ("dwarf", "human"), ("dwarf", "wood-elf"), ("dwarf", "skaven"), ("chaos", "human"), ("lizardmen", "skaven")]

@@ -17,7 +17,12 @@ KÓDOVÁNÍ KOSTKY (odvozeno z dat 25.08., ne z hlavičky):
   0 = Attacker Down · 1 = Both Down · 2 = Pushed
   3 = Defender Stumbles · 4 = Defender Down
 """
-import gzip, json, glob, os, sys, collections
+import collections
+import glob
+import gzip
+import json
+import os
+import sys
 from multiprocessing import Pool
 
 BOTH_DOWN = 1
@@ -93,7 +98,7 @@ if __name__ == '__main__':
     for tag, lab in (('wrestle', 's Wrestle'), ('jiny', 'ostatní')):
         b, bd = tot[f'{tag}|bloku'], tot[f'{tag}|both_down']
         print(f"{lab:<12}{b:>9}{b/g:>8.2f}{bd:>11}{100*bd/b if b else 0:>7.1f}%")
-    print(f"\n=== CO SE PŘI BOTH DOWN STALO ===")
+    print("\n=== CO SE PŘI BOTH DOWN STALO ===")
     print(f"{'obránce':<12}{'n':>7}{'oba k zemi':>12}{'jen útočník':>13}{'jen obránce':>13}{'nic':>8}")
     for tag, lab in (('wrestle', 's Wrestle'), ('jiny', 'ostatní')):
         n = tot[f'{tag}|both_down'] or 1
@@ -101,8 +106,8 @@ if __name__ == '__main__':
         print(f"{lab:<12}{n:>7}" + ''.join(f"{100*v/n:>12.1f}%" for v in row))
     n = tot['wrestle|both_down'] or 1
     bad = tot['wrestle|oba k zemi'] + tot['wrestle|jen utocnik']
-    print(f"\n⭐ STROP PRO B2: u obránce s Wrestle skončilo Both Down pádem NAŠEHO těla")
+    print("\n⭐ STROP PRO B2: u obránce s Wrestle skončilo Both Down pádem NAŠEHO těla")
     print(f"   v {bad} z {n} případů ({100*bad/n:.1f} %) = {bad/g:.3f} na hru.")
-    print(f"   Plánovač přitom Both Down proti útočníkovi s Blockem počítal jako BEZPEČNÝ.")
-    print(f"\n⚠️ Korpus je z 21.08., PŘED opravou vybírače (24.08.). Měří tedy strop,")
-    print(f"   ne dnešní stav.")
+    print("   Plánovač přitom Both Down proti útočníkovi s Blockem počítal jako BEZPEČNÝ.")
+    print("\n⚠️ Korpus je z 21.08., PŘED opravou vybírače (24.08.). Měří tedy strop,")
+    print("   ne dnešní stav.")

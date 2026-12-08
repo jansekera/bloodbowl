@@ -1,6 +1,9 @@
 # P304 bod 5: párový souhrn situace.py (rameno A − rameno B po situacích) + pozitivní kontrola: v kolika bězích se
 # rozhodnutí lišilo (čítače P250/P302 `cx` nebo jiný ukazatel).
-import sys, pickle, math
+import math
+import pickle
+import sys
+
 sit = pickle.load(open(sys.argv[1], "rb")); A = sys.argv[2] if len(sys.argv) > 2 else "vse"
 B = sys.argv[3] if len(sys.argv) > 3 else "bez_304b"
 klice = ["souper_mic", "volny_po_nas", "mic_u_nas_po_nas", "mic_u_nas_po_soup", "mic_u_soup_po_nas", "turnover", "td_soupere"]
@@ -16,5 +19,5 @@ beh = sum(len(x["ramena"][A]) for x in sit)
 print(f"běhů s jiným výsledkem (pozitivní kontrola): {jine} z {beh}")
 for t in sorted({x["sou"] for x in sit}):
     s2 = [x for x in sit if x["sou"] == t]
-    f = lambda r: sum(o["souper_mic"] for x in s2 for o in x["ramena"][r]) / sum(len(x["ramena"][r]) for x in s2)
+    f = lambda r, s2=s2: sum(o["souper_mic"] for x in s2 for o in x["ramena"][r]) / sum(len(x["ramena"][r]) for x in s2)
     print(f"  soupeř {t:8s} situací {len(s2):3d}  souper_mic {f(A):.3f} / {f(B):.3f}")

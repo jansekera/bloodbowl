@@ -27,8 +27,8 @@ GATE_USE_POLICY_PRIORS=1). Reuses production _gate_game/_imap_watchdog.
 """
 import random
 import sys
-from pathlib import Path
 from multiprocessing import Pool
+from pathlib import Path
 
 sys.path.insert(0, "python"); sys.path.insert(0, "engine/build")
 from run_iteration import _gate_game, _imap_watchdog, _pool_init
@@ -73,5 +73,5 @@ total = wins + draws + losses
 print(f"\n=== MIRROR gate champion vs champion  backprop-turnover-fix  n={total} (of {N} requested) ===", flush=True)
 print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
       f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-print(f"  Compare to pre-fix reference (diag_pickup_cage_throttle.py, N=150): "
-      f"49.0% draws, 32.7% home win, 18.4% home loss (n=147).", flush=True)
+print("  Compare to pre-fix reference (diag_pickup_cage_throttle.py, N=150): "
+      "49.0% draws, 32.7% home win, 18.4% home loss (n=147).", flush=True)

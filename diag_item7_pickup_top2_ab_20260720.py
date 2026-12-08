@@ -103,8 +103,8 @@ def run(arm: str) -> None:
     print(f"=== item7 top-2-pickup A/B: arm={arm} N={a['n']} base_seed={BASE_SEED} "
           f"MCTS={MCTS} TV={TV} workers={WORKERS} engine={a['engine']} ===", flush=True)
 
-    from multiprocessing import Pool
     import time
+    from multiprocessing import Pool
     t0 = time.time()
     results = {}
     with Pool(WORKERS) as pool:
@@ -138,7 +138,8 @@ def _rate(num, den):
 
 
 def compare() -> None:
-    import json, math
+    import json
+    import math
     data = {}
     for arm in ORDER:
         p = Path(counters_path_for(arm))

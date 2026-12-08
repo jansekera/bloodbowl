@@ -1,8 +1,10 @@
 """Doplnkove kvantifikace: END_TURN ranking, REPOS uniformita, PICKUP AG-slepota,
 risk-mix zvoleneho makra A vs B."""
-import os, json, pickle
+import os
+import pickle
+
 import numpy as np
-from diag_analyze import load_policy, logits, softmax, mtype, decider_race
+from diag_analyze import decider_race, load_policy, logits, mtype, softmax
 
 BB = '/home/jan/claude/bloodbowl'
 SCR = os.path.dirname(os.path.abspath(__file__))
@@ -19,7 +21,7 @@ for rec in data:
 print('=== a) END_TURN ranking policy, kdyz ho search jednoznacne voli ===')
 for key in [('A', 'dwarf'), ('C', 'wood-elf')]:
     ranks, priors_on_et = [], []
-    for rec, d in groups[key]:
+    for _rec, d in groups[key]:
         vf = np.array([v for _, v in d['av']])
         types = [mtype(a) for a, _ in d['av']]
         iv = int(np.argmax(vf))
@@ -40,7 +42,7 @@ for key in [('A', 'dwarf'), ('C', 'wood-elf')]:
 # (b) REPOS: kolik odlisnych prior hodnot mezi REPOS kandidaty jedne pozice?
 print('\n=== b) REPOS: rozlisitelnost kandidatu pro policy ===')
 tot, distinct_ratio = 0, []
-for rec, d in groups[('A', 'dwarf')]:
+for _rec, d in groups[('A', 'dwarf')]:
     types = [mtype(a) for a, _ in d['av']]
     idx = [i for i, t in enumerate(types) if t == 'REPOS']
     if len(idx) < 3:
@@ -56,7 +58,7 @@ print(f"  n={tot} rozhodnuti s >=3 REPOS kandidaty; prumerny podil ODLISNYCH pri
 
 # jak moc se lisi visit fractions mezi REPOS kandidaty (search je rozeznava)
 spread_v, spread_p = [], []
-for rec, d in groups[('A', 'dwarf')]:
+for _rec, d in groups[('A', 'dwarf')]:
     types = [mtype(a) for a, _ in d['av']]
     idx = [i for i, t in enumerate(types) if t == 'REPOS']
     if len(idx) < 3:
@@ -74,7 +76,7 @@ print(f"  spread (max-min) mezi REPOS kandidaty: search visity {np.mean(spread_v
 print('\n=== c) PICKUP prior v loose-ball stavech podle rasy ===')
 for key in [('A', 'dwarf'), ('C', 'wood-elf'), ('A', 'skaven')]:
     pri, vis = [], []
-    for rec, d in groups[key]:
+    for _rec, d in groups[key]:
         if d['sf'][14] < 0.5:  # ball not loose
             continue
         types = [mtype(a) for a, _ in d['av']]
@@ -93,7 +95,7 @@ for key in [('A', 'dwarf'), ('C', 'wood-elf'), ('A', 'skaven')]:
 print('\n=== d) prumerna riskovost ZVOLENEHO makra (feature[13]) ===')
 for key in [('A', 'dwarf'), ('B', 'dwarf'), ('A', 'skaven'), ('B', 'skaven')]:
     risks = []
-    for rec, d in groups[key]:
+    for _rec, d in groups[key]:
         vf = np.array([v for _, v in d['av']])
         af = d['av'][int(np.argmax(vf))][0]
         risks.append(float(af[13]))
@@ -103,6 +105,6 @@ for key in [('A', 'dwarf'), ('B', 'dwarf'), ('A', 'skaven'), ('B', 'skaven')]:
 print('\n=== e) pocet rozhodnuti na hru (proxy delky tahu) ===')
 for key in [('A', 'dwarf'), ('B', 'dwarf')]:
     per_game = {}
-    for rec, d in groups[key]:
+    for rec, _d in groups[key]:
         per_game[rec['seed']] = per_game.get(rec['seed'], 0) + 1
     print(f"  {key}: prumer {np.mean(list(per_game.values())):.1f} rozhodnuti/hru")

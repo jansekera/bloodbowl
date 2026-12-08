@@ -64,5 +64,5 @@ for iters in (100, 400):
     print(f"\n=== MIRROR gate champion vs champion  MCTS={iters}  n={total} (of {N} requested) ===", flush=True)
     print(f"{wins}W {draws}D {losses}L = {100*draws/total:.1f}% draws, "
           f"{100*wins/total:.1f}% home win, {100*losses/total:.1f}% home loss", flush=True)
-    print(f"  Compare to production gating baseline ~61-67% draws (MCTS=100); "
-          f"n=48 pilot MCTS100=56.2%/MCTS400=50.0%.", flush=True)
+    print("  Compare to production gating baseline ~61-67% draws (MCTS=100); "
+          "n=48 pilot MCTS100=56.2%/MCTS400=50.0%.", flush=True)

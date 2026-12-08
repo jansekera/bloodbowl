@@ -5,7 +5,12 @@
 # (jeden tah) — NIC DÁL; hra pokračuje ramenem "vse".
 # Dosah se čte ze stopy řadiče (BB_CAGE_DEBUG, stderr přesměrovaný do souboru procesu): řádky "P229 zeď před klecí",
 # "P233 zeď od kraje: blok/blitz" (rána) a "P233 ... nejde".
-import sys, os, pickle, time, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+import time
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 DVOJICE = [(n, o) for n in ("undead", "nurgle", "chaos") for o in ("human", "skaven", "wood-elf")]
 RAMENA = {"vse": 0, "bez_p233": 131072}

@@ -5,7 +5,11 @@
 #   porovná: liší se blitz (kdo / zda) ⇒ situace; tah K-krát v obou ramenech, pak jen tah soupeře.
 # Měří se: soupeřů sražených v našem tahu · našich sražených v tahu soupeře · blitzující sražen soupeřem ·
 #   turnover · naši v kontaktu na konci tahu · míč (náš držitel) přežil.
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 K = int(sys.argv[4]) if len(sys.argv) > 4 else 8
 NASI = ["wood-elf", "skaven"]; SOUPERI = ["dwarf", "orc", "human"]

@@ -1,5 +1,7 @@
 # P180 + P187: párové vyhodnocení tří ramen (spouštět z evidence/p180_p187_20261016).
-import pickle, math
+import math
+import pickle
+
 V = {(r["nasi"], r["sou"], r["g"]): r for r in pickle.load(open("vse.pkl", "rb"))}
 A = {(r["nasi"], r["sou"], r["g"]): r for r in pickle.load(open("bez180.pkl", "rb"))}
 B = {(r["nasi"], r["sou"], r["g"]): r for r in pickle.load(open("bez187.pkl", "rb"))}

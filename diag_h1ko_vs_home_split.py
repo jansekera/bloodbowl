@@ -64,9 +64,8 @@ sys.path.insert(0, "python")
 sys.path.insert(0, "engine/build")
 
 import diag_utils as du
-from diag_first_possession import (MCTS, POLICY_PATH, TV, VF_BLEND, W,
-                                   binom_two_sided, wilson)
-from run_iteration import GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C, _RACES
+from diag_first_possession import MCTS, POLICY_PATH, TV, VF_BLEND, W, binom_two_sided, wilson
+from run_iteration import _RACES, GATE_DIRICHLET_ALPHA, GATE_EXPLORATION_C
 
 BASE_SEED = 20260715          # fresh panel per diag_utils convention
 DEFAULT_N = 500

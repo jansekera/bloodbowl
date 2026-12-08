@@ -31,8 +31,10 @@ MOVE končí diagonálně u STARÉHO vs NOVÉHO pole nosiče; + pořadí událos
 
 Každý podíl s vypsaným jmenovatelem.
 """
-import sys, glob
+import glob
+import sys
 from collections import Counter
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
 import diag_rules_checks_20260812 as R
 
@@ -249,7 +251,7 @@ def main():
                     opp_all_pos, opp_standing, fillers, my_standing_pos,
                     relax=True)
 
-                def resistance(x, y):
+                def resistance(x, y, ez_dir=ez_dir, opp_standing=opp_standing):
                     return sum(1 for o in opp_standing
                                if 1 <= (o["x"] - x) * ez_dir <= 4
                                and abs(o["y"] - y) <= 2)

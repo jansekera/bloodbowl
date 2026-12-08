@@ -3,7 +3,11 @@
 # Předregistrace (kniha P211): mechanismus napřed — kolik agilních zůstane po našem tahu v TZ, kolik jich
 # soupeř bije, kolik útěků se zahraje a kolik z nich skončí turnoverem (úhyb), zranění agilních. TD až nakonec.
 # ab.py KOREN vystup.pkl [semínek]
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = sys.argv[1]; VYST = sys.argv[2]; N = int(sys.argv[3]) if len(sys.argv) > 3 else 12
 NASI = ["skaven", "wood-elf"]; SOUPERI = ["dwarf", "orc", "human"]
 sys.path.insert(0, KOREN)

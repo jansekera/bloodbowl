@@ -9,7 +9,9 @@ PRE-REGISTRACE (pojistka, ne experiment):
   NEUTRÁLNÍ = ÚSPĚCH, žádná hypotéza o zlepšení
   KONTROLA  orc-sk odliší "pomohlo trpaslíkům" od "zrychlilo hru všem"
 """
-import json, math, os, glob
+import json
+import math
+import os
 from collections import defaultdict
 
 D = os.path.dirname(os.path.abspath(__file__))

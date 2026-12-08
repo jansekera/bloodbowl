@@ -4,7 +4,11 @@
 #   - stav těsně před ním (přehráním akcí tahu se stejnými kostkami jako ai_plan_turn; kontrola: události se shodují),
 #   - pro každého hráče, který ještě nehrál: jaké primitivní akce má k dispozici.
 # pricina.py vystup.pkl
-import sys, os, pickle, multiprocessing as mp
+import multiprocessing as mp
+import os
+import pickle
+import sys
+
 KOREN = "/home/jenda/claude/blood-bowl"; sys.path.insert(0, KOREN)
 VYST = sys.argv[1]
 
@@ -12,7 +16,7 @@ VYST = sys.argv[1]
 def hra(a):
     prij, kop, g = a
     import bb_kontrola_tahu as kt
-    bb = kt.bb; H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
+    bb = kt.bb; _H, A = bb.TeamSide.HOME, bb.TeamSide.AWAY
     s = bb.GameState(); bb.setup_half(s, bb.get_developed_roster(prij, 1500), bb.get_developed_roster(kop, 1500), A)
     s.kicking_team = A
     bb.simple_kickoff(s, bb.DiceRoller(3000 + g))

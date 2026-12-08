@@ -14,10 +14,13 @@ Blitz stojí soupeře jeho jedinou blitz akci za kolo; blok je **zadarmo**.
     (2) soupeř na něj v příštím kole udeří BLOKEM
     (3) přijdeme o míč
 """
-import sys, glob
+import glob
+import sys
+
 sys.path.insert(0, "/home/jan/claude/bloodbowl")
-import diag_rules_checks_20260812 as R
 from collections import Counter
+
+import diag_rules_checks_20260812 as R
 
 STANDING = 0
 
