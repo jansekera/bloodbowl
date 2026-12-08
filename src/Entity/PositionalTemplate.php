@@ -49,8 +49,9 @@ final class PositionalTemplate
                 agility: (int) $row['ag'],
                 armour: (int) $row['av'],
             ),
-            normalAccess: array_values(array_filter($normalAccess)),
-            doubleAccess: array_values(array_filter($doubleAccess)),
+            // R1: prázdné kódy z explode pryč (dřív array_filter bez callbacku — vyhodil by i '0', kód kategorie to nikdy není)
+            normalAccess: array_values(array_filter($normalAccess, static fn(string $c): bool => $c !== '')),
+            doubleAccess: array_values(array_filter($doubleAccess, static fn(string $c): bool => $c !== '')),
         );
     }
 

@@ -145,10 +145,7 @@ final class DevelopedRostersTest extends TestCase
         self::assertCount(11, $players);
 
         // Verify IDs are offset for away
-        $ids = array_keys($players);
-        if ($ids === []) {
-            self::fail('soupiska je prázdná');
-        }
+        $ids = array_keys($players);   // neprázdné: assertCount(11) výše
         self::assertEquals(12, min($ids));
     }
 

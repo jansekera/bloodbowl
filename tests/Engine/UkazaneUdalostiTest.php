@@ -48,8 +48,8 @@ final class UkazaneUdalostiTest extends TestCase
         $vse = [...$vse, ...$r->getEvents()];
 
         $typy = array_map(static fn($e) => $e->getType(), $vse);
-        self::assertSame(2, count(array_keys($typy, 'bone_head', true)), 'neúspěch + povedený přehoz, nic dvakrát');
-        self::assertSame(2, count(array_keys($typy, 'dodge', true)), 'nepovedený úhyb + přehoz Pro');
+        self::assertCount(2, array_keys($typy, 'bone_head', true), 'neúspěch + povedený přehoz, nic dvakrát');
+        self::assertCount(2, array_keys($typy, 'dodge', true), 'nepovedený úhyb + přehoz Pro');
         self::assertSame(['bone_head', 'reroll', 'bone_head', 'dodge'], array_slice($typy, 0, 4), 'pořadí: kouč vidí průběh, jak šel');
     }
 }

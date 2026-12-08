@@ -282,9 +282,9 @@ final class BallResolverTest extends TestCase
         self::assertTrue($result['state']->getBall()->isHeld());
         $typy = $this->typy($result['events']);
         self::assertContains('reroll', $typy, 'prehoz z Catch musi vydat udalost');
-        self::assertSame(
+        self::assertCount(
             2,
-            count(array_filter($typy, static fn($t) => $t === 'catch')),
+            array_filter($typy, static fn($t) => $t === 'catch'),
             'videt maji byt OBA pokusy o chyceni, ne jen ten druhy',
         );
     }

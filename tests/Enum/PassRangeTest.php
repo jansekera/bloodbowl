@@ -47,7 +47,8 @@ final class PassRangeTest extends TestCase
         $mrizka = [];
         foreach ($radky as $radek) {
             if (preg_match('/^\s*(\d+) \|(.*)$/', $radek, $m) === 1) {
-                $mrizka[(int) $m[1]] = preg_split('/\s+/', trim($m[2])) ?: [];
+                $bunky = preg_split('/\s+/', trim($m[2]));
+                $mrizka[(int) $m[1]] = $bunky === false ? [] : $bunky;
             }
         }
 

@@ -293,9 +293,12 @@ final class FeatureExtractorTest extends TestCase
     // NUM_FEATURES je 73 od `30539d65` ("restore feature parity with the
     // engine, 70 -> 73"): tri priznaky loose-ball field position (70-72)
     // PHP extraktoru chybely. Test zustal na 70 a od te doby PADAL.
+    // R2 (8.12.2026): proti konstantě C++ enginu, ne proti opsanému číslu (assertSame(73, 73) PHPStan zná staticky)
     public function testFeatureCountIs73(): void
     {
-        self::assertSame(73, FeatureExtractor::NUM_FEATURES);
+        $header = (string) file_get_contents(__DIR__ . '/../../engine/include/bb/feature_extractor.h');
+        self::assertSame(1, preg_match('/constexpr int NUM_FEATURES = (\d+);/', $header, $m), 'konstanta v hlavičce enginu');
+        self::assertSame((int) $m[1], FeatureExtractor::NUM_FEATURES, 'parita počtu příznaků PHP × C++');
     }
 
     public function testBlockSkillFraction(): void

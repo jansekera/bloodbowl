@@ -519,13 +519,13 @@ final class ActionResolver
                     //   Bloodlust, kdyz upir nema koho kousnout (r. 7942-7943),
                     //   nebo kdyz kousnuty Thrall drzel mic (r. 7941-7942).
                     //   Do 11.09. tahle vetev neexistovala a kolo beželo dal.
-                    if (!empty($checkResult['turnover'])) {
+                    if (($checkResult['turnover'] ?? false) === true) {
                         return ActionResult::turnover(
                             $checkResult['state']->withTurnoverPending(true),
                             $checkResult['events'],
                         );
                     }
-                    if (!empty($checkResult['proceed'])) {
+                    if (($checkResult['proceed'] ?? false) === true) {
                         // Bloodlust bite: state modified but action continues
                         $state = $checkResult['state'];
                         $preEvents = $checkResult['events'];
@@ -670,7 +670,7 @@ final class ActionResolver
     private function akcePropadla(array $checkResult, MatchPlayerDTO $player, ActionType $action, array $events): ActionResult
     {
         $blockedState = $checkResult['state'];
-        if (!empty($checkResult['wastesTeamAction'])) {
+        if (($checkResult['wastesTeamAction'] ?? false) === true) {
             $blockedState = $this->consumeDeclaredTeamAction($blockedState, $player->getTeamSide(), $action);
         }
 
@@ -783,7 +783,7 @@ final class ActionResolver
             $id = (int) $pending->getChosenPlayerId();
             $o = $pending->offerFor($id);
             $hrac = $state->requirePlayer($id);
-            $events[] = GameEvent::apothecaryUsed($id, (string) ($o['result'] ?? ''), $volba->value);
+            $events[] = GameEvent::apothecaryUsed($id, $o['result'] ?? '', $volba->value);
             $hrac = match ($volba) {
                 CasualtyResult::BADLY_HURT => $hrac->withState(PlayerState::OFF_PITCH)->withPosition(null),
                 CasualtyResult::DEAD => $hrac->withState(PlayerState::DEAD)->withPosition(null),
@@ -814,7 +814,7 @@ final class ActionResolver
                 $events[] = GameEvent::apothecaryUsed($id, 'ko', 'stunned');
                 // omráčený položený na volný míč: míč odskočí (ř. 893-898)
                 $mic = $state->getBall();
-                if (!$mic->isHeld() && $mic->getPosition()?->equals($pole)) {
+                if (!$mic->isHeld() && $mic->getPosition()?->equals($pole) === true) {
                     $odraz = $this->ballResolver->resolveBounce($state, $pole);
                     $state = $odraz['state'];
                     $events = array_merge($events, $odraz['events']);

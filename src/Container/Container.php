@@ -20,8 +20,8 @@ final class Container
 
     /**
      * @template T of object
-     * @param class-string<T> $id
-     * @return T
+     * @param class-string<T>|string $id   služba pod jménem třídy i pod libovolným klíčem (R1, 8.12.2026)
+     * @return ($id is class-string<T> ? T : object)
      */
     public function get(string $id): object
     {

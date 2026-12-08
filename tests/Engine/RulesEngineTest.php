@@ -175,12 +175,7 @@ final class RulesEngineTest extends TestCase
         $targets = $this->rules->getValidMoveTargets($state, 1);
         self::assertNotEmpty($targets);
 
-        // Check structure
-        $first = $targets[0];
-        self::assertArrayHasKey('x', $first);
-        self::assertArrayHasKey('y', $first);
-        self::assertArrayHasKey('dodges', $first);
-        self::assertArrayHasKey('gfis', $first);
+        // Tvar položky (x, y, dodges, gfis) zaručuje typ návratu ověřený PHPStanem (R2 8.12.: assertArrayHasKey byl „vždy pravda“)
     }
 
     public function testGetValidMoveTargetsForMovedPlayer(): void

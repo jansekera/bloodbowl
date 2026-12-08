@@ -680,7 +680,7 @@ final class LearningAICoach implements AICoachInterface
                 // ⛔ Zadna jina situace sem zatim nepatri; "kdy jeste nechat
                 //   hrace stat" je porad otevrena otazka (PHP20/PHP25).
                 $carrierPos = $this->ownCarrierPosition($state, $side);
-                $mujPos = $playerId !== null ? ($state->getPlayer((int) $playerId)?->getPosition()) : null;
+                $mujPos = $playerId !== null ? ($state->getPlayer($playerId)?->getPosition()) : null;
                 if ($carrierPos !== null && $mujPos !== null
                     && self::isCageCorner($carrierPos, $mujPos)) {
                     $candidates[] = [
@@ -751,7 +751,7 @@ final class LearningAICoach implements AICoachInterface
             }
             $seenActions[$key] = true;
 
-            $built = $this->buildScoredAction($state, $rules, $type, (int) $playerId, $side, $baseScore);
+            $built = $this->buildScoredAction($state, $rules, $type, $playerId, $side, $baseScore);
             if ($built !== null) {
                 $candidates[] = $built;
             }
