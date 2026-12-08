@@ -22,6 +22,7 @@ parameters:
     paths:
         - src
         - tests
+        - public/index.php   # front controller (8.12.2026: do té doby mimo kontrolu, 39 nálezů opraveno)
     parallel:
         maximumNumberOfProcesses: 4
     excludePaths:

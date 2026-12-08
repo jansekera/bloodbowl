@@ -15,16 +15,24 @@ use App\Controller\TeamPageController;
 use App\Exception\NotFoundException;
 use App\Http\ErrorResponse;
 use App\Http\RouteIds;
+use App\Http\SecurityHeaders;
 
 $container = new Container();
 ServiceProvider::register($container);
 
-$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+// R34 (8.12.2026): bezpečnostní hlavičky každé odpovědi (CSP bez unsafe-inline, nosniff, referrer, rámy)
+SecurityHeaders::send();
+
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$uri = parse_url(is_string($requestUri) === true ? $requestUri : '/', PHP_URL_PATH);
+if (is_string($uri) === false) {
+    $uri = '/';   // poškozená adresa ⇒ úvodní stránka (dřív parse_url mohl vrátit false/null a routing pracoval s ním)
+}
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // API versioning: normalize /api/v1/* to /api/*
 $apiPath = null;
-if (preg_match('#^/api/v1(/.*)?$#', $uri, $m)) {
+if (preg_match('#^/api/v1(/.*)?$#', $uri, $m) === 1) {
     $apiPath = '/api' . ($m[1] ?? '');
 }
 
@@ -37,7 +45,7 @@ set_exception_handler(static function (\Throwable $e) use ($isApi): void {
 });
 
 // P99: ID mimo rozsah sloupce `integer` nemůže existovat — 404 dřív, než dojde do databáze (dřív 500).
-if (RouteIds::outOfRange($uri)) {
+if (RouteIds::outOfRange($uri) === true) {
     throw new NotFoundException('Not found');
 }
 
@@ -55,7 +63,7 @@ if ($apiPath !== null) {
         $api->getRaces();
         exit;
     }
-    if (preg_match('#^/api/races/(\d+)$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/races/(\d+)$#', $apiPath, $m) === 1 && $method === 'GET') {
         $api->getRace((int) $m[1]);
         exit;
     }
@@ -65,7 +73,7 @@ if ($apiPath !== null) {
         $api->getSkills();
         exit;
     }
-    if (preg_match('#^/api/skills/(\d+)$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/skills/(\d+)$#', $apiPath, $m) === 1 && $method === 'GET') {
         $api->getSkill((int) $m[1]);
         exit;
     }
@@ -79,37 +87,37 @@ if ($apiPath !== null) {
         $teamApi->create();
         exit;
     }
-    if (preg_match('#^/api/teams/(\d+)$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/teams/(\d+)$#', $apiPath, $m) === 1 && $method === 'GET') {
         $teamApi->show((int) $m[1]);
         exit;
     }
 
     // Team players
-    if (preg_match('#^/api/teams/(\d+)/players$#', $apiPath, $m) && $method === 'POST') {
+    if (preg_match('#^/api/teams/(\d+)/players$#', $apiPath, $m) === 1 && $method === 'POST') {
         $teamApi->hirePlayer((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/teams/(\d+)/players/(\d+)$#', $apiPath, $m) && $method === 'DELETE') {
+    if (preg_match('#^/api/teams/(\d+)/players/(\d+)$#', $apiPath, $m) === 1 && $method === 'DELETE') {
         $teamApi->firePlayer((int) $m[1], (int) $m[2]);
         exit;
     }
 
     // Player advancement
-    if (preg_match('#^/api/players/(\d+)/available-skills$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/players/(\d+)/available-skills$#', $apiPath, $m) === 1 && $method === 'GET') {
         $teamApi->getAvailableSkills((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/players/(\d+)/advance$#', $apiPath, $m) && $method === 'POST') {
+    if (preg_match('#^/api/players/(\d+)/advance$#', $apiPath, $m) === 1 && $method === 'POST') {
         $teamApi->advancePlayer((int) $m[1]);
         exit;
     }
 
     // Team purchases
-    if (preg_match('#^/api/teams/(\d+)/rerolls$#', $apiPath, $m) && $method === 'POST') {
+    if (preg_match('#^/api/teams/(\d+)/rerolls$#', $apiPath, $m) === 1 && $method === 'POST') {
         $teamApi->buyReroll((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/teams/(\d+)/apothecary$#', $apiPath, $m) && $method === 'POST') {
+    if (preg_match('#^/api/teams/(\d+)/apothecary$#', $apiPath, $m) === 1 && $method === 'POST') {
         $teamApi->buyApothecary((int) $m[1]);
         exit;
     }
@@ -121,39 +129,39 @@ if ($apiPath !== null) {
         $matchApi->create();
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/state$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/state$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getState((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/actions$#', $apiPath, $m) && $method === 'POST') {
+    if (preg_match('#^/api/matches/(\d+)/actions$#', $apiPath, $m) === 1 && $method === 'POST') {
         $matchApi->submitAction((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/actions$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/actions$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getAvailableActions((int) $m[1]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/moves$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/moves$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getValidMoves((int) $m[1], (int) $m[2]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/block-targets$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/block-targets$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getBlockTargets((int) $m[1], (int) $m[2]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/pass-targets$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/pass-targets$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getPassTargets((int) $m[1], (int) $m[2]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/handoff-targets$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/handoff-targets$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getHandOffTargets((int) $m[1], (int) $m[2]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/foul-targets$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/players/(\d+)/foul-targets$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getFoulTargets((int) $m[1], (int) $m[2]);
         exit;
     }
-    if (preg_match('#^/api/matches/(\d+)/events$#', $apiPath, $m) && $method === 'GET') {
+    if (preg_match('#^/api/matches/(\d+)/events$#', $apiPath, $m) === 1 && $method === 'GET') {
         $matchApi->getEvents((int) $m[1]);
         exit;
     }
@@ -182,27 +190,27 @@ if ($uri === '/teams/create' && $method === 'POST') {
     $teamPage->createAction();
     exit;
 }
-if (preg_match('#^/teams/(\d+)$#', $uri, $m) && $method === 'GET') {
+if (preg_match('#^/teams/(\d+)$#', $uri, $m) === 1 && $method === 'GET') {
     $teamPage->show((int) $m[1]);
     exit;
 }
-if (preg_match('#^/teams/(\d+)/hire$#', $uri, $m) && $method === 'POST') {
+if (preg_match('#^/teams/(\d+)/hire$#', $uri, $m) === 1 && $method === 'POST') {
     $teamPage->hirePlayerAction((int) $m[1]);
     exit;
 }
-if (preg_match('#^/teams/(\d+)/players/(\d+)/fire$#', $uri, $m) && $method === 'POST') {
+if (preg_match('#^/teams/(\d+)/players/(\d+)/fire$#', $uri, $m) === 1 && $method === 'POST') {
     $teamPage->firePlayerAction((int) $m[1], (int) $m[2]);
     exit;
 }
-if (preg_match('#^/teams/(\d+)/buy-reroll$#', $uri, $m) && $method === 'POST') {
+if (preg_match('#^/teams/(\d+)/buy-reroll$#', $uri, $m) === 1 && $method === 'POST') {
     $teamPage->buyRerollAction((int) $m[1]);
     exit;
 }
-if (preg_match('#^/teams/(\d+)/buy-apothecary$#', $uri, $m) && $method === 'POST') {
+if (preg_match('#^/teams/(\d+)/buy-apothecary$#', $uri, $m) === 1 && $method === 'POST') {
     $teamPage->buyApothecaryAction((int) $m[1]);
     exit;
 }
-if (preg_match('#^/teams/(\d+)/retire$#', $uri, $m) && $method === 'POST') {
+if (preg_match('#^/teams/(\d+)/retire$#', $uri, $m) === 1 && $method === 'POST') {
     $teamPage->retireAction((int) $m[1]);
     exit;
 }
@@ -222,7 +230,7 @@ if ($uri === '/matches/new' && $method === 'POST') {
     $matchPage->createMatch();
     exit;
 }
-if (preg_match('#^/matches/(\d+)$#', $uri, $m) && $method === 'GET') {
+if (preg_match('#^/matches/(\d+)$#', $uri, $m) === 1 && $method === 'GET') {
     $matchPage->show((int) $m[1]);
     exit;
 }
