@@ -11,6 +11,9 @@ struct PlayerTemplate {
     PlayerStats stats;
     SkillSet skills;
     int8_t quantity;  // max count on roster
+    // P351 (8.12.2026): hodnota hráče v tisících — cena pozice z tabulek týmů (rules_bb2016.txt) + dokoupené skilly
+    // (20 normal, 30 double) + 30 za +MA; týž účet jako TV soupisek. Uživatel: „cena hráče musí být v soupisce“.
+    int16_t cost = 0;
     // Positional label for replay logs (e.g. "Blitzer +Guard"). Last field
     // with a default so the many name-less base-roster initializers stay
     // valid; currently only the TV1200 training rosters are labeled.
