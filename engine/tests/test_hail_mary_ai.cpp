@@ -18,6 +18,7 @@ static void place(GameState& gs, int id, Position pos, TeamSide side) {
     p.position = pos;
     p.stats = {6, 3, 3, 8};
     p.movementRemaining = 6;
+    p.cost = 50;   // P351: hodnota linemana (v zápase ji nastaví buildTeam ze soupisky)
 }
 
 static GameState base() {

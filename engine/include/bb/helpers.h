@@ -186,6 +186,7 @@ double bombSquareValue(const GameState& state, Position c, TeamSide side, bool& 
 //   mustThrow = true: hodit se musí ⇒ nejvyšší cena ze všech legálních polí, při shodě nejdál od našich
 //     (review L6: dřív při samých záporných cenách „vybuchne v ruce“, což pravidla nemají).
 struct BombChoice { Position pos{-1, -1}; double value = 0.0; bool hailMary = false; };
+//   Cena zásahu = hodnota hráče / 50 tis. (P351): soupeř +, náš −2×; „≥ 1“ = aspoň lineman sražený jistě.
 BombChoice chooseBombTarget(const GameState& state, const Player& thrower, bool mustThrow);
 // P272: nabídka cílů pro kouče-člověka u povinného hodu chycené bomby — legální pole seřazená jako chooseBombTarget
 // (mustThrow): cena sestupně, při shodě nejdál od našich, pak x, y vzestupně; nejvýš `maxN` (odpověď kouče ≤ 30).
