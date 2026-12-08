@@ -16,7 +16,7 @@ $skills = [
     ['Block', 'General', 'Adds block choice to block dice results, preventing knockdown'],
     ['Dodge', 'Agility', 'Allows reroll of failed dodge, opponent must choose stumble on block'],
     ['Sure Hands', 'General', 'Allows reroll of failed pickup'],
-    ['Sure Feet', 'General', 'Allows reroll of failed GFI'],
+    ['Sure Feet', 'Agility', 'Allows reroll of failed GFI'],  // OPRAVENO 8.12.2026 (P351) — tady bylo General. Pravidla ř. 8539: „Sure Feet (Agility)“
 
     ['Frenzy', 'General', 'Must follow up blocks, second block if pushed back'],
     ['Kick', 'General', 'Allows more accurate kickoff placement'],
@@ -27,7 +27,7 @@ $skills = [
     ['Dirty Player', 'General', '+1 to armor or injury roll when fouling'],
     ['Fend', 'General', 'Opponent cannot follow up after a block'],
     ['Kick-Off Return', 'General', 'Free move for one player after kickoff'],
-    ['Leader', 'General', 'Grants an extra team reroll'],
+    ['Leader', 'Passing', 'Grants an extra team reroll'],  // OPRAVENO 8.12.2026 (P351) — tady bylo General. Pravidla ř. 8257: „Leader (Passing)“
     ['Wrestle', 'General', 'Both players placed prone instead of push on block'],
 
     // Agility
@@ -52,7 +52,7 @@ $skills = [
 
     // Passing
     ['Accurate', 'Passing', '+1 to passing roll'],
-    ['Strong Arm', 'Passing', '+1 to range category for passing'],
+    ['Strong Arm', 'Strength', '+1 to range category for passing'],  // OPRAVENO 8.12.2026 (P351) — tady bylo Passing. Pravidla ř. 8522: „Strong Arm (Strength)“
     ['Safe Throw', 'Passing', 'Reroll interception attempts against you'],
     ['Nerves of Steel', 'Passing', 'Ignore tackle zones for pass, catch, intercept'],
     ['Dump-Off', 'Passing', 'Quick pass when blocked'],
@@ -95,7 +95,7 @@ $skills = [
 
     // Phase 21
     ['Chainsaw', 'Extraordinary', 'Auto armor roll instead of block dice, kickback on double 1'],
-    ['Foul Appearance', 'Extraordinary', 'Opponent must roll 2+ before blocking this player'],
+    ['Foul Appearance', 'Mutation', 'Opponent must roll 2+ before blocking this player'],  // OPRAVENO 8.12.2026 (P351) — tady bylo Extraordinary. Pravidla ř. 8127: „Foul Appearance (Mutation)“
     ['Always Hungry', 'Extraordinary', 'On 1, eat thrown teammate instead of throwing'],
     ['Very Long Legs', 'Mutation', '+1 to Leap and interception rolls'],
 
