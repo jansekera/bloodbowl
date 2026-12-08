@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\Engine\Formation;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
@@ -785,13 +786,6 @@ final class LearningAICoach implements AICoachInterface
 
     public function setupFormation(GameState $state, TeamSide $side): GameState
     {
-        $offPitchPlayers = [];
-        foreach ($state->getTeamPlayers($side) as $player) {
-            if ($player->getState() === PlayerState::OFF_PITCH) {
-                $offPitchPlayers[] = $player;
-            }
-        }
-
         if ($side === TeamSide::HOME) {
             $positions = [
                 new Position(12, 6), new Position(12, 7), new Position(12, 8),
@@ -812,16 +806,7 @@ final class LearningAICoach implements AICoachInterface
             ];
         }
 
-        $count = min(count($offPitchPlayers), count($positions));
-        for ($i = 0; $i < $count; $i++) {
-            $state = $state->withPlayer(
-                $offPitchPlayers[$i]
-                    ->withPosition($positions[$i])
-                    ->withState(PlayerState::STANDING),
-            );
-        }
-
-        return $state;
+        return Formation::place($state, $side, $positions);
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\Engine\Formation;
 use App\ValueObject\Raw;
 use App\DTO\GameState;
 use App\Enum\GamePhase;
@@ -195,26 +196,8 @@ final class SetupHandler implements ActionHandlerInterface
 
     private function autoSetupTeam(GameState $state, TeamSide $side, string $formation = 'standard'): GameState
     {
-        $offPitchPlayers = [];
-        foreach ($state->getTeamPlayers($side) as $player) {
-            // ⭐ Sweltering Heat: zkolabovany tenhle vykop vynechava.
-            if ($player->getState() === PlayerState::OFF_PITCH && $player->isOutNextSetup() === false) {
-                $offPitchPlayers[] = $player;
-            }
-        }
-
-        $positions = $this->getFormationPositions($side, $formation);
-
-        $count = min(count($offPitchPlayers), count($positions));
-        for ($i = 0; $i < $count; $i++) {
-            $state = $state->withPlayer(
-                $offPitchPlayers[$i]
-                    ->withPosition($positions[$i])
-                    ->withState(PlayerState::STANDING),
-            );
-        }
-
-        return $state;
+        // ⭐ Sweltering Heat: zkolabovaný tenhle výkop vynechává (Formation::eligible)
+        return Formation::place($state, $side, $this->getFormationPositions($side, $formation));
     }
 
     /**
