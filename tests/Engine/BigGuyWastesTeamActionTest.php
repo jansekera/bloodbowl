@@ -47,7 +47,7 @@ final class BigGuyWastesTeamActionTest extends TestCase
             ->build();
 
         // SEBEKONTROLA FIXTURY: blitz je na začátku k dispozici.
-        $this->assertFalse(
+        self::assertFalse(
             $state->getTeamState(TeamSide::HOME)->isBlitzUsedThisTurn(),
             'fixtura je vadná: blitz je vyčerpaný už předem',
         );
@@ -62,14 +62,14 @@ final class BigGuyWastesTeamActionTest extends TestCase
 
         // SEBEKONTROLA VÝSLEDKU: kontrola opravdu selhala.
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains(
+        self::assertContains(
             'really_stupid',
             $types,
             'Really Stupid se neozval -- test neměří, co má',
         );
-        $this->assertTrue($after->requirePlayer(1)->hasActed());
+        self::assertTrue($after->requirePlayer(1)->hasActed());
 
-        $this->assertTrue(
+        self::assertTrue(
             $after->getTeamState(TeamSide::HOME)->isBlitzUsedThisTurn(),
             'tým měl o deklarovaný blitz přijít (r. 8398-8401)',
         );
@@ -98,8 +98,8 @@ final class BigGuyWastesTeamActionTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse(
+        self::assertTrue($result->isSuccess());
+        self::assertFalse(
             $result->getNewState()->requirePlayer(1)->hasActed()
             && $result->getNewState()->requirePlayer(1)->requirePosition()->getX() === 5,
             'hráč měl projít kontrolou a jednat, ne zůstat stát',
@@ -131,12 +131,12 @@ final class BigGuyWastesTeamActionTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wild_animal', $types, 'kontrola se neozvala');
+        self::assertContains('wild_animal', $types, 'kontrola se neozvala');
 
         $team = $result->getNewState()->getTeamState(TeamSide::HOME);
-        $this->assertFalse($team->isBlitzUsedThisTurn(), 'MOVE nesmí brát blitz');
-        $this->assertFalse($team->isPassUsedThisTurn(), 'MOVE nesmí brát pass');
-        $this->assertFalse($team->isFoulUsedThisTurn(), 'MOVE nesmí brát foul');
+        self::assertFalse($team->isBlitzUsedThisTurn(), 'MOVE nesmí brát blitz');
+        self::assertFalse($team->isPassUsedThisTurn(), 'MOVE nesmí brát pass');
+        self::assertFalse($team->isFoulUsedThisTurn(), 'MOVE nesmí brát foul');
     }
 
     public function testFailedBoneHeadBombThrowDoesNotCostTheTeamItsPass(): void
@@ -157,7 +157,7 @@ final class BigGuyWastesTeamActionTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $this->assertFalse(
+        self::assertFalse(
             $state->getTeamState(TeamSide::HOME)->isPassUsedThisTurn(),
             'fixtura je vadná: pass je vyčerpaný už předem',
         );
@@ -170,7 +170,7 @@ final class BigGuyWastesTeamActionTest extends TestCase
             ['playerId' => 1, 'targetX' => 10, 'targetY' => 7],
         );
 
-        $this->assertFalse(
+        self::assertFalse(
             $result->getNewState()->getTeamState(TeamSide::HOME)->isPassUsedThisTurn(),
             'propadlý bomb throw vzal týmu Pass akci (ř. 7949-7951: bomba ji nepoužívá)',
         );

@@ -76,8 +76,8 @@ final class BreakTackleRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 3, 1, 1, 1, 1])))
             ->resolve($this->stav(strength: 4, agility: 2), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5]);
 
-        $this->assertSame([3, 4], $this->cileUhybu($r->getEvents()), 'r. 7991: sila jen na prvni uhyb v kole');
-        $this->assertTrue($r->isTurnover());
+        self::assertSame([3, 4], $this->cileUhybu($r->getEvents()), 'r. 7991: sila jen na prvni uhyb v kole');
+        self::assertTrue($r->isTurnover());
     }
 
     public function testSilaSeNebere_kdyzJeNIZSInezObratnost(): void
@@ -87,9 +87,9 @@ final class BreakTackleRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([4, 6])))
             ->resolve($this->stav(strength: 2, agility: 4), ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 4]);
 
-        $this->assertSame([3], $this->cileUhybu($r->getEvents()), 'nizsi sila se brat nesmi');
-        $this->assertTrue($r->isSuccess());
-        $this->assertFalse(
+        self::assertSame([3], $this->cileUhybu($r->getEvents()), 'nizsi sila se brat nesmi');
+        self::assertTrue($r->isSuccess());
+        self::assertFalse(
             $this->hrac($r->getNewState(), 1)->isBreakTackleUsedThisTurn(),
             'kdyz se sila nepouzila, skill se nespotreboval',
         );
@@ -100,10 +100,10 @@ final class BreakTackleRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 6])))
             ->resolve($this->stav(strength: 4, agility: 2), ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 4]);
 
-        $this->assertTrue($this->hrac($r->getNewState(), 1)->isBreakTackleUsedThisTurn());
+        self::assertTrue($this->hrac($r->getNewState(), 1)->isBreakTackleUsedThisTurn());
 
         $noveKolo = $r->getNewState()->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertFalse($this->hrac($noveKolo, 1)->isBreakTackleUsedThisTurn());
+        self::assertFalse($this->hrac($noveKolo, 1)->isBreakTackleUsedThisTurn());
     }
 
     public function testBezSkilluSePriznakNikdyNenastavi(): void
@@ -113,7 +113,7 @@ final class BreakTackleRulesTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([6, 6])))
             ->resolve($this->stav(strength: 4, agility: 2, skills: []), ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 4]);
 
-        $this->assertSame([5], $this->cileUhybu($r->getEvents()), 'bez skillu se pocita z AG2');
-        $this->assertFalse($this->hrac($r->getNewState(), 1)->isBreakTackleUsedThisTurn());
+        self::assertSame([5], $this->cileUhybu($r->getEvents()), 'bez skillu se pocita z AG2');
+        self::assertFalse($this->hrac($r->getNewState(), 1)->isBreakTackleUsedThisTurn());
     }
 }

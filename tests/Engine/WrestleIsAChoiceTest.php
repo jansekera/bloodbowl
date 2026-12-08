@@ -65,11 +65,11 @@ final class WrestleIsAChoiceTest extends TestCase
         //   (a hází se mu na brnění). Wrestle by položil oba a nic nezískal.
         $r = $this->blokBothDown([SkillName::Block, SkillName::Wrestle], []);
 
-        $this->assertNotContains('wrestle', $this->typy($r), 'ř. 8671-8672 "may use" + ř. 1820');
-        $this->assertSame(PlayerState::STANDING, $this->stav($r, 1));
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 2));
-        $this->assertContains('armour_roll', $this->typy($r), 'běžný Both Down hází obránci na brnění');
-        $this->assertFalse($r->isTurnover());
+        self::assertNotContains('wrestle', $this->typy($r), 'ř. 8671-8672 "may use" + ř. 1820');
+        self::assertSame(PlayerState::STANDING, $this->stav($r, 1));
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 2));
+        self::assertContains('armour_roll', $this->typy($r), 'běžný Both Down hází obránci na brnění');
+        self::assertFalse($r->isTurnover());
     }
 
     public function testObranceSBlockemWrestleNepouzijeKdyzBothDownSloziJenUtocnika(): void
@@ -78,10 +78,10 @@ final class WrestleIsAChoiceTest extends TestCase
         //   = turnover. Wrestle by položil i obránce a turnover by zrušil.
         $r = $this->blokBothDown([], [SkillName::Block, SkillName::Wrestle]);
 
-        $this->assertNotContains('wrestle', $this->typy($r), 'ř. 8671-8672 "may use" + ř. 1820');
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 1));
-        $this->assertSame(PlayerState::STANDING, $this->stav($r, 2));
-        $this->assertTrue($r->isTurnover(), 'sražený útočník = turnover (ř. 603-607)');
+        self::assertNotContains('wrestle', $this->typy($r), 'ř. 8671-8672 "may use" + ř. 1820');
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 1));
+        self::assertSame(PlayerState::STANDING, $this->stav($r, 2));
+        self::assertTrue($r->isTurnover(), 'sražený útočník = turnover (ř. 603-607)');
     }
 
     public function testP322UtocnikSBlockemWrestleNepouzijeNaNosiceBezBlocku(): void
@@ -90,10 +90,10 @@ final class WrestleIsAChoiceTest extends TestCase
         //   útočník s Blockem stojí. Dřív AI volila Wrestle a položila i útočníka.
         $r = $this->blokBothDown([SkillName::Block, SkillName::Wrestle], [], nosic: 2);
 
-        $this->assertNotContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::STANDING, $this->stav($r, 1));
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 2));
-        $this->assertNull($r->getNewState()->getBall()->getCarrierId(), 'nosič sražen, míč pustil');
+        self::assertNotContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::STANDING, $this->stav($r, 1));
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 2));
+        self::assertNull($r->getNewState()->getBall()->getCarrierId(), 'nosič sražen, míč pustil');
     }
 
     public function testUtocnikBezBlockuWrestlePouzijeProtiBlocku(): void
@@ -102,11 +102,11 @@ final class WrestleIsAChoiceTest extends TestCase
         //   proti Blocku by běžným Both Down padl sám ⇒ Wrestle položí oba, bez turnoveru.
         $r = $this->blokBothDown([SkillName::Wrestle], [SkillName::Block]);
 
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 1));
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 2), 'ř. 8675-8676: i když má Block');
-        $this->assertNotContains('armour_roll', $this->typy($r), 'ř. 8676-8677: bez hodu na brnění');
-        $this->assertFalse($r->isTurnover());
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 1));
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 2), 'ř. 8675-8676: i když má Block');
+        self::assertNotContains('armour_roll', $this->typy($r), 'ř. 8676-8677: bez hodu na brnění');
+        self::assertFalse($r->isTurnover());
     }
 
     public function testUtocnikSBlockemWrestlePouzijeProtiBlocku(): void
@@ -114,9 +114,9 @@ final class WrestleIsAChoiceTest extends TestCase
         // Oba mají Block: běžný Both Down by neudělal nic, Wrestle obránce položí.
         $r = $this->blokBothDown([SkillName::Block, SkillName::Wrestle], [SkillName::Block]);
 
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::PRONE, $this->stav($r, 2));
-        $this->assertFalse($r->isTurnover());
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::PRONE, $this->stav($r, 2));
+        self::assertFalse($r->isTurnover());
     }
 
     public function testObranceSBlockemWrestlePouzijeNaNosiceSBlockem(): void
@@ -125,8 +125,8 @@ final class WrestleIsAChoiceTest extends TestCase
         //   Wrestle položí nosiče tým na tahu ⇒ turnover (ř. 8677-8678).
         $r = $this->blokBothDown([SkillName::Block], [SkillName::Block, SkillName::Wrestle], nosic: 1);
 
-        $this->assertContains('wrestle', $this->typy($r));
-        $this->assertTrue($r->isTurnover(), 'ř. 8677-8678: aktivní hráč držel míč');
+        self::assertContains('wrestle', $this->typy($r));
+        self::assertTrue($r->isTurnover(), 'ř. 8677-8678: aktivní hráč držel míč');
     }
 
     public function testUtocnikSMicemABlockemWrestleNepouzije(): void
@@ -134,8 +134,8 @@ final class WrestleIsAChoiceTest extends TestCase
         // Wrestle by položil vlastního nosiče = turnover z vlastní volby (ř. 8677-8678).
         $r = $this->blokBothDown([SkillName::Block, SkillName::Wrestle], [SkillName::Block], nosic: 1);
 
-        $this->assertNotContains('wrestle', $this->typy($r));
-        $this->assertSame(PlayerState::STANDING, $this->stav($r, 1));
-        $this->assertFalse($r->isTurnover());
+        self::assertNotContains('wrestle', $this->typy($r));
+        self::assertSame(PlayerState::STANDING, $this->stav($r, 1));
+        self::assertFalse($r->isTurnover());
     }
 }

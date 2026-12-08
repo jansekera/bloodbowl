@@ -11,20 +11,20 @@ final class GamePhaseTest extends TestCase
 {
     public function testPlayable(): void
     {
-        $this->assertTrue(GamePhase::PLAY->isPlayable());
-        $this->assertFalse(GamePhase::SETUP->isPlayable());
-        $this->assertFalse(GamePhase::GAME_OVER->isPlayable());
+        self::assertTrue(GamePhase::PLAY->isPlayable());
+        self::assertFalse(GamePhase::SETUP->isPlayable());
+        self::assertFalse(GamePhase::GAME_OVER->isPlayable());
     }
 
     public function testSetup(): void
     {
-        $this->assertTrue(GamePhase::SETUP->isSetup());
-        $this->assertFalse(GamePhase::PLAY->isSetup());
+        self::assertTrue(GamePhase::SETUP->isSetup());
+        self::assertFalse(GamePhase::PLAY->isSetup());
     }
 
     public function testFinished(): void
     {
-        $this->assertTrue(GamePhase::GAME_OVER->isFinished());
-        $this->assertFalse(GamePhase::PLAY->isFinished());
+        self::assertTrue(GamePhase::GAME_OVER->isFinished());
+        self::assertFalse(GamePhase::PLAY->isFinished());
     }
 }

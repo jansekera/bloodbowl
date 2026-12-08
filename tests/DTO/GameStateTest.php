@@ -25,10 +25,10 @@ final class GameStateTest extends TestCase
 
         $state = GameState::create(1, $home, $away, [], TeamSide::HOME);
 
-        $this->assertSame(1, $state->getMatchId());
-        $this->assertSame(1, $state->getHalf());
-        $this->assertSame(GamePhase::SETUP, $state->getPhase());
-        $this->assertSame(TeamSide::HOME, $state->getActiveTeam());
+        self::assertSame(1, $state->getMatchId());
+        self::assertSame(1, $state->getHalf());
+        self::assertSame(GamePhase::SETUP, $state->getPhase());
+        self::assertSame(TeamSide::HOME, $state->getActiveTeam());
     }
 
     public function testWitherMethods(): void
@@ -38,8 +38,8 @@ final class GameStateTest extends TestCase
         $state = GameState::create(1, $home, $away, [], TeamSide::HOME);
 
         $newState = $state->withPhase(GamePhase::PLAY);
-        $this->assertSame(GamePhase::PLAY, $newState->getPhase());
-        $this->assertSame(GamePhase::SETUP, $state->getPhase()); // original unchanged
+        self::assertSame(GamePhase::PLAY, $newState->getPhase());
+        self::assertSame(GamePhase::SETUP, $state->getPhase()); // original unchanged
     }
 
     public function testGetPlayerAtPosition(): void
@@ -61,11 +61,11 @@ final class GameStateTest extends TestCase
         $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), false, null);
 
         $found = $state->getPlayerAtPosition(new Position(5, 5));
-        $this->assertNotNull($found);
-        $this->assertSame(1, $found->getId());
+        self::assertNotNull($found);
+        self::assertSame(1, $found->getId());
 
         $notFound = $state->getPlayerAtPosition(new Position(10, 10));
-        $this->assertNull($notFound);
+        self::assertNull($notFound);
     }
 
     public function testGetTeamPlayers(): void
@@ -78,8 +78,8 @@ final class GameStateTest extends TestCase
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
         $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $p1, 2 => $p2, 3 => $p3], BallState::offPitch(), false, null);
 
-        $this->assertCount(2, $state->getTeamPlayers(TeamSide::HOME));
-        $this->assertCount(1, $state->getTeamPlayers(TeamSide::AWAY));
+        self::assertCount(2, $state->getTeamPlayers(TeamSide::HOME));
+        self::assertCount(1, $state->getTeamPlayers(TeamSide::AWAY));
     }
 
     public function testResetPlayersForNewTurn(): void
@@ -94,9 +94,9 @@ final class GameStateTest extends TestCase
         $resetState = $state->resetPlayersForNewTurn(TeamSide::HOME);
         $resetPlayer = $resetState->requirePlayer(1);
 
-        $this->assertFalse($resetPlayer->hasMoved());
-        $this->assertFalse($resetPlayer->hasActed());
-        $this->assertSame(6, $resetPlayer->getMovementRemaining());
+        self::assertFalse($resetPlayer->hasMoved());
+        self::assertFalse($resetPlayer->hasActed());
+        self::assertSame(6, $resetPlayer->getMovementRemaining());
     }
 
     /**
@@ -113,21 +113,21 @@ final class GameStateTest extends TestCase
         $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player->withStunned()], BallState::offPitch(), false, null);
 
         // Konec kola, ve kterém byl omráčen: neotáčí se. Konec kola soupeře se ho netýká.
-        $this->assertSame(PlayerState::STUNNED, $state->turnStunnedFaceUp(TeamSide::HOME)->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::STUNNED, $state->turnStunnedFaceUp(TeamSide::AWAY)->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $state->turnStunnedFaceUp(TeamSide::HOME)->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $state->turnStunnedFaceUp(TeamSide::AWAY)->requirePlayer(1)->getState());
 
         // Začátek příštího kola jeho týmu: pořád lícem dolů; až na konci toho kola se otočí.
         $nextTurn = $state->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertSame(PlayerState::STUNNED, $nextTurn->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $nextTurn->turnStunnedFaceUp(TeamSide::HOME)->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $nextTurn->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $nextTurn->turnStunnedFaceUp(TeamSide::HOME)->requirePlayer(1)->getState());
     }
 
     public function testStunnedThisTurnSurvivesSerialization(): void
     {
         $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
 
-        $this->assertTrue(MatchPlayerDTO::fromArray($player->withStunned()->toArray())->isStunnedThisTurn());
-        $this->assertFalse(MatchPlayerDTO::fromArray($player->toArray())->isStunnedThisTurn());
+        self::assertTrue(MatchPlayerDTO::fromArray($player->withStunned()->toArray())->isStunnedThisTurn());
+        self::assertFalse(MatchPlayerDTO::fromArray($player->toArray())->isStunnedThisTurn());
     }
 
     public function testSerializationRoundTrip(): void
@@ -140,17 +140,17 @@ final class GameStateTest extends TestCase
 
         $array = $state->toArray();
         $json = json_encode($array);
-        $this->assertNotFalse($json);
+        self::assertNotFalse($json);
 
         /** @var array<string, mixed> */
         $decoded = json_decode($json, true);
         $restored = GameState::fromArray($decoded);
 
-        $this->assertSame($state->getMatchId(), $restored->getMatchId());
-        $this->assertSame($state->getPhase(), $restored->getPhase());
-        $this->assertSame($state->getActiveTeam(), $restored->getActiveTeam());
-        $this->assertSame(1, $restored->getPlayer(1)?->getId());
-        $this->assertTrue($restored->getBall()->isHeld());
-        $this->assertSame(1, $restored->getBall()->getCarrierId());
+        self::assertSame($state->getMatchId(), $restored->getMatchId());
+        self::assertSame($state->getPhase(), $restored->getPhase());
+        self::assertSame($state->getActiveTeam(), $restored->getActiveTeam());
+        self::assertSame(1, $restored->getPlayer(1)?->getId());
+        self::assertTrue($restored->getBall()->isHeld());
+        self::assertSame(1, $restored->getBall()->getCarrierId());
     }
 }

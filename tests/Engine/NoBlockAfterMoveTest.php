@@ -40,8 +40,8 @@ final class NoBlockAfterMoveTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5]);
-        $this->assertTrue($r->isSuccess(), 'fixtura: pohyb bez hodu');
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->hasMoved(), 'fixtura: hráč se pohnul');
+        self::assertTrue($r->isSuccess(), 'fixtura: pohyb bez hodu');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->hasMoved(), 'fixtura: hráč se pohnul');
 
         return $r->getNewState();
     }
@@ -67,17 +67,17 @@ final class NoBlockAfterMoveTest extends TestCase
             ['playerId' => 1, 'targetId' => 2],
         );
 
-        $this->assertNotSame([], $errors, 'ř. 675: "you may not move when you take a Block Action"');
+        self::assertNotSame([], $errors, 'ř. 675: "you may not move when you take a Block Action"');
     }
 
     public function testBlokSePoPohybuNenabizi(): void
     {
         $state = $this->stavPoPohybu();
 
-        $this->assertNotContains(1, $this->nabidka($state, ActionType::BLOCK), 'ř. 675: po pohybu se Block nenabízí');
+        self::assertNotContains(1, $this->nabidka($state, ActionType::BLOCK), 'ř. 675: po pohybu se Block nenabízí');
         // Pozitivní kontrola: hráč, který se nehnul a sousedí s týmž soupeřem, blokovat smí.
-        $this->assertContains(3, $this->nabidka($state, ActionType::BLOCK));
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 3, 'targetId' => 2]));
+        self::assertContains(3, $this->nabidka($state, ActionType::BLOCK));
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 3, 'targetId' => 2]));
     }
 
     public function testPohybARanaJeBlitzOhlasenyPredPohybem(): void
@@ -88,8 +88,8 @@ final class NoBlockAfterMoveTest extends TestCase
         // BLITZ bez cíle, pak MOVE kamkoli, pak rána (`BlitzDeclareFreeMoveTest`).
         $state = $this->stavPoPohybu();
 
-        $this->assertNotContains(1, $this->nabidka($state, ActionType::BLITZ), 'z ohlášeného pohybu blitz nevznikne');
-        $this->assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotContains(1, $this->nabidka($state, ActionType::BLITZ), 'z ohlášeného pohybu blitz nevznikne');
+        self::assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testHracKteryVstalNeblokuje(): void
@@ -103,13 +103,13 @@ final class NoBlockAfterMoveTest extends TestCase
             ->build();
         $r = (new ActionResolver(new FixedDiceRoller([6])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč vstal');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč vstal');
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate($r->getNewState(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]),
         );
-        $this->assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
+        self::assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
     }
 
     public function testMultipleBlockPoPohybuValidaceOdmitne(): void
@@ -123,9 +123,9 @@ final class NoBlockAfterMoveTest extends TestCase
         // Krok na (7,5) vstupuje do zón, ale žádnou neopouští ⇒ bez úhybu.
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5]);
-        $this->assertTrue($r->isSuccess());
+        self::assertTrue($r->isSuccess());
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate(
                 $r->getNewState(),
@@ -133,7 +133,7 @@ final class NoBlockAfterMoveTest extends TestCase
                 ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3],
             ),
         );
-        $this->assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::MULTIPLE_BLOCK));
+        self::assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::MULTIPLE_BLOCK));
     }
 
     // === Review P186, H1: pohyb, který skončil úspěšným PŘEHOZEM v dialogu ===
@@ -152,12 +152,12 @@ final class NoBlockAfterMoveTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([1, 6]));
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1] + $cil);
-        $this->assertSame($typHodu, $r->getNewState()->getPendingReroll()?->getRollType()?->value, 'fixtura: čeká dialog přehozu');
+        self::assertSame($typHodu, $r->getNewState()->getPendingReroll()?->getRollType()?->value, 'fixtura: čeká dialog přehozu');
 
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
-        $this->assertTrue($r->isSuccess(), 'fixtura: přehoz uspěl');
+        self::assertTrue($r->isSuccess(), 'fixtura: přehoz uspěl');
         $hrac = $r->getNewState()->requirePlayer(1);
-        $this->assertSame([$cil['x'], $cil['y']], [$hrac->requirePosition()->getX(), $hrac->requirePosition()->getY()], 'fixtura: hráč se přesunul');
+        self::assertSame([$cil['x'], $cil['y']], [$hrac->requirePosition()->getX(), $hrac->requirePosition()->getY()], 'fixtura: hráč se přesunul');
 
         return $r->getNewState();
     }
@@ -172,15 +172,15 @@ final class NoBlockAfterMoveTest extends TestCase
             ->build();
         $state = $this->pohybPrehozenyVDialogu($state, ['x' => 6, 'y' => 5], 'dodge');
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]),
             'ř. 675: "you may not move when you take a Block Action" -- i když pohyb prošel přehozem',
         );
-        $this->assertNotContains(1, $this->nabidka($state, ActionType::BLOCK));
+        self::assertNotContains(1, $this->nabidka($state, ActionType::BLOCK));
         // OPRAVENO 11.11.2026 (P296) -- tady stálo „Blitz k dispozici zůstává“ (ř. 347-350). Blitz se ale ohlašuje
         //   před pohybem (ř. 420-422); kdo už táhl bez ohlášení, z pohybu blitz neudělá (jako po dokončeném pohybu).
-        $this->assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testBlokPoGfiPrehozenemVDialoguValidaceOdmitne(): void
@@ -192,13 +192,13 @@ final class NoBlockAfterMoveTest extends TestCase
             ->build();
         $state = $this->pohybPrehozenyVDialogu($state, ['x' => 7, 'y' => 5], 'gfi');
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]),
             'ř. 675: po pohybu (i s přehozeným GFI) Block nejde',
         );
-        $this->assertNotContains(1, $this->nabidka($state, ActionType::BLOCK));
-        $this->assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'P296: blitz se ohlašuje před pohybem (ř. 420-422)');
+        self::assertNotContains(1, $this->nabidka($state, ActionType::BLOCK));
+        self::assertNotSame([], (new RulesEngine())->validate($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'P296: blitz se ohlašuje před pohybem (ř. 420-422)');
     }
 
     public function testVPristimKoleSmiHracKteryseHnulZaseBlokovat(): void
@@ -206,7 +206,7 @@ final class NoBlockAfterMoveTest extends TestCase
         // Zákaz platí pro kolo, ve kterém se hráč pohnul -- příští kolo je nová akce.
         $state = $this->stavPoPohybu()->resetPlayersForNewTurn(TeamSide::HOME);
 
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testStavUlozenyPredZavedenimPriznakuZakazBlokuDrzi(): void
@@ -215,12 +215,12 @@ final class NoBlockAfterMoveTest extends TestCase
         // takže hráč s ukončeným pohybem nesmí po načtení blokovat (ř. 675).
         $data = $this->stavPoPohybu()->requirePlayer(1)->toArray();
         unset($data['movedThisTurn']);
-        $this->assertFalse(\App\DTO\MatchPlayerDTO::fromArray($data)->canTakeBlockAction());
+        self::assertFalse(\App\DTO\MatchPlayerDTO::fromArray($data)->canTakeBlockAction());
 
         // Pozitivní kontrola: hráč, který se nehnul, po načtení blokovat smí.
         $data = $this->stavPoPohybu()->requirePlayer(3)->toArray();
         unset($data['movedThisTurn']);
-        $this->assertTrue(\App\DTO\MatchPlayerDTO::fromArray($data)->canTakeBlockAction());
+        self::assertTrue(\App\DTO\MatchPlayerDTO::fromArray($data)->canTakeBlockAction());
     }
 
     // === Review P186, L2: nabídka cílů odpovídá validaci ===
@@ -243,9 +243,9 @@ final class NoBlockAfterMoveTest extends TestCase
         $state = $this->stavPoPohybu();
         $rules = new RulesEngine();
 
-        $this->assertSame([], $rules->getBlockTargets($state, $state->requirePlayer(1)), 'ř. 675: po pohybu žádný cíl akce Block');
+        self::assertSame([], $rules->getBlockTargets($state, $state->requirePlayer(1)), 'ř. 675: po pohybu žádný cíl akce Block');
         // Pozitivní kontrola: kdo se nehnul, cíl má.
-        $this->assertSame([2], $this->ids($rules->getBlockTargets($state, $state->requirePlayer(3))));
+        self::assertSame([2], $this->ids($rules->getBlockTargets($state, $state->requirePlayer(3))));
     }
 
     public function testCileBlitzuSePoPohybuNabizeji(): void
@@ -255,14 +255,14 @@ final class NoBlockAfterMoveTest extends TestCase
         $state = $this->stavPoPohybu();
         $rules = new RulesEngine();
 
-        $this->assertSame([], $this->ids($rules->getBlitzTargets($state, $state->requirePlayer(1))), 'po MOVE ne');
+        self::assertSame([], $this->ids($rules->getBlitzTargets($state, $state->requirePlayer(1))), 'po MOVE ne');
         $ohlaseny = $state->withDeclaredBlitzer(1)
             ->withTeamState(TeamSide::HOME, $state->getTeamState(TeamSide::HOME)->withBlitzUsed());
-        $this->assertSame([2], $this->ids($rules->getBlitzTargets($ohlaseny, $ohlaseny->requirePlayer(1))));
+        self::assertSame([2], $this->ids($rules->getBlitzTargets($ohlaseny, $ohlaseny->requirePlayer(1))));
 
         // ř. 351-352: "This Action may not be declared by more than one player per turn."
         $pouzity = $state->withTeamState(TeamSide::HOME, $state->getTeamState(TeamSide::HOME)->withBlitzUsed());
-        $this->assertSame([], $rules->getBlitzTargets($pouzity, $pouzity->requirePlayer(1)));
+        self::assertSame([], $rules->getBlitzTargets($pouzity, $pouzity->requirePlayer(1)));
     }
 
     public function testKazdyNabidnutyCilProjdeValidaciAkce(): void
@@ -286,15 +286,15 @@ final class NoBlockAfterMoveTest extends TestCase
             foreach ($state->getTeamPlayers(TeamSide::HOME) as $hrac) {
                 foreach ($rules->getBlockTargets($state, $hrac) as $cil) {
                     $nabidnuto++;
-                    $this->assertSame([], $rules->validate($state, ActionType::BLOCK, ['playerId' => $hrac->getId(), 'targetId' => $cil->getId()]));
+                    self::assertSame([], $rules->validate($state, ActionType::BLOCK, ['playerId' => $hrac->getId(), 'targetId' => $cil->getId()]));
                 }
                 foreach ($rules->getBlitzTargets($state, $hrac) as $cil) {
                     $nabidnuto++;
-                    $this->assertSame([], $rules->validate($state, ActionType::BLITZ, ['playerId' => $hrac->getId(), 'targetId' => $cil->getId()]));
+                    self::assertSame([], $rules->validate($state, ActionType::BLITZ, ['playerId' => $hrac->getId(), 'targetId' => $cil->getId()]));
                 }
             }
         }
-        $this->assertGreaterThan(4, $nabidnuto, 'pozitivní kontrola: něco se nabízelo');
+        self::assertGreaterThan(4, $nabidnuto, 'pozitivní kontrola: něco se nabízelo');
     }
 
     // === Review P186: vstání na místě a Jump Up ===
@@ -309,13 +309,13 @@ final class NoBlockAfterMoveTest extends TestCase
             ->build();
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 5]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč vstal');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: hráč vstal');
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate($r->getNewState(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]),
         );
-        $this->assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
+        self::assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
     }
 
     public function testJumpUpSmiBlokovatZLehuAlePoPohybuNe(): void
@@ -327,17 +327,17 @@ final class NoBlockAfterMoveTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 5, id: 2)
             ->build();
 
-        $this->assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
-        $this->assertContains(1, $this->nabidka($state, ActionType::BLOCK));
+        self::assertSame([], (new RulesEngine())->validate($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertContains(1, $this->nabidka($state, ActionType::BLOCK));
 
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 5]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: Jump Up vstal akcí Move');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: Jump Up vstal akcí Move');
 
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             (new RulesEngine())->validate($r->getNewState(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]),
         );
-        $this->assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
+        self::assertNotContains(1, $this->nabidka($r->getNewState(), ActionType::BLOCK));
     }
 }

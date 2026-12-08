@@ -98,7 +98,7 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 5, 2, 6, 1, 1, 1, 1])))
             ->resolve($this->stav(), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5]);
 
-        $this->assertTrue($r->isTurnover(), 'r. 960-962: Dodge prehoz jen na JEDEN neuspesny uhyb za kolo');
+        self::assertTrue($r->isTurnover(), 'r. 960-962: Dodge prehoz jen na JEDEN neuspesny uhyb za kolo');
     }
 
     public function testPouzitiDodgePrehozuSeZapiseAObnoviSeNaZacatkuKola(): void
@@ -107,11 +107,11 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 5])))
             ->resolve($this->stav(), ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 4]);
 
-        $this->assertTrue($r->isSuccess(), 'fixtura: Dodge prehoz zachranil prvni uhyb');
-        $this->assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
+        self::assertTrue($r->isSuccess(), 'fixtura: Dodge prehoz zachranil prvni uhyb');
+        self::assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
 
         $noveKolo = $r->getNewState()->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertFalse($this->hrac($noveKolo, 1)->isDodgeUsedThisTurn(), 'na zacatku kola se Dodge obnovi');
+        self::assertFalse($this->hrac($noveKolo, 1)->isDodgeUsedThisTurn(), 'na zacatku kola se Dodge obnovi');
     }
 
     public function testNeuspesnyUhybBezDodgePrehozuNicNezapisuje(): void
@@ -121,8 +121,8 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([5])))
             ->resolve($this->stav(), ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 4]);
 
-        $this->assertTrue($r->isSuccess(), 'fixtura: uhyb vysel napoprve');
-        $this->assertFalse($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'nepouzity Dodge se nezapisuje');
+        self::assertTrue($r->isSuccess(), 'fixtura: uhyb vysel napoprve');
+        self::assertFalse($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'nepouzity Dodge se nezapisuje');
     }
 
     public function testPoVycerpanemDodgiSeDruhyUhybSmiPrehoditTymovymPrehozem(): void
@@ -132,8 +132,8 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 5, 2, 6])))
             ->resolve($this->stav(rerolls: 1), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5]);
 
-        $this->assertFalse($r->isTurnover(), 'r. 960-962 omezuje jen skill, tymovy prehoz zustava');
-        $this->assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($r->isTurnover(), 'r. 960-962 omezuje jen skill, tymovy prehoz zustava');
+        self::assertSame(0, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
     }
 
     // ================= TRI UHYBY V JEDNE AKCI (cile 5+, 4+, 3+) =================
@@ -144,11 +144,11 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([4, 6, 5, 4])))
             ->resolve($this->stavTriUhyby(), ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 5]);
 
-        $this->assertTrue($r->isSuccess());
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(1, $this->pocetDodgePrehozu($r->getEvents()), 'Dodge se pouzil prave jednou');
-        $this->assertSame([false, true, true, true], $this->vysledkyUhybu($r->getEvents()));
-        $this->assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
+        self::assertTrue($r->isSuccess());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(1, $this->pocetDodgePrehozu($r->getEvents()), 'Dodge se pouzil prave jednou');
+        self::assertSame([false, true, true, true], $this->vysledkyUhybu($r->getEvents()));
+        self::assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
     }
 
     public function testPrehozPadneAZNaDRUHYUhyb(): void
@@ -158,11 +158,11 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([5, 3, 6, 3])))
             ->resolve($this->stavTriUhyby(), ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 5]);
 
-        $this->assertTrue($r->isSuccess());
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(1, $this->pocetDodgePrehozu($r->getEvents()));
-        $this->assertSame([true, false, true, true], $this->vysledkyUhybu($r->getEvents()));
-        $this->assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
+        self::assertTrue($r->isSuccess());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(1, $this->pocetDodgePrehozu($r->getEvents()));
+        self::assertSame([true, false, true, true], $this->vysledkyUhybu($r->getEvents()));
+        self::assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn());
     }
 
     public function testTriUhybyBezJedinehoPrehozu(): void
@@ -171,10 +171,10 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([5, 4, 3])))
             ->resolve($this->stavTriUhyby(), ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 5]);
 
-        $this->assertTrue($r->isSuccess());
-        $this->assertSame(0, $this->pocetDodgePrehozu($r->getEvents()), 'nebylo co prehazovat');
-        $this->assertSame([true, true, true], $this->vysledkyUhybu($r->getEvents()));
-        $this->assertFalse($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'nepouzity Dodge se nezapisuje');
+        self::assertTrue($r->isSuccess());
+        self::assertSame(0, $this->pocetDodgePrehozu($r->getEvents()), 'nebylo co prehazovat');
+        self::assertSame([true, true, true], $this->vysledkyUhybu($r->getEvents()));
+        self::assertFalse($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'nepouzity Dodge se nezapisuje');
     }
 
     public function testNeuspesnyPrehozPrvnihoUhybuKonciTurnoverem(): void
@@ -184,10 +184,10 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([4, 2, 1, 1, 1, 1])))
             ->resolve($this->stavTriUhyby(), ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 5]);
 
-        $this->assertTrue($r->isTurnover(), 'neuspesny uhyb i po prehozu = pad a turnover');
-        $this->assertSame(1, $this->pocetDodgePrehozu($r->getEvents()));
-        $this->assertSame([false, false], $this->vysledkyUhybu($r->getEvents()), 'dal se neuhybalo');
-        $this->assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'spotrebovany i kdyz nepomohl');
+        self::assertTrue($r->isTurnover(), 'neuspesny uhyb i po prehozu = pad a turnover');
+        self::assertSame(1, $this->pocetDodgePrehozu($r->getEvents()));
+        self::assertSame([false, false], $this->vysledkyUhybu($r->getEvents()), 'dal se neuhybalo');
+        self::assertTrue($this->hrac($r->getNewState(), 1)->isDodgeUsedThisTurn(), 'spotrebovany i kdyz nepomohl');
     }
 
     public function testTRETIUhybUzDodgeNeprehodi(): void
@@ -198,8 +198,8 @@ final class DodgeOncePerTurnTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([5, 3, 6, 2, 6, 1, 1, 1])))
             ->resolve($this->stavTriUhyby(), ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 5]);
 
-        $this->assertTrue($r->isTurnover(), 'r. 960-962: na treti uhyb uz Dodge neni');
-        $this->assertSame(1, $this->pocetDodgePrehozu($r->getEvents()), 'prehoz byl jen jeden');
-        $this->assertSame([true, false, true, false], $this->vysledkyUhybu($r->getEvents()));
+        self::assertTrue($r->isTurnover(), 'r. 960-962: na treti uhyb uz Dodge neni');
+        self::assertSame(1, $this->pocetDodgePrehozu($r->getEvents()), 'prehoz byl jen jeden');
+        self::assertSame([true, false, true, false], $this->vysledkyUhybu($r->getEvents()));
     }
 }

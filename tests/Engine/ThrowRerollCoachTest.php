@@ -49,12 +49,12 @@ final class ThrowRerollCoachTest extends TestCase
         $r = $this->resolver([2])->resolve($this->prihravka(), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
 
         $q = $r->getNewState()->getPendingReroll();
-        $this->assertNotNull($q);
-        $this->assertSame('pass', $q->getRollType()->value);
-        $this->assertSame(2, $q->getRoll());
-        $this->assertTrue($q->isTeamRerollAvailable());
-        $this->assertFalse($q->isProAvailable());
-        $this->assertSame(1, $r->getNewState()->getBall()->getCarrierId(), 'stav před přihrávkou');
+        self::assertNotNull($q);
+        self::assertSame('pass', $q->getRollType()->value);
+        self::assertSame(2, $q->getRoll());
+        self::assertTrue($q->isTeamRerollAvailable());
+        self::assertFalse($q->isProAvailable());
+        self::assertSame(1, $r->getNewState()->getBall()->getCarrierId(), 'stav před přihrávkou');
     }
 
     public function testOdmitnutiPrehozPrihravkaZustaneNepresnaAPrehozZustane(): void
@@ -64,11 +64,11 @@ final class ThrowRerollCoachTest extends TestCase
         // rozptyl 3× D8, pak odraz
         $r = $this->resolver(array_fill(0, 8, 2))->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
-        $this->assertNull($r->getNewState()->getPendingReroll());
-        $this->assertTrue($r->getNewState()->getHomeTeam()->canUseReroll(), 'přehoz nespotřebován');
+        self::assertNull($r->getNewState()->getPendingReroll());
+        self::assertTrue($r->getNewState()->getHomeTeam()->canUseReroll(), 'přehoz nespotřebován');
         // P294 krok 5a: první hod kouč vidí už u otázky, v odpovědi se neopakuje
         $hody = array_values(array_filter([...$otazka->getEvents(), ...$r->getEvents()], static fn($e) => $e->getType() === 'pass'));
-        $this->assertCount(1, $hody, 'hází se jen jednou');
+        self::assertCount(1, $hody, 'hází se jen jednou');
     }
 
     /**
@@ -90,7 +90,7 @@ final class ThrowRerollCoachTest extends TestCase
         $r = $this->resolver([6, 2, 2, 2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
         $hody = array_values(array_filter($r->getEvents(), static fn($e) => $e->getType() === 'pass'));
-        $this->assertCount(1, $hody, 'v odpovědi jen nový hod — první kouč viděl u otázky');
+        self::assertCount(1, $hody, 'v odpovědi jen nový hod — první kouč viděl u otázky');
     }
 
     public function testTymovyPrehozPrihravkuPrehodi(): void
@@ -100,39 +100,39 @@ final class ThrowRerollCoachTest extends TestCase
         // přehoz 6 = přesná; chytat nikdo nechytá (prázdné pole) ⇒ odraz D8
         $r = $this->resolver([6, 2, 2, 2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
-        $this->assertCount(1, array_filter($otazka->getEvents(), static fn($e) => $e->getType() === 'pass'), 'u otázky kouč vidí nepovedený hod');
+        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertCount(1, array_filter($otazka->getEvents(), static fn($e) => $e->getType() === 'pass'), 'u otázky kouč vidí nepovedený hod');
         $hody = array_values(array_filter([...$otazka->getEvents(), ...$r->getEvents()], static fn($e) => $e->getType() === 'pass'));
-        $this->assertCount(2, $hody);
+        self::assertCount(2, $hody);
     }
 
     public function testProNeuspechDruhaOtazkaNaTymovyPrehozHoduPro(): void
     {
         $s = $this->resolver([2])->resolve($this->prihravka([SkillName::Pro]), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5])->getNewState();
-        $this->assertTrue($s->getPendingReroll()?->isProAvailable());
+        self::assertTrue($s->getPendingReroll()?->isProAvailable());
 
         // Pro 2 = neprošel ⇒ druhá otázka (ř. 8385-8387)
         $s2 = $this->resolver([2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'pro'])->getNewState();
         $q = $s2->getPendingReroll();
-        $this->assertNotNull($q);
-        $this->assertTrue($q->isProFailed());
-        $this->assertFalse($q->isProAvailable());
+        self::assertNotNull($q);
+        self::assertTrue($q->isProFailed());
+        self::assertFalse($q->isProAvailable());
 
         // týmový přehoz hodu Pro: 5 = prošel, přihrávka 6 = přesná, odraz
         $r = $this->resolver([5, 6, 2, 2, 2])->resolve($s2, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
-        $this->assertNull($r->getNewState()->getPendingReroll());
-        $this->assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertNull($r->getNewState()->getPendingReroll());
+        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
     }
 
     /** Review P294 nález 3: druhá otázka (po nepovedeném hodu Pro) ukazuje stav, kde je Pro už použité. */
     public function testDruhaOtazkaUkazujePouziteProNaStavu(): void
     {
         $s = $this->resolver([2])->resolve($this->prihravka([SkillName::Pro]), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5])->getNewState();
-        $this->assertFalse($s->requirePlayer(1)->isProUsedThisTurn());
+        self::assertFalse($s->requirePlayer(1)->isProUsedThisTurn());
         $s2 = $this->resolver([2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'pro'])->getNewState();
 
-        $this->assertTrue($s2->getPendingReroll()?->isProFailed());
-        $this->assertTrue($s2->requirePlayer(1)->isProUsedThisTurn(), 'zobrazený stav = okamžik druhé otázky');
+        self::assertTrue($s2->getPendingReroll()?->isProFailed());
+        self::assertTrue($s2->requirePlayer(1)->isProUsedThisTurn(), 'zobrazený stav = okamžik druhé otázky');
     }
 
     public function testPrehozAPakDivingCatchVJedneAkciDobehne(): void
@@ -141,13 +141,13 @@ final class ThrowRerollCoachTest extends TestCase
         $s = $this->resolver([2])->resolve($this->prihravka([], true), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5])->getNewState();
         // přehoz 2 = zase nepřesná; rozptyl J, V, Z ⇒ (10,6) vedle hráče 2 s Diving Catch
         $s2 = $this->resolver([2, 5, 3, 7])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll'])->getNewState();
-        $this->assertNotNull($s2->getPendingDivingCatch());
-        $this->assertNull($s2->getPendingReroll());
+        self::assertNotNull($s2->getPendingDivingCatch());
+        self::assertNull($s2->getPendingReroll());
 
         $r = $this->resolver([6])->resolve($s2, ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
-        $this->assertNull($r->getNewState()->getPendingReroll(), 'přehoz se znovu neptá');
-        $this->assertNull($r->getNewState()->getPendingDivingCatch());
-        $this->assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertNull($r->getNewState()->getPendingReroll(), 'přehoz se znovu neptá');
+        self::assertNull($r->getNewState()->getPendingDivingCatch());
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testFumbleHoduSpoluhracemSeZeptaKouce(): void
@@ -159,7 +159,7 @@ final class ThrowRerollCoachTest extends TestCase
             ->build();
         $r = $this->resolver([1])->resolve($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5]);
 
-        $this->assertSame('ttm', $r->getNewState()->getPendingReroll()?->getRollType()?->value);
+        self::assertSame('ttm', $r->getNewState()->getPendingReroll()?->getRollType()?->value);
     }
 
     public function testBezPrehozuSeNepta(): void
@@ -171,6 +171,6 @@ final class ThrowRerollCoachTest extends TestCase
             ->build();
         $r = $this->resolver(array_fill(0, 8, 2))->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
 
-        $this->assertNull($r->getNewState()->getPendingReroll());
+        self::assertNull($r->getNewState()->getPendingReroll());
     }
 }

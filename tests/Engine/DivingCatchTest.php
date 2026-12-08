@@ -63,17 +63,17 @@ final class DivingCatchTest extends TestCase
     private function assertBallOnGroundAt(int $x, int $y, GameState $state, string $message): void
     {
         $ball = $state->getBall();
-        $this->assertFalse($ball->isHeld(), $message . ' (míč nemá nikdo držet)');
+        self::assertFalse($ball->isHeld(), $message . ' (míč nemá nikdo držet)');
         $pos = $ball->getPosition();
-        $this->assertNotNull($pos, $message);
-        $this->assertSame([$x, $y], [$pos->getX(), $pos->getY()], $message);
+        self::assertNotNull($pos, $message);
+        self::assertSame([$x, $y], [$pos->getX(), $pos->getY()], $message);
     }
 
     private function assertAt(int $x, int $y, MatchPlayerDTO $player, string $message): void
     {
         $pos = $player->getPosition();
-        $this->assertNotNull($pos, $message);
-        $this->assertSame([$x, $y], [$pos->getX(), $pos->getY()], $message);
+        self::assertNotNull($pos, $message);
+        self::assertSame([$x, $y], [$pos->getX(), $pos->getY()], $message);
     }
 
     public function testDivingCatchCatchesWithoutLeavingHisSquare(): void
@@ -82,12 +82,12 @@ final class DivingCatchTest extends TestCase
         $result = $this->inaccuratePassLandingAt10x6($this->builderWithThrowerAndDivingCatcher()->build(), [4]);
 
         $after = $result->getNewState();
-        $this->assertContains('diving_catch', $this->eventTypes($result));
-        $this->assertSame(2, $after->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $this->eventTypes($result));
+        self::assertSame(2, $after->getBall()->getCarrierId());
         $this->assertAt(10, 7, $after->requirePlayer(2), '"without leaving his current square" (ř. 8068)');
         $ballPos = $after->getBall()->getPosition();
-        $this->assertNotNull($ballPos);
-        $this->assertSame([10, 7], [$ballPos->getX(), $ballPos->getY()], 'míč je u nosiče na jeho poli');
+        self::assertNotNull($ballPos);
+        self::assertSame([10, 7], [$ballPos->getX(), $ballPos->getY()], 'míč je u nosiče na jeho poli');
     }
 
     public function testFailedDivingCatchBouncesFromTheDivingCatchPlayersSquare(): void
@@ -105,12 +105,12 @@ final class DivingCatchTest extends TestCase
     {
         $state = $this->builderWithThrowerAndDivingCatcher()->build();
         $state = $state->withPlayer($state->requirePlayer(2)->withLostTacklezones(true));
-        $this->assertSame(PlayerState::STANDING, $state->requirePlayer(2)->getState(), 'sebekontrola: stojí');
+        self::assertSame(PlayerState::STANDING, $state->requirePlayer(2)->getState(), 'sebekontrola: stojí');
 
         // 4 = odskok z (10,6) na JV (11,7). Stará mechanika: 4 je hod na chycení (4+).
         $result = $this->inaccuratePassLandingAt10x6($state, [4]);
 
-        $this->assertNotContains('diving_catch', $this->eventTypes($result), 'bez zón není „square in one of his tackle zones“ (ř. 8067) a „may not catch“ (ř. 7984)');
+        self::assertNotContains('diving_catch', $this->eventTypes($result), 'bez zón není „square in one of his tackle zones“ (ř. 8067) a „may not catch“ (ř. 7984)');
         $this->assertBallOnGroundAt(11, 7, $result->getNewState(), 'míč odskočí z pole dopadu');
     }
 
@@ -123,7 +123,7 @@ final class DivingCatchTest extends TestCase
 
         $result = $this->inaccuratePassLandingAt10x6($state, [4]);
 
-        $this->assertNotContains('diving_catch', $this->eventTypes($result));
+        self::assertNotContains('diving_catch', $this->eventTypes($result));
         $this->assertBallOnGroundAt(11, 7, $result->getNewState(), 'míč odskočí od ležícího na JV');
         $this->assertAt(10, 7, $result->getNewState()->requirePlayer(2), 'hráč s Diving Catch se na pole ležícího nepřesune');
     }
@@ -137,7 +137,7 @@ final class DivingCatchTest extends TestCase
         // 4 = odskok z (10,6) na (11,7). Stará mechanika: první nalezený se vrhne a hází.
         $result = $this->inaccuratePassLandingAt10x6($state, [4]);
 
-        $this->assertNotContains('diving_catch', $this->eventTypes($result), '"they get in each other\'s way and neither can use it" (ř. 8069-8071)');
+        self::assertNotContains('diving_catch', $this->eventTypes($result), '"they get in each other\'s way and neither can use it" (ř. 8069-8071)');
         $this->assertBallOnGroundAt(11, 7, $result->getNewState(), 'míč odskočí z pole dopadu');
     }
 
@@ -149,7 +149,7 @@ final class DivingCatchTest extends TestCase
         // ⇒ cíl 7-4 = 3+. Stará mechanika (hráč na poli dopadu, jedna zóna) by chtěla 4+.
         $roster = getTv1500RaceRoster(TeamSide::HOME, 'Wood Elf');
         $catchers = array_values(array_filter($roster, static fn(MatchPlayerDTO $p): bool => $p->hasSkill(SkillName::DivingCatch)));
-        $this->assertNotEmpty($catchers, 'soupiska TV1500 elfů má hráče s Diving Catch');
+        self::assertNotEmpty($catchers, 'soupiska TV1500 elfů má hráče s Diving Catch');
         $elf = $catchers[0]->withPosition(new Position(10, 7))->withState(PlayerState::STANDING);
 
         $state = (new GameStateBuilder())
@@ -162,9 +162,9 @@ final class DivingCatchTest extends TestCase
         $result = $this->inaccuratePassLandingAt10x6($state, [3]);
 
         $after = $result->getNewState();
-        $this->assertSame($elf->getId(), $after->getBall()->getCarrierId(), 'chytil na 3+ (modifikátory jeho pole)');
+        self::assertSame($elf->getId(), $after->getBall()->getCarrierId(), 'chytil na 3+ (modifikátory jeho pole)');
         $this->assertAt(10, 7, $after->requirePlayer($elf->getId()), 'a zůstal na svém poli');
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
     }
 
     // --- P223: Diving Catch na VŠECH cestách, kde míč dopadá ze vzduchu ---------------------
@@ -187,12 +187,12 @@ final class DivingCatchTest extends TestCase
             ->resolve($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
 
         $after = $result->getNewState();
-        $this->assertContains('diving_catch', $this->eventTypes($result));
-        $this->assertSame(2, $after->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $this->eventTypes($result));
+        self::assertSame(2, $after->getBall()->getCarrierId());
         $this->assertAt(10, 6, $after->requirePlayer(2), 'chytá ze svého pole');
         $catches = array_values(array_filter($result->getEvents(), static fn($e) => $e->getType() === 'catch'));
-        $this->assertSame(3, $catches[0]->getData()['target'], 'jen +1 za přesnou přihrávku (ř. 891), ne +2');
-        $this->assertFalse($result->isTurnover());
+        self::assertSame(3, $catches[0]->getData()['target'], 'jen +1 za přesnou přihrávku (ř. 891), ne +2');
+        self::assertFalse($result->isTurnover());
     }
 
     public function testHailMaryLandingNextToDivingCatchPlayer(): void
@@ -209,10 +209,10 @@ final class DivingCatchTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([2, 5, 3, 7, 4])))
             ->resolve($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 20, 'targetY' => 5]);
 
-        $this->assertContains('diving_catch', $this->eventTypes($result));
-        $this->assertSame(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $this->eventTypes($result));
+        self::assertSame(2, $result->getNewState()->getBall()->getCarrierId());
         $this->assertAt(20, 7, $result->getNewState()->requirePlayer(2), 'chytá ze svého pole');
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testDumpOffLandingNextToDivingCatchPlayer(): void
@@ -232,8 +232,8 @@ final class DivingCatchTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 6, 3])))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertContains('diving_catch', $this->eventTypes($result));
-        $this->assertSame(4, $result->getNewState()->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $this->eventTypes($result));
+        self::assertSame(4, $result->getNewState()->getBall()->getCarrierId());
         $this->assertAt(8, 7, $result->getNewState()->requirePlayer(4), 'chytá ze svého pole');
     }
 
@@ -261,23 +261,23 @@ final class DivingCatchTest extends TestCase
 
     public function testAccurateDumpOffIsCaughtWithTheAccuratePassModifier(): void
     {
-        $this->assertSame(3, $this->accurateDumpOffTo8x5([], 4)->getNewState()->getBall()->getCarrierId());
+        self::assertSame(3, $this->accurateDumpOffTo8x5([], 4)->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAccurateDumpOffToADivingCatchPlayerAddsTheDivingCatchModifier(): void
     {
-        $this->assertSame(3, $this->accurateDumpOffTo8x5([SkillName::DivingCatch], 3)->getNewState()->getBall()->getCarrierId());
+        self::assertSame(3, $this->accurateDumpOffTo8x5([SkillName::DivingCatch], 3)->getNewState()->getBall()->getCarrierId());
     }
 
     // Horní hranice (recenze P222/P223 LOW 3): o jedna méně nechytí ⇒ bonus je právě +1 / +2.
     public function testAccurateDumpOffIsNotCaughtOneBelowTheAccuratePassTarget(): void
     {
-        $this->assertNotSame(3, $this->accurateDumpOffTo8x5([], 3)->getNewState()->getBall()->getCarrierId());
+        self::assertNotSame(3, $this->accurateDumpOffTo8x5([], 3)->getNewState()->getBall()->getCarrierId());
     }
 
     public function testAccurateDumpOffToADivingCatchPlayerIsNotCaughtOneBelowItsTarget(): void
     {
-        $this->assertNotSame(3, $this->accurateDumpOffTo8x5([SkillName::DivingCatch], 2)->getNewState()->getBall()->getCarrierId());
+        self::assertNotSame(3, $this->accurateDumpOffTo8x5([SkillName::DivingCatch], 2)->getNewState()->getBall()->getCarrierId());
     }
 
     private function kickoffResolver(FixedDiceRoller $dice): KickoffResolver
@@ -301,8 +301,8 @@ final class DivingCatchTest extends TestCase
             ->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('diving_catch', $types);
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $types);
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
         $this->assertAt(7, 8, $result['state']->requirePlayer(1), 'chytá ze svého pole');
     }
 
@@ -322,13 +322,13 @@ final class DivingCatchTest extends TestCase
             ->resolveKickoff($state, new Position(10, 7));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('diving_catch', $types);
-        $this->assertNotContains('touchback', $types);
+        self::assertNotContains('diving_catch', $types);
+        self::assertNotContains('touchback', $types);
         $ball = $result['state']->getBall();
-        $this->assertNull($ball->getCarrierId(), 'míč nikdo nedrží');
+        self::assertNull($ball->getCarrierId(), 'míč nikdo nedrží');
         $pos = $ball->getPosition();
-        $this->assertNotNull($pos);
-        $this->assertSame([11, 7], [$pos->getX(), $pos->getY()], 'odraz z pole dopadu');
+        self::assertNotNull($pos);
+        self::assertSame([11, 7], [$pos->getX(), $pos->getY()], 'odraz z pole dopadu');
     }
 
     public function testCrowdThrowInLandingNextToDivingCatchPlayer(): void
@@ -345,8 +345,8 @@ final class DivingCatchTest extends TestCase
             ->resolveThrowIn($state, new Position(0, 7), new Position(-1, 7));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('diving_catch', $types);
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $types);
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
         $this->assertAt(5, 8, $result['state']->requirePlayer(1), 'chytá ze svého pole');
     }
 
@@ -387,8 +387,8 @@ final class DivingCatchTest extends TestCase
         // ř. 929-933: týmový přehoz na hod hráče vlastního týmu ve vlastním tahu (na tahu HOME, 3 přehozy).
         $after = $this->throwInDivedForWithFirstCatchFailed(TeamSide::HOME);
 
-        $this->assertSame(1, $after->getBall()->getCarrierId(), 'přehoz 4 = chyceno');
-        $this->assertSame(2, $after->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz spotřebován');
+        self::assertSame(1, $after->getBall()->getCarrierId(), 'přehoz 4 = chyceno');
+        self::assertSame(2, $after->getTeamState(TeamSide::HOME)->getRerolls(), 'týmový přehoz spotřebován');
     }
 
     public function testDivingCatchOfAThrowInGetsNoTeamRerollInOpponentsTurn(): void
@@ -397,7 +397,7 @@ final class DivingCatchTest extends TestCase
         $after = $this->throwInDivedForWithFirstCatchFailed(TeamSide::AWAY);
 
         $this->assertBallOnGroundAt(6, 9, $after, 'bez týmového přehozu v soupeřově tahu');
-        $this->assertSame(2, $after->getTeamState(TeamSide::AWAY)->getRerolls());
+        self::assertSame(2, $after->getTeamState(TeamSide::AWAY)->getRerolls());
     }
 
     public function testOpposingDivingCatchPlayerCatchesAnAccuratePassToAnEmptySquare(): void
@@ -413,9 +413,9 @@ final class DivingCatchTest extends TestCase
 
         $caught = (new ActionResolver(new FixedDiceRoller([6, 3])))
             ->resolve($build(), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
-        $this->assertContains('diving_catch', $this->eventTypes($caught));
-        $this->assertSame(2, $caught->getNewState()->getBall()->getCarrierId());
-        $this->assertTrue($caught->isTurnover(), 'míč u soupeře = turnover');
+        self::assertContains('diving_catch', $this->eventTypes($caught));
+        self::assertSame(2, $caught->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($caught->isTurnover(), 'míč u soupeře = turnover');
 
         $missed = (new ActionResolver(new FixedDiceRoller([6, 2, 3])))
             ->resolve($build(), ActionType::PASS, ['playerId' => 1, 'targetX' => 10, 'targetY' => 5]);
@@ -434,9 +434,9 @@ final class DivingCatchTest extends TestCase
 
         $result = $this->inaccuratePassLandingAt10x6($state, [1, 4, 4]);
 
-        $this->assertContains('diving_catch', $this->eventTypes($result));
-        $this->assertSame(2, $result->getNewState()->getBall()->getCarrierId());
-        $this->assertFalse($result->isTurnover());
+        self::assertContains('diving_catch', $this->eventTypes($result));
+        self::assertSame(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($result->isTurnover());
     }
 
     public function testBouncingBallIsNotDivingCaught(): void
@@ -453,7 +453,7 @@ final class DivingCatchTest extends TestCase
             ->resolveBounce($state, new Position(5, 6));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('diving_catch', $types);
+        self::assertNotContains('diving_catch', $types);
         $this->assertBallOnGroundAt(5, 7, $result['state'], 'odskakující míč se chytat nesmí');
     }
 }

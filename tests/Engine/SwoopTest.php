@@ -45,15 +45,15 @@ final class SwoopTest extends TestCase
         // znovu dopředu, 3 ⇒ (9,5). Přistání AG3: 4+ − 1 (Swoop) = 3+, hod 3 ⇒ stojí.
         $r = $this->hod([SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop], [4, 3, 3, 3, 3]);
         $p = $r->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $p->getState());
-        $this->assertTrue($p->requirePosition()->equals(new Position(9, 5)));
+        self::assertSame(PlayerState::STANDING, $p->getState());
+        self::assertTrue($p->requirePosition()->equals(new Position(9, 5)));
     }
 
     public function testBezSwoopPristaniNaTrojkuNestaci(): void
     {
         // pozitivní kontrola (rozptyly D8 jako TtmLandingRulesTest P283: 3/3/7 ⇒ (9,5)); přistání 3 < 4 ⇒ leží, brnění 2+2
         $r = $this->hod([SkillName::RightStuff, SkillName::Stunty], [4, 3, 3, 7, 3, 2, 2]);
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testSwoopSeStuntyNeignorujeZonyPriUhybu(): void
@@ -67,6 +67,6 @@ final class SwoopTest extends TestCase
         $tz = new TacklezoneCalculator();
         $stunty = $tz->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(11, 7));
         $swoop = $tz->calculateDodgeTarget($state, $state->requirePlayer(2), new Position(11, 3));
-        $this->assertSame($stunty + 1, $swoop, 'jedna zóna na cílovém poli se se Swoop počítá');
+        self::assertSame($stunty + 1, $swoop, 'jedna zóna na cílovém poli se se Swoop počítá');
     }
 }

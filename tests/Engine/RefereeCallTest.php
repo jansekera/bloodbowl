@@ -53,10 +53,10 @@ final class RefereeCallTest extends TestCase
         $dice = new FixedDiceRoller([3, 3, 4]);
         $r = (new ActionResolver($dice))->resolve($this->foulState(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($r->isTurnover());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(0, $r->getNewState()->getHomeTeam()->getBribes());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testNeuspesnyUplatekPakProtest6PosleDoRezervSTurnoverem(): void
@@ -65,9 +65,9 @@ final class RefereeCallTest extends TestCase
         $dice = new FixedDiceRoller([3, 3, 1, 6]);
         $r = (new ActionResolver($dice))->resolve($this->foulState(1), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testProtestNaJednickuVyhodiTreneraAUzNeprotestuje(): void
@@ -75,14 +75,14 @@ final class RefereeCallTest extends TestCase
         $dice = new FixedDiceRoller([3, 3, 1]);
         $r = (new ActionResolver($dice))->resolve($this->foulState(0), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->getNewState()->getHomeTeam()->isHeadCoachEjected());
+        self::assertSame(PlayerState::EJECTED, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->getNewState()->getHomeTeam()->isHeadCoachEjected());
 
         // vyhozený trenér: žádný další hod na protest
         $dice2 = new FixedDiceRoller([3, 3]);
         $r2 = (new ActionResolver($dice2))->resolve($this->foulState(0, true), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(PlayerState::EJECTED, $r2->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($dice2->hasRemainingRolls());
+        self::assertSame(PlayerState::EJECTED, $r2->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($dice2->hasRemainingRolls());
     }
 
     public function testTajnaZbranNaKonciDriveNaprvProtestPakUplatek(): void
@@ -97,8 +97,8 @@ final class RefereeCallTest extends TestCase
         // protest 3 (nic), úplatek 5 ⇒ zůstává; pak případné další hody po drivu
         $r = (new GameFlowResolver(new FixedDiceRoller([3, 5, 5, 5, 5, 5])))->resolvePostTouchdown($s);
 
-        $this->assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState());
-        $this->assertSame(0, $r['state']->getHomeTeam()->getBribes());
+        self::assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState());
+        self::assertSame(0, $r['state']->getHomeTeam()->getBribes());
     }
 
     public function testGetTheRefDaKazdemuTymuUplatek(): void
@@ -107,8 +107,8 @@ final class RefereeCallTest extends TestCase
         // 1+1 = 2 = Get the Ref
         $r = $this->kickoff(new FixedDiceRoller([1, 1]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame(1, $r['state']->getHomeTeam()->getBribes());
-        $this->assertSame(1, $r['state']->getAwayTeam()->getBribes());
+        self::assertSame(1, $r['state']->getHomeTeam()->getBribes());
+        self::assertSame(1, $r['state']->getAwayTeam()->getBribes());
     }
 
     public function testP290CheeringFansPriShodeDostanouPrehozOba(): void
@@ -119,8 +119,8 @@ final class RefereeCallTest extends TestCase
         // 2+4 = 6 Cheering; D3 z D6: 5 ⇒ 3, 6 ⇒ 3 — shoda
         $r = $this->kickoff(new FixedDiceRoller([2, 4, 5, 6]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame($homeBefore + 1, $r['state']->getHomeTeam()->getRerolls());
-        $this->assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());
+        self::assertSame($homeBefore + 1, $r['state']->getHomeTeam()->getRerolls());
+        self::assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());
     }
 
     public function testBrilliantCoachingVyhozenyTrenerMinusJedna(): void
@@ -131,7 +131,7 @@ final class RefereeCallTest extends TestCase
         // 4+4 = 8 Brilliant; obě D3 = 3, domácí −1 ⇒ hosté vyhrají sami
         $r = $this->kickoff(new FixedDiceRoller([4, 4, 6, 6]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame(2, $r['state']->getHomeTeam()->getRerolls());
-        $this->assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());
+        self::assertSame(2, $r['state']->getHomeTeam()->getRerolls());
+        self::assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());
     }
 }

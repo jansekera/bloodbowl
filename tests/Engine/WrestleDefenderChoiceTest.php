@@ -38,8 +38,8 @@ final class WrestleDefenderChoiceTest extends TestCase
         // 2 = Both Down; útočník bez Blocku padá (brnění 1+1), míč odskočí (4 …)
         $r = (new ActionResolver(new FixedDiceRoller([2, 1, 1, 4, 4, 4, 4, 4, 4])))
             ->resolve($this->state([], true), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState(), 'Wrestle nevolí');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState(), 'Wrestle nevolí');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testAgainstAnAttackerWithBlockTheDefenderWrestles(): void
@@ -47,8 +47,8 @@ final class WrestleDefenderChoiceTest extends TestCase
         // útočník s Blockem, míč nenese: bez Wrestle by se nestalo nic ⇒ obránce Wrestle použije
         $r = (new ActionResolver(new FixedDiceRoller([2])))
             ->resolve($this->state([SkillName::Block], false), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'Wrestle položí útočníka');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->isTurnover(), 'míč útočník nedržel (ř. 8677-8678)');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState(), 'Wrestle položí útočníka');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover(), 'míč útočník nedržel (ř. 8677-8678)');
     }
 }

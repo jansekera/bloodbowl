@@ -46,8 +46,8 @@ final class HandOffReceiverRemovedTest extends TestCase
         // SEBEKONTROLA FIXTURY: hand-off na hráče 2 se OPRAVDU nabízí --
         // jinak by se do opravované větve nedošlo.
         $targets = $rules->getHandOffTargets($state, $state->requirePlayer(1));
-        $this->assertCount(1, $targets, 'fixtura je vadná: cílů není právě jeden');
-        $this->assertSame(2, $targets[0]->getId());
+        self::assertCount(1, $targets, 'fixtura je vadná: cílů není právě jeden');
+        self::assertSame(2, $targets[0]->getId());
 
         // Bloodlust: 1 (neúspěch) → kousnutí → zranění 6+6=12 ⇒ Thrall
         // z hřiště zmizí. Pak by následoval hand-off.
@@ -59,22 +59,22 @@ final class HandOffReceiverRemovedTest extends TestCase
         ]);
 
         // SEBEKONTROLA VÝSLEDKU: příjemce OPRAVDU zmizel z hřiště.
-        $this->assertNull(
+        self::assertNull(
             $result->getNewState()->requirePlayer(2)->getPosition(),
             'Thrall na hřišti zůstal — test neměří, co má',
         );
 
         // Dřív tady letěla výjimka.
-        $this->assertTrue(
+        self::assertTrue(
             $result->isSuccess(),
             'zmizelý příjemce nesmí házet výjimku',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'katalog turnoverů (r. 368-384) tenhle případ nezná',
         );
         // Míč zůstává podávajícímu.
-        $this->assertSame(
+        self::assertSame(
             1,
             $result->getNewState()->getBall()->getCarrierId(),
             'míč nemá komu přejít, zůstává vampírovi',
@@ -95,8 +95,8 @@ final class HandOffReceiverRemovedTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertSame(
+        self::assertTrue($result->isSuccess());
+        self::assertSame(
             2,
             $result->getNewState()->getBall()->getCarrierId(),
             'běžný hand-off musí míč předat',
@@ -126,11 +126,11 @@ final class HandOffReceiverRemovedTest extends TestCase
 
         // SEBEKONTROLA FIXTURY: příjemce LEŽÍ, ale JE na hřišti -- jinak by
         // se test trefil do větve (a) a neměřil by, co má.
-        $this->assertNotNull(
+        self::assertNotNull(
             $state->requirePlayer(2)->getPosition(),
             'fixtura je vadná: příjemce z hřiště zmizel, to je jiný případ',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $state->requirePlayer(2)->getState()->canAct(),
             'fixtura je vadná: příjemce stojí',
         );
@@ -142,11 +142,11 @@ final class HandOffReceiverRemovedTest extends TestCase
         ]);
 
         $ball = $result->getNewState()->getBall();
-        $this->assertFalse(
+        self::assertFalse(
             $ball->isHeld(),
             'ležící chytit nesmí -- míč se má odrazit (r. 857-858)',
         );
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'míč se zastavil nechycený => turnover (r. 1683-1686)',
         );
@@ -176,12 +176,12 @@ final class HandOffReceiverRemovedTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertSame(
+        self::assertSame(
             3,
             $result->getNewState()->getBall()->getCarrierId(),
             'odraz měl chytit spoluhráč',
         );
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'míč zůstal našemu týmu -- kolo nekončí',
         );

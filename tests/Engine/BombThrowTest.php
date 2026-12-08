@@ -37,10 +37,10 @@ final class BombThrowTest extends TestCase
             'targetY' => 7,
         ]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('bomb_throw', $types);
-        $this->assertContains('bomb_landing', $types);
+        self::assertContains('bomb_throw', $types);
+        self::assertContains('bomb_landing', $types);
     }
 
 
@@ -69,7 +69,7 @@ final class BombThrowTest extends TestCase
         ]);
 
         $newState = $result->getNewState();
-        $this->assertEquals(PlayerState::KO, $newState->requirePlayer(2)->getState());
+        self::assertEquals(PlayerState::KO, $newState->requirePlayer(2)->getState());
     }
 
     /**
@@ -99,10 +99,10 @@ final class BombThrowTest extends TestCase
         // presnost 5; stred (8,7): brneni 4+4; (9,7): D6 4 => zasah, brneni 4+4; (9,8): D6 3 => vedle
         $r = $this->hod($s, [5, 1, 4, 4, 4, 4, 4, 3]);   // P264: 1 = hráč 2 v cíli nechytí
 
-        $this->assertFalse($r->isTurnover(), 'srazeni jen soupere');
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(4)->getState(), 'soused na 3 zustava stat');
+        self::assertFalse($r->isTurnover(), 'srazeni jen soupere');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(4)->getState(), 'soused na 3 zustava stat');
     }
 
     /** Fumble vybuchne v poli HAZECE -- a je to turnover (r. 7956-7957, 7967-7968). */
@@ -118,9 +118,9 @@ final class BombThrowTest extends TestCase
         // fumble 1 (bez prehozu, P251); stred = hazec (5,7): brneni 4+4; (6,7): D6 4 => brneni 4+4
         $r = $this->hod($s, [1, 4, 4, 4, 4, 4]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Srazeny vlastni hrac = turnover (r. 7956-7957). */
@@ -135,7 +135,7 @@ final class BombThrowTest extends TestCase
         // presnost 5; stred (8,7) prazdny; (9,7): D6 4 => brneni 4+4
         $r = $this->hod($s, [5, 4, 4, 4]);
 
-        $this->assertTrue($r->isTurnover());
+        self::assertTrue($r->isTurnover());
     }
 
     /** Hazec vedle vybuchu neni imunni. */
@@ -149,8 +149,8 @@ final class BombThrowTest extends TestCase
         // cil (6,7) quick; presnost 5; (5,7) hazec: D6 4 => brneni 4+4
         $r = $this->hod($s, [5, 4, 4, 4], 6, 7);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
     }
 
     /** "treated as Knocked Down even if already Prone or Stunned" -- lezici dostane hod na brneni. */
@@ -165,7 +165,7 @@ final class BombThrowTest extends TestCase
         // presnost 5; stred: brneni 6+6 prolomeno; zraneni 3+3 => stunned
         $r = $this->hod($s, [5, 6, 6, 3, 3]);
 
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Bomba NESPOTREBUJE akci Pass a nebrani ji ani pouzita prihravka (r. 7950-7951). */
@@ -178,10 +178,10 @@ final class BombThrowTest extends TestCase
         $rules = new \App\Engine\RulesEngine();
         $poPrihravce = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withPassUsed());
 
-        $this->assertSame([], $rules->validate($poPrihravce, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
+        self::assertSame([], $rules->validate($poPrihravce, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
 
         $r = $this->hod($s, [5]);
-        $this->assertFalse($r->getNewState()->getTeamState(TeamSide::HOME)->isPassUsedThisTurn());
+        self::assertFalse($r->getNewState()->getTeamState(TeamSide::HOME)->isPassUsedThisTurn());
     }
 
     /** Pred hodem se nesmi hnout (r. 7953-7954). */
@@ -195,7 +195,7 @@ final class BombThrowTest extends TestCase
             ->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7])
             ->getNewState();
 
-        $this->assertNotSame([], (new \App\Engine\RulesEngine())->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
+        self::assertNotSame([], (new \App\Engine\RulesEngine())->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
     }
 
     /**
@@ -212,21 +212,21 @@ final class BombThrowTest extends TestCase
             ->build();
         $rules = new \App\Engine\RulesEngine();
         $hod = ['playerId' => 1, 'targetX' => 9, 'targetY' => 7];
-        $this->assertSame([], $rules->validate($s, ActionType::BOMB_THROW, $hod), 'pozitivní kontrola: před pohybem házet smí');
+        self::assertSame([], $rules->validate($s, ActionType::BOMB_THROW, $hod), 'pozitivní kontrola: před pohybem házet smí');
 
         // Úhyb ze zóny AWAY 2: 1 = neúspěch ⇒ dialog, týmový přehoz 6 = úspěch.
         $resolver = new ActionResolver(new FixedDiceRoller([1, 6]));
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7]);
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
-        $this->assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'fixtura: hráč se přesunul');
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'fixtura: hráč se přesunul');
 
-        $this->assertNotSame([], $rules->validate($r->getNewState(), ActionType::BOMB_THROW, $hod));
+        self::assertNotSame([], $rules->validate($r->getNewState(), ActionType::BOMB_THROW, $hod));
         $nabidka = array_filter(
             $rules->getAvailableActions($r->getNewState()),
             fn(array $a) => $a['type'] === ActionType::BOMB_THROW->value,
         );
-        $this->assertSame([], $nabidka, 'po pohybu se hod bombou nenabízí');
+        self::assertSame([], $nabidka, 'po pohybu se hod bombou nenabízí');
     }
 
     // ===== P251 (6.11.2026, uzivatel: „bombu jen na fumble“) =====
@@ -256,11 +256,11 @@ final class BombThrowTest extends TestCase
         $r = $this->hod($this->hazec(), [1, 5, 1, 3, 3]);   // P264: 1 = hráč 2 v cíli nechytí
 
         $home = $r->getNewState()->getTeamState(TeamSide::HOME);
-        $this->assertSame(1, $home->getRerolls(), 'tymovy prehoz utracen');
-        $this->assertTrue($home->isRerollUsedThisTurn());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(1, $home->getRerolls(), 'tymovy prehoz utracen');
+        self::assertTrue($home->isRerollUsedThisTurn());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover());
     }
 
     public function testInaccurateBombIsNotRerolled(): void
@@ -268,18 +268,18 @@ final class BombThrowTest extends TestCase
         // Volba uzivatele: nepresna se neprehazuje. (Hlidaci test: projde i na starem kodu.)
         $r = $this->hod($this->hazec(), [2, 3, 3, 3]);
 
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertFalse($r->getNewState()->getTeamState(TeamSide::HOME)->isRerollUsedThisTurn());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertFalse($r->getNewState()->getTeamState(TeamSide::HOME)->isRerollUsedThisTurn());
     }
 
     public function testPassSkillRerollsFumbleWithoutSpendingTeamReroll(): void
     {
         $r = $this->hod($this->hazec([SkillName::Pass]), [1, 5, 1, 3, 3]);   // P264: 1 = nechytí
 
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover());
     }
 
     public function testProRerollsFumbleBeforeTeamReroll(): void
@@ -287,10 +287,10 @@ final class BombThrowTest extends TestCase
         // fumble, Pro 4 projde, novy hod 5
         $r = $this->hod($this->hazec([SkillName::Pro]), [1, 4, 5, 1, 3, 3]);   // P264: 1 = nechytí
 
-        $this->assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn());
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->isTurnover());
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover());
     }
 
     public function testFumbleStandsWhenTeamRerollAlreadyUsed(): void
@@ -298,8 +298,8 @@ final class BombThrowTest extends TestCase
         // (Hlidaci test.) Fumble: stred = hazec, brneni 2+2.
         $r = $this->hod($this->hazec(used: true), [1, 2, 2]);
 
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
     }
 
     public function testLonerBomberDoesNotSpendTeamRerollOnFumble(): void
@@ -307,18 +307,18 @@ final class BombThrowTest extends TestCase
         // Uzivatel 6.11.: „jestli ma bomber loner - tak se prikloň k neprehozeni ani fumble“.
         $r = $this->hod($this->hazec([SkillName::Loner]), [1, 2, 2]);
 
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
     }
 
     public function testLonerBomberWithPassSkillStillRerollsFumble(): void
     {
         $r = $this->hod($this->hazec([SkillName::Loner, SkillName::Pass]), [1, 5, 1, 3, 3]);   // P264: 1 = nechytí
 
-        $this->assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(2, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertFalse($r->isTurnover());
     }
 
     /**
@@ -336,7 +336,7 @@ final class BombThrowTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3, 1, 1, 1, 1])))->resolve($state, ActionType::BOMB_THROW, [
             'playerId' => 1, 'targetX' => 10, 'targetY' => 7,
         ]);
-        $this->assertNotSame(\App\Enum\PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertNotSame(\App\Enum\PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testP256VeVaniciDlouhaBombaNejde(): void
@@ -375,8 +375,8 @@ final class BombThrowTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([2, 3, 3, 3, 1, 3, 3])))->resolve($this->bombaHmp(), ActionType::BOMB_THROW, [
             'playerId' => 1, 'targetX' => 20, 'targetY' => 7,
         ]);
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(12)->getState());
+        self::assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(12)->getState());
     }
 
     public function testP263HailMaryBombaNikdyNeniPresna(): void
@@ -387,8 +387,8 @@ final class BombThrowTest extends TestCase
         $result = (new ActionResolver($kostky))->resolve($this->bombaHmp(), ActionType::BOMB_THROW, [
             'playerId' => 1, 'targetX' => 23, 'targetY' => 7,
         ]);
-        $this->assertFalse($kostky->hasRemainingRolls());
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(12)->getState());
+        self::assertFalse($kostky->hasRemainingRolls());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(12)->getState());
     }
 
     public function testP263HailMaryBombaFumbleNaJednickuVybuchneUHazece(): void
@@ -397,8 +397,8 @@ final class BombThrowTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([1, 3, 3])))->resolve($this->bombaHmp(prehozy: 0), ActionType::BOMB_THROW, [
             'playerId' => 1, 'targetX' => 20, 'targetY' => 7,
         ]);
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testP263VeVaniciHailMaryBombaNejde(): void
@@ -432,19 +432,19 @@ final class BombThrowTest extends TestCase
         // 6 = 13 zachytil (6+) ⇒ hází na 1 (5,7): rychlá 3+, hod 6 ⇒ výbuch v (5,7); zbroj 3+3
         $kostky = new FixedDiceRoller([6, 6, 3, 3]);
         $r = (new ActionResolver($kostky))->resolve($this->bombaP264(true, bezRukou: true), ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 10, 'targetY' => 7]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(12)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(12)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertFalse($kostky->hasRemainingRolls());
     }
 
     public function testP264NepovedeneZachyceniBombaLetiDal(): void
     {
         // 1 = zachycení selhalo; hod 6 přesně; 12 chytá (3+), hodí 1 ⇒ výbuch v (10,7); zbroj 3+3
         $r = (new ActionResolver(new FixedDiceRoller([1, 6, 1, 3, 3])))->resolve($this->bombaP264(true), ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 10, 'targetY' => 7]);
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(12)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(13)->getState());
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(12)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(13)->getState());
+        self::assertFalse($r->isTurnover());
     }
 
     public function testP264NezachycujeKomuVybuchNehrozi(): void
@@ -453,8 +453,8 @@ final class BombThrowTest extends TestCase
         $s = $this->bombaP264(true, 8, 9, 20);
         $kostky = new FixedDiceRoller([6]);
         $r = (new ActionResolver($kostky))->resolve($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 10, 'targetY' => 10]);
-        $this->assertFalse($r->isTurnover());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertFalse($r->isTurnover());
+        self::assertFalse($kostky->hasRemainingRolls());
     }
 
     public function testP264ChycenouBombuChytajiciHodiDal(): void
@@ -462,10 +462,10 @@ final class BombThrowTest extends TestCase
         // hod 6 přesně; 12 chytá (3+) hodí 6 ⇒ hází na 1 (5,7): krátká 4+, hod 6 ⇒ výbuch; zbroj 3+3
         $kostky = new FixedDiceRoller([6, 6, 6, 3, 3]);
         $r = (new ActionResolver($kostky))->resolve($this->bombaP264(bezRukou: true), ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 10, 'targetY' => 7]);
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(12)->getState());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($r->isTurnover());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(12)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertFalse($kostky->hasRemainingRolls());
     }
 
     public function testP264HailMaryBombuNelzeZachytit(): void
@@ -478,7 +478,7 @@ final class BombThrowTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $r = (new ActionResolver(new FixedDiceRoller([2, 3, 3, 3, 1, 3, 3])))->resolve($s2, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 20, 'targetY' => 7]);
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(12)->getState());
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(13)->getState());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(12)->getState());
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(13)->getState());
     }
 }

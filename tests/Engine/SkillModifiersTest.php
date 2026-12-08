@@ -35,7 +35,7 @@ final class SkillModifiersTest extends TestCase
         // Normal dodge from TZ: 7 - 3 = 4+
         // With Prehensile Tail at source: +1 = 5+
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7));
-        $this->assertEquals(5, $target);
+        self::assertEquals(5, $target);
     }
 
     public function testPrehensileTailStacking(): void
@@ -50,7 +50,7 @@ final class SkillModifiersTest extends TestCase
         // Normal: 7 - 3 + 1 (2 TZ at dest, -1 for "free") = 5+
         // +2 Prehensile Tails at source = 7+ → clamped to 6+
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7));
-        $this->assertEquals(6, $target);
+        self::assertEquals(6, $target);
     }
 
     public function testPrehensileTailNotAppliedWithoutSource(): void
@@ -63,7 +63,7 @@ final class SkillModifiersTest extends TestCase
 
         // Without source position, no Prehensile Tail
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7));
-        $this->assertEquals(4, $target);
+        self::assertEquals(4, $target);
     }
 
     // === Stunty ===
@@ -79,7 +79,7 @@ final class SkillModifiersTest extends TestCase
         // Normal dodge: 7 - 3 = 4+
         // Stunty: -1 = 3+
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7));
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     public function testStuntyPlusDodgeStack(): void
@@ -96,7 +96,7 @@ final class SkillModifiersTest extends TestCase
         //   => 4 - 1 + 1 = 4, a Stunty -1 => 3. Skill Dodge se v cili neprojevi.
         //   (Stunty zóny na cílovém poli ignoruje — opraveno 14.09. v TacklezoneCalculator; tady jedna zóna.)
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7));
-        $this->assertEquals(3, $target);
+        self::assertEquals(3, $target);
     }
 
     /**
@@ -112,8 +112,8 @@ final class SkillModifiersTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 7, 6, id: 2)
             ->addPlayer(TeamSide::AWAY, 7, 8, id: 4)
             ->build();
-        $this->assertEquals(5, $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7)));
-        $this->assertEquals(3, $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(3), new Position(6, 7), new Position(4, 7)));   // pozitivní kontrola
+        self::assertEquals(5, $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7)));
+        self::assertEquals(3, $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(3), new Position(6, 7), new Position(4, 7)));   // pozitivní kontrola
     }
 
     /**
@@ -142,7 +142,7 @@ final class SkillModifiersTest extends TestCase
     {
         // zbroj 5+3 = 8 > 7; zranění 3+4 = 7 ⇒ KO (bez Stunty omráčen)
         $result = (new InjuryResolver())->resolve($this->goblin(), new FixedDiceRoller([5, 3, 3, 4]));
-        $this->assertEquals(PlayerState::KO, $result['player']->getState());
+        self::assertEquals(PlayerState::KO, $result['player']->getState());
     }
 
     public function testStuntyDevetJeBadlyHurtBezTabulky(): void
@@ -150,15 +150,15 @@ final class SkillModifiersTest extends TestCase
         // zbroj 4+4 = 8 > 7; zranění 5+4 = 9 ⇒ Badly Hurt rovnou — žádná další kostka (dřív 10 ⇒ tabulka Casualty)
         $kostky = new FixedDiceRoller([4, 4, 5, 4]);
         $result = (new InjuryResolver())->resolve($this->goblin(), $kostky);
-        $this->assertEquals(PlayerState::INJURED, $result['player']->getState());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertEquals(PlayerState::INJURED, $result['player']->getState());
+        self::assertFalse($kostky->hasRemainingRolls());
     }
 
     public function testStuntyOsmSThickSkullJeOmracen(): void
     {
         // zranění 4+4 = 8: Thick Skull ⇒ omráčen (dřív 8 + 1 = 9 ⇒ KO)
         $result = (new InjuryResolver())->resolve($this->goblin([SkillName::Stunty, SkillName::ThickSkull]), new FixedDiceRoller([5, 3, 4, 4]));
-        $this->assertEquals(PlayerState::STUNNED, $result['player']->getState());
+        self::assertEquals(PlayerState::STUNNED, $result['player']->getState());
     }
 
     // === BigHand ===
@@ -180,11 +180,11 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
-        $this->assertEquals(1, $ball->getCarrierId());
+        self::assertTrue($ball->isHeld());
+        self::assertEquals(1, $ball->getCarrierId());
     }
 
     public function testBigHandDoesNotAffectCatch(): void
@@ -200,7 +200,7 @@ final class SkillModifiersTest extends TestCase
         //   nemohl spadnout. Big Hand podle r. 7835-7839 plati JEN pro zvedani.
         $ballResolver = new BallResolver(new FixedDiceRoller([]), $tzCalc, new \App\Engine\ScatterCalculator());
         // 7 - 3 + 1 (souperova zona) = 5 -- u chytani se zona pocita dal
-        $this->assertSame(5, $ballResolver->getCatchTarget($state, $state->requirePlayer(1)));
+        self::assertSame(5, $ballResolver->getCatchTarget($state, $state->requirePlayer(1)));
     }
 
     // === Pro ===
@@ -221,9 +221,9 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('pro', $types);
+        self::assertContains('pro', $types);
     }
 
     public function testProFailsDoesNotReroll(): void
@@ -242,7 +242,7 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testProOncePerTurn(): void
@@ -262,9 +262,9 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->isProUsedThisTurn());
+        self::assertTrue($player->isProUsedThisTurn());
     }
 
     public function testProResetOnNewTurn(): void
@@ -276,10 +276,10 @@ final class SkillModifiersTest extends TestCase
 
         $player = $state->requirePlayer(1)->withProUsedThisTurn(true);
         $state = $state->withPlayer($player);
-        $this->assertTrue($state->requirePlayer(1)->isProUsedThisTurn());
+        self::assertTrue($state->requirePlayer(1)->isProUsedThisTurn());
 
         $resetState = $state->resetPlayersForNewTurn(TeamSide::HOME);
-        $this->assertFalse($resetState->requirePlayer(1)->isProUsedThisTurn());
+        self::assertFalse($resetState->requirePlayer(1)->isProUsedThisTurn());
     }
 
     public function testProDoesNotOverrideSkillReroll(): void
@@ -299,8 +299,8 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->getNewState()->requirePlayer(1)->isProUsedThisTurn());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->getNewState()->requirePlayer(1)->isProUsedThisTurn());
     }
 
     public function testProOnPickup(): void
@@ -320,9 +320,9 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $ball = $result->getNewState()->getBall();
-        $this->assertTrue($ball->isHeld());
+        self::assertTrue($ball->isHeld());
     }
 
     // === Jump Up ===
@@ -339,7 +339,7 @@ final class SkillModifiersTest extends TestCase
         $moves = $pathfinder->findValidMoves($state, $state->requirePlayer(1));
 
         // Should reach x=9 (4 squares right) + 2 GFI
-        $this->assertArrayHasKey('11,7', $moves);
+        self::assertArrayHasKey('11,7', $moves);
     }
 
     public function testJumpUpBlockFromProne(): void
@@ -353,8 +353,8 @@ final class SkillModifiersTest extends TestCase
         $rules = new RulesEngine(new TacklezoneCalculator(), new Pathfinder(new TacklezoneCalculator()));
         $targets = $rules->getBlockTargets($state, $state->requirePlayer(1));
 
-        $this->assertNotEmpty($targets);
-        $this->assertEquals(2, $targets[0]->getId());
+        self::assertNotEmpty($targets);
+        self::assertEquals(2, $targets[0]->getId());
     }
 
     public function testNormalProneCannotBlock(): void
@@ -367,7 +367,7 @@ final class SkillModifiersTest extends TestCase
         $rules = new RulesEngine(new TacklezoneCalculator(), new Pathfinder(new TacklezoneCalculator()));
         $targets = $rules->getBlockTargets($state, $state->requirePlayer(1));
 
-        $this->assertEmpty($targets);
+        self::assertEmpty($targets);
     }
 
     public function testJumpUpBlockStandsUpFirst(): void
@@ -385,14 +385,14 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('stand_up', $types);
-        $this->assertContains('block', $types);
+        self::assertContains('stand_up', $types);
+        self::assertContains('block', $types);
 
         // Attacker should be standing after block
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::STANDING, $attacker->getState());
+        self::assertEquals(PlayerState::STANDING, $attacker->getState());
     }
 
     /**
@@ -410,14 +410,14 @@ final class SkillModifiersTest extends TestCase
         // AG2 +2 ⇒ 3+; padne 2 (a 2 i na případný přehoz) ⇒ neuspěl. Kdyby hod nebyl, 2 a 2 by byly kostky bloku.
         $result = (new ActionResolver(new FixedDiceRoller([2, 2, 2, 2])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover(), 'neúspěšný Jump Up není turnover');
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover(), 'neúspěšný Jump Up není turnover');
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('block', $types, 'blok se nekonal');
+        self::assertNotContains('block', $types, 'blok se nekonal');
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $attacker->getState(), 'zůstává ležet');
-        $this->assertTrue($attacker->hasActed(), 'akce Blok propadla');
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $attacker->getState(), 'zůstává ležet');
+        self::assertTrue($attacker->hasActed(), 'akce Blok propadla');
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testP303JumpUpBlockRollsBeforeTheBlock(): void
@@ -431,10 +431,10 @@ final class SkillModifiersTest extends TestCase
         $result = (new ActionResolver(new FixedDiceRoller([3, 6, 6, 3, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $stand = array_values(array_filter($result->getEvents(), fn($e) => $e->getType() === 'stand_up'));
-        $this->assertCount(1, $stand);
-        $this->assertSame(3, $stand[0]->getData()['roll'] ?? null, 'Jump Up hází');
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState(), 'blok proběhl (Defender Down)');
+        self::assertCount(1, $stand);
+        self::assertSame(3, $stand[0]->getData()['roll'] ?? null, 'Jump Up hází');
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertNotSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState(), 'blok proběhl (Defender Down)');
     }
 
     public function testP303JumpUpFailedRollAsksTheHumanCoachAndTheRerollFinishesTheBlock(): void
@@ -448,18 +448,18 @@ final class SkillModifiersTest extends TestCase
         $s = $r1->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
 
         $q = $s->getPendingReroll();
-        $this->assertNotNull($q, 'kouče-člověka se zeptá');
-        $this->assertSame('jump_up', $q->getRollType()->value);
-        $this->assertSame(3, $q->getTarget());
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState(), 'stav před akcí');
+        self::assertNotNull($q, 'kouče-člověka se zeptá');
+        self::assertSame('jump_up', $q->getRollType()->value);
+        self::assertSame(3, $q->getTarget());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState(), 'stav před akcí');
 
         // přehoz 3 ⇒ vstane; kostky bloku 6, 6; brnění 3+3
         $r2 = new ActionResolver(new FixedDiceRoller([3, 6, 6, 3, 3]));
         $r2->setHumanSides([TeamSide::HOME]);
         $res = $r2->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
-        $this->assertNull($res->getNewState()->getPendingReroll());
-        $this->assertSame(PlayerState::STANDING, $res->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($res->getNewState()->getHomeTeam()->canUseReroll(), 'týmový přehoz spotřebován');
+        self::assertNull($res->getNewState()->getPendingReroll());
+        self::assertSame(PlayerState::STANDING, $res->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($res->getNewState()->getHomeTeam()->canUseReroll(), 'týmový přehoz spotřebován');
     }
 
     public function testP303JumpUpMultipleBlockFailedRollWastesTheAction(): void
@@ -472,9 +472,9 @@ final class SkillModifiersTest extends TestCase
 
         $result = (new ActionResolver(new FixedDiceRoller([2, 2, 2, 2, 2, 2])))->resolve($state, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
 
-        $this->assertFalse($result->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertNotContains('block', array_map(fn($e) => $e->getType(), $result->getEvents()));
+        self::assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertNotContains('block', array_map(fn($e) => $e->getType(), $result->getEvents()));
     }
 
     /**
@@ -491,11 +491,11 @@ final class SkillModifiersTest extends TestCase
 
         try {
             (new ActionResolver($kostky))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-            $this->fail('blok na nesousedícího se musí odmítnout');
+            self::fail('blok na nesousedícího se musí odmítnout');
         } catch (\InvalidArgumentException $e) {
-            $this->assertStringContainsString('adjacent', $e->getMessage());
+            self::assertStringContainsString('adjacent', $e->getMessage());
         }
-        $this->assertSame(0, $kostky->getRollCount(), 'žádná kostka nepadla');
+        self::assertSame(0, $kostky->getRollCount(), 'žádná kostka nepadla');
     }
 
     /** P304: Multiple Block — oba cíle musí sousedit (dřív se nekontrolovalo vůbec), a to před hodem Jump Up. */
@@ -510,11 +510,11 @@ final class SkillModifiersTest extends TestCase
 
         try {
             (new ActionResolver($kostky))->resolve($state, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
-            $this->fail('Multiple Block na nesousedícího se musí odmítnout');
+            self::fail('Multiple Block na nesousedícího se musí odmítnout');
         } catch (\InvalidArgumentException $e) {
-            $this->assertStringContainsString('adjacent', $e->getMessage());
+            self::assertStringContainsString('adjacent', $e->getMessage());
         }
-        $this->assertSame(0, $kostky->getRollCount(), 'žádná kostka nepadla');
+        self::assertSame(0, $kostky->getRollCount(), 'žádná kostka nepadla');
     }
 
     // === Sprint ===
@@ -530,8 +530,8 @@ final class SkillModifiersTest extends TestCase
         $moves = $pathfinder->findValidMoves($state, $state->requirePlayer(1));
 
         // MA 6 + Sprint 3 GFI = 9 squares max
-        $this->assertArrayHasKey('14,7', $moves); // 9 squares right
-        $this->assertArrayNotHasKey('15,7', $moves); // 10 squares — too far
+        self::assertArrayHasKey('14,7', $moves); // 9 squares right
+        self::assertArrayNotHasKey('15,7', $moves); // 10 squares — too far
     }
 
     public function testNormalPlayerTwoGfi(): void
@@ -545,8 +545,8 @@ final class SkillModifiersTest extends TestCase
         $moves = $pathfinder->findValidMoves($state, $state->requirePlayer(1));
 
         // MA 6 + 2 GFI = 8 squares max
-        $this->assertArrayHasKey('13,7', $moves);
-        $this->assertArrayNotHasKey('14,7', $moves);
+        self::assertArrayHasKey('13,7', $moves);
+        self::assertArrayNotHasKey('14,7', $moves);
     }
 
     public function testSprintGfiPathInfo(): void
@@ -561,7 +561,7 @@ final class SkillModifiersTest extends TestCase
 
         // 9 squares right = 3 GFIs
         $path = $moves['14,7'];
-        $this->assertEquals(3, $path->getGfiCount());
+        self::assertEquals(3, $path->getGfiCount());
     }
 
     // === Break Tackle ===
@@ -577,7 +577,7 @@ final class SkillModifiersTest extends TestCase
         // Normal: 7 - 1 (AG) = 6+
         // Break Tackle: 7 - 5 (ST) = 2+
         $target = $tzCalc->calculateDodgeTarget($state, $state->requirePlayer(1), new Position(6, 7), new Position(5, 7));
-        $this->assertEquals(2, $target);
+        self::assertEquals(2, $target);
     }
 
     public function testBreakTackleDoesNotAffectPickup(): void
@@ -600,7 +600,7 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
     }
 
     public function testBreakTackleWithHighStrengthDodge(): void
@@ -619,7 +619,7 @@ final class SkillModifiersTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 8,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
     }
 }

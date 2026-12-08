@@ -41,13 +41,13 @@ final class NoHandsInterceptionTest extends TestCase
     public function testNoHandsPlayerDoesNotIntercept(): void
     {
         // presnost 6, chyt 6 -- zadny hod na zachyceni
-        $this->assertNotContains('interception', $this->prihravka([SkillName::NoHands], [6, 6]));
+        self::assertNotContains('interception', $this->prihravka([SkillName::NoHands], [6, 6]));
     }
 
     /** Pozitivni kontrola: tentyz hrac BEZ No Hands se o zachyceni pokusi. */
     public function testSamePlayerWithoutNoHandsTriesToIntercept(): void
     {
         // zachyceni 1 (nevyjde), presnost 6, chyt 6
-        $this->assertContains('interception', $this->prihravka([], [1, 6, 6]));
+        self::assertContains('interception', $this->prihravka([], [1, 6, 6]));
     }
 }

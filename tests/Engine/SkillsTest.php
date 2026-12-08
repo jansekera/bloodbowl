@@ -35,12 +35,12 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         // Defender should be PRONE (Tackle negates Dodge protection)
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testTackleNegatesDodgeSkillReroll(): void
@@ -63,7 +63,7 @@ final class SkillsTest extends TestCase
             'y' => 6,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         // Verify no Dodge reroll event (only Team Reroll)
         $rerollEvents = array_filter(
@@ -71,9 +71,9 @@ final class SkillsTest extends TestCase
             fn($e) => $e->getType() === 'reroll',
         );
         // P100: dřív se smyčka nad nulou událostí tiše přeskočila; team reroll tu MUSÍ nastat.
-        $this->assertNotEmpty($rerollEvents, 'fixtura: dodge měl selhat a přijít team reroll');
+        self::assertNotEmpty($rerollEvents, 'fixtura: dodge měl selhat a přijít team reroll');
         foreach ($rerollEvents as $event) {
-            $this->assertNotEquals('Dodge', $event->getData()['source']);
+            self::assertNotEquals('Dodge', $event->getData()['source']);
         }
     }
 
@@ -95,16 +95,16 @@ final class SkillsTest extends TestCase
             'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         // Should have Team Reroll event but no Dodge reroll
         $rerollEvents = array_values(array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'reroll',
         ));
-        $this->assertCount(1, $rerollEvents);
-        $this->assertEquals('Team Reroll', $rerollEvents[0]->getData()['source']);
+        self::assertCount(1, $rerollEvents);
+        self::assertEquals('Team Reroll', $rerollEvents[0]->getData()['source']);
     }
 
     // === Frenzy ===
@@ -128,20 +128,20 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse($result->isTurnover());
+        self::assertTrue($result->isSuccess());
+        self::assertFalse($result->isTurnover());
 
         // Defender should be knocked down from second block
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
 
         // Should have frenzy event
         $frenzyEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'frenzy');
-        $this->assertCount(1, $frenzyEvents);
+        self::assertCount(1, $frenzyEvents);
 
         // Should have 2 block events
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
-        $this->assertCount(2, $blockEvents);
+        self::assertCount(2, $blockEvents);
     }
 
     public function testFrenzyNoSecondBlockWhenDefenderDown(): void
@@ -164,11 +164,11 @@ final class SkillsTest extends TestCase
 
         // No frenzy event (defender is down, can't do second block)
         $frenzyEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'frenzy');
-        $this->assertCount(0, $frenzyEvents);
+        self::assertCount(0, $frenzyEvents);
 
         // Only 1 block event
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
-        $this->assertCount(1, $blockEvents);
+        self::assertCount(1, $blockEvents);
     }
 
     public function testFrenzySecondBlockCausesTurnover(): void
@@ -190,10 +190,10 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
 
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::PRONE, $attacker->getState());
+        self::assertSame(PlayerState::PRONE, $attacker->getState());
     }
 
     // === Stand Firm ===
@@ -215,23 +215,23 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Defender stays at original position
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::STANDING, $defender->getState());
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(6, $defender->requirePosition()->getX());
-        $this->assertSame(5, $defender->requirePosition()->getY());
+        self::assertSame(PlayerState::STANDING, $defender->getState());
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(6, $defender->requirePosition()->getX());
+        self::assertSame(5, $defender->requirePosition()->getY());
 
         // Attacker stays at original position (no follow-up)
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($attacker->getPosition());
-        $this->assertSame(5, $attacker->requirePosition()->getX());
+        self::assertNotNull($attacker->getPosition());
+        self::assertSame(5, $attacker->requirePosition()->getX());
 
         // No push event
         $pushEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'push');
-        $this->assertCount(0, $pushEvents);
+        self::assertCount(0, $pushEvents);
     }
 
     public function testStandFirmStillAllowsKnockdown(): void
@@ -252,18 +252,18 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Defender knocked down at original position
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(6, $defender->requirePosition()->getX());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(6, $defender->requirePosition()->getX());
 
         // Attacker stays at (5,5) - no follow-up
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($attacker->getPosition());
-        $this->assertSame(5, $attacker->requirePosition()->getX());
+        self::assertNotNull($attacker->getPosition());
+        self::assertSame(5, $attacker->requirePosition()->getX());
     }
 
     public function testStandFirmWithFrenzy(): void
@@ -287,17 +287,17 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Frenzy triggered
         $frenzyEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'frenzy');
-        $this->assertCount(1, $frenzyEvents);
+        self::assertCount(1, $frenzyEvents);
 
         // Defender knocked down at (6,5) from second block
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(6, $defender->requirePosition()->getX());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(6, $defender->requirePosition()->getX());
     }
 
     // === Strip Ball ===
@@ -321,15 +321,15 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // Ball should not be held by defender
         $ball = $result->getNewState()->getBall();
-        $this->assertNotEquals(2, $ball->getCarrierId());
+        self::assertNotEquals(2, $ball->getCarrierId());
 
         // Should have strip_ball event
         $stripEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'strip_ball');
-        $this->assertCount(1, $stripEvents);
+        self::assertCount(1, $stripEvents);
     }
 
     public function testStripBallNoEffectWithoutBall(): void
@@ -349,16 +349,16 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         // No strip_ball event
         $stripEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'strip_ball');
-        $this->assertCount(0, $stripEvents);
+        self::assertCount(0, $stripEvents);
 
         // Defender pushed normally
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertNotNull($defender->getPosition());
-        $this->assertSame(7, $defender->requirePosition()->getX());
+        self::assertNotNull($defender->getPosition());
+        self::assertSame(7, $defender->requirePosition()->getX());
     }
 
     // === Side Step ===
@@ -386,13 +386,13 @@ final class SkillsTest extends TestCase
             'targetId' => 2,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertNotNull($defender->getPosition());
+        self::assertNotNull($defender->getPosition());
         // Should be at (7,6) - safest square
-        $this->assertSame(7, $defender->requirePosition()->getX());
-        $this->assertSame(6, $defender->requirePosition()->getY());
+        self::assertSame(7, $defender->requirePosition()->getX());
+        self::assertSame(6, $defender->requirePosition()->getY());
     }
 
     public function testWithoutSideStepPicksSmartSquare(): void
@@ -414,9 +414,9 @@ final class SkillsTest extends TestCase
         ]);
 
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertNotNull($defender->getPosition());
+        self::assertNotNull($defender->getPosition());
         // Smart push: (7,4) and (7,5) both have 1 TZ from player 3; (7,4) is closer to sideline
-        $this->assertSame(7, $defender->requirePosition()->getX());
-        $this->assertSame(4, $defender->requirePosition()->getY());
+        self::assertSame(7, $defender->requirePosition()->getX());
+        self::assertSame(4, $defender->requirePosition()->getY());
     }
 }

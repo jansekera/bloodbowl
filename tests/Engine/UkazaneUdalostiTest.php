@@ -36,20 +36,20 @@ final class UkazaneUdalostiTest extends TestCase
         $vse = [];
         // Bone Head 1 ⇒ otázka 1
         $r = $this->kouc([1])->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
-        $this->assertNotNull($r->getNewState()->getPendingReroll());
+        self::assertNotNull($r->getNewState()->getPendingReroll());
         $vse = [...$vse, ...$r->getEvents()];
         // týmový přehoz 4 projde; úhyb z (5,5) na (5,6) 1 ⇒ otázka 2 (Pro)
         $r = $this->kouc([4, 1])->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
-        $this->assertSame('dodge', $r->getNewState()->getPendingReroll()?->getRollType()?->value);
+        self::assertSame('dodge', $r->getNewState()->getPendingReroll()?->getRollType()?->value);
         $vse = [...$vse, ...$r->getEvents()];
         // Pro 4 projde, úhyb 6
         $r = $this->kouc([4, 6])->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'pro']);
-        $this->assertNull($r->getNewState()->getPendingReroll());
+        self::assertNull($r->getNewState()->getPendingReroll());
         $vse = [...$vse, ...$r->getEvents()];
 
         $typy = array_map(static fn($e) => $e->getType(), $vse);
-        $this->assertSame(2, count(array_keys($typy, 'bone_head', true)), 'neúspěch + povedený přehoz, nic dvakrát');
-        $this->assertSame(2, count(array_keys($typy, 'dodge', true)), 'nepovedený úhyb + přehoz Pro');
-        $this->assertSame(['bone_head', 'reroll', 'bone_head', 'dodge'], array_slice($typy, 0, 4), 'pořadí: kouč vidí průběh, jak šel');
+        self::assertSame(2, count(array_keys($typy, 'bone_head', true)), 'neúspěch + povedený přehoz, nic dvakrát');
+        self::assertSame(2, count(array_keys($typy, 'dodge', true)), 'nepovedený úhyb + přehoz Pro');
+        self::assertSame(['bone_head', 'reroll', 'bone_head', 'dodge'], array_slice($typy, 0, 4), 'pořadí: kouč vidí průběh, jak šel');
     }
 }

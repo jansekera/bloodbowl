@@ -48,7 +48,7 @@ final class InterceptionRulesTest extends TestCase
             ->build();
 
         // AG4 = 3+, -2 za pokus = 5+
-        $this->assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testKazdaSouperovaZonaNaZachycujicimPridavaJedna(): void
@@ -58,7 +58,7 @@ final class InterceptionRulesTest extends TestCase
             ->addPlayer(TeamSide::HOME, 7, 4, id: 1)
             ->build();
 
-        $this->assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testNervesOfSteelZonyIgnoruje(): void
@@ -68,7 +68,7 @@ final class InterceptionRulesTest extends TestCase
             ->addPlayer(TeamSide::HOME, 7, 4, id: 1)
             ->build();
 
-        $this->assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testDestPridavaJedna(): void
@@ -78,7 +78,7 @@ final class InterceptionRulesTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 7, 5, agility: 4, id: 10)
             ->build();
 
-        $this->assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testDisturbingPresenceDoTriPoliPridavaJedna(): void
@@ -88,7 +88,7 @@ final class InterceptionRulesTest extends TestCase
             ->addPlayer(TeamSide::HOME, 7, 8, skills: [SkillName::DisturbingPresence], id: 1)
             ->build();
 
-        $this->assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(6, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testExtraArmsUbiraJedna(): void
@@ -98,7 +98,7 @@ final class InterceptionRulesTest extends TestCase
             ->build();
 
         // AG3 = 4+, -2 = 6+, Extra Arms +1 k hodu = 5+
-        $this->assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testVeryLongLegsUbiraJedna(): void
@@ -107,7 +107,7 @@ final class InterceptionRulesTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 7, 5, agility: 3, skills: [SkillName::VeryLongLegs], id: 10)
             ->build();
 
-        $this->assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
+        self::assertSame(5, $this->resolver()->getInterceptionTarget($s, $s->requirePlayer(10)));
     }
 
     public function testZachycujeTenSNejvyssiSanciNePrvniNaDraze(): void
@@ -129,9 +129,9 @@ final class InterceptionRulesTest extends TestCase
         ]);
 
         $zachyceni = array_values(array_filter($result->getEvents(), static fn($e) => $e->getType() === 'interception'));
-        $this->assertCount(1, $zachyceni, 'pokus o intercepci je jen jeden');
-        $this->assertSame(11, $zachyceni[0]->getData()['playerId']);
-        $this->assertSame(11, $result->getNewState()->getBall()->getCarrierId());
+        self::assertCount(1, $zachyceni, 'pokus o intercepci je jen jeden');
+        self::assertSame(11, $zachyceni[0]->getData()['playerId']);
+        self::assertSame(11, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testHracBezZonyNezachycuje(): void
@@ -151,8 +151,8 @@ final class InterceptionRulesTest extends TestCase
         ]);
 
         $typy = array_map(static fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('interception', $typy, 'hrac bez zony zachycovat nesmi');
-        $this->assertSame(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertNotContains('interception', $typy, 'hrac bez zony zachycovat nesmi');
+        self::assertSame(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testPozitivniKontrolaHracSeZonouZachycovatZkousi(): void
@@ -171,8 +171,8 @@ final class InterceptionRulesTest extends TestCase
         ]);
 
         $typy = array_map(static fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('interception', $typy);
-        $this->assertSame(10, $result->getNewState()->getBall()->getCarrierId());
+        self::assertContains('interception', $typy);
+        self::assertSame(10, $result->getNewState()->getBall()->getCarrierId());
     }
 
     // ───── P271 (9.11.2026, nalezeno při P264): parita s C++ pass_handler.cpp (opraveno tam 10.08.) ─────
@@ -207,9 +207,9 @@ final class InterceptionRulesTest extends TestCase
         // (8,6) je jedno pole vedle čáry (5,5)→(11,5): pravítko přes něj přejde; Bresenham ne. Zachycení 7-3+2 = 6.
         [$s, $r] = $this->prihravka(8, 6, [], [6, 6, 6, 6]);
         $v = $r->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 11, 'targetY' => 5]);
-        $this->assertContains('interception', $this->typy($v));
-        $this->assertTrue($v->isTurnover());
-        $this->assertSame(10, $v->getNewState()->getBall()->getCarrierId());
+        self::assertContains('interception', $this->typy($v));
+        self::assertTrue($v->isTurnover());
+        self::assertSame(10, $v->getNewState()->getBall()->getCarrierId());
     }
 
     public function testP271ZaCilemNezachycuje(): void
@@ -217,15 +217,15 @@ final class InterceptionRulesTest extends TestCase
         // (12,6): od házeče 7 ≥ délka hodu 6 ⇒ nesmí (r. 1766-1767)
         [$s, $r] = $this->prihravka(12, 6, [], [6, 6, 6, 6]);
         $v = $r->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 11, 'targetY' => 5]);
-        $this->assertNotContains('interception', $this->typy($v));
+        self::assertNotContains('interception', $this->typy($v));
     }
 
     public function testP271CatchPrehodiNepovedeneZachyceni(): void
     {
         [$s, $r] = $this->prihravka(8, 5, [SkillName::Catch], [1, 6, 6, 6, 6]);
         $v = $r->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 11, 'targetY' => 5]);
-        $this->assertTrue($v->isTurnover());
-        $this->assertSame(10, $v->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($v->isTurnover());
+        self::assertSame(10, $v->getNewState()->getBall()->getCarrierId());
     }
 
     /** Review 9.11.: při stejné šanci a stejném Catch zachytává nižší id (parita s C++, nezávisle na pořadí hráčů). */
@@ -239,6 +239,6 @@ final class InterceptionRulesTest extends TestCase
             ->withBallCarried(1)
             ->build();
         $z = $this->resolver()->najdiZachycujiciho($s, $s->requirePlayer(1), new \App\ValueObject\Position(5, 5), new \App\ValueObject\Position(11, 5));
-        $this->assertSame(13, $z?->getId());
+        self::assertSame(13, $z?->getId());
     }
 }

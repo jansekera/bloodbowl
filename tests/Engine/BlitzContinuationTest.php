@@ -58,22 +58,22 @@ final class BlitzContinuationTest extends TestCase
     {
         $r = (new ActionResolver(new FixedDiceRoller([...$extraDice, 6, 1, 1, 1, 1])))
             ->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertFalse($r->isTurnover());
+        self::assertFalse($r->isTurnover());
         return $r->getNewState();
     }
 
     public function testTheBlitzerMayCarryOnMovingAfterTheBlock(): void
     {
         $after = $this->blitzPow($this->state());
-        $this->assertSame(PlayerState::PRONE, $after->requirePlayer(2)->getState(), 'fixtura: obrance nelezi');
-        $this->assertNotEmpty($this->movesOf($after, 1), 'po rane se nenabizi pohyb');
+        self::assertSame(PlayerState::PRONE, $after->requirePlayer(2)->getState(), 'fixtura: obrance nelezi');
+        self::assertNotEmpty($this->movesOf($after, 1), 'po rane se nenabizi pohyb');
 
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($after, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 5]);
         $p = $r->getNewState()->requirePlayer(1);
-        $this->assertSame([6, 5], [$p->requirePosition()->getX(), $p->requirePosition()->getY()]);
-        $this->assertSame(3, $p->getMovementRemaining(), '6 - 1 za ranu - 2 kroky');
-        $this->assertEmpty($this->movesOf($r->getNewState(), 1), 'pokracovani jde jen jednou');
+        self::assertSame([6, 5], [$p->requirePosition()->getX(), $p->requirePosition()->getY()]);
+        self::assertSame(3, $p->getMovementRemaining(), '6 - 1 za ranu - 2 kroky');
+        self::assertEmpty($this->movesOf($r->getNewState(), 1), 'pokracovani jde jen jednou');
     }
 
     public function testTheContinuationLapsesWhenAnotherPlayerActs(): void
@@ -81,7 +81,7 @@ final class BlitzContinuationTest extends TestCase
         $after = $this->blitzPow($this->state());
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($after, ActionType::MOVE, ['playerId' => 3, 'x' => 2, 'y' => 1]);
-        $this->assertEmpty(
+        self::assertEmpty(
             $this->movesOf($r->getNewState(), 1),
             'blitzujici smi pokracovat i po aktivaci jineho hrace',
         );
@@ -93,7 +93,7 @@ final class BlitzContinuationTest extends TestCase
         // Prazdna kostka: kdyby se Bone-head hazel znovu, spadne to na „no more rolls".
         $r = (new ActionResolver(new FixedDiceRoller([])))
             ->resolve($after, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 5]);
-        $this->assertSame(5, $r->getNewState()->requirePlayer(1)->requirePosition()->getY());
+        self::assertSame(5, $r->getNewState()->requirePlayer(1)->requirePosition()->getY());
     }
 
     public function testAChainsawBlitzHasNoContinuation(): void
@@ -101,14 +101,14 @@ final class BlitzContinuationTest extends TestCase
         // pila 4 = zasah · brneni 1+1 (+3) neprorazi
         $r = (new ActionResolver(new FixedDiceRoller([4, 1, 1, 1, 1])))
             ->resolve($this->state([SkillName::Chainsaw]), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertEmpty($this->movesOf($r->getNewState(), 1));
+        self::assertEmpty($this->movesOf($r->getNewState(), 1));
     }
 
     public function testTheContinuationSurvivesSerialisation(): void
     {
         $after = $this->blitzPow($this->state());
         $restored = GameState::fromArray($after->toArray());
-        $this->assertSame(1, $restored->getActivePlayerId());
-        $this->assertSame(1, $restored->openMovePlayerId(), 'po ráně smí dojít');
+        self::assertSame(1, $restored->getActivePlayerId());
+        self::assertSame(1, $restored->openMovePlayerId(), 'po ráně smí dojít');
     }
 }

@@ -46,7 +46,7 @@ final class TakeRootPersistenceTest extends TestCase
         $state = $this->treeman();
 
         // SEBEKONTROLA: zatím zakořeněný není.
-        $this->assertFalse(
+        self::assertFalse(
             $state->requirePlayer(1)->isRooted(),
             'fixtura je vadná: hráč už je zakořeněný',
         );
@@ -58,16 +58,16 @@ final class TakeRootPersistenceTest extends TestCase
 
         $after = $result->getNewState()->requirePlayer(1);
 
-        $this->assertTrue(
+        self::assertTrue(
             $after->isRooted(),
             'zakořenění má přetrvat (r. 8575-8576)',
         );
-        $this->assertSame(
+        self::assertSame(
             0,
             $after->getMovementRemaining(),
             'MA je od té chvíle 0',
         );
-        $this->assertSame(
+        self::assertSame(
             5,
             $after->requirePosition()->getX(),
             'zakořeněný se hnout nesmí',
@@ -105,7 +105,7 @@ final class TakeRootPersistenceTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains(
+        self::assertNotContains(
             'take_root',
             $types,
             'zakořeněný hráč už hod neopakuje',
@@ -124,15 +124,15 @@ final class TakeRootPersistenceTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('take_root', $types);
-        $this->assertNotContains(
+        self::assertContains('take_root', $types);
+        self::assertNotContains(
             'block',
             $types,
             'po zakořenění v blitzu se blokovat NESMÍ',
         );
         // A tým o deklarovaný blitz přijde (r. 351-352: limit visí na
         // DEKLARACI, ne na dokončení).
-        $this->assertTrue(
+        self::assertTrue(
             $result->getNewState()->getTeamState(TeamSide::HOME)->isBlitzUsedThisTurn(),
             'tým měl o deklarovaný blitz přijít',
         );
@@ -164,8 +164,8 @@ final class TakeRootPersistenceTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('take_root', $types, 'hod se hází i u faulu');
-        $this->assertContains(
+        self::assertContains('take_root', $types, 'hod se hází i u faulu');
+        self::assertContains(
             'foul',
             $types,
             'zakořenění faulu nebrání -- pohyb k němu netřeba',
@@ -192,9 +192,9 @@ final class TakeRootPersistenceTest extends TestCase
         ]);
 
         $after = $result->getNewState()->requirePlayer(1);
-        $this->assertFalse($result->isTurnover());
-        $this->assertTrue($after->isRooted(), 'hod na Take Root se pri vstavani nehodil');
-        $this->assertSame(
+        self::assertFalse($result->isTurnover());
+        self::assertTrue($after->isRooted(), 'hod na Take Root se pri vstavani nehodil');
+        self::assertSame(
             \App\Enum\PlayerState::STANDING,
             $after->getState(),
             'zakoreneni zabranilo vstani, ackoli r. 8583-8584 ho vyslovne dovoluje',
@@ -213,7 +213,7 @@ final class TakeRootPersistenceTest extends TestCase
             $state->requirePlayer(1)->withRooted(true)->withMovementRemaining(0),
         );
         $moves = (new \App\Engine\Pathfinder())->findValidMoves($state, $state->requirePlayer(1));
-        $this->assertSame([], $moves, 'zakoreneny ma nabidnute GFI');
+        self::assertSame([], $moves, 'zakoreneny ma nabidnute GFI');
     }
 
     /**
@@ -240,7 +240,7 @@ final class TakeRootPersistenceTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3, 3, 3]));
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(
+        self::assertSame(
             5,
             $result->getNewState()->requirePlayer(1)->requirePosition()->getX(),
             'zakoreneny sel follow-upem za odtlacenym',

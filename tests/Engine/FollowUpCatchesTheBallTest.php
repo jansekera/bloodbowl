@@ -36,10 +36,10 @@ final class FollowUpCatchesTheBallTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $s = $r->getNewState();
         $p = $s->requirePlayer(1)->requirePosition();
-        $this->assertSame([6, 7], [$p->getX(), $p->getY()], 'fixtura: útočník následoval');
+        self::assertSame([6, 7], [$p->getX(), $p->getY()], 'fixtura: útočník následoval');
         $ball = $s->getBall();
-        $this->assertFalse(!$ball->isHeld() && $ball->getPosition()?->equals($p), 'útočník nestojí na ležícím míči');
-        $this->assertTrue($ball->isHeld() && $ball->getCarrierId() === 1, 'follow-up chytá (ř. 609-610)');
+        self::assertFalse(!$ball->isHeld() && $ball->getPosition()?->equals($p), 'útočník nestojí na ležícím míči');
+        self::assertTrue($ball->isHeld() && $ball->getCarrierId() === 1, 'follow-up chytá (ř. 609-610)');
     }
 
     /**
@@ -58,12 +58,12 @@ final class FollowUpCatchesTheBallTest extends TestCase
             ->build()
             ->withBall(BallState::onGround(new Position(7, 7)));
         $rerollsBefore = $state->getTeamState(TeamSide::HOME)->getRerolls();
-        $this->assertGreaterThan(0, $rerollsBefore, 'fixtura: tým má přehoz');
+        self::assertGreaterThan(0, $rerollsBefore, 'fixtura: tým má přehoz');
 
         $r = (new ActionResolver(new FixedDiceRoller([3, 7, 1, 6, 6, 6, 6])))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $s = $r->getNewState();
-        $this->assertTrue($s->getBall()->isHeld() && $s->getBall()->getCarrierId() === 1, 'na chytání po follow-upu se nepoužil týmový přehoz');
-        $this->assertSame($rerollsBefore - 1, $s->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertTrue($s->getBall()->isHeld() && $s->getBall()->getCarrierId() === 1, 'na chytání po follow-upu se nepoužil týmový přehoz');
+        self::assertSame($rerollsBefore - 1, $s->getTeamState(TeamSide::HOME)->getRerolls());
     }
 }

@@ -49,18 +49,18 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
+        self::assertContains('chain_push', $types);
 
         $newState = $result->getNewState();
         // Defender pushed to (12,7), chain-pushed player 3 moved to (13,7)
         $defPos = $newState->requirePlayer(2)->requirePosition();
-        $this->assertEquals(12, $defPos->getX());
-        $this->assertEquals(7, $defPos->getY());
+        self::assertEquals(12, $defPos->getX());
+        self::assertEquals(7, $defPos->getY());
 
         $chainedPos = $newState->requirePlayer(3)->requirePosition();
         // smer sekundarniho odtlaceni voli tym na tahu -- kterekoli ze tri poli (r. 648-649)
-        $this->assertEquals(13, $chainedPos->getX());
-        $this->assertLessThanOrEqual(1, abs($chainedPos->getY() - 7));
+        self::assertEquals(13, $chainedPos->getX());
+        self::assertLessThanOrEqual(1, abs($chainedPos->getY() - 7));
     }
 
     /**
@@ -111,12 +111,12 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
-        $this->assertContains('crowd_surf', $types);
+        self::assertContains('chain_push', $types);
+        self::assertContains('crowd_surf', $types);
 
         $newState = $result->getNewState();
         // Player 6 pushed off pitch
-        $this->assertNull($newState->requirePlayer(6)->getPosition());
+        self::assertNull($newState->requirePlayer(6)->getPosition());
     }
 
     // Test `testAllStandFirmCrowdSurf` (vsechna tri pole drzi Stand Firm => dav uprostred
@@ -145,15 +145,15 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertContains('chain_push', $types);
+        self::assertNotContains('crowd_surf', $types);
 
         $newState = $result->getNewState();
         // Defender pushed to (7,6), player 4 chain-pushed away
         $defPos = $newState->requirePlayer(2)->requirePosition();
         // Stand Firm player unmoved
-        $this->assertEquals(7, $newState->requirePlayer(3)->requirePosition()->getX());
-        $this->assertEquals(7, $newState->requirePlayer(3)->requirePosition()->getY());
+        self::assertEquals(7, $newState->requirePlayer(3)->requirePosition()->getX());
+        self::assertEquals(7, $newState->requirePlayer(3)->requirePosition()->getY());
     }
 
     /**
@@ -177,12 +177,12 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
-        $this->assertNotContains('ball_bounce', $types);
+        self::assertContains('chain_push', $types);
+        self::assertNotContains('ball_bounce', $types);
 
         // Mic zustava u hrace 3 i po odtlaceni
         $ball = $result->getNewState()->getBall();
-        $this->assertEquals(3, $ball->getCarrierId());
+        self::assertEquals(3, $ball->getCarrierId());
     }
 
     /**
@@ -215,12 +215,12 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertContains('chain_push', $types);
+        self::assertNotContains('crowd_surf', $types);
 
         // Defender should be at one of (12,7), (12,6), (12,8)
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertEquals(12, $defPos->getX());
+        self::assertEquals(12, $defPos->getX());
     }
 
     /**
@@ -243,11 +243,11 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('chain_push', $types);
+        self::assertNotContains('chain_push', $types);
 
         $defPos = $result->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertEquals(12, $defPos->getX());
-        $this->assertEquals(8, $defPos->getY());
+        self::assertEquals(12, $defPos->getX());
+        self::assertEquals(8, $defPos->getY());
     }
 
     /**
@@ -276,8 +276,8 @@ final class ChainPushTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('chain_push', $types);
-        $this->assertNotContains('crowd_surf', $types);
+        self::assertContains('chain_push', $types);
+        self::assertNotContains('crowd_surf', $types);
     }
 
     /**
@@ -306,13 +306,13 @@ final class ChainPushTest extends TestCase
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         // Should have 2 chain_push events (for player 3 and player 4)
         $chainPushCount = count(array_filter($types, fn($t) => $t === 'chain_push'));
-        $this->assertEquals(2, $chainPushCount);
+        self::assertEquals(2, $chainPushCount);
 
         $newState = $result->getNewState();
         // Defender at (7,7), player 3 at (8,7), player 4 at (9,7)
-        $this->assertEquals(7, $newState->requirePlayer(2)->requirePosition()->getX());
-        $this->assertEquals(8, $newState->requirePlayer(3)->requirePosition()->getX());
-        $this->assertEquals(9, $newState->requirePlayer(4)->requirePosition()->getX());
+        self::assertEquals(7, $newState->requirePlayer(2)->requirePosition()->getX());
+        self::assertEquals(8, $newState->requirePlayer(3)->requirePosition()->getX());
+        self::assertEquals(9, $newState->requirePlayer(4)->requirePosition()->getX());
     }
 
     /**
@@ -339,6 +339,6 @@ final class ChainPushTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3])))->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $pos = $r->getNewState()->requirePlayer(3)->requirePosition();
-        $this->assertSame([13, 6], [$pos->getX(), $pos->getY()]);
+        self::assertSame([13, 6], [$pos->getX(), $pos->getY()]);
     }
 }

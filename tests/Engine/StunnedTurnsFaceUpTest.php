@@ -29,7 +29,7 @@ final class StunnedTurnsFaceUpTest extends TestCase
     private function konecKola(GameState $state): GameState
     {
         $r = (new ActionResolver(new FixedDiceRoller([])))->resolve($state, ActionType::END_TURN, []);
-        $this->assertTrue($r->isSuccess());
+        self::assertTrue($r->isSuccess());
 
         return $r->getNewState();
     }
@@ -44,7 +44,7 @@ final class StunnedTurnsFaceUpTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([6, 5, 4, 3, 3])))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState(), 'fixtura: AWAY je omráčen');
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(2)->getState(), 'fixtura: AWAY je omráčen');
 
         return $r->getNewState();
     }
@@ -61,8 +61,8 @@ final class StunnedTurnsFaceUpTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([1, 6, 6, 1, 1])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 6]);
-        $this->assertTrue($r->isTurnover(), 'fixtura: pád při úhybu');
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: HOME je omráčen');
+        self::assertTrue($r->isTurnover(), 'fixtura: pád při úhybu');
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: HOME je omráčen');
 
         return $r->getNewState();
     }
@@ -71,8 +71,8 @@ final class StunnedTurnsFaceUpTest extends TestCase
     {
         $state = $this->konecKola($this->awayOmracenVKoleHome());
 
-        $this->assertSame(TeamSide::AWAY, $state->getActiveTeam());
-        $this->assertSame(
+        self::assertSame(TeamSide::AWAY, $state->getActiveTeam());
+        self::assertSame(
             PlayerState::STUNNED,
             $state->requirePlayer(2)->getState(),
             'ř. 704-705: lícem nahoru až na KONCI příštího kola svého týmu — během něj je pořád omráčený',
@@ -83,8 +83,8 @@ final class StunnedTurnsFaceUpTest extends TestCase
     {
         $state = $this->konecKola($this->konecKola($this->awayOmracenVKoleHome()));
 
-        $this->assertSame(TeamSide::HOME, $state->getActiveTeam());
-        $this->assertSame(
+        self::assertSame(TeamSide::HOME, $state->getActiveTeam());
+        self::assertSame(
             PlayerState::PRONE,
             $state->requirePlayer(2)->getState(),
             'ř. 704-705: na konci příštího kola svého týmu se otočí lícem nahoru',
@@ -95,7 +95,7 @@ final class StunnedTurnsFaceUpTest extends TestCase
     {
         // Konec kola HOME (ve kterém byl omráčen) a celé kolo AWAY: pořád lícem dolů.
         $poKoleHome = $this->konecKola($this->homeOmracenVeVlastnimKole());
-        $this->assertSame(
+        self::assertSame(
             PlayerState::STUNNED,
             $poKoleHome->requirePlayer(1)->getState(),
             'ř. 706-707: v kole, kdy byl omráčen, se neotáčí',
@@ -103,14 +103,14 @@ final class StunnedTurnsFaceUpTest extends TestCase
 
         // Začalo příští kolo HOME — otáčí se až na jeho konci, ne na začátku.
         $pristiKoloHome = $this->konecKola($poKoleHome);
-        $this->assertSame(TeamSide::HOME, $pristiKoloHome->getActiveTeam());
-        $this->assertSame(
+        self::assertSame(TeamSide::HOME, $pristiKoloHome->getActiveTeam());
+        self::assertSame(
             PlayerState::STUNNED,
             $pristiKoloHome->requirePlayer(1)->getState(),
             'ř. 704-705: během příštího kola svého týmu je pořád omráčený',
         );
 
-        $this->assertSame(
+        self::assertSame(
             PlayerState::PRONE,
             $this->konecKola($pristiKoloHome)->requirePlayer(1)->getState(),
             'ř. 704-705: na konci příštího kola svého týmu se otočí',
@@ -135,9 +135,9 @@ final class StunnedTurnsFaceUpTest extends TestCase
         // Úhyb 1 = pád, brnění 1+1 neprorazí.
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 1])))
             ->resolve($state, ActionType::MOVE, ['playerId' => 3, 'x' => 9, 'y' => 10]);
-        $this->assertTrue($r->isTurnover(), 'fixtura: kolo AWAY končí turnoverem');
+        self::assertTrue($r->isTurnover(), 'fixtura: kolo AWAY končí turnoverem');
 
-        $this->assertSame(PlayerState::PRONE, $this->konecKola($r->getNewState())->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $this->konecKola($r->getNewState())->requirePlayer(2)->getState());
     }
 
     // === Omráčení při výkopu skutečnou cestou (review P186) ===
@@ -172,8 +172,8 @@ final class StunnedTurnsFaceUpTest extends TestCase
         $dice = new FixedDiceRoller([1, 1, ...$kostkyUdalosti, 4, 4, 4, 4, 4, 4]);
         $r = (new ActionResolver($dice))->resolve($builder->build(), ActionType::END_SETUP, []);
         $state = $r->getNewState();
-        $this->assertSame(\App\Enum\GamePhase::PLAY, $state->getPhase(), 'fixtura: výkop proběhl');
-        $this->assertSame(TeamSide::HOME, $state->getActiveTeam(), 'fixtura: první kolo má přijímající HOME');
+        self::assertSame(\App\Enum\GamePhase::PLAY, $state->getPhase(), 'fixtura: výkop proběhl');
+        self::assertSame(TeamSide::HOME, $state->getActiveTeam(), 'fixtura: první kolo má přijímající HOME');
 
         return $state;
     }
@@ -187,7 +187,7 @@ final class StunnedTurnsFaceUpTest extends TestCase
                 $ids[] = $p->getId();
             }
         }
-        $this->assertCount(1, $ids, "fixtura: právě jeden omráčený hráč {$side->value}");
+        self::assertCount(1, $ids, "fixtura: právě jeden omráčený hráč {$side->value}");
 
         return $ids[0];
     }
@@ -198,9 +198,9 @@ final class StunnedTurnsFaceUpTest extends TestCase
         $away = $this->omraceny($poVykopu, TeamSide::AWAY);
 
         $poKoleHome = $this->konecKola($poVykopu);
-        $this->assertSame(PlayerState::PRONE, $poKoleHome->requirePlayer($home)->getState(), 'přijímající: konec jeho prvního kola');
-        $this->assertSame(PlayerState::STUNNED, $poKoleHome->requirePlayer($away)->getState(), 'kopající: jeho první kolo teprve začíná');
-        $this->assertSame(PlayerState::PRONE, $this->konecKola($poKoleHome)->requirePlayer($away)->getState(), 'kopající: konec jeho prvního kola');
+        self::assertSame(PlayerState::PRONE, $poKoleHome->requirePlayer($home)->getState(), 'přijímající: konec jeho prvního kola');
+        self::assertSame(PlayerState::STUNNED, $poKoleHome->requirePlayer($away)->getState(), 'kopající: jeho první kolo teprve začíná');
+        self::assertSame(PlayerState::PRONE, $this->konecKola($poKoleHome)->requirePlayer($away)->getState(), 'kopající: konec jeho prvního kola');
     }
 
     public function testOmracenyKamenemPriVykopuSeOtociNaKonciPrvnihoKolaSvehoTymu(): void
@@ -227,15 +227,15 @@ final class StunnedTurnsFaceUpTest extends TestCase
         // týmu (ř. 704-705); chybějící klíč proto znamená false.
         $data = $this->awayOmracenVKoleHome()->toArray();
         foreach ($data['players'] as $i => $hrac) {
-            $this->assertArrayHasKey('stunnedThisTurn', $hrac, 'fixtura: nový stav klíč ukládá');
+            self::assertArrayHasKey('stunnedThisTurn', $hrac, 'fixtura: nový stav klíč ukládá');
             unset($data['players'][$i]['stunnedThisTurn']);
         }
         $nacteny = GameState::fromArray($data);
 
-        $this->assertSame(PlayerState::STUNNED, $nacteny->requirePlayer(2)->getState());
-        $this->assertFalse($nacteny->requirePlayer(2)->isStunnedThisTurn());
+        self::assertSame(PlayerState::STUNNED, $nacteny->requirePlayer(2)->getState());
+        self::assertFalse($nacteny->requirePlayer(2)->isStunnedThisTurn());
         // Kolo HOME končí, AWAY odehraje své kolo a na jeho konci se hráč otočí.
         $poKoleAway = $this->konecKola($this->konecKola($nacteny));
-        $this->assertSame(PlayerState::PRONE, $poKoleAway->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $poKoleAway->requirePlayer(2)->getState());
     }
 }

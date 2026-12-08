@@ -49,7 +49,7 @@ final class LayerDependenciesTest extends TestCase
                 }
             }
         }
-        $this->assertSame([], $violations, "Vrstva $layer smí jen na: " . implode(', ', $allowed));
+        self::assertSame([], $violations, "Vrstva $layer smí jen na: " . implode(', ', $allowed));
     }
 
     public function testOnlyRepositoriesTouchTheDatabase(): void
@@ -65,7 +65,7 @@ final class LayerDependenciesTest extends TestCase
                 $violations[] = $rel;
             }
         }
-        $this->assertSame([], $violations, 'PDO / Database smí jen Repository/ (No Direct DB Access)');
+        self::assertSame([], $violations, 'PDO / Database smí jen Repository/ (No Direct DB Access)');
     }
 
     /** Pozitivní kontrola: skener opravdu najde zakázanou závislost, když ji kód obsahuje. */
@@ -74,7 +74,7 @@ final class LayerDependenciesTest extends TestCase
         $tmp = tempnam(sys_get_temp_dir(), 'arch') . '.php';
         file_put_contents($tmp, "<?php\n// App\\Controller\\X jen v komentáři\nuse App\\Repository\\TeamRepository;\n\$x = new \\App\\Service\\TeamService();\n");
         try {
-            $this->assertSame(['Repository', 'Service'], self::referencedLayers($tmp));
+            self::assertSame(['Repository', 'Service'], self::referencedLayers($tmp));
         } finally {
             unlink($tmp);
         }

@@ -74,9 +74,9 @@ final class GrabPravyTest extends TestCase
         // 3 asistence ⇒ 2 kostky, obě 3 = Pushed. Stará mechanika: řetěz na (7,x).
         $r = $this->rana($this->triPoleObsazena([SkillName::Grab]), ActionType::BLOCK, [3, 3, 3, 3]);
 
-        $this->assertNotContains('chain_push', $this->typy($r), 'ř. 8149-8150: kterékoli volné sousední pole');
-        $this->assertNotSame(7, $this->pole($r, 2)[0]);
-        $this->assertSame([7, 7], $this->pole($r, 4));
+        self::assertNotContains('chain_push', $this->typy($r), 'ř. 8149-8150: kterékoli volné sousední pole');
+        self::assertNotSame(7, $this->pole($r, 2)[0]);
+        self::assertSame([7, 7], $this->pole($r, 4));
     }
 
     public function testBezGrabuTataRanaRetezi(): void
@@ -84,7 +84,7 @@ final class GrabPravyTest extends TestCase
         // Pozitivní kontrola k testu výš: rozestavení opravdu vede běžným odtlačením do řetězu.
         $r = $this->rana($this->triPoleObsazena([]), ActionType::BLOCK, [3, 3, 3, 3]);
 
-        $this->assertContains('chain_push', $this->typy($r));
+        self::assertContains('chain_push', $this->typy($r));
     }
 
     public function testGrabVBlitzuNeplati(): void
@@ -101,7 +101,7 @@ final class GrabPravyTest extends TestCase
         $sGrabem = $this->rana($state(true), ActionType::BLITZ, [3, 3, 3]);
         $bezGrabu = $this->rana($state(false), ActionType::BLITZ, [3, 3, 3]);
 
-        $this->assertSame($this->pole($bezGrabu, 2), $this->pole($sGrabem, 2));
+        self::assertSame($this->pole($bezGrabu, 2), $this->pole($sGrabem, 2));
     }
 
     public function testGrabVBlitzuRusiSideStep(): void
@@ -112,10 +112,10 @@ final class GrabPravyTest extends TestCase
         $sGrabem = $this->rana($this->triPoleObsazena([SkillName::Grab], [SkillName::SideStep]), ActionType::BLITZ, [3, 3, 3, 3]);
         $bezGrabu = $this->rana($this->triPoleObsazena([], [SkillName::SideStep]), ActionType::BLITZ, [3, 3, 3, 3]);
 
-        $this->assertContains('chain_push', $this->typy($sGrabem));
-        $this->assertSame(7, $this->pole($sGrabem, 2)[0]);
-        $this->assertNotContains('chain_push', $this->typy($bezGrabu));
-        $this->assertNotSame(7, $this->pole($bezGrabu, 2)[0]);
+        self::assertContains('chain_push', $this->typy($sGrabem));
+        self::assertSame(7, $this->pole($sGrabem, 2)[0]);
+        self::assertNotContains('chain_push', $this->typy($bezGrabu));
+        self::assertNotSame(7, $this->pole($bezGrabu, 2)[0]);
     }
 
     public function testGrabBezVolnehoSousednihoPoleNeridiRetez(): void
@@ -138,7 +138,7 @@ final class GrabPravyTest extends TestCase
         $bezGrabu = $this->rana($state(false), ActionType::BLOCK, [3, 3, 3, 3]);
 
         foreach ([2, 3, 4, 5, 6, 7, 8, 9] as $id) {
-            $this->assertSame($this->pole($bezGrabu, $id), $this->pole($sGrabem, $id), "hráč $id");
+            self::assertSame($this->pole($bezGrabu, $id), $this->pole($sGrabem, $id), "hráč $id");
         }
     }
 }

@@ -38,8 +38,8 @@ final class RerollyPolocasTest extends TestCase
 
         foreach ([TeamSide::HOME, TeamSide::AWAY] as $strana) {
             $tym = $r['state']->getTeamState($strana);
-            $this->assertSame($tym->getRerollsStart(), $tym->getRerolls(), $strana->value);
-            $this->assertGreaterThan(0, $tym->getRerolls(), $strana->value);
+            self::assertSame($tym->getRerollsStart(), $tym->getRerolls(), $strana->value);
+            self::assertGreaterThan(0, $tym->getRerolls(), $strana->value);
         }
     }
 
@@ -48,6 +48,6 @@ final class RerollyPolocasTest extends TestCase
         // r. 941: obnova je vyslovne "at half time", ne po kazdem touchdownu.
         $r = (new GameFlowResolver(new FixedDiceRoller([])))->resolvePostTouchdown($this->stav(0));
 
-        $this->assertSame(0, $r['state']->getTeamState(TeamSide::HOME)->getRerolls());
+        self::assertSame(0, $r['state']->getTeamState(TeamSide::HOME)->getRerolls());
     }
 }

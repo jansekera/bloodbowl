@@ -36,18 +36,18 @@ final class P241DoubleGfiTest extends TestCase
     /** Soupeř 4 pole od (24,7) — dosáhne vedle nosiče i na míč ⇒ jen 1× GFI. Dřív (24,7). */
     public function testNosicNejdePresDveGfiNaDosahSoupere(): void
     {
-        $this->assertSame(['x' => 23, 'y' => 7], $this->tahNosice(24, 3));
+        self::assertSame(['x' => 23, 'y' => 7], $this->tahNosice(24, 3));
     }
 
     /** Soupeř 10 polí od (24,7) — nedoběhne ⇒ výjimka (1), 2× GFI smí. */
     public function testNosicSmiPresDveGfiZDosahu(): void
     {
-        $this->assertSame(['x' => 24, 'y' => 7], $this->tahNosice(14, 7));
+        self::assertSame(['x' => 24, 'y' => 7], $this->tahNosice(14, 7));
     }
 
     /** Ležící soupeř bez Jump Up: MA 6 − 3 + 2 = 5 polí; 7 polí od (24,7) ⇒ nedosáhne, 2× GFI smí. */
     public function testLeziciSouperDosahujeMene(): void
     {
-        $this->assertSame(['x' => 24, 'y' => 7], $this->tahNosice(17, 7, PlayerState::PRONE));
+        self::assertSame(['x' => 24, 'y' => 7], $this->tahNosice(17, 7, PlayerState::PRONE));
     }
 }

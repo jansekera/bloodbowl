@@ -56,16 +56,16 @@ final class ProneCannotCatchTest extends TestCase
 
         // SEBEKONTROLA: hráč leží, a s AG6 by jinak chytal skoro jistě --
         // takže když nechytí, je to tím pravidlem, ne hodem.
-        $this->assertSame(PlayerState::PRONE, $state->requirePlayer(1)->getState());
-        $this->assertSame(6, $state->requirePlayer(1)->getStats()->getAgility());
+        self::assertSame(PlayerState::PRONE, $state->requirePlayer(1)->getState());
+        self::assertSame(6, $state->requirePlayer(1)->getStats()->getAgility());
 
         // Jediná kostka = směr odrazu. Kdyby se házelo na chycení, spotřebuje
         // se na něj a test spadne na „no more rolls" -- to je tu taky tvrzení.
         $resolver = $this->ballResolver([3]);
         $result = $resolver->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertFalse($result['success'], 'ležící chytit NESMÍ (r. 857-858)');
-        $this->assertFalse(
+        self::assertFalse($result['success'], 'ležící chytit NESMÍ (r. 857-858)');
+        self::assertFalse(
             $result['state']->getBall()->isHeld(),
             'míč se má odrazit, ne zůstat v rukou',
         );
@@ -86,7 +86,7 @@ final class ProneCannotCatchTest extends TestCase
         $resolver = $this->ballResolver([3]);
         $result = $resolver->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertFalse($result['success'], 'omráčený chytit NESMÍ (r. 857-858)');
+        self::assertFalse($result['success'], 'omráčený chytit NESMÍ (r. 857-858)');
     }
 
     public function testStandingPlayerStillCatches(): void
@@ -98,7 +98,7 @@ final class ProneCannotCatchTest extends TestCase
             ->build();
         $state = $state->withBall(BallState::onGround(new Position(5, 7)));
 
-        $this->assertTrue(
+        self::assertTrue(
             $state->requirePlayer(1)->getState()->canAct(),
             'fixtura je vadná: hráč nestojí',
         );
@@ -106,8 +106,8 @@ final class ProneCannotCatchTest extends TestCase
         $resolver = $this->ballResolver([6]);
         $result = $resolver->resolveCatch($state, $state->requirePlayer(1));
 
-        $this->assertTrue($result['success'], 'stojící hráč chytat MÁ');
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertTrue($result['success'], 'stojící hráč chytat MÁ');
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
     }
 
     public function testBounceOntoProneKeepsBouncing(): void
@@ -127,7 +127,7 @@ final class ProneCannotCatchTest extends TestCase
         $result = $resolver->resolveBounce($state, new Position(4, 7));
 
         $ball = $result['state']->getBall();
-        $this->assertFalse(
+        self::assertFalse(
             $ball->isHeld(),
             'odraz na ležícího ho do rukou dát nesmí (r. 857-858)',
         );
@@ -156,7 +156,7 @@ final class ProneCannotCatchTest extends TestCase
             'playerId' => 1, 'targetX' => 8, 'targetY' => 7,
         ]);
 
-        $this->assertNotSame(
+        self::assertNotSame(
             2,
             $result->getNewState()->getBall()->getCarrierId(),
             'ležící příjemce míč chytit nesmí (r. 857-858)',

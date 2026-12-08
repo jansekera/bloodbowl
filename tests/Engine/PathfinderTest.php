@@ -30,7 +30,7 @@ final class PathfinderTest extends TestCase
         $state = $state->withPlayer($player);
 
         $moves = $this->pathfinder->findValidMoves($state, $player);
-        $this->assertEmpty($moves);
+        self::assertEmpty($moves);
     }
 
     public function testPlayerCanMoveToAdjacentSquares(): void
@@ -43,14 +43,14 @@ final class PathfinderTest extends TestCase
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
         // Should include all 8 adjacent squares (among many others)
-        $this->assertArrayHasKey('4,4', $moves);
-        $this->assertArrayHasKey('5,4', $moves);
-        $this->assertArrayHasKey('6,6', $moves);
-        $this->assertArrayHasKey('4,5', $moves);
-        $this->assertArrayHasKey('6,5', $moves);
-        $this->assertArrayHasKey('4,6', $moves);
-        $this->assertArrayHasKey('5,6', $moves);
-        $this->assertArrayHasKey('6,4', $moves);
+        self::assertArrayHasKey('4,4', $moves);
+        self::assertArrayHasKey('5,4', $moves);
+        self::assertArrayHasKey('6,6', $moves);
+        self::assertArrayHasKey('4,5', $moves);
+        self::assertArrayHasKey('6,5', $moves);
+        self::assertArrayHasKey('4,6', $moves);
+        self::assertArrayHasKey('5,6', $moves);
+        self::assertArrayHasKey('6,4', $moves);
     }
 
     public function testPlayerCantMoveToOccupiedSquare(): void
@@ -63,7 +63,7 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
-        $this->assertArrayNotHasKey('6,5', $moves);
+        self::assertArrayNotHasKey('6,5', $moves);
     }
 
     public function testPlayerCantMoveToFriendlyOccupiedSquare(): void
@@ -76,7 +76,7 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
-        $this->assertArrayNotHasKey('6,5', $moves);
+        self::assertArrayNotHasKey('6,5', $moves);
     }
 
     public function testMovementRangeRespectsMA(): void
@@ -91,10 +91,10 @@ final class PathfinderTest extends TestCase
         // Within MA=2, plus 2 GFI squares
         // Can reach distance 4 (2 MA + 2 GFI)
         $farPosition = '9,5'; // distance 4
-        $this->assertArrayHasKey($farPosition, $moves);
+        self::assertArrayHasKey($farPosition, $moves);
 
         $tooFar = '10,5'; // distance 5
-        $this->assertArrayNotHasKey($tooFar, $moves);
+        self::assertArrayNotHasKey($tooFar, $moves);
     }
 
     public function testGFISquaresAreMarked(): void
@@ -108,18 +108,18 @@ final class PathfinderTest extends TestCase
 
         // Distance 2 (within MA) - no GFI
         $normalMove = $moves['7,5'] ?? null;
-        $this->assertNotNull($normalMove);
-        $this->assertSame(0, $normalMove->getGfiCount());
+        self::assertNotNull($normalMove);
+        self::assertSame(0, $normalMove->getGfiCount());
 
         // Distance 3 (MA+1) - 1 GFI
         $gfiMove = $moves['8,5'] ?? null;
-        $this->assertNotNull($gfiMove);
-        $this->assertSame(1, $gfiMove->getGfiCount());
+        self::assertNotNull($gfiMove);
+        self::assertSame(1, $gfiMove->getGfiCount());
 
         // Distance 4 (MA+2) - 2 GFI
         $gfi2Move = $moves['9,5'] ?? null;
-        $this->assertNotNull($gfi2Move);
-        $this->assertSame(2, $gfi2Move->getGfiCount());
+        self::assertNotNull($gfi2Move);
+        self::assertSame(2, $gfi2Move->getGfiCount());
     }
 
     public function testDodgeRequiredWhenLeavingTacklezone(): void
@@ -134,8 +134,8 @@ final class PathfinderTest extends TestCase
 
         // Moving away from the enemy should require a dodge
         $moveAway = $moves['5,6'] ?? null;
-        $this->assertNotNull($moveAway);
-        $this->assertSame(1, $moveAway->getDodgeCount());
+        self::assertNotNull($moveAway);
+        self::assertSame(1, $moveAway->getDodgeCount());
     }
 
     public function testNoDodgeWhenNoEnemyTacklezones(): void
@@ -148,9 +148,9 @@ final class PathfinderTest extends TestCase
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
         // P100: dřív smyčka nad prázdným výsledkem prošla bez jediného tvrzení.
-        $this->assertNotEmpty($moves);
+        self::assertNotEmpty($moves);
         foreach ($moves as $path) {
-            $this->assertSame(0, $path->getDodgeCount());
+            self::assertSame(0, $path->getDodgeCount());
         }
     }
 
@@ -163,9 +163,9 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
 
         $path = $this->pathfinder->findPathTo($state, $player, new Position(7, 5));
-        $this->assertNotNull($path);
-        $this->assertSame(7, $path->getDestination()->getX());
-        $this->assertSame(5, $path->getDestination()->getY());
+        self::assertNotNull($path);
+        self::assertSame(7, $path->getDestination()->getX());
+        self::assertSame(5, $path->getDestination()->getY());
     }
 
     public function testFindPathToUnreachableReturnsNull(): void
@@ -177,7 +177,7 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
 
         $path = $this->pathfinder->findPathTo($state, $player, new Position(20, 10));
-        $this->assertNull($path);
+        self::assertNull($path);
     }
 
     public function testPlayerAtEdgeHasLimitedMoves(): void
@@ -191,11 +191,11 @@ final class PathfinderTest extends TestCase
 
         // Corner position - (0,0) only has 3 adjacent but player can reach more via GFI
         // Just verify we have valid moves and no positions with negative coordinates
-        $this->assertNotEmpty($moves);
+        self::assertNotEmpty($moves);
         foreach ($moves as $key => $path) {
             $dest = $path->getDestination();
-            $this->assertGreaterThanOrEqual(0, $dest->getX());
-            $this->assertGreaterThanOrEqual(0, $dest->getY());
+            self::assertGreaterThanOrEqual(0, $dest->getX());
+            self::assertGreaterThanOrEqual(0, $dest->getY());
         }
     }
 
@@ -209,11 +209,11 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
-        $this->assertNotEmpty($moves);
+        self::assertNotEmpty($moves);
 
         // Max distance should be 5 squares (3 MA + 2 GFI)
         foreach ($moves as $path) {
-            $this->assertLessThanOrEqual(5, $path->getTotalCost());
+            self::assertLessThanOrEqual(5, $path->getTotalCost());
         }
     }
 
@@ -230,10 +230,10 @@ final class PathfinderTest extends TestCase
         $player = $state->requirePlayer(1);
         $moves = $this->pathfinder->findValidMoves($state, $player);
 
-        $this->assertNotEmpty($moves);
+        self::assertNotEmpty($moves);
         foreach ($moves as $path) {
-            $this->assertLessThanOrEqual(2, $path->getTotalCost(), 'víc než 2 GFI');
-            $this->assertSame($path->getTotalCost(), $path->getGfiCount(), 'po vstání pod 3 MA je každý krok GFI');
+            self::assertLessThanOrEqual(2, $path->getTotalCost(), 'víc než 2 GFI');
+            self::assertSame($path->getTotalCost(), $path->getGfiCount(), 'po vstání pod 3 MA je každý krok GFI');
         }
     }
 }

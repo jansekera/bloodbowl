@@ -68,13 +68,13 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
         // --- SEBEKONTROLA FIXTURY: postavil jsem opravdu ten stav? ---
         // (a) je co hrát — nabídka MOVE dává.
         $types = array_column($rules->getAvailableActions($state), 'type');
-        $this->assertContains(
+        self::assertContains(
             ActionType::MOVE->value,
             $types,
             'fixtura je vadná: nabídka nemá MOVE, hrát není co',
         );
         // (b) a hráč má kam šlápnout.
-        $this->assertNotSame(
+        self::assertNotSame(
             [],
             $rules->getValidMoveTargets($state, 1),
             'fixtura je vadná: hráč nemá kam, vada se nemůže projevit',
@@ -99,27 +99,27 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
                 continue;
             }
             $seenCandidate = true;
-            $this->assertLessThan(
+            self::assertLessThan(
                 $endTurnScore,
                 $built['score'],
                 'fixtura je vadná: ' . $t->value . ' skóruje nad END_TURN ('
                 . $built['score'] . ' >= ' . $endTurnScore . '), vada se nemůže projevit',
             );
         }
-        $this->assertTrue(
+        self::assertTrue(
             $seenCandidate,
             'fixtura je vadná: nepostavil se ANI JEDEN kandidát — to je vada PHP13, ne PHP24',
         );
 
         $decision = $ai->decideAction($state, $rules);
 
-        $this->assertNotSame(
+        self::assertNotSame(
             ActionType::END_TURN,
             $decision['action'],
             'všichni kandidáti byli pod hranicí END_TURN, ale hrát bylo co -- kolo končit nesmí',
         );
-        $this->assertSame(ActionType::MOVE, $decision['action']);
-        $this->assertSame(1, $decision['params']['playerId']);
+        self::assertSame(ActionType::MOVE, $decision['action']);
+        self::assertSame(1, $decision['params']['playerId']);
     }
 
     public function testStillEndsTheTurnWhenNothingIsPlayable(): void
@@ -140,7 +140,7 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
             $rules->getAvailableActions($state),
             fn(array $a) => $a['type'] !== ActionType::END_TURN->value,
         );
-        $this->assertSame(
+        self::assertSame(
             [],
             $playable,
             'fixtura je vadná: pořád je co hrát, tohle není ten případ',
@@ -148,6 +148,6 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
-        $this->assertSame(ActionType::END_TURN, $decision['action']);
+        self::assertSame(ActionType::END_TURN, $decision['action']);
     }
 }

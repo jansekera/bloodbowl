@@ -40,12 +40,12 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         // No ejection despite doubles
-        $this->assertNotContains('ejection', $types);
+        self::assertNotContains('ejection', $types);
         // Attacker still on pitch
-        $this->assertNotNull($result->getNewState()->requirePlayer(1)->getPosition());
+        self::assertNotNull($result->getNewState()->requirePlayer(1)->getPosition());
     }
 
     public function testFendPreventsFollowUp(): void
@@ -63,14 +63,14 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         // Attacker should still be at (5,5) — no follow-up
         $attPos = $result->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertEquals(5, $attPos->getX());
-        $this->assertEquals(5, $attPos->getY());
+        self::assertEquals(5, $attPos->getX());
+        self::assertEquals(5, $attPos->getY());
         // Fend event
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('fend', $types);
+        self::assertContains('fend', $types);
     }
 
     public function testFendAlsoWorksOnKnockdown(): void
@@ -91,11 +91,11 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $attPos = $result->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertEquals(5, $attPos->getX(), 'útočník nenásleduje ani sraženého obránce s Fend');
+        self::assertEquals(5, $attPos->getX(), 'útočník nenásleduje ani sraženého obránce s Fend');
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('fend', $types);
+        self::assertContains('fend', $types);
     }
 
     // P310 (24.11.2026): testy Piling On odsud kódovaly vadu (použit vždy, bez týmového přehozu, Loneru a sousedství,
@@ -119,10 +119,10 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         // Defender should be injured (armor broken from DP bonus)
         $defState = $result->getNewState()->requirePlayer(2)->getState();
-        $this->assertContains($defState, [PlayerState::STUNNED, PlayerState::KO, PlayerState::INJURED]);
+        self::assertContains($defState, [PlayerState::STUNNED, PlayerState::KO, PlayerState::INJURED]);
     }
 
     // ========== STEP 4: Kick, Kick-Off Return, Leader ==========
@@ -149,7 +149,7 @@ final class Phase12SkillsTest extends TestCase
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('kick_skill', $types);
+        self::assertContains('kick_skill', $types);
     }
 
     public function testKickMinimumOne(): void
@@ -183,8 +183,8 @@ final class Phase12SkillsTest extends TestCase
                 break;
             }
         }
-        $this->assertNotNull($kickEvent);
-        $this->assertEquals(
+        self::assertNotNull($kickEvent);
+        self::assertEquals(
             0,
             $kickEvent->getData()['reducedDistance'],
             'r. 8213 rika "1 = 0" -- zaokrouhluje se DOLU',
@@ -215,7 +215,7 @@ final class Phase12SkillsTest extends TestCase
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
         $typy = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains(
+        self::assertNotContains(
             'kick_skill',
             $typy,
             'hrac s Kick stal v sirokem pasu, dovednost se pouzit nesmela',
@@ -244,7 +244,7 @@ final class Phase12SkillsTest extends TestCase
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
         $typy = array_map(static fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains(
+        self::assertNotContains(
             'kick_skill',
             $typy,
             'hrac s Kick stal na lajne, dovednost se pouzit nesmela',
@@ -267,9 +267,9 @@ final class Phase12SkillsTest extends TestCase
         $result = $gfr->resolveHalfTime($state);
 
         // Home should have 3+1=4 rerolls
-        $this->assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
         // Away should have 2 (no Leader)
-        $this->assertEquals(2, $result['state']->getAwayTeam()->getRerolls());
+        self::assertEquals(2, $result['state']->getAwayTeam()->getRerolls());
     }
 
     public function testLeaderMaxOneBonus(): void
@@ -289,7 +289,7 @@ final class Phase12SkillsTest extends TestCase
         $result = $gfr->resolveHalfTime($state);
 
         // Still 3+1=4, not 3+2=5
-        $this->assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
     }
 
     public function testNoKickNormalScatter(): void
@@ -313,7 +313,7 @@ final class Phase12SkillsTest extends TestCase
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('kick_skill', $types);
+        self::assertNotContains('kick_skill', $types);
     }
 
     // ========== STEP 5: Secret Weapon, Take Root ==========
@@ -335,9 +335,9 @@ final class Phase12SkillsTest extends TestCase
 
         // Secret weapon player should be ejected
         $sw = $result['state']->requirePlayer(1);
-        $this->assertSame(PlayerState::EJECTED, $sw->getState());
+        self::assertSame(PlayerState::EJECTED, $sw->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('secret_weapon', $types);
+        self::assertContains('secret_weapon', $types);
     }
 
     public function testSecretWeaponNormalPlay(): void
@@ -356,8 +356,8 @@ final class Phase12SkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isSuccess());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testTakeRootFailCantMove(): void
@@ -376,12 +376,12 @@ final class Phase12SkillsTest extends TestCase
         ]);
 
         // Action blocked (success, not turnover — like big guy fails)
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('take_root', $types);
+        self::assertContains('take_root', $types);
         // Player didn't move
         $pos = $result->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertEquals(5, $pos->getX());
+        self::assertEquals(5, $pos->getX());
     }
 
     // ⛔ PREPSANO 11.09.2026 (PHP15d). Puvodne se jmenoval
@@ -406,11 +406,11 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('take_root', $types, 'hod se hazi i u bloku (r. 8573)');
-        $this->assertContains('block', $types, 'zakorenení bloku nebrani (r. 8581-8582)');
-        $this->assertTrue(
+        self::assertContains('take_root', $types, 'hod se hazi i u bloku (r. 8573)');
+        self::assertContains('block', $types, 'zakorenení bloku nebrani (r. 8581-8582)');
+        self::assertTrue(
             $result->getNewState()->requirePlayer(1)->isRooted(),
             'zakorenení ma pretrvat (r. 8575-8576)',
         );
@@ -430,8 +430,8 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertFalse(
+        self::assertTrue($result->isSuccess());
+        self::assertFalse(
             $result->getNewState()->requirePlayer(1)->isRooted(),
             'dvojka zakorenit NESMI (r. 8574)',
         );
@@ -459,7 +459,7 @@ final class Phase12SkillsTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('hail_mary_pass', $types);
+        self::assertContains('hail_mary_pass', $types);
     }
 
     public function testHailMaryPassNoInterception(): void
@@ -483,7 +483,7 @@ final class Phase12SkillsTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('interception', $types);
+        self::assertNotContains('interception', $types);
     }
 
     public function testHailMaryPassFumbleOnOne(): void
@@ -505,9 +505,9 @@ final class Phase12SkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('hail_mary_pass', $types);
+        self::assertContains('hail_mary_pass', $types);
     }
 
     public function testDumpOffQuickPassBeforeBlock(): void
@@ -528,9 +528,9 @@ final class Phase12SkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('dump_off', $types);
+        self::assertContains('dump_off', $types);
         // Ball should now be with the dump-off target
-        $this->assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
+        self::assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testDumpOffFumbleBallBounces(): void
@@ -551,9 +551,9 @@ final class Phase12SkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('dump_off', $types);
+        self::assertContains('dump_off', $types);
         // Ball should NOT be with defender anymore
-        $this->assertNotEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertNotEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testDumpOffNotTriggeredIfPassUsed(): void
@@ -574,6 +574,6 @@ final class Phase12SkillsTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('dump_off', $types);
+        self::assertNotContains('dump_off', $types);
     }
 }

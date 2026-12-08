@@ -33,13 +33,13 @@ final class BlockRerollTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNotNull($result->getNewState()->getPendingBlock());
+        self::assertNotNull($result->getNewState()->getPendingBlock());
         $pending = $result->getNewState()->getPendingBlock();
-        $this->assertSame(1, $pending->getAttackerId());
-        $this->assertSame(2, $pending->getDefenderId());
-        $this->assertCount(1, $pending->getFaces());
-        $this->assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
-        $this->assertTrue($pending->isAttackerChooses());
+        self::assertSame(1, $pending->getAttackerId());
+        self::assertSame(2, $pending->getDefenderId());
+        self::assertCount(1, $pending->getFaces());
+        self::assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
+        self::assertTrue($pending->isAttackerChooses());
     }
 
     public function testChooseBlockDieAppliesResult(): void
@@ -55,14 +55,14 @@ final class BlockRerollTest extends TestCase
         $resolver->setInteractiveBlocks(true);
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertNotNull($result->getNewState()->getPendingBlock());
+        self::assertNotNull($result->getNewState()->getPendingBlock());
 
         // Choose the die
         $choiceResult = $resolver->resolve($result->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
-        $this->assertNull($choiceResult->getNewState()->getPendingBlock());
+        self::assertNull($choiceResult->getNewState()->getPendingBlock());
         $defender = $choiceResult->getNewState()->requirePlayer(2);
-        $this->assertSame(PlayerState::PRONE, $defender->getState());
+        self::assertSame(PlayerState::PRONE, $defender->getState());
     }
 
     public function testAttackerDownOnChoiceCausesTurnover(): void
@@ -79,10 +79,10 @@ final class BlockRerollTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $pending = $result->getNewState()->requirePendingBlock();
-        $this->assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]);
+        self::assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]);
 
         $choiceResult = $resolver->resolve($result->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
-        $this->assertTrue($choiceResult->isTurnover());
+        self::assertTrue($choiceResult->isTurnover());
     }
 
     // ========== Team Reroll ==========
@@ -100,20 +100,20 @@ final class BlockRerollTest extends TestCase
         $resolver->setInteractiveBlocks(true);
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertSame(BlockDiceFace::ATTACKER_DOWN, $result->getNewState()->requirePendingBlock()->getFaces()[0]);
-        $this->assertTrue($result->getNewState()->requirePendingBlock()->isTeamRerollAvailable());
+        self::assertSame(BlockDiceFace::ATTACKER_DOWN, $result->getNewState()->requirePendingBlock()->getFaces()[0]);
+        self::assertTrue($result->getNewState()->requirePendingBlock()->isTeamRerollAvailable());
 
         // Use team reroll
         $rerollResult = $resolver->resolve($result->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'team']);
         $pending = $rerollResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
-        $this->assertFalse($pending->isTeamRerollAvailable());
+        self::assertNotNull($pending);
+        self::assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
+        self::assertFalse($pending->isTeamRerollAvailable());
 
         // Check reroll was consumed
         $homeTeam = $rerollResult->getNewState()->getHomeTeam();
-        $this->assertTrue($homeTeam->isRerollUsedThisTurn());
-        $this->assertSame(2, $homeTeam->getRerolls());
+        self::assertTrue($homeTeam->isRerollUsedThisTurn());
+        self::assertSame(2, $homeTeam->getRerolls());
     }
 
     // ========== Pro Reroll on Block ==========
@@ -131,16 +131,16 @@ final class BlockRerollTest extends TestCase
         $resolver->setInteractiveBlocks(true);
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
-        $this->assertTrue($result->getNewState()->requirePendingBlock()->isProAvailable());
+        self::assertTrue($result->getNewState()->requirePendingBlock()->isProAvailable());
 
         $rerollResult = $resolver->resolve($result->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'pro']);
         $pending = $rerollResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertSame(BlockDiceFace::PUSHED, $pending->getFaces()[0]);
-        $this->assertFalse($pending->isProAvailable());
+        self::assertNotNull($pending);
+        self::assertSame(BlockDiceFace::PUSHED, $pending->getFaces()[0]);
+        self::assertFalse($pending->isProAvailable());
 
         $types = array_map(fn($e) => $e->getType(), $rerollResult->getEvents());
-        $this->assertContains('pro', $types);
+        self::assertContains('pro', $types);
     }
 
     public function testProFailOnBlock(): void
@@ -159,9 +159,9 @@ final class BlockRerollTest extends TestCase
 
         $rerollResult = $resolver->resolve($result->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'pro']);
         $pending = $rerollResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]); // unchanged
-        $this->assertFalse($pending->isProAvailable()); // Pro consumed
+        self::assertNotNull($pending);
+        self::assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]); // unchanged
+        self::assertFalse($pending->isProAvailable()); // Pro consumed
     }
 
     // ========== Frenzy + Pending Block ==========
@@ -181,16 +181,16 @@ final class BlockRerollTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $pending = $result->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertFalse($pending->isFrenzy());
+        self::assertNotNull($pending);
+        self::assertFalse($pending->isFrenzy());
 
         // Choose Push (index 0, face = PUSHED) to keep both standing
         $choiceResult = $resolver->resolve($result->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
         // After push + follow-up, frenzy should create a second pending block
         $pending2 = $choiceResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending2);
-        $this->assertTrue($pending2->isFrenzy());
+        self::assertNotNull($pending2);
+        self::assertTrue($pending2->isFrenzy());
     }
 
     // ========== Validation ==========
@@ -213,7 +213,7 @@ final class BlockRerollTest extends TestCase
         // Try to move another player — should be blocked by validation
         $rulesEngine = new \App\Engine\RulesEngine();
         $errors = $rulesEngine->validate($stateWithPending, ActionType::MOVE, ['playerId' => 3, 'x' => 3, 'y' => 4]);
-        $this->assertContains('Must resolve pending block first', $errors);
+        self::assertContains('Must resolve pending block first', $errors);
     }
 
     public function testGetAvailableActionsWithPendingBlock(): void
@@ -234,10 +234,10 @@ final class BlockRerollTest extends TestCase
         $actions = $rulesEngine->getAvailableActions($stateWithPending);
         $actionTypes = array_map(fn($a) => $a['type'], $actions);
 
-        $this->assertContains('choose_block_die', $actionTypes);
-        $this->assertContains('reroll_block', $actionTypes);
-        $this->assertNotContains('move', $actionTypes);
-        $this->assertNotContains('block', $actionTypes);
+        self::assertContains('choose_block_die', $actionTypes);
+        self::assertContains('reroll_block', $actionTypes);
+        self::assertNotContains('move', $actionTypes);
+        self::assertNotContains('block', $actionTypes);
     }
 
     // ========== PendingBlockDTO Serialization ==========
@@ -258,14 +258,14 @@ final class BlockRerollTest extends TestCase
         $arr = $pending->toArray();
         $restored = PendingBlockDTO::fromArray($arr);
 
-        $this->assertSame(1, $restored->getAttackerId());
-        $this->assertSame(2, $restored->getDefenderId());
-        $this->assertCount(2, $restored->getFaces());
-        $this->assertSame(BlockDiceFace::BOTH_DOWN, $restored->getFaces()[0]);
-        $this->assertSame(BlockDiceFace::PUSHED, $restored->getFaces()[1]);
-        $this->assertTrue($restored->isAttackerChooses());
-        $this->assertFalse($restored->isProAvailable());
-        $this->assertTrue($restored->isTeamRerollAvailable());
+        self::assertSame(1, $restored->getAttackerId());
+        self::assertSame(2, $restored->getDefenderId());
+        self::assertCount(2, $restored->getFaces());
+        self::assertSame(BlockDiceFace::BOTH_DOWN, $restored->getFaces()[0]);
+        self::assertSame(BlockDiceFace::PUSHED, $restored->getFaces()[1]);
+        self::assertTrue($restored->isAttackerChooses());
+        self::assertFalse($restored->isProAvailable());
+        self::assertTrue($restored->isTeamRerollAvailable());
     }
 
     public function testGameStatePendingBlockSerialization(): void
@@ -290,9 +290,9 @@ final class BlockRerollTest extends TestCase
         $arr = $stateWithPending->toArray();
         $restored = \App\DTO\GameState::fromArray($arr);
 
-        $this->assertNotNull($restored->getPendingBlock());
-        $this->assertSame(1, $restored->requirePendingBlock()->getAttackerId());
-        $this->assertSame(BlockDiceFace::DEFENDER_DOWN, $restored->requirePendingBlock()->getFaces()[0]);
+        self::assertNotNull($restored->getPendingBlock());
+        self::assertSame(1, $restored->requirePendingBlock()->getAttackerId());
+        self::assertSame(BlockDiceFace::DEFENDER_DOWN, $restored->requirePendingBlock()->getFaces()[0]);
     }
 
     // ========== Loner + Team Reroll ==========
@@ -313,11 +313,11 @@ final class BlockRerollTest extends TestCase
 
         $rerollResult = $resolver->resolve($result->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'team']);
         $pending = $rerollResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
+        self::assertNotNull($pending);
+        self::assertSame(BlockDiceFace::DEFENDER_DOWN, $pending->getFaces()[0]);
 
         $types = array_map(fn($e) => $e->getType(), $rerollResult->getEvents());
-        $this->assertContains('loner', $types);
+        self::assertContains('loner', $types);
     }
 
     public function testTeamRerollBlockedByLoner(): void
@@ -336,10 +336,10 @@ final class BlockRerollTest extends TestCase
 
         $rerollResult = $resolver->resolve($result->getNewState(), ActionType::REROLL_BLOCK, ['type' => 'team']);
         $pending = $rerollResult->getNewState()->getPendingBlock();
-        $this->assertNotNull($pending);
-        $this->assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]); // unchanged
+        self::assertNotNull($pending);
+        self::assertSame(BlockDiceFace::ATTACKER_DOWN, $pending->getFaces()[0]); // unchanged
 
         // Reroll consumed even though Loner blocked it
-        $this->assertTrue($rerollResult->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
+        self::assertTrue($rerollResult->getNewState()->getHomeTeam()->isRerollUsedThisTurn());
     }
 }

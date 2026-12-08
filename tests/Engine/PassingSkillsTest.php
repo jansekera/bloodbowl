@@ -34,8 +34,8 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testStrongArmReducesRange(): void
@@ -58,8 +58,8 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testStrongArmQuickPassNoEffect(): void
@@ -82,7 +82,7 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testSafeThrowNullifiesInterception(): void
@@ -111,10 +111,10 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('safe_throw', $types);
-        $this->assertContains('interception', $types);
+        self::assertContains('safe_throw', $types);
+        self::assertContains('interception', $types);
     }
 
     public function testSafeThrowFailsStillIntercepted(): void
@@ -139,11 +139,11 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('safe_throw', $types);
+        self::assertContains('safe_throw', $types);
         // Ball should be with the interceptor
-        $this->assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
+        self::assertEquals(3, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testSafeThrowNeniPrehozeniHoduZachycujiciho(): void
@@ -164,8 +164,8 @@ final class PassingSkillsTest extends TestCase
             'playerId' => 1, 'targetX' => 10, 'targetY' => 5,
         ]);
 
-        $this->assertFalse($result->isTurnover(), 'AG hod hazece 5 na 4+ intercepci rusi');
-        $this->assertSame(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($result->isTurnover(), 'AG hod hazece 5 na 4+ intercepci rusi');
+        self::assertSame(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testVeryLongLegsVypinaSafeThrow(): void
@@ -185,9 +185,9 @@ final class PassingSkillsTest extends TestCase
         ]);
 
         $typy = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('safe_throw', $typy);
-        $this->assertTrue($result->isTurnover());
-        $this->assertSame(3, $result->getNewState()->getBall()->getCarrierId());
+        self::assertNotContains('safe_throw', $typy);
+        self::assertTrue($result->isTurnover());
+        self::assertSame(3, $result->getNewState()->getBall()->getCarrierId());
     }
 
     // ========== STEP 2: Two Heads, Extra Arms, No Hands ==========
@@ -210,7 +210,7 @@ final class PassingSkillsTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testExtraArmsReducesCatchTarget(): void
@@ -232,8 +232,8 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testExtraArmsReducesPickupTarget(): void
@@ -252,8 +252,8 @@ final class PassingSkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(1, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testNoHandsCannotPickup(): void
@@ -272,9 +272,9 @@ final class PassingSkillsTest extends TestCase
             'playerId' => 1, 'x' => 6, 'y' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('no_hands', $types);
+        self::assertContains('no_hands', $types);
     }
 
     public function testNoHandsCannotCatch(): void
@@ -296,9 +296,9 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('no_hands', $types);
+        self::assertContains('no_hands', $types);
     }
 
     public function testTwoHeadsPlusDodgeStack(): void
@@ -323,7 +323,7 @@ final class PassingSkillsTest extends TestCase
             'playerId' => 1, 'x' => 5, 'y' => 6,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     // ========== STEP 7: Diving Catch ==========
@@ -352,8 +352,8 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     /** Odskočený míč v zóně soupeře: Diving Catch nepomáhá (7-3+1 = 5+, dřív vycházelo 4+). */
@@ -370,8 +370,8 @@ final class PassingSkillsTest extends TestCase
             new \App\Engine\ScatterCalculator(),
         );
 
-        $this->assertSame(5, $ballResolver->getCatchTarget($state, $state->requirePlayer(2)));
-        $this->assertSame(3, $ballResolver->getCatchTarget($state, $state->requirePlayer(2), 1, true));
+        self::assertSame(5, $ballResolver->getCatchTarget($state, $state->requirePlayer(2)));
+        self::assertSame(3, $ballResolver->getCatchTarget($state, $state->requirePlayer(2), 1, true));
     }
 
     public function testDivingCatchOnAnAccuratePassInsideATackleZone(): void
@@ -395,8 +395,8 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testDivingCatchOnInaccuratePass(): void
@@ -452,8 +452,8 @@ final class PassingSkillsTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('diving_catch', $types);
-        $this->assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
+        self::assertContains('diving_catch', $types);
+        self::assertEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
     public function testDivingCatchNoBonusWithoutTZ(): void
@@ -475,7 +475,7 @@ final class PassingSkillsTest extends TestCase
             'targetY' => 5,
         ]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
     }
 
     public function testDivingCatchOutOfRange(): void
@@ -500,6 +500,6 @@ final class PassingSkillsTest extends TestCase
         ]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('diving_catch', $types);
+        self::assertNotContains('diving_catch', $types);
     }
 }

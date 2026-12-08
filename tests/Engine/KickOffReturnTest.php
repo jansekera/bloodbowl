@@ -46,12 +46,12 @@ final class KickOffReturnTest extends TestCase
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('kick_off_return', $types);
+        self::assertContains('kick_off_return', $types);
 
         // Player 1 should have moved closer to (6,7)
         $player = $result['state']->requirePlayer(1);
-        $this->assertNotNull($player->getPosition());
-        $this->assertLessThanOrEqual(3, abs($player->requirePosition()->getX() - 3));
+        self::assertNotNull($player->getPosition());
+        self::assertLessThanOrEqual(3, abs($player->requirePosition()->getX() - 3));
     }
 
     public function testNoKickOffReturnPlayerNoMovement(): void
@@ -79,7 +79,7 @@ final class KickOffReturnTest extends TestCase
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('kick_off_return', $types);
+        self::assertNotContains('kick_off_return', $types);
     }
 
     public function testKickOffReturnPlayerAlreadyAtBallNoMovement(): void
@@ -109,7 +109,7 @@ final class KickOffReturnTest extends TestCase
 
         // Player should move at most 1 square toward (6,8)
         $player = $result['state']->requirePlayer(1);
-        $this->assertNotNull($player->getPosition());
+        self::assertNotNull($player->getPosition());
     }
 
     public function testKickOffReturnMovesUpToThreeSquaresOnly(): void
@@ -136,9 +136,9 @@ final class KickOffReturnTest extends TestCase
 
         // Player moved from (1,7) toward (11,7), max 3 steps → (4,7)
         $player = $result['state']->requirePlayer(1);
-        $this->assertNotNull($player->getPosition());
-        $this->assertEquals(4, $player->requirePosition()->getX());
-        $this->assertEquals(7, $player->requirePosition()->getY());
+        self::assertNotNull($player->getPosition());
+        self::assertEquals(4, $player->requirePosition()->getX());
+        self::assertEquals(7, $player->requirePosition()->getY());
     }
 
     public function testKickOffReturnClosestPlayerMoves(): void
@@ -167,8 +167,8 @@ final class KickOffReturnTest extends TestCase
         // Player 2 (closer at 8,7) should have moved, player 1 (3,7) should not
         $player1 = $result['state']->requirePlayer(1);
         $player2 = $result['state']->requirePlayer(2);
-        $this->assertEquals(3, $player1->requirePosition()->getX()); // unchanged
-        $this->assertEquals(11, $player2->requirePosition()->getX()); // moved 3 squares: 8→11
+        self::assertEquals(3, $player1->requirePosition()->getX()); // unchanged
+        self::assertEquals(11, $player2->requirePosition()->getX()); // moved 3 squares: 8→11
     }
 
     public function testTouchbackNoKickOffReturn(): void
@@ -194,7 +194,7 @@ final class KickOffReturnTest extends TestCase
         $result = $resolver->resolveKickoff($state, new Position(14, 7));
 
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertNotContains('kick_off_return', $types);
-        $this->assertContains('touchback', $types);
+        self::assertNotContains('kick_off_return', $types);
+        self::assertContains('touchback', $types);
     }
 }

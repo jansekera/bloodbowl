@@ -34,7 +34,7 @@ final class SeededDiceRollerTest extends TestCase
         $a = $this->serie(new SeededDiceRoller(12345));
         $b = $this->serie(new SeededDiceRoller(12345));
 
-        $this->assertSame($a, $b, 'týž seed musí dát týž běh -- na tom stojí párové A/B');
+        self::assertSame($a, $b, 'týž seed musí dát týž běh -- na tom stojí párové A/B');
     }
 
     public function testJinySeedDaJinouPosloupnost(): void
@@ -44,7 +44,7 @@ final class SeededDiceRollerTest extends TestCase
         $a = $this->serie(new SeededDiceRoller(12345));
         $b = $this->serie(new SeededDiceRoller(12346));
 
-        $this->assertNotSame($a, $b, 'jiný seed musí dát jiný běh');
+        self::assertNotSame($a, $b, 'jiný seed musí dát jiný běh');
     }
 
     public function testGlobalniMtSrandNaVysledekNemaVliv(): void
@@ -60,10 +60,10 @@ final class SeededDiceRollerTest extends TestCase
             mt_srand();
         }
 
-        $this->assertSame($a, $b, 'roller nesmí viset na globálním stavu');
+        self::assertSame($a, $b, 'roller nesmí viset na globálním stavu');
         $po = mt_rand();
         mt_srand(2);
-        $this->assertNotSame(mt_rand(), $po, 'test nesmí nechat globální semínko MT na hodnotě 2');
+        self::assertNotSame(mt_rand(), $po, 'test nesmí nechat globální semínko MT na hodnotě 2');
         mt_srand();
     }
 
@@ -79,7 +79,7 @@ final class SeededDiceRollerTest extends TestCase
             $druhy->rollD6(); // druhý roller mezi tím taky hází
         }
 
-        $this->assertSame($samostatne, $prolozene, 'rollery nesmí sdílet stav');
+        self::assertSame($samostatne, $prolozene, 'rollery nesmí sdílet stav');
     }
 
     public function testRozsahyHodu(): void
@@ -94,10 +94,10 @@ final class SeededDiceRollerTest extends TestCase
             $dd[] = $d->roll2D6();
         }
 
-        $this->assertSame([1, 2, 3, 4, 5, 6], $this->hodnoty($d6), 'D6 padne 1..6 a nic jiného');
-        $this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->hodnoty($d8), 'D8 padne 1..8');
-        $this->assertSame(2, min($dd));
-        $this->assertSame(12, max($dd));
+        self::assertSame([1, 2, 3, 4, 5, 6], $this->hodnoty($d6), 'D6 padne 1..6 a nic jiného');
+        self::assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->hodnoty($d8), 'D8 padne 1..8');
+        self::assertSame(2, min($dd));
+        self::assertSame(12, max($dd));
     }
 
     public function testDvojkostkaJeSouctemDvouHodu(): void
@@ -105,13 +105,13 @@ final class SeededDiceRollerTest extends TestCase
         $a = new SeededDiceRoller(555);
         $b = new SeededDiceRoller(555);
 
-        $this->assertSame($b->rollD6() + $b->rollD6(), $a->roll2D6(), '2D6 spotřebuje právě dva hody');
+        self::assertSame($b->rollD6() + $b->rollD6(), $a->roll2D6(), '2D6 spotřebuje právě dva hody');
     }
 
     public function testJeZaminitelnyZaOstryRoller(): void
     {
-        $this->assertInstanceOf(DiceRollerInterface::class, new SeededDiceRoller(1));
-        $this->assertInstanceOf(DiceRollerInterface::class, new RandomDiceRoller());
+        self::assertInstanceOf(DiceRollerInterface::class, new SeededDiceRoller(1));
+        self::assertInstanceOf(DiceRollerInterface::class, new RandomDiceRoller());
     }
 
     /**

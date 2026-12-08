@@ -22,15 +22,15 @@ final class ErrorResponseTest extends TestCase
     public function testApiWithoutLoginIs401(): void
     {
         $r = ErrorResponse::from(new AuthenticationRequiredException(), isApi: true);
-        $this->assertSame(401, $r->status);
-        $this->assertSame(['error' => 'Authentication required'], json_decode($r->body, true));
+        self::assertSame(401, $r->status);
+        self::assertSame(['error' => 'Authentication required'], json_decode($r->body, true));
     }
 
     public function testPageWithoutLoginRedirectsToLogin(): void
     {
         $r = ErrorResponse::from(new AuthenticationRequiredException(), isApi: false);
-        $this->assertSame(302, $r->status);
-        $this->assertSame(['Location' => '/login'], $r->headers);
+        self::assertSame(302, $r->status);
+        self::assertSame(['Location' => '/login'], $r->headers);
     }
 
     /** @return iterable<string, array{\Throwable, int}> */
@@ -45,8 +45,8 @@ final class ErrorResponseTest extends TestCase
     public function testKnownErrorsKeepTheirStatusAndMessage(\Throwable $e, int $status): void
     {
         $r = ErrorResponse::from($e, isApi: true);
-        $this->assertSame($status, $r->status);
-        $this->assertStringContainsString(
+        self::assertSame($status, $r->status);
+        self::assertStringContainsString(
             $e instanceof ValidationException ? 'Name is required' : $e->getMessage(),
             $r->body,
         );
@@ -56,16 +56,16 @@ final class ErrorResponseTest extends TestCase
     {
         $secret = 'SQLSTATE[22003]: Numeric value out of range: integer, table coaches';
         $r = ErrorResponse::from(new \PDOException($secret), isApi: true);
-        $this->assertSame(500, $r->status);
-        $this->assertStringNotContainsString('SQLSTATE', $r->body);
-        $this->assertSame(['error' => 'Internal server error'], json_decode($r->body, true));
+        self::assertSame(500, $r->status);
+        self::assertStringNotContainsString('SQLSTATE', $r->body);
+        self::assertSame(['error' => 'Internal server error'], json_decode($r->body, true));
     }
 
     public function testUnexpectedErrorOnPageIsPlainTextWithoutTheMessage(): void
     {
         $r = ErrorResponse::from(new \RuntimeException('/home/x/secret.php line 3'), isApi: false);
-        $this->assertSame(500, $r->status);
-        $this->assertStringNotContainsString('secret', $r->body);
+        self::assertSame(500, $r->status);
+        self::assertStringNotContainsString('secret', $r->body);
     }
 
     /** @return iterable<string, array{string, bool}> */
@@ -82,6 +82,6 @@ final class ErrorResponseTest extends TestCase
     #[DataProvider('uris')]
     public function testIdsBeyondTheDatabaseIntegerAreRejected(string $uri, bool $outOfRange): void
     {
-        $this->assertSame($outOfRange, RouteIds::outOfRange($uri));
+        self::assertSame($outOfRange, RouteIds::outOfRange($uri));
     }
 }

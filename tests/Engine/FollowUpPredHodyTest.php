@@ -48,14 +48,14 @@ final class FollowUpPredHodyTest extends TestCase
         // z (7,7) na (6,7) = na útočníka ⇒ chytá 6. Dřív se odráželo před follow-upem: míč ležel na
         // prázdném (6,7) a útočník na něj jen vstoupil.
         $r = $this->blok([3, 7, 6]);
-        $this->assertSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertSame(1, $r->getNewState()->getBall()->getCarrierId());
     }
 
     public function testFendZakazujeFollowUpISrazenemu(): void
     {
         // POW (6): obránce s Fend sražen a odtlačen; útočník následovat nesmí; brnění 1+1
         $r = $this->blok([6, 1, 1], [SkillName::Fend], nosic: false);
-        $this->assertEquals(new Position(5, 7), $r->getNewState()->requirePlayer(1)->getPosition());
+        self::assertEquals(new Position(5, 7), $r->getNewState()->requirePlayer(1)->getPosition());
     }
 
     public function testDav_VhazovaniAzPoFollowUpu(): void
@@ -66,8 +66,8 @@ final class FollowUpPredHodyTest extends TestCase
         // Dřív se vhazovalo před follow-upem: na (24,7) ještě stál útočník a míč chytal.
         $r = $this->blok([3, 3, 1, 1, 5, 1, 1], nosic: true, ax: 24, dx: 25);
         $po = $r->getNewState();
-        $this->assertEquals(new Position(25, 7), $po->requirePlayer(1)->getPosition());
-        $this->assertNull($po->getBall()->getCarrierId());
-        $this->assertEquals(new Position(24, 8), $po->getBall()->getPosition());
+        self::assertEquals(new Position(25, 7), $po->requirePlayer(1)->getPosition());
+        self::assertNull($po->getBall()->getCarrierId());
+        self::assertEquals(new Position(24, 8), $po->getBall()->getPosition());
     }
 }

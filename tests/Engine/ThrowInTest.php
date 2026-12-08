@@ -57,7 +57,7 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([3, 1, 1, 5]);
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(0, 7), new Position(-1, 7));
 
-        $this->assertSame('(1,7)', $this->throwIns($result['events'])[0]->getData()['to']);
+        self::assertSame('(1,7)', $this->throwIns($result['events'])[0]->getData()['to']);
     }
 
     public function testFromLeftEdgeStraightIn2D6ThenBounce(): void
@@ -68,9 +68,9 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([3, 3, 3, 5]);
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(0, 7), new Position(-1, 7));
 
-        $this->assertEquals(new Position(5, 8), $result['state']->getBall()->requirePosition());
-        $this->assertSame('(5,7)', $this->throwIns($result['events'])[0]->getData()['to']);
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertEquals(new Position(5, 8), $result['state']->getBall()->requirePosition());
+        self::assertSame('(5,7)', $this->throwIns($result['events'])[0]->getData()['to']);
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testFromBottomEdgeDiagonalOntoStandingPlayerWhoMustCatch(): void
@@ -84,8 +84,8 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([6, 1, 2, 6]);
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(10, 14), new Position(10, 15));
 
-        $this->assertSame(1, $result['state']->getBall()->getCarrierId());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertSame(1, $result['state']->getBall()->getCarrierId());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testCornerUsesD3AlongEdgeDiagonalOrOtherEdge(): void
@@ -96,8 +96,8 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([3, 2, 2, 3]);
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(0, 0), new Position(-1, -1));
 
-        $this->assertEquals(new Position(4, 3), $result['state']->getBall()->requirePosition());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertEquals(new Position(4, 3), $result['state']->getBall()->requirePosition());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testLandingOnPronePlayerBounces(): void
@@ -112,9 +112,9 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([4, 2, 3, 3]);
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(0, 7), new Position(-1, 7));
 
-        $this->assertEquals(new Position(5, 7), $result['state']->getBall()->requirePosition());
-        $this->assertNull($result['state']->getBall()->getCarrierId());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertEquals(new Position(5, 7), $result['state']->getBall()->requirePosition());
+        self::assertNull($result['state']->getBall()->getCarrierId());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testOffPitchAgainIsRethrownFromLastSquareItWasIn(): void
@@ -127,10 +127,10 @@ final class ThrowInTest extends TestCase
         $result = $this->resolver($dice)->resolveThrowIn($state, new Position(10, 0), new Position(10, -1));
 
         $throwIns = $this->throwIns($result['events']);
-        $this->assertCount(2, $throwIns);
-        $this->assertSame('(0,10)', $throwIns[1]->getData()['from']);
-        $this->assertEquals(new Position(3, 10), $result['state']->getBall()->requirePosition());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertCount(2, $throwIns);
+        self::assertSame('(0,10)', $throwIns[1]->getData()['from']);
+        self::assertEquals(new Position(3, 10), $result['state']->getBall()->requirePosition());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testCarrierPushedIntoCrowdBallIsThrownInFromHisSquare(): void
@@ -147,10 +147,10 @@ final class ThrowInTest extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $throwIns = $this->throwIns($result->getEvents());
-        $this->assertCount(1, $throwIns, 'r. 659-663: dav mic vhazuje zpet');
-        $this->assertSame('(25,5)', $throwIns[0]->getData()['from']);
-        $this->assertEquals(new Position(22, 6), $result->getNewState()->getBall()->requirePosition());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertCount(1, $throwIns, 'r. 659-663: dav mic vhazuje zpet');
+        self::assertSame('(25,5)', $throwIns[0]->getData()['from']);
+        self::assertEquals(new Position(22, 6), $result->getNewState()->getBall()->requirePosition());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 
     public function testBounceOntoPronePlayerBouncesAgain(): void
@@ -166,7 +166,7 @@ final class ThrowInTest extends TestCase
         $dice = new FixedDiceRoller([3, 5]);
         $result = $this->resolver($dice)->resolveBounce($state, new Position(10, 7));
 
-        $this->assertEquals(new Position(11, 8), $result['state']->getBall()->requirePosition());
-        $this->assertFalse($dice->hasRemainingRolls());
+        self::assertEquals(new Position(11, 8), $result['state']->getBall()->requirePosition());
+        self::assertFalse($dice->hasRemainingRolls());
     }
 }

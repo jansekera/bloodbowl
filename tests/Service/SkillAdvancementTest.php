@@ -22,36 +22,36 @@ final class SkillAdvancementTest extends TestCase
 
     public function testGetLevelThresholds(): void
     {
-        $this->assertSame(1, $this->spp->getLevel(0));
-        $this->assertSame(2, $this->spp->getLevel(6));
-        $this->assertSame(3, $this->spp->getLevel(16));
-        $this->assertSame(4, $this->spp->getLevel(31));
+        self::assertSame(1, $this->spp->getLevel(0));
+        self::assertSame(2, $this->spp->getLevel(6));
+        self::assertSame(3, $this->spp->getLevel(16));
+        self::assertSame(4, $this->spp->getLevel(31));
     }
 
     public function testHasLeveledUpTransitions(): void
     {
-        $this->assertTrue($this->spp->hasLeveledUp(5, 6));   // L1→L2
-        $this->assertFalse($this->spp->hasLeveledUp(6, 15)); // L2→L2
+        self::assertTrue($this->spp->hasLeveledUp(5, 6));   // L1→L2
+        self::assertFalse($this->spp->hasLeveledUp(6, 15)); // L2→L2
     }
 
     public function testCanAdvanceWithPendingLevelUp(): void
     {
         // Player at 6 SPP = Level 2, with 0 non-starting skills → can advance (2 > 1+0)
-        $this->assertTrue($this->spp->canAdvance(6, 0));
+        self::assertTrue($this->spp->canAdvance(6, 0));
     }
 
     public function testCanAdvanceAlreadyUsed(): void
     {
         // Player at 6 SPP = Level 2, with 1 non-starting skill → cannot advance (2 > 1+1 is false)
-        $this->assertFalse($this->spp->canAdvance(6, 1));
+        self::assertFalse($this->spp->canAdvance(6, 1));
     }
 
     public function testCanAdvanceMultipleLevels(): void
     {
         // Player at 16 SPP = Level 3, with 1 non-starting skill → can advance (3 > 1+1)
-        $this->assertTrue($this->spp->canAdvance(16, 1));
+        self::assertTrue($this->spp->canAdvance(16, 1));
         // With 2 skills → cannot (3 > 1+2 is false)
-        $this->assertFalse($this->spp->canAdvance(16, 2));
+        self::assertFalse($this->spp->canAdvance(16, 2));
     }
 
     // --- getAvailableSkills tests ---
@@ -71,14 +71,14 @@ final class SkillAdvancementTest extends TestCase
 
         // Normal should contain General skills
         $normalNames = array_map(fn(Skill $s) => $s->getName(), $result['normal']);
-        $this->assertContains('Block', $normalNames);
-        $this->assertContains('Tackle', $normalNames);
+        self::assertContains('Block', $normalNames);
+        self::assertContains('Tackle', $normalNames);
         // Double should contain Agility, Strength, Passing (not General, that's normal)
         $doubleNames = array_map(fn(Skill $s) => $s->getName(), $result['double']);
-        $this->assertContains('Dodge', $doubleNames);       // Agility
-        $this->assertContains('Mighty Blow', $doubleNames);  // Strength
-        $this->assertContains('Pass', $doubleNames);          // Passing
-        $this->assertNotContains('Block', $doubleNames);      // General is normal, not double
+        self::assertContains('Dodge', $doubleNames);       // Agility
+        self::assertContains('Mighty Blow', $doubleNames);  // Strength
+        self::assertContains('Pass', $doubleNames);          // Passing
+        self::assertNotContains('Block', $doubleNames);      // General is normal, not double
     }
 
     public function testAvailableSkillsDoubleAccess(): void
@@ -98,11 +98,11 @@ final class SkillAdvancementTest extends TestCase
         $doubleNames = array_map(fn(Skill $s) => $s->getName(), $result['double']);
 
         // General + Strength in normal
-        $this->assertContains('Block', $normalNames);
-        $this->assertContains('Mighty Blow', $normalNames);
+        self::assertContains('Block', $normalNames);
+        self::assertContains('Mighty Blow', $normalNames);
         // Agility + Passing in double
-        $this->assertContains('Dodge', $doubleNames);
-        $this->assertContains('Pass', $doubleNames);
+        self::assertContains('Dodge', $doubleNames);
+        self::assertContains('Pass', $doubleNames);
     }
 
     public function testExcludesAlreadyOwnedSkills(): void
@@ -120,8 +120,8 @@ final class SkillAdvancementTest extends TestCase
         );
 
         $normalNames = array_map(fn(Skill $s) => $s->getName(), $result['normal']);
-        $this->assertNotContains('Block', $normalNames);
-        $this->assertContains('Tackle', $normalNames);
+        self::assertNotContains('Block', $normalNames);
+        self::assertContains('Tackle', $normalNames);
     }
 
     public function testExcludesExtraordinarySkills(): void
@@ -141,17 +141,17 @@ final class SkillAdvancementTest extends TestCase
             array_map(fn(Skill $s) => $s->getName(), $result['normal']),
             array_map(fn(Skill $s) => $s->getName(), $result['double']),
         );
-        $this->assertNotContains('Loner', $allAvailNames);
+        self::assertNotContains('Loner', $allAvailNames);
     }
 
     public function testCategoryToCodeMapping(): void
     {
-        $this->assertSame('G', SPPService::categoryToCode(SkillCategory::GENERAL));
-        $this->assertSame('A', SPPService::categoryToCode(SkillCategory::AGILITY));
-        $this->assertSame('S', SPPService::categoryToCode(SkillCategory::STRENGTH));
-        $this->assertSame('P', SPPService::categoryToCode(SkillCategory::PASSING));
-        $this->assertSame('M', SPPService::categoryToCode(SkillCategory::MUTATION));
-        $this->assertSame('X', SPPService::categoryToCode(SkillCategory::EXTRAORDINARY));
+        self::assertSame('G', SPPService::categoryToCode(SkillCategory::GENERAL));
+        self::assertSame('A', SPPService::categoryToCode(SkillCategory::AGILITY));
+        self::assertSame('S', SPPService::categoryToCode(SkillCategory::STRENGTH));
+        self::assertSame('P', SPPService::categoryToCode(SkillCategory::PASSING));
+        self::assertSame('M', SPPService::categoryToCode(SkillCategory::MUTATION));
+        self::assertSame('X', SPPService::categoryToCode(SkillCategory::EXTRAORDINARY));
     }
 
     public function testMutationAccess(): void
@@ -169,7 +169,7 @@ final class SkillAdvancementTest extends TestCase
         );
 
         $doubleNames = array_map(fn(Skill $s) => $s->getName(), $result['double']);
-        $this->assertContains('Claw', $doubleNames);
+        self::assertContains('Claw', $doubleNames);
     }
 
     public function testNoAccessReturnsEmpty(): void
@@ -183,8 +183,8 @@ final class SkillAdvancementTest extends TestCase
             $allSkills,
         );
 
-        $this->assertEmpty($result['normal']);
-        $this->assertEmpty($result['double']);
+        self::assertEmpty($result['normal']);
+        self::assertEmpty($result['double']);
     }
 
     // --- Helper methods ---

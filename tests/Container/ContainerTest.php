@@ -17,7 +17,7 @@ final class ContainerTest extends TestCase
         $a = $container->get(\stdClass::class);
         $b = $container->get(\stdClass::class);
 
-        $this->assertSame($a, $b);
+        self::assertSame($a, $b);
     }
 
     public function testHasReturnsTrueForRegistered(): void
@@ -25,8 +25,8 @@ final class ContainerTest extends TestCase
         $container = new Container();
         $container->set('service', fn() => new \stdClass());
 
-        $this->assertTrue($container->has('service'));
-        $this->assertFalse($container->has('nonexistent'));
+        self::assertTrue($container->has('service'));
+        self::assertFalse($container->has('nonexistent'));
     }
 
     public function testGetThrowsForUnknownService(): void
@@ -43,12 +43,12 @@ final class ContainerTest extends TestCase
         $container = new Container();
         $container->set(\stdClass::class, fn() => (object) ['v' => 1]);
         $first = $container->get(\stdClass::class);
-        $this->assertSame(1, $first->v);
+        self::assertSame(1, $first->v);
 
         $container->set(\stdClass::class, fn() => (object) ['v' => 2]);
         $second = $container->get(\stdClass::class);
-        $this->assertSame(2, $second->v);
-        $this->assertNotSame($first, $second);
+        self::assertSame(2, $second->v);
+        self::assertNotSame($first, $second);
     }
 
     public function testFactoryReceivesContainer(): void
@@ -62,7 +62,7 @@ final class ContainerTest extends TestCase
 
         $svc = $container->get('svc'); // @phpstan-ignore argument.type
         /** @var object{dep: object{name: string}} $svc */
-        $this->assertSame('dependency', $svc->dep->name);
+        self::assertSame('dependency', $svc->dep->name);
     }
 
     public function testMultipleServicesAreIndependent(): void
@@ -72,6 +72,6 @@ final class ContainerTest extends TestCase
         $container->set('b', fn() => new \stdClass());
 
         // @phpstan-ignore argument.type, argument.type
-        $this->assertNotSame($container->get('a'), $container->get('b'));
+        self::assertNotSame($container->get('a'), $container->get('b'));
     }
 }

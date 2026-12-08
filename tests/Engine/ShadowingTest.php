@@ -35,7 +35,7 @@ final class ShadowingTest extends TestCase
     {
         $resolver = new ActionResolver(new FixedDiceRoller($dice));
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 4]);
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $pos = $result->getNewState()->requirePlayer(2)->requirePosition();
         return [$pos->getX(), $pos->getY()];
     }
@@ -43,26 +43,26 @@ final class ShadowingTest extends TestCase
     public function testShadowingFollowsOnSevenOrLess(): void
     {
         // uhyb 4 · 3+4 = 7, MA6-MA6 => 7 => nasleduje na uvolnene pole
-        $this->assertSame([5, 5], $this->shadowerAfter($this->shadowState(6, 6), [4, 3, 4]));
+        self::assertSame([5, 5], $this->shadowerAfter($this->shadowState(6, 6), [4, 3, 4]));
     }
 
     public function testShadowingFailsOnEight(): void
     {
         // uhyb 4 · 6+2 = 8 => nenasleduje. Stara: 6 + 6 - 6 = 6 >= 6 => nasledoval.
-        $this->assertSame([6, 5], $this->shadowerAfter($this->shadowState(6, 6), [4, 6, 2]));
+        self::assertSame([6, 5], $this->shadowerAfter($this->shadowState(6, 6), [4, 6, 2]));
     }
 
     public function testAFasterMoverIsStillFollowedOnALowRoll(): void
     {
         // MA7 proti MA5: 2+3 = 5, +7-5 = 7 => nasleduje. Stara mechanika
         // (1 kostka + MA stinoveho - MA uhybajiciho >= 6) tu nenasledovala nikdy.
-        $this->assertSame([5, 5], $this->shadowerAfter($this->shadowState(7, 5), [4, 2, 3]));
+        self::assertSame([5, 5], $this->shadowerAfter($this->shadowState(7, 5), [4, 2, 3]));
     }
 
     public function testAFasterShadowerMissesOnAHighRoll(): void
     {
         // MA5 proti MA7: 5+5 = 10, +5-7 = 8 => nenasleduje. Stara: 5+7-5 = 7 >= 6 => nasledoval.
-        $this->assertSame([6, 5], $this->shadowerAfter($this->shadowState(5, 7), [4, 5, 5]));
+        self::assertSame([6, 5], $this->shadowerAfter($this->shadowState(5, 7), [4, 5, 5]));
     }
 
     public function testShadowingDoesNotTriggerOnFailedDodge(): void
@@ -79,8 +79,8 @@ final class ShadowingTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 4]);
 
-        $this->assertTrue($result->isTurnover());
+        self::assertTrue($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('shadowing', $types);
+        self::assertNotContains('shadowing', $types);
     }
 }

@@ -13,17 +13,17 @@ final class PlayerStatsTest extends TestCase
     {
         $stats = new PlayerStats(6, 3, 3, 8);
 
-        $this->assertSame(6, $stats->getMovement());
-        $this->assertSame(3, $stats->getStrength());
-        $this->assertSame(3, $stats->getAgility());
-        $this->assertSame(8, $stats->getArmour());
+        self::assertSame(6, $stats->getMovement());
+        self::assertSame(3, $stats->getStrength());
+        self::assertSame(3, $stats->getAgility());
+        self::assertSame(8, $stats->getArmour());
     }
 
     public function testToArray(): void
     {
         $stats = new PlayerStats(7, 4, 2, 9);
 
-        $this->assertSame([
+        self::assertSame([
             'movement' => 7,
             'strength' => 4,
             'agility' => 2,
@@ -37,7 +37,7 @@ final class PlayerStatsTest extends TestCase
         $stats2 = new PlayerStats(6, 3, 3, 8);
         $stats3 = new PlayerStats(7, 3, 3, 8);
 
-        $this->assertTrue($stats1->equals($stats2));
-        $this->assertFalse($stats1->equals($stats3));
+        self::assertTrue($stats1->equals($stats2));
+        self::assertFalse($stats1->equals($stats3));
     }
 }

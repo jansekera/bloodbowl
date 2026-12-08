@@ -32,10 +32,10 @@ final class BlitzSurfingTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         // Attacker should end at Y=1 (any X) for surf angle, not at Y=0
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertNotNull($attacker->getPosition());
+        self::assertNotNull($attacker->getPosition());
         // After follow-up, attacker moves to defender's old position (10,0)
         // So we check events for the move destination before the block
         $moveEvents = array_values(array_filter(
@@ -44,10 +44,10 @@ final class BlitzSurfingTest extends TestCase
         ));
         // Last move event is to the adjacent-to-defender square
         $lastMove = end($moveEvents);
-        $this->assertNotFalse($lastMove);
+        self::assertNotFalse($lastMove);
         // The approach square should be at Y=1 (pushes defender toward sideline)
         $toStr = $lastMove->getData()['to'];
-        $this->assertMatchesRegularExpression('/\(\d+,1\)/', $toStr);
+        self::assertMatchesRegularExpression('/\(\d+,1\)/', $toStr);
     }
 
     public function testBlitzPrefersSurfAngleY14(): void
@@ -65,16 +65,16 @@ final class BlitzSurfingTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $moveEvents = array_values(array_filter(
             $result->getEvents(),
             fn($e) => $e->getType() === 'player_move',
         ));
         $lastMove = end($moveEvents);
-        $this->assertNotFalse($lastMove);
+        self::assertNotFalse($lastMove);
         $toStr = $lastMove->getData()['to'];
         // Approach at Y=13
-        $this->assertMatchesRegularExpression('/\(\d+,13\)/', $toStr);
+        self::assertMatchesRegularExpression('/\(\d+,13\)/', $toStr);
     }
 
     public function testSafePathTrumpsSurfAngle(): void
@@ -98,10 +98,10 @@ final class BlitzSurfingTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         // Just verify it completes — the scoring ensures safe paths win
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertTrue(
+        self::assertTrue(
             in_array('stab', $types) || in_array('block', $types),
             'Expected either stab or block event',
         );
@@ -121,8 +121,8 @@ final class BlitzSurfingTest extends TestCase
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertFalse($result->isTurnover());
+        self::assertFalse($result->isTurnover());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('player_move', $types);
+        self::assertContains('player_move', $types);
     }
 }

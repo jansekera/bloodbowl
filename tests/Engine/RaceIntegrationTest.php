@@ -35,11 +35,11 @@ final class RaceIntegrationTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $blockEvents = array_filter($result->getEvents(), fn($e) => $e->getType() === 'block');
         $blockEvent = array_values($blockEvents)[0];
-        $this->assertEquals(2, $blockEvent->getData()['diceCount']);
-        $this->assertTrue($blockEvent->getData()['attackerChooses']);
+        self::assertEquals(2, $blockEvent->getData()['diceCount']);
+        self::assertTrue($blockEvent->getData()['attackerChooses']);
     }
 
     public function testMinotaurWildAnimalPassOnBlock(): void
@@ -71,10 +71,10 @@ final class RaceIntegrationTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertNotContains('wild_animal', $types);
-        $this->assertContains('block', $types);
+        self::assertNotContains('wild_animal', $types);
+        self::assertContains('block', $types);
     }
 
     public function testMinotaurWildAnimalFailOnMove(): void
@@ -102,12 +102,12 @@ final class RaceIntegrationTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 5]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        $this->assertContains('wild_animal', $types);
+        self::assertContains('wild_animal', $types);
         // Player should still be at original position
         $player = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($player->hasActed());
+        self::assertTrue($player->hasActed());
     }
 
     public function testMummyRegenerationAfterCasualty(): void
@@ -132,9 +132,9 @@ final class RaceIntegrationTest extends TestCase
         $dice = new FixedDiceRoller([6, 4, 6, 5, 1, 1, 4]);
         $result = $injuryResolver->resolve($player, $dice);
 
-        $this->assertEquals(PlayerState::OFF_PITCH, $result['player']->getState());
+        self::assertEquals(PlayerState::OFF_PITCH, $result['player']->getState());
         $types = array_map(fn($e) => $e->getType(), $result['events']);
-        $this->assertContains('regeneration', $types);
+        self::assertContains('regeneration', $types);
     }
 
     public function testSkinkDodgeStuntyFromTZ(): void
@@ -163,9 +163,9 @@ final class RaceIntegrationTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 4]);
 
-        $this->assertTrue($result->isSuccess());
-        $this->assertEquals(5, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
-        $this->assertEquals(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getY());
+        self::assertTrue($result->isSuccess());
+        self::assertEquals(5, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
+        self::assertEquals(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getY());
     }
 
     public function testUndeadWightBlockRegenBothDown(): void
@@ -195,12 +195,12 @@ final class RaceIntegrationTest extends TestCase
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertTrue($result->isSuccess());
+        self::assertTrue($result->isSuccess());
         // Attacker should still be standing (Block skill saves from Both Down)
         $attacker = $result->getNewState()->requirePlayer(1);
-        $this->assertEquals(PlayerState::STANDING, $attacker->getState());
+        self::assertEquals(PlayerState::STANDING, $attacker->getState());
         // Defender should be prone (knocked down)
         $defender = $result->getNewState()->requirePlayer(2);
-        $this->assertEquals(PlayerState::PRONE, $defender->getState());
+        self::assertEquals(PlayerState::PRONE, $defender->getState());
     }
 }

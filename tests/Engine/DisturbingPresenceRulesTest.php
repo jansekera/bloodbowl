@@ -35,21 +35,21 @@ final class DisturbingPresenceRulesTest extends TestCase
 
     public function testStojiciDoTriPoliSePocita(): void
     {
-        $this->assertSame(1, $this->pocet(PlayerState::STANDING, 3));
+        self::assertSame(1, $this->pocet(PlayerState::STANDING, 3));
     }
 
     public function testLeziciDoTriPoliSePocita(): void
     {
-        $this->assertSame(1, $this->pocet(PlayerState::PRONE, 2));
+        self::assertSame(1, $this->pocet(PlayerState::PRONE, 2));
     }
 
     public function testOmracenyDoTriPoliSePocita(): void
     {
-        $this->assertSame(1, $this->pocet(PlayerState::STUNNED, 1));
+        self::assertSame(1, $this->pocet(PlayerState::STUNNED, 1));
     }
 
     public function testPozitivniKontrolaNaCtyriPoleSeNepocita(): void
     {
-        $this->assertSame(0, $this->pocet(PlayerState::STANDING, 4));
+        self::assertSame(0, $this->pocet(PlayerState::STANDING, 4));
     }
 }

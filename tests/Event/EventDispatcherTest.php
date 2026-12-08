@@ -19,7 +19,7 @@ final class EventDispatcherTest extends TestCase
         });
 
         $dispatcher->dispatch(new \stdClass());
-        $this->assertTrue($called);
+        self::assertTrue($called);
     }
 
     public function testDispatchCallsMultipleListeners(): void
@@ -35,7 +35,7 @@ final class EventDispatcherTest extends TestCase
         });
 
         $dispatcher->dispatch(new \stdClass());
-        $this->assertSame(2, $count);
+        self::assertSame(2, $count);
     }
 
     public function testDispatchIgnoresUnrelatedListeners(): void
@@ -48,7 +48,7 @@ final class EventDispatcherTest extends TestCase
         });
 
         $dispatcher->dispatch(new \stdClass());
-        $this->assertFalse($called);
+        self::assertFalse($called);
     }
 
     public function testDispatchPassesEventToListener(): void
@@ -64,8 +64,8 @@ final class EventDispatcherTest extends TestCase
         $event->value = 42;
         $dispatcher->dispatch($event);
 
-        $this->assertSame($event, $received);
-        $this->assertSame(42, $received->value);
+        self::assertSame($event, $received);
+        self::assertSame(42, $received->value);
     }
 
     public function testNoListenersDoesNotFail(): void

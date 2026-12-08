@@ -29,20 +29,20 @@ final class HoldsGroundTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 8, 5, id: 3)
             ->build();
 
-        $this->assertTrue($s->requirePlayer(1)->holdsGround(TeamSide::HOME), 'stojici Stand Firm proti souperi');
-        $this->assertFalse($s->requirePlayer(1)->holdsGround(TeamSide::AWAY), 'vlastni tym Stand Firm nevyuzije');
-        $this->assertFalse($s->requirePlayer(2)->holdsGround(TeamSide::HOME), 'lezici Stand Firm nepouzije');
+        self::assertTrue($s->requirePlayer(1)->holdsGround(TeamSide::HOME), 'stojici Stand Firm proti souperi');
+        self::assertFalse($s->requirePlayer(1)->holdsGround(TeamSide::AWAY), 'vlastni tym Stand Firm nevyuzije');
+        self::assertFalse($s->requirePlayer(2)->holdsGround(TeamSide::HOME), 'lezici Stand Firm nepouzije');
         $zakoreneny = $s->requirePlayer(3)->withRooted(true);
-        $this->assertTrue($zakoreneny->holdsGround(TeamSide::HOME));
-        $this->assertTrue($zakoreneny->holdsGround(TeamSide::AWAY), 'zakoreneny i proti vlastnimu tymu');
+        self::assertTrue($zakoreneny->holdsGround(TeamSide::HOME));
+        self::assertTrue($zakoreneny->holdsGround(TeamSide::AWAY), 'zakoreneny i proti vlastnimu tymu');
     }
 
     public function testKnockdownEndsRoot(): void
     {
         $p = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 5, id: 1)->build()->requirePlayer(1)->withRooted(true);
 
-        $this->assertFalse($p->withState(PlayerState::PRONE)->isRooted());
-        $this->assertTrue($p->withState(PlayerState::STANDING)->isRooted());
+        self::assertFalse($p->withState(PlayerState::PRONE)->isRooted());
+        self::assertTrue($p->withState(PlayerState::STANDING)->isRooted());
     }
 
     /** Bezny blok, vysledek Pushed: zakoreneny zustane stat na miste. */
@@ -59,7 +59,7 @@ final class HoldsGroundTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3])))->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $pos = $r->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame([6, 5], [$pos->getX(), $pos->getY()]);
+        self::assertSame([6, 5], [$pos->getX(), $pos->getY()]);
     }
 
     // === Review P186, M3: za odtlačeným stojí jen hráči, kteří drží pole ===
@@ -98,14 +98,14 @@ final class HoldsGroundTest extends TestCase
         $dice = new FixedDiceRoller([3]);
         $r = (new ActionResolver($dice))->resolve($this->obranceMaZaZadyStandFirm(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(
+        self::assertSame(
             [[5, 5], [6, 5], [7, 4], [7, 5], [7, 6]],
             $this->pole($r->getNewState(), 1, 2, 3, 4, 5),
             'ř. 8514-8516: nikdo se nehýbe -- obránce nejde do davu, útočník nenásleduje',
         );
-        $this->assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertNotContains('crowd_surf', array_map(fn($e) => $e->getType(), $r->getEvents()));
-        $this->assertSame(1, $dice->getRollCount(), 'jen kostka bloku -- žádné zranění od davu');
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertNotContains('crowd_surf', array_map(fn($e) => $e->getType(), $r->getEvents()));
+        self::assertSame(1, $dice->getRollCount(), 'jen kostka bloku -- žádné zranění od davu');
     }
 
     public function testDefenderDownDoHracuSeStandFirmPadaNaSvemPoli(): void
@@ -114,9 +114,9 @@ final class HoldsGroundTest extends TestCase
         $dice = new FixedDiceRoller([6, 1, 1]);
         $r = (new ActionResolver($dice))->resolve($this->obranceMaZaZadyStandFirm(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame([[5, 5], [6, 5]], $this->pole($r->getNewState(), 1, 2));
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
-        $this->assertSame(3, $dice->getRollCount(), 'kostka bloku + hod na brnění (ne zranění od davu bez brnění)');
+        self::assertSame([[5, 5], [6, 5]], $this->pole($r->getNewState(), 1, 2));
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(3, $dice->getRollCount(), 'kostka bloku + hod na brnění (ne zranění od davu bez brnění)');
     }
 
     public function testRetezDoHracuSeStandFirmNikymNepohne(): void
@@ -140,8 +140,8 @@ final class HoldsGroundTest extends TestCase
         $dice = new FixedDiceRoller([3]);
         $r = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame([[5, 5], [6, 5], [7, 5]], $this->pole($r->getNewState(), 1, 2, 4));
-        $this->assertSame(1, $dice->getRollCount());
+        self::assertSame([[5, 5], [6, 5], [7, 5]], $this->pole($r->getNewState(), 1, 2, 4));
+        self::assertSame(1, $dice->getRollCount());
     }
 
     public function testULajnyZaStandFirmJdeObranceDoDavu(): void
@@ -159,8 +159,8 @@ final class HoldsGroundTest extends TestCase
 
         $r = (new ActionResolver(new FixedDiceRoller([3, 1, 1])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame([null, [7, 0]], $this->pole($r->getNewState(), 2, 3));
-        $this->assertContains('crowd_surf', array_map(fn($e) => $e->getType(), $r->getEvents()));
+        self::assertSame([null, [7, 0]], $this->pole($r->getNewState(), 2, 3));
+        self::assertContains('crowd_surf', array_map(fn($e) => $e->getType(), $r->getEvents()));
     }
 
     /** Fanatic proti zakorenenemu stromu: Pushed ho nepohne, Fanatic nepostoupi. */
@@ -178,8 +178,8 @@ final class HoldsGroundTest extends TestCase
 
         $strom = $r->getNewState()->requirePlayer(2)->requirePosition();
         $bnc = $r->getNewState()->requirePlayer(1)->requirePosition();
-        $this->assertSame([6, 7], [$strom->getX(), $strom->getY()]);
-        $this->assertSame([5, 7], [$bnc->getX(), $bnc->getY()], 'pole se neuvolnilo, follow-up neni');
+        self::assertSame([6, 7], [$strom->getX(), $strom->getY()]);
+        self::assertSame([5, 7], [$bnc->getX(), $bnc->getY()], 'pole se neuvolnilo, follow-up neni');
     }
 
     /** Fanatic proti LEZICIMU se Stand Firm: odtlaci ho (r. 1824-1825). */
@@ -196,7 +196,7 @@ final class HoldsGroundTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([3, 2, 2])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $pos = $r->getNewState()->requirePlayer(2)->requirePosition();
-        $this->assertSame(7, $pos->getX(), 'odtlacen, Stand Firm vleze neplati');
-        $this->assertLessThanOrEqual(1, abs($pos->getY() - 7));
+        self::assertSame(7, $pos->getX(), 'odtlacen, Stand Firm vleze neplati');
+        self::assertLessThanOrEqual(1, abs($pos->getY() - 7));
     }
 }

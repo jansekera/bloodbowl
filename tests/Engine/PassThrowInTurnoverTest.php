@@ -40,15 +40,15 @@ final class PassThrowInTurnoverTest extends TestCase
     {
         $r = $this->prihravka(TeamSide::HOME);
 
-        $this->assertSame(13, $r->getNewState()->getBall()->getCarrierId(), 'fixtura: po vhození chytil hráč 13');
-        $this->assertFalse($r->isTurnover());
+        self::assertSame(13, $r->getNewState()->getBall()->getCarrierId(), 'fixtura: po vhození chytil hráč 13');
+        self::assertFalse($r->isTurnover());
     }
 
     public function testVhozenyMicChytilSouperJeTurnover(): void
     {
         $r = $this->prihravka(TeamSide::AWAY);
 
-        $this->assertSame(13, $r->getNewState()->getBall()->getCarrierId());
-        $this->assertTrue($r->isTurnover());
+        self::assertSame(13, $r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->isTurnover());
     }
 }

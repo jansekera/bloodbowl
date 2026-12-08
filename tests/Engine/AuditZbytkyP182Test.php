@@ -41,8 +41,8 @@ final class AuditZbytkyP182Test extends TestCase
         $dice = new FixedDiceRoller([5, 5, 3, 4, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($result->isTurnover(), 'vyloučení za faul je turnover (ř. 1879-1881)');
+        self::assertSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->isTurnover(), 'vyloučení za faul je turnover (ř. 1879-1881)');
     }
 
     /**
@@ -61,7 +61,7 @@ final class AuditZbytkyP182Test extends TestCase
         $dice = new FixedDiceRoller([6, 4, 3, 3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
     }
 
     /** Pozitivní kontrola: dublet na brnění, které vydrželo ⇒ Sneaky Git chrání (beze změny). */
@@ -76,8 +76,8 @@ final class AuditZbytkyP182Test extends TestCase
         $dice = new FixedDiceRoller([3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertNotSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($result->isTurnover());
+        self::assertNotSame(PlayerState::EJECTED, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($result->isTurnover());
     }
 
     /**
@@ -97,9 +97,9 @@ final class AuditZbytkyP182Test extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
 
         $bloky = array_values(array_filter($result->getEvents(), fn($e) => $e->getType() === 'block'));
-        $this->assertCount(2, $bloky, 'po Pushed přijde druhá rána Frenzy');
-        $this->assertSame(1, $bloky[1]->getData()['diceCount'], 'druhá rána v blitzu má Horns: ST4 proti ST4');
-        $this->assertTrue($bloky[1]->getData()['attackerChooses']);
+        self::assertCount(2, $bloky, 'po Pushed přijde druhá rána Frenzy');
+        self::assertSame(1, $bloky[1]->getData()['diceCount'], 'druhá rána v blitzu má Horns: ST4 proti ST4');
+        self::assertTrue($bloky[1]->getData()['attackerChooses']);
     }
 
     /**
@@ -119,8 +119,8 @@ final class AuditZbytkyP182Test extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $brneni = array_values(array_filter($result->getEvents(), fn($e) => $e->getType() === 'armour_roll'));
-        $this->assertTrue($brneni[0]->getData()['broken']);
-        $this->assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertTrue($brneni[0]->getData()['broken']);
+        self::assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(2)->getState());
     }
 
     /**
@@ -141,8 +141,8 @@ final class AuditZbytkyP182Test extends TestCase
         $result = (new BallResolver($dice, new TacklezoneCalculator(), $scatter))->resolveBounce($state, new Position(10, 7));
 
         $mic = $result['state']->getBall();
-        $this->assertFalse($mic->isHeld());
-        $this->assertTrue($mic->requirePosition()->equals(new Position(17, 7)));
+        self::assertFalse($mic->isHeld());
+        self::assertTrue($mic->requirePosition()->equals(new Position(17, 7)));
     }
 
     /**
@@ -163,10 +163,10 @@ final class AuditZbytkyP182Test extends TestCase
         $resolver = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
         $po = $resolver->resolveKickoffTable($state, TeamSide::HOME)['state'];
 
-        $this->assertSame(PlayerState::STUNNED, $po->requirePlayer(1)->getState(), 'ležící je na hřišti ⇒ hází se i za něj');
-        $this->assertSame(PlayerState::KO, $po->requirePlayer(2)->getState());
-        $this->assertNull($po->requirePlayer(2)->getPosition());
-        $this->assertSame(PlayerState::STANDING, $po->requirePlayer(3)->getState());
+        self::assertSame(PlayerState::STUNNED, $po->requirePlayer(1)->getState(), 'ležící je na hřišti ⇒ hází se i za něj');
+        self::assertSame(PlayerState::KO, $po->requirePlayer(2)->getState());
+        self::assertNull($po->requirePlayer(2)->getPosition());
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(3)->getState());
     }
 
     /**
@@ -188,11 +188,11 @@ final class AuditZbytkyP182Test extends TestCase
 
         $po = $result->getNewState();
         $obrance = $po->requirePlayer(2);
-        $this->assertTrue($obrance->requirePosition()->equals(new Position(6, 7)), 'Stand Firm: obránce zůstal');
-        $this->assertSame(PlayerState::STANDING, $obrance->getState());
-        $this->assertFalse($po->getBall()->isHeld(), 'Strip Ball míč vyrazil');
-        $this->assertTrue($po->getBall()->requirePosition()->equals(new Position(7, 7)));
-        $this->assertTrue($po->requirePlayer(1)->requirePosition()->equals(new Position(5, 7)), 'útočník nemá kam následovat');
+        self::assertTrue($obrance->requirePosition()->equals(new Position(6, 7)), 'Stand Firm: obránce zůstal');
+        self::assertSame(PlayerState::STANDING, $obrance->getState());
+        self::assertFalse($po->getBall()->isHeld(), 'Strip Ball míč vyrazil');
+        self::assertTrue($po->getBall()->requirePosition()->equals(new Position(7, 7)));
+        self::assertTrue($po->requirePlayer(1)->requirePosition()->equals(new Position(5, 7)), 'útočník nemá kam následovat');
     }
 
     /**
@@ -210,8 +210,8 @@ final class AuditZbytkyP182Test extends TestCase
         $dice = new FixedDiceRoller([2, 5]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 10, 'y' => 7]);
 
-        $this->assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
-        $this->assertTrue($result->getNewState()->getTeamState(TeamSide::HOME)->isRerollUsedThisTurn());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($result->getNewState()->getTeamState(TeamSide::HOME)->isRerollUsedThisTurn());
     }
 
     /**
@@ -226,20 +226,20 @@ final class AuditZbytkyP182Test extends TestCase
             ->build();
 
         $pravidla = new RulesEngine();
-        $this->assertSame([], $pravidla->validate($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]));
+        self::assertSame([], $pravidla->validate($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]));
         $cile = array_map(fn(array $c) => [$c['x'], $c['y']], $pravidla->getValidMoveTargets($state, 1));
-        $this->assertContains([11, 7], $cile, 'krok přes GFI');
-        $this->assertContains([12, 7], $cile, 'dva kroky přes GFI');
-        $this->assertNotContains([13, 7], $cile, 'víc než 2 GFI ne');
+        self::assertContains([11, 7], $cile, 'krok přes GFI');
+        self::assertContains([12, 7], $cile, 'dva kroky přes GFI');
+        self::assertNotContains([13, 7], $cile, 'víc než 2 GFI ne');
 
         // vstání 4, GFI 3
         $dice = new FixedDiceRoller([4, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]);
 
         $hrac = $result->getNewState()->requirePlayer(1);
-        $this->assertSame(PlayerState::STANDING, $hrac->getState());
-        $this->assertTrue($hrac->requirePosition()->equals(new Position(11, 7)));
-        $this->assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::STANDING, $hrac->getState());
+        self::assertTrue($hrac->requirePosition()->equals(new Position(11, 7)));
+        self::assertFalse($result->isTurnover());
     }
 
     /**
@@ -258,8 +258,8 @@ final class AuditZbytkyP182Test extends TestCase
         $result = (new ActionResolver($dice))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]);
 
         $hrac = $result->getNewState()->requirePlayer(1);
-        $this->assertTrue($hrac->isRooted());
-        $this->assertSame(PlayerState::STANDING, $hrac->getState());
-        $this->assertTrue($hrac->requirePosition()->equals(new Position(10, 7)));
+        self::assertTrue($hrac->isRooted());
+        self::assertSame(PlayerState::STANDING, $hrac->getState());
+        self::assertTrue($hrac->requirePosition()->equals(new Position(10, 7)));
     }
 }

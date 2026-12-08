@@ -64,7 +64,7 @@ final class RosterValidatorTest extends TestCase
 
         $errors = $this->validator->validateHirePlayer($this->teamId, $template, 1000000);
 
-        $this->assertSame([], $errors);
+        self::assertSame([], $errors);
     }
 
     public function testValidateHirePlayerInsufficientFunds(): void
@@ -80,41 +80,41 @@ final class RosterValidatorTest extends TestCase
 
         $errors = $this->validator->validateHirePlayer($this->teamId, $template, 10000);
 
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('Insufficient funds', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('Insufficient funds', $errors[0]);
     }
 
     public function testValidateBuyRerollSuccess(): void
     {
         $errors = $this->validator->validateBuyReroll(60000, 100000);
-        $this->assertSame([], $errors);
+        self::assertSame([], $errors);
     }
 
     public function testValidateBuyRerollInsufficientFunds(): void
     {
         $errors = $this->validator->validateBuyReroll(60000, 50000);
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('Insufficient funds', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('Insufficient funds', $errors[0]);
     }
 
     public function testValidateBuyApothecarySuccess(): void
     {
         $errors = $this->validator->validateBuyApothecary(true, false, 100000);
-        $this->assertSame([], $errors);
+        self::assertSame([], $errors);
     }
 
     public function testValidateBuyApothecaryRaceCannotHire(): void
     {
         $errors = $this->validator->validateBuyApothecary(false, false, 100000);
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('cannot hire', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('cannot hire', $errors[0]);
     }
 
     public function testValidateBuyApothecaryAlreadyHas(): void
     {
         $errors = $this->validator->validateBuyApothecary(true, true, 100000);
-        $this->assertNotEmpty($errors);
-        $this->assertStringContainsString('already has', $errors[0]);
+        self::assertNotEmpty($errors);
+        self::assertStringContainsString('already has', $errors[0]);
     }
 
     protected function tearDown(): void

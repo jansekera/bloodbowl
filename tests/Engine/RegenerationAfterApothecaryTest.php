@@ -37,10 +37,10 @@ final class RegenerationAfterApothecaryTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $typy = array_map(static fn($e) => $e->getType(), $r->getEvents());
-        $this->assertContains('apothecary', $typy, 'lekarnik se rozhoduje PRVNI');
-        $this->assertSame(1, count(array_keys($typy, 'regeneration', true)), 'Regeneration se hazi jednou');
-        $this->assertLessThan(array_search('regeneration', $typy, true), array_search('apothecary', $typy, true), 'lekarnik PRED Regeneration');
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertContains('apothecary', $typy, 'lekarnik se rozhoduje PRVNI');
+        self::assertSame(1, count(array_keys($typy, 'regeneration', true)), 'Regeneration se hazi jednou');
+        self::assertLessThan(array_search('regeneration', $typy, true), array_search('apothecary', $typy, true), 'lekarnik PRED Regeneration');
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     /** Lekarnik da Badly Hurt => hrac do rezerv, Regeneration se vubec nehazi (neni co regenerovat). */
@@ -59,7 +59,7 @@ final class RegenerationAfterApothecaryTest extends TestCase
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $typy = array_map(static fn($e) => $e->getType(), $r->getEvents());
-        $this->assertNotContains('regeneration', $typy);
-        $this->assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
+        self::assertNotContains('regeneration', $typy);
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
     }
 }

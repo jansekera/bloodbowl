@@ -60,19 +60,19 @@ final class BombaKamHoditTest extends TestCase
         $q = $this->hod($this->scena(), $this->resolver([6, 6]))->getNewState();
 
         $otazka = $q->getPendingBombRethrow();
-        $this->assertNotNull($otazka, 'bombu chytil hráč kouče-člověka ⇒ otázka');
-        $this->assertSame(12, $otazka->getPlayerId());
-        $this->assertContains(['x' => 14, 'y' => 7, 'range' => 'short_pass'], $otazka->getTargets(), 'nabídka = legální pole hodu z (10,7)');
-        $this->assertNotContains(10, array_map(static fn(array $t) => $t['x'] === 10 && $t['y'] === 7 ? 10 : 0, $otazka->getTargets()), 'vlastní pole ne');
-        $this->assertSame(['x' => 5, 'y' => 7], $otazka->getSuggested(), 'doporučení = volba enginu (na bombardiera bez rukou)');
+        self::assertNotNull($otazka, 'bombu chytil hráč kouče-člověka ⇒ otázka');
+        self::assertSame(12, $otazka->getPlayerId());
+        self::assertContains(['x' => 14, 'y' => 7, 'range' => 'short_pass'], $otazka->getTargets(), 'nabídka = legální pole hodu z (10,7)');
+        self::assertNotContains(10, array_map(static fn(array $t) => $t['x'] === 10 && $t['y'] === 7 ? 10 : 0, $otazka->getTargets()), 'vlastní pole ne');
+        self::assertSame(['x' => 5, 'y' => 7], $otazka->getSuggested(), 'doporučení = volba enginu (na bombardiera bez rukou)');
         // P294 krok 5a: zobrazí se okamžik otázky (bomba letěla, bombardier hrál), přehrává se ze stavu před akcí
-        $this->assertTrue($q->requirePlayer(1)->hasActed(), 'zobrazený stav = okamžik otázky');
-        $this->assertFalse($otazka->getReplay()->base?->requirePlayer(1)->hasActed(), 'přehrání ze stavu před akcí');
-        $this->assertSame(
+        self::assertTrue($q->requirePlayer(1)->hasActed(), 'zobrazený stav = okamžik otázky');
+        self::assertFalse($otazka->getReplay()->base?->requirePlayer(1)->hasActed(), 'přehrání ze stavu před akcí');
+        self::assertSame(
             [ActionType::RESOLVE_BOMB_RETHROW->value],
             array_column((new RulesEngine())->getAvailableActions($q), 'type'),
         );
-        $this->assertNotSame([], (new RulesEngine())->validate($q, ActionType::END_TURN, []), 'nic jiného do odpovědi');
+        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::END_TURN, []), 'nic jiného do odpovědi');
     }
 
     public function testBombaLetiTamKamKoucUkazal(): void
@@ -84,15 +84,15 @@ final class BombaKamHoditTest extends TestCase
         $r->setHumanSides([TeamSide::AWAY]);
         $po = $r->resolve($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]);
 
-        $this->assertNull($po->getNewState()->getPendingBombRethrow());
-        $this->assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(1)->getState(), 'engine by hodil na 1');
-        $this->assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(12)->getState());
-        $this->assertTrue($po->getNewState()->requirePlayer(1)->hasActed());
-        $this->assertFalse($po->isTurnover());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertNull($po->getNewState()->getPendingBombRethrow());
+        self::assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(1)->getState(), 'engine by hodil na 1');
+        self::assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(12)->getState());
+        self::assertTrue($po->getNewState()->requirePlayer(1)->hasActed());
+        self::assertFalse($po->isTurnover());
+        self::assertFalse($kostky->hasRemainingRolls());
         $dopady = array_values(array_filter($po->getEvents(), static fn($e) => $e->getType() === 'bomb_landing'));
-        $this->assertCount(1, $dopady);
-        $this->assertSame('(14,7)', $dopady[0]->getData()['position'] ?? null);
+        self::assertCount(1, $dopady);
+        self::assertSame('(14,7)', $dopady[0]->getData()['position'] ?? null);
     }
 
     public function testPoleMimoNabidkuSeOdmitne(): void
@@ -100,10 +100,10 @@ final class BombaKamHoditTest extends TestCase
         $q = $this->hod($this->scena(), $this->resolver([6, 6]))->getNewState();
         $rules = new RulesEngine();
 
-        $this->assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 25, 'targetY' => 0]), 'mimo dosah');
-        $this->assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, []), 'bez cíle');
-        $this->assertSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]));
-        $this->assertNotSame([], $rules->validate($this->scena(), ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]), 'bez otázky odpověď nejde');
+        self::assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 25, 'targetY' => 0]), 'mimo dosah');
+        self::assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, []), 'bez cíle');
+        self::assertSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]));
+        self::assertNotSame([], $rules->validate($this->scena(), ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]), 'bez otázky odpověď nejde');
     }
 
     public function testHraceAINeptaEngineHodiSam(): void
@@ -114,9 +114,9 @@ final class BombaKamHoditTest extends TestCase
         $r->setHumanSides([TeamSide::HOME]);
         $po = $this->hod($this->scena(), $r);
 
-        $this->assertNull($po->getNewState()->getPendingBombRethrow());
-        $this->assertSame(PlayerState::PRONE, $po->getNewState()->requirePlayer(1)->getState());
-        $this->assertFalse($kostky->hasRemainingRolls());
+        self::assertNull($po->getNewState()->getPendingBombRethrow());
+        self::assertSame(PlayerState::PRONE, $po->getNewState()->requirePlayer(1)->getState());
+        self::assertFalse($kostky->hasRemainingRolls());
     }
 
     public function testOtazkaPrezijeUlozeniStavu(): void
@@ -124,9 +124,9 @@ final class BombaKamHoditTest extends TestCase
         $q = $this->hod($this->scena(), $this->resolver([6, 6]))->getNewState();
         $ulozeny = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true));
 
-        $this->assertSame(12, $ulozeny->getPendingBombRethrow()?->getPlayerId());
+        self::assertSame(12, $ulozeny->getPendingBombRethrow()?->getPlayerId());
         $po = $this->resolver([6])->resolve($ulozeny, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]);
-        $this->assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STANDING, $po->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testVTahuAIOrchestratorZastaviAPoOdpovediTahAIPokracuje(): void
@@ -134,7 +134,7 @@ final class BombaKamHoditTest extends TestCase
         // AI = HOME hází bombu na hráče 12 kouče-člověka (AWAY); ten ji chytí ⇒ tah AI stojí na otázce.
         $s = $this->scena()->withAiTeam(TeamSide::HOME);
         $tahy = 0;
-        $ai = $this->createStub(AICoachInterface::class);
+        $ai = self::createStub(AICoachInterface::class);
         $ai->method('decideAction')->willReturnCallback(static function () use (&$tahy): array {
             return $tahy++ === 0
                 ? ['action' => ActionType::BOMB_THROW, 'params' => ['playerId' => 1, 'targetX' => 10, 'targetY' => 7]]
@@ -143,12 +143,12 @@ final class BombaKamHoditTest extends TestCase
         $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge([6, 6, 6], array_fill(0, 40, 3))), $ai);
         $q = $o->executeAction($s->withActiveTeam(TeamSide::AWAY), ActionType::END_TURN, [])['state'];
 
-        $this->assertSame(TeamSide::HOME, $q->getActiveTeam(), 'tah AI stojí');
-        $this->assertSame(12, $q->getPendingBombRethrow()?->getPlayerId(), 'kouč-člověk dostane otázku v tahu AI');
+        self::assertSame(TeamSide::HOME, $q->getActiveTeam(), 'tah AI stojí');
+        self::assertSame(12, $q->getPendingBombRethrow()?->getPlayerId(), 'kouč-člověk dostane otázku v tahu AI');
 
         $po = $o->executeAction($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7])['state'];
-        $this->assertNull($po->getPendingBombRethrow());
-        $this->assertSame(PlayerState::STANDING, $po->requirePlayer(1)->getState());
-        $this->assertSame(TeamSide::AWAY, $po->getActiveTeam(), 'tah AI po odpovědi doběhl (END_TURN)');
+        self::assertNull($po->getPendingBombRethrow());
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(1)->getState());
+        self::assertSame(TeamSide::AWAY, $po->getActiveTeam(), 'tah AI po odpovědi doběhl (END_TURN)');
     }
 }

@@ -53,8 +53,8 @@ final class FanFavouriteTest extends TestCase
         // 2+4 = 6 Cheering; D3 obou 3 — bez FAME shoda (oba), s Fan Favourite domácí 4 > 3
         $r = $this->kickoff(new FixedDiceRoller([2, 4, 5, 6]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame($home + 1, $r['state']->getHomeTeam()->getRerolls());
-        $this->assertSame($away, $r['state']->getAwayTeam()->getRerolls());
+        self::assertSame($home + 1, $r['state']->getHomeTeam()->getRerolls());
+        self::assertSame($away, $r['state']->getAwayTeam()->getRerolls());
     }
 
     public function testMimoHristeSeNepocita(): void
@@ -63,7 +63,7 @@ final class FanFavouriteTest extends TestCase
         $away = $s->getAwayTeam()->getRerolls();
         $r = $this->kickoff(new FixedDiceRoller([2, 4, 5, 6]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame($away + 1, $r['state']->getAwayTeam()->getRerolls(), 'v rezervě FAME nedává ⇒ shoda');
+        self::assertSame($away + 1, $r['state']->getAwayTeam()->getRerolls(), 'v rezervě FAME nedává ⇒ shoda');
     }
 
     public function testPitchInvasionFameSoupereOmraciNaPetku(): void
@@ -73,8 +73,8 @@ final class FanFavouriteTest extends TestCase
         $s = $this->stav(1);
         $r = $this->kickoff(new FixedDiceRoller([6, 6, 5, 5, 5]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame(PlayerState::STANDING, $r['state']->requirePlayer(1)->getState());
-        $this->assertSame(PlayerState::STUNNED, $r['state']->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $r['state']->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $r['state']->requirePlayer(2)->getState());
     }
 
     public function testPitchInvasionJednickaNikdy(): void
@@ -83,6 +83,6 @@ final class FanFavouriteTest extends TestCase
         $s = $this->stav(5);
         $r = $this->kickoff(new FixedDiceRoller([6, 6, 5, 5, 5, 5, 5, 5, 1]))->resolveKickoffTable($s, TeamSide::HOME);
 
-        $this->assertSame(PlayerState::STANDING, $r['state']->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $r['state']->requirePlayer(2)->getState());
     }
 }

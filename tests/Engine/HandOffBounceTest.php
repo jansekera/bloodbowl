@@ -45,12 +45,12 @@ final class HandOffBounceTest extends TestCase
 
         // SEBEKONTROLA FIXTURY: míč nese podávající a spoluhráč stojí přesně
         // tam, kam odraz míří -- jinak test neměří, co má.
-        $this->assertSame(
+        self::assertSame(
             1,
             $state->getBall()->getCarrierId(),
             'fixtura je vadná: míč nenese podávající',
         );
-        $this->assertSame(
+        self::assertSame(
             7,
             $state->requirePlayer(3)->requirePosition()->getX(),
             'fixtura je vadná: spoluhráč nestojí na poli odrazu',
@@ -67,14 +67,14 @@ final class HandOffBounceTest extends TestCase
 
         $ball = $result->getNewState()->getBall();
         // SEBEKONTROLA VÝSLEDKU: odraz opravdu skončil u spoluhráče.
-        $this->assertTrue($ball->isHeld(), 'míč měl skončit v rukou, ne na zemi');
-        $this->assertSame(
+        self::assertTrue($ball->isHeld(), 'míč měl skončit v rukou, ne na zemi');
+        self::assertSame(
             3,
             $ball->getCarrierId(),
             'míč měl chytit spoluhráč na poli odrazu',
         );
 
-        $this->assertFalse(
+        self::assertFalse(
             $result->isTurnover(),
             'míč zůstal našemu týmu -- kolo končit nemá (r. 371-373, 376-378)',
         );
@@ -94,7 +94,7 @@ final class HandOffBounceTest extends TestCase
             $state->getTeamState(TeamSide::HOME)->withRerollUsed(),
         );
 
-        $this->assertNull(
+        self::assertNull(
             $state->getPlayerAtPosition(new \App\ValueObject\Position(7, 7)),
             'fixtura je vadná: na poli odrazu někdo stojí, míč by se chytil',
         );
@@ -106,11 +106,11 @@ final class HandOffBounceTest extends TestCase
             'playerId' => 1, 'targetId' => 2,
         ]);
 
-        $this->assertFalse(
+        self::assertFalse(
             $result->getNewState()->getBall()->isHeld(),
             'míč měl skončit na zemi',
         );
-        $this->assertTrue(
+        self::assertTrue(
             $result->isTurnover(),
             'míč se zastavil nechycený -- to turnover JE (bod 2)',
         );

@@ -81,9 +81,9 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 1, 1])))
             ->resolve($this->stavUhyb(0), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame([5, 6], $this->pole($r->getNewState(), 1), 'ř. 497-498: "Knocked Down in the square he was dodging to"');
+        self::assertTrue($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame([5, 6], $this->pole($r->getNewState(), 1), 'ř. 497-498: "Knocked Down in the square he was dodging to"');
     }
 
     public function testNosicPoNeuspesnemUhybuPoustiMicNaPoliKamUhybal(): void
@@ -94,8 +94,8 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
             ->resolve($this->stavUhyb(0, nosic: true), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
 
         $mic = $r->getNewState()->getBall()->getPosition();
-        $this->assertNotNull($mic);
-        $this->assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-679: míč padá na poli, kde hráč spadl');
+        self::assertNotNull($mic);
+        self::assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-679: míč padá na poli, kde hráč spadl');
     }
 
     public function testNosicVyrazenyZranenimPoustiMicNaPoliKamUhybal(): void
@@ -104,10 +104,10 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([2, 6, 6, 4, 4, 5])))
             ->resolve($this->stavUhyb(0, nosic: true), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 6]);
 
-        $this->assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: nosič je KO');
+        self::assertSame(PlayerState::KO, $r->getNewState()->requirePlayer(1)->getState(), 'fixtura: nosič je KO');
         $mic = $r->getNewState()->getBall()->getPosition();
-        $this->assertNotNull($mic);
-        $this->assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-679: míč padá na poli, kde hráč spadl');
+        self::assertNotNull($mic);
+        self::assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-679: míč padá na poli, kde hráč spadl');
     }
 
     // === 4a + 4b: cesta přes dialog přehozu ===
@@ -117,7 +117,7 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
     {
         $resolver->setHumanSides([TeamSide::HOME]);   // P294 krok 5b: přehoz úhybu / GFI přehráním
         $r = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => $x, 'y' => $y]);
-        $this->assertNotNull($r->getNewState()->getPendingReroll(), 'fixtura: vznikl dialog přehozu');
+        self::assertNotNull($r->getNewState()->getPendingReroll(), 'fixtura: vznikl dialog přehozu');
 
         return $r->getNewState();
     }
@@ -131,10 +131,10 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame([5, 6], $this->pole($r->getNewState(), 1), 'ř. 497-498: pád na poli, kam uhýbal');
-        $this->assertContains('armour_roll', $this->typy($r), 'ř. 498-499: "a roll must be made to see if he was injured"');
-        $this->assertSame(3, $dice->getRollCount(), 'úhyb + 2 kostky brnění');
+        self::assertTrue($r->isTurnover());
+        self::assertSame([5, 6], $this->pole($r->getNewState(), 1), 'ř. 497-498: pád na poli, kam uhýbal');
+        self::assertContains('armour_roll', $this->typy($r), 'ř. 498-499: "a roll must be made to see if he was injured"');
+        self::assertSame(3, $dice->getRollCount(), 'úhyb + 2 kostky brnění');
     }
 
     public function testNeuspesnyTymovyPrehozUhybuHodNaBrneniIZraneni(): void
@@ -145,10 +145,10 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertContains('injury_roll', $this->typy($r), 'ř. 498-499: po proraženém brnění hod na zranění');
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState());
-        $this->assertSame([5, 6], $this->pole($r->getNewState(), 1));
+        self::assertTrue($r->isTurnover());
+        self::assertContains('injury_roll', $this->typy($r), 'ř. 498-499: po proraženém brnění hod na zranění');
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertSame([5, 6], $this->pole($r->getNewState(), 1));
     }
 
     public function testOdmitnutyPrehozGfiPadNaCilovemPoliAHodNaBrneni(): void
@@ -159,10 +159,10 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
 
         $r = $resolver->resolve($state, ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame([5, 7], $this->pole($r->getNewState(), 1), 'ř. 1702-1703: "Knocked Down in the square that they moved to"');
-        $this->assertContains('armour_roll', $this->typy($r), 'ř. 1703: "Roll to see if he was injured"');
-        $this->assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState());
+        self::assertTrue($r->isTurnover());
+        self::assertSame([5, 7], $this->pole($r->getNewState(), 1), 'ř. 1702-1703: "Knocked Down in the square that they moved to"');
+        self::assertContains('armour_roll', $this->typy($r), 'ř. 1703: "Roll to see if he was injured"');
+        self::assertSame(PlayerState::STUNNED, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     public function testGfiBezDialoguPadNaCilovemPoliAHodNaBrneni(): void
@@ -171,9 +171,9 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 1])))
             ->resolve($this->stavGfi(0), ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 7]);
 
-        $this->assertTrue($r->isTurnover());
-        $this->assertSame([5, 7], $this->pole($r->getNewState(), 1));
-        $this->assertContains('armour_roll', $this->typy($r));
+        self::assertTrue($r->isTurnover());
+        self::assertSame([5, 7], $this->pole($r->getNewState(), 1));
+        self::assertContains('armour_roll', $this->typy($r));
     }
 
     public function testNosicPoOdmitnutemPrehozuPoustiMicAzPoZraneniZCilovehoPole(): void
@@ -186,7 +186,7 @@ final class FallSquareAndInjuryOnFailedMoveTest extends TestCase
         $r = $resolver->resolve($state, ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
         $mic = $r->getNewState()->getBall()->getPosition();
-        $this->assertNotNull($mic);
-        $this->assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-681: míč odskakuje z pole pádu až po brnění');
+        self::assertNotNull($mic);
+        self::assertSame([5, 7], [$mic->getX(), $mic->getY()], 'ř. 678-681: míč odskakuje z pole pádu až po brnění');
     }
 }

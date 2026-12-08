@@ -54,8 +54,8 @@ final class LogAkceTest extends TestCase
         // POW, brnění 1+1 drží, odraz na východ (8,4), chytání 1
         $q = $this->kouc([6, 1, 1, 3, 1])->resolve($this->blokNaNosice(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        $this->assertSame('catch', $q->getNewState()->getPendingReroll()?->getRollType()?->value, 'fixtura: otázka na chytání');
-        $this->assertSame(
+        self::assertSame('catch', $q->getNewState()->getPendingReroll()?->getRollType()?->value, 'fixtura: otázka na chytání');
+        self::assertSame(
             ['block', 'push', 'follow_up', 'player_fell', 'armour_roll', 'ball_bounce', 'catch'],
             self::typy($q->getEvents()),
             'kouč u otázky vidí, proč míč letí k jeho hráči',
@@ -67,8 +67,8 @@ final class LogAkceTest extends TestCase
         $q = $this->kouc([6, 1, 1, 3, 1])->resolve($this->blokNaNosice(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $r = $this->kouc([6])->resolve($q->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        $this->assertSame(['reroll', 'catch'], self::typy($r->getEvents()));
-        $this->assertSame(3, $r->getNewState()->getBall()->getCarrierId(), 'přehoz chytil');
+        self::assertSame(['reroll', 'catch'], self::typy($r->getEvents()));
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId(), 'přehoz chytil');
     }
 
     public function testLogBereUdalostiVPoradiVznikuABezVypoctuNanecisto(): void
@@ -78,7 +78,7 @@ final class LogAkceTest extends TestCase
             $a = GameEvent::turnover('a');
             GameEvent::bezLogu(static fn(): GameEvent => GameEvent::turnover('nanečisto'));
             $b = GameEvent::turnover('b');
-            $this->assertSame([$a, $b], GameEvent::log());
+            self::assertSame([$a, $b], GameEvent::log());
         } finally {
             GameEvent::ukoncitLog();
         }
@@ -114,7 +114,7 @@ final class LogAkceTest extends TestCase
         $hod = $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
         $v = $r->resolve($hod, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);   // zahozená událost ⇒ LogicException
 
-        $this->assertNotNull($v->getNewState()->getPendingStandFirm(), 'fixtura: otázka na Stand Firm');
+        self::assertNotNull($v->getNewState()->getPendingStandFirm(), 'fixtura: otázka na Stand Firm');
     }
 
     public function testPastNaFrenzyNanecistoNeniVLogu(): void
@@ -129,7 +129,7 @@ final class LogAkceTest extends TestCase
         $hod = $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
         $v = $r->resolve($hod, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);   // zahozená událost ⇒ LogicException
 
-        $this->assertContains('push', self::typy($v->getEvents()), 'fixtura: blok doběhl s odtlačením');
+        self::assertContains('push', self::typy($v->getEvents()), 'fixtura: blok doběhl s odtlačením');
     }
 
     public function testBoneHeadPoOdmitnutemPrehozuNeniVLoguDvakrat(): void
@@ -142,6 +142,6 @@ final class LogAkceTest extends TestCase
         $r = $this->kouc([1]);
         $v = $r->resolve($q->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'decline']);   // zahozená událost ⇒ LogicException
 
-        $this->assertSame([], self::typy($v->getEvents()), 'neúspěch kouč viděl u otázky; po odmítnutí se nic neopakuje');
+        self::assertSame([], self::typy($v->getEvents()), 'neúspěch kouč viděl u otázky; po odmítnutí se nic neopakuje');
     }
 }

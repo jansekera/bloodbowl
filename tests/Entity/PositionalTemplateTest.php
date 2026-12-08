@@ -27,17 +27,17 @@ final class PositionalTemplateTest extends TestCase
             'double_access' => 'A,P',
         ]);
 
-        $this->assertSame(1, $template->getId());
-        $this->assertSame(1, $template->getRaceId());
-        $this->assertSame('Blitzer', $template->getName());
-        $this->assertSame(4, $template->getMaxCount());
-        $this->assertSame(90000, $template->getCost());
-        $this->assertSame(7, $template->getStats()->getMovement());
-        $this->assertSame(3, $template->getStats()->getStrength());
-        $this->assertSame(3, $template->getStats()->getAgility());
-        $this->assertSame(8, $template->getStats()->getArmour());
-        $this->assertSame(['G', 'S'], $template->getNormalAccess());
-        $this->assertSame(['A', 'P'], $template->getDoubleAccess());
+        self::assertSame(1, $template->getId());
+        self::assertSame(1, $template->getRaceId());
+        self::assertSame('Blitzer', $template->getName());
+        self::assertSame(4, $template->getMaxCount());
+        self::assertSame(90000, $template->getCost());
+        self::assertSame(7, $template->getStats()->getMovement());
+        self::assertSame(3, $template->getStats()->getStrength());
+        self::assertSame(3, $template->getStats()->getAgility());
+        self::assertSame(8, $template->getStats()->getArmour());
+        self::assertSame(['G', 'S'], $template->getNormalAccess());
+        self::assertSame(['A', 'P'], $template->getDoubleAccess());
     }
 
     public function testWithStartingSkills(): void
@@ -60,10 +60,10 @@ final class PositionalTemplateTest extends TestCase
 
         $withSkills = $template->withStartingSkills([$skill]);
 
-        $this->assertCount(1, $withSkills->getStartingSkills());
-        $this->assertSame('Block', $withSkills->getStartingSkills()[0]->getName());
+        self::assertCount(1, $withSkills->getStartingSkills());
+        self::assertSame('Block', $withSkills->getStartingSkills()[0]->getName());
         // Original unchanged
-        $this->assertSame([], $template->getStartingSkills());
+        self::assertSame([], $template->getStartingSkills());
     }
 
     public function testToArray(): void
@@ -81,10 +81,10 @@ final class PositionalTemplateTest extends TestCase
 
         $array = $template->toArray();
 
-        $this->assertSame(1, $array['id']);
-        $this->assertSame('Lineman', $array['name']);
-        $this->assertSame(50000, $array['cost']);
-        $this->assertSame(16, $array['max_count']);
-        $this->assertSame(['movement' => 6, 'strength' => 3, 'agility' => 3, 'armour' => 8], $array['stats']);
+        self::assertSame(1, $array['id']);
+        self::assertSame('Lineman', $array['name']);
+        self::assertSame(50000, $array['cost']);
+        self::assertSame(16, $array['max_count']);
+        self::assertSame(['movement' => 6, 'strength' => 3, 'agility' => 3, 'armour' => 8], $array['stats']);
     }
 }

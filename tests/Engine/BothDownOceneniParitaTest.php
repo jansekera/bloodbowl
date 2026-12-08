@@ -44,8 +44,8 @@ final class BothDownOceneniParitaTest extends TestCase
     {
         $s = $this->blok($this->stav([SkillName::Block], []), [2, 5, 1, 1, 1, 1]);
 
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
-        $this->assertSame(7, $s->requirePlayer(2)->requirePosition()->getX(), 'Stumbles: odtlačen, pak sražen (dřív Both Down na místě)');
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+        self::assertSame(7, $s->requirePlayer(2)->requirePosition()->getX(), 'Stumbles: odtlačen, pak sražen (dřív Both Down na místě)');
     }
 
     /** Block + Wrestle proti obránci s Blockem: Both Down (Wrestle složí obránce) před Pushed — C++ 7 > 5. */
@@ -53,8 +53,8 @@ final class BothDownOceneniParitaTest extends TestCase
     {
         $s = $this->blok($this->stav([SkillName::Block, SkillName::Wrestle], [SkillName::Block]), [2, 3, 1, 1]);
 
-        $this->assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState(), 'dřív Pushed (20 < 30)');
-        $this->assertSame(6, $s->requirePlayer(2)->requirePosition()->getX());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState(), 'dřív Pushed (20 < 30)');
+        self::assertSame(6, $s->requirePlayer(2)->requirePosition()->getX());
     }
 
     /** Pro: Both Down útočníka bez Blocku je špatná kostka i s Wrestle (C++ `shouldRerollBlock`) ⇒ zkusí Pro. */
@@ -67,7 +67,7 @@ final class BothDownOceneniParitaTest extends TestCase
             ->build();
         $po = $this->blok($s, [2, 4, 6, 1, 1]);   // Both Down; Pro 4+ ⇒ přehoz 6 = Defender Down; brnění
 
-        $this->assertTrue($po->requirePlayer(1)->isProUsedThisTurn(), 'Pro se nezkusil (dřív Both Down s Wrestle = 25 ≥ 0)');
-        $this->assertSame(PlayerState::STANDING, $po->requirePlayer(1)->getState());
+        self::assertTrue($po->requirePlayer(1)->isProUsedThisTurn(), 'Pro se nezkusil (dřív Both Down s Wrestle = 25 ≥ 0)');
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(1)->getState());
     }
 }
