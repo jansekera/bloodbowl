@@ -652,12 +652,8 @@ final class BlockHandler implements ActionHandlerInterface
         $attackerId = Raw::int($params, 'playerId');
         $targetId = Raw::int($params, 'targetId');
 
-        $attacker = $state->getPlayer($attackerId);
-        $defender = $state->getPlayer($targetId);
-
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($attackerId);
+        $defender = $state->actionPlayer($targetId);
 
         $this->overitSousedstvi($attacker, $defender);
         $events = [];
@@ -785,12 +781,8 @@ final class BlockHandler implements ActionHandlerInterface
 
         $faces = $pending->getFaces();
 
-        $attacker = $state->getPlayer($pending->getAttackerId());
-        $defender = $state->getPlayer($pending->getDefenderId());
-
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($pending->getAttackerId());
+        $defender = $state->actionPlayer($pending->getDefenderId());
 
         // OPRAVENO 08.10.2026 (audit parity, nález 5) -- tady stála prázdná "validace"
         //   (`if attackerChooses {} else {}`) a kostka se vždy vzala z `faceIndex` klienta:
@@ -992,12 +984,8 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         $type = Raw::string($params, 'type');
-        $attacker = $state->getPlayer($pending->getAttackerId());
-        $defender = $state->getPlayer($pending->getDefenderId());
-
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($pending->getAttackerId());
+        $defender = $state->actionPlayer($pending->getDefenderId());
 
         $events = [];
         $faces = $pending->getFaces();
@@ -1054,11 +1042,8 @@ final class BlockHandler implements ActionHandlerInterface
             throw new \InvalidArgumentException('No pending block');
         }
 
-        $attacker = $state->getPlayer($pending->getAttackerId());
-        $defender = $state->getPlayer($pending->getDefenderId());
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($pending->getAttackerId());
+        $defender = $state->actionPlayer($pending->getDefenderId());
 
         /** @var list<GameEvent> $accumulatedEvents */
         $accumulatedEvents = [];
@@ -1139,13 +1124,9 @@ final class BlockHandler implements ActionHandlerInterface
         $targetId1 = Raw::int($params, 'targetId');
         $targetId2 = Raw::int($params, 'targetId2');
 
-        $attacker = $state->getPlayer($attackerId);
-        $defender1 = $state->getPlayer($targetId1);
-        $defender2 = $state->getPlayer($targetId2);
-
-        if ($attacker === null || $defender1 === null || $defender2 === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($attackerId);
+        $defender1 = $state->actionPlayer($targetId1);
+        $defender2 = $state->actionPlayer($targetId2);
 
         $this->overitSousedstvi($attacker, $defender1);
         $this->overitSousedstvi($attacker, $defender2);

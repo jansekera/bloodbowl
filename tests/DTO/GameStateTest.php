@@ -153,4 +153,18 @@ final class GameStateTest extends TestCase
         self::assertTrue($restored->getBall()->isHeld());
         self::assertSame(1, $restored->getBall()->getCarrierId());
     }
+
+    // R37: hráč z parametrů akce — neexistující id = neplatný požadavek (InvalidArgumentException ⇒ API 400)
+    public function testActionPlayerRejectsAnUnknownId(): void
+    {
+        $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5));
+        $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
+        $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), false, null);
+
+        self::assertSame(1, $state->actionPlayer(1)->getId());
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Player not found');
+        $state->actionPlayer(99);
+    }
 }

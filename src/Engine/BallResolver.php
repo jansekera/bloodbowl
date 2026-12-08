@@ -292,20 +292,9 @@ final class BallResolver
         }
 
         $hod = $this->hodNaChyceni($state, $catcher, $modifier, $teamRerollAvailable, $accuratePass);
-        $state = $hod['state'];
-        $events = $hod['events'];
-        $success = $hod['success'];
-
-        if ($success === true) {
-            $state = $state->withBall(BallState::carried($pos, $catcher->getId()));
-            return ['state' => $state, 'events' => $events, 'success' => true];
-        }
 
         // Failed: bounce from catcher's square
-        $bounceResult = $this->resolveBounce($state, $pos, $depth, $kickoffReceiving);
-        $events = array_merge($events, $bounceResult['events']);
-
-        return ['state' => $bounceResult['state'], 'events' => $events, 'success' => false];
+        return $this->poHoduNaChyceni($hod, $catcher, $pos, $depth, $kickoffReceiving);
     }
 
     /**
@@ -650,19 +639,27 @@ final class BallResolver
             self::tymovyPrehozPoRuce($state, $side, $state->getPhase() === GamePhase::PLAY ? $state->getActiveTeam() : null),
             false,
         );
-        $state = $hod['state'];
-        $events = $hod['events'];
-        $success = $hod['success'];
-
-        if ($success === true) {
-            $state = $state->withBall(BallState::carried($pos, $catcher->getId()));
-            return ['state' => $state, 'events' => $events];
-        }
-
         // Failed: bounce again
-        $bounceResult = $this->resolveBounce($state, $pos, $depth + 1, $kickoffReceiving);
-        $events = array_merge($events, $bounceResult['events']);
-        return ['state' => $bounceResult['state'], 'events' => $events];
+        $r = $this->poHoduNaChyceni($hod, $catcher, $pos, $depth + 1, $kickoffReceiving);
+
+        return ['state' => $r['state'], 'events' => $r['events']];
+    }
+
+    /**
+     * Po hodu na chycení: chycený míč do rukou, jinak odraz z pole chytajícího (hloubka odrazu `$bounceDepth`).
+     * R37 (8.12.2026): dřív dvakrát (chytání dopadajícího míče a míče po odrazu).
+     *
+     * @param array{state: GameState, events: list<GameEvent>, success: bool} $hod
+     * @return array{state: GameState, events: list<GameEvent>, success: bool}
+     */
+    private function poHoduNaChyceni(array $hod, MatchPlayerDTO $catcher, Position $pos, int $bounceDepth, ?TeamSide $kickoffReceiving): array
+    {
+        if ($hod['success'] === true) {
+            return ['state' => $hod['state']->withBall(BallState::carried($pos, $catcher->getId())), 'events' => $hod['events'], 'success' => true];
+        }
+        $bounce = $this->resolveBounce($hod['state'], $pos, $bounceDepth, $kickoffReceiving);
+
+        return ['state' => $bounce['state'], 'events' => array_merge($hod['events'], $bounce['events']), 'success' => false];
     }
 
     /**

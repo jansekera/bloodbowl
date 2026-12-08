@@ -38,19 +38,15 @@ final class TeamPageController
 
     public function show(int $id): void
     {
-        $coach = $this->authService->requireAuth();
-        $team = $this->teamRepository->findByIdWithPlayers($id);
-
-        if ($team === null || $team->getCoachId() !== $coach->getId()) {
-            http_response_code(404);
-            echo '404 Team not found';
+        $team = $this->ownTeam($id, withPlayers: true);
+        if ($team === null) {
             return;
         }
 
         $race = $this->raceRepository->findByIdWithPositionals($team->getRaceId());
 
         echo $this->twig->render('teams/show.html.twig', [
-            'coach' => $coach,
+            'coach' => $this->authService->requireAuth(),
             'isLoggedIn' => true,
             'team' => $team,
             'race' => $race,
@@ -170,9 +166,9 @@ final class TeamPageController
     }
 
     /** Tým přihlášeného kouče, jinak stránka 404 a null. */
-    private function ownTeam(int $teamId): ?Team
+    private function ownTeam(int $teamId, bool $withPlayers = false): ?Team
     {
-        $team = $this->teamService->ownedTeam($teamId, $this->authService->requireAuth()->getId());
+        $team = $this->teamService->ownedTeam($teamId, $this->authService->requireAuth()->getId(), $withPlayers);
         if ($team === null) {
             http_response_code(404);
             echo '404 Team not found';

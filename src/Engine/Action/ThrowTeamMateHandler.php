@@ -53,12 +53,8 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         $targetY = Raw::int($params, 'targetY');
         $landingTarget = new Position($targetX, $targetY);
 
-        $thrower = $state->getPlayer($throwerId);
-        $projectile = $state->getPlayer($targetId);
-
-        if ($thrower === null || $projectile === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $thrower = $state->actionPlayer($throwerId);
+        $projectile = $state->actionPlayer($targetId);
 
         // Validate
         if ($thrower->hasSkill(SkillName::ThrowTeamMate) === false) {

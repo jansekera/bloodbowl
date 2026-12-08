@@ -43,11 +43,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
     public function resolve(GameState $state, array $params): ActionResult
     {
         $playerId = Raw::int($params, 'playerId');
-        $player = $state->getPlayer($playerId);
-
-        if ($player === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $player = $state->actionPlayer($playerId);
         if ($player->hasSkill(SkillName::BallAndChain) === false) {
             throw new \InvalidArgumentException('Player must have Ball & Chain skill');
         }

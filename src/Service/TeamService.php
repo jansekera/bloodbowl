@@ -30,10 +30,10 @@ final class TeamService
         private readonly ?SPPService $sppService = null,
     ) {}
 
-    /** Tým, jen když existuje a patří kouči (R37: dřív devětkrát v kontrolerech). */
-    public function ownedTeam(int $teamId, int $coachId): ?Team
+    /** Tým (s hráči, je-li třeba), jen když existuje a patří kouči (R37: dřív jedenáctkrát v kontrolerech). */
+    public function ownedTeam(int $teamId, int $coachId, bool $withPlayers = false): ?Team
     {
-        $team = $this->teamRepository->findById($teamId);
+        $team = $withPlayers ? $this->teamRepository->findByIdWithPlayers($teamId) : $this->teamRepository->findById($teamId);
 
         return $team !== null && $team->getCoachId() === $coachId ? $team : null;
     }
