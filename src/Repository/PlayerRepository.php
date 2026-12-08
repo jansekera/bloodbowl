@@ -34,7 +34,7 @@ final class PlayerRepository
             return null;
         }
 
-        $player = Player::fromRow($row);
+        $player = Player::fromRow(Raw::toMap($row, 'Player'));
         return $player->withSkills($this->getSkillsForPlayer($id));
     }
 
@@ -54,7 +54,7 @@ final class PlayerRepository
 
         $players = [];
         foreach ($stmt->fetchAll() as $row) {
-            $player = Player::fromRow($row);
+            $player = Player::fromRow(Raw::toMap($row, 'Player'));
             $players[] = $player->withSkills($this->getSkillsForPlayer($player->getId()));
         }
 
@@ -76,7 +76,7 @@ final class PlayerRepository
         /** @var array<string, mixed> $row */
         $row = $stmt->fetch();
         // Fetch with positional name
-        return $this->findById(Raw::int($row, 'id')) ?? Player::fromRow($row);
+        return $this->findById(Raw::int($row, 'id')) ?? Player::fromRow(Raw::toMap($row, 'Player'));
     }
 
     /**
@@ -197,7 +197,7 @@ final class PlayerRepository
         );
         $stmt->execute(['player_id' => $playerId]);
 
-        return array_values(array_map(Skill::fromRow(...), $stmt->fetchAll()));
+        return array_map(Skill::fromRow(...), Raw::maps($stmt->fetchAll(), 'Skill'));
     }
 
     /**
@@ -213,6 +213,6 @@ final class PlayerRepository
         );
         $stmt->execute(['player_id' => $playerId]);
 
-        return array_values(array_map(fn(array $row) => Raw::string($row, 'name'), $stmt->fetchAll()));
+        return array_map(fn(array $row) => Raw::string($row, 'name'), Raw::maps($stmt->fetchAll(), 'skills'));
     }
 }

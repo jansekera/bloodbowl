@@ -700,8 +700,8 @@ final class GameState
     public static function fromArray(array $data): self
     {
         $players = [];
-        foreach ((array) $data['players'] as $playerData) {
-            $player = MatchPlayerDTO::fromArray($playerData);
+        foreach (Raw::arr($data, 'players') as $playerData) {
+            $player = MatchPlayerDTO::fromArray(Raw::toMap($playerData, 'players[]'));
             $players[$player->getId()] = $player;
         }
 
@@ -710,29 +710,29 @@ final class GameState
             half: Raw::int($data, 'half'),
             phase: GamePhase::from(Raw::string($data, 'phase')),
             activeTeam: TeamSide::from(Raw::string($data, 'activeTeam')),
-            homeTeam: TeamStateDTO::fromArray((array) $data['homeTeam']),
-            awayTeam: TeamStateDTO::fromArray((array) $data['awayTeam']),
+            homeTeam: TeamStateDTO::fromArray(Raw::map($data, 'homeTeam')),
+            awayTeam: TeamStateDTO::fromArray(Raw::map($data, 'awayTeam')),
             players: $players,
-            ball: BallState::fromArray((array) $data['ball']),
+            ball: BallState::fromArray(Raw::map($data, 'ball')),
             turnoverPending: (bool) $data['turnoverPending'],
             kickingTeam: isset($data['kickingTeam']) ? TeamSide::from(Raw::string($data, 'kickingTeam')) : null,
             aiTeam: isset($data['aiTeam']) ? TeamSide::from(Raw::string($data, 'aiTeam')) : null,
             weather: Weather::from(Raw::stringOr($data, 'weather', 'nice')),
-            pendingBlock: isset($data['pendingBlock']) ? PendingBlockDTO::fromArray((array) $data['pendingBlock']) : null,
-            pendingReroll: isset($data['pendingReroll']) ? PendingRerollDTO::fromArray((array) $data['pendingReroll']) : null,
+            pendingBlock: isset($data['pendingBlock']) ? PendingBlockDTO::fromArray(Raw::map($data, 'pendingBlock')) : null,
+            pendingReroll: isset($data['pendingReroll']) ? PendingRerollDTO::fromArray(Raw::map($data, 'pendingReroll')) : null,
             activePlayerId: Raw::nullableInt($data, 'activePlayerId'),
             blitzDeclared: isset($data['declaredBlitzerId'], $data['activePlayerId']) && Raw::int($data, 'declaredBlitzerId') === Raw::int($data, 'activePlayerId'),
-            pendingApothecary: isset($data['pendingApothecary']) ? PendingApothecaryDTO::fromArray((array) $data['pendingApothecary']) : null,
-            pendingGrab: isset($data['pendingGrab']) ? PendingGrabDTO::fromArray((array) $data['pendingGrab']) : null,
-            pendingStandFirm: isset($data['pendingStandFirm']) ? PendingStandFirmDTO::fromArray((array) $data['pendingStandFirm']) : null,
-            pendingDivingCatch: isset($data['pendingDivingCatch']) ? PendingDivingCatchDTO::fromArray((array) $data['pendingDivingCatch']) : null,
-            pendingBombRethrow: isset($data['pendingBombRethrow']) ? PendingBombRethrowDTO::fromArray((array) $data['pendingBombRethrow']) : null,
-            pendingReferee: isset($data['pendingReferee']) ? PendingRefereeDTO::fromArray((array) $data['pendingReferee']) : null,
-            pendingBlockDie: isset($data['pendingBlockDie']) ? PendingBlockDieDTO::fromArray((array) $data['pendingBlockDie']) : null,
-            pendingJuggernaut: isset($data['pendingJuggernaut']) ? PendingJuggernautDTO::fromArray((array) $data['pendingJuggernaut']) : null,
-            pendingPilingOn: isset($data['pendingPilingOn']) ? PendingPilingOnDTO::fromArray((array) $data['pendingPilingOn']) : null,
-            pendingWrestle: isset($data['pendingWrestle']) ? PendingWrestleDTO::fromArray((array) $data['pendingWrestle']) : null,
-            pendingSideStep: isset($data['pendingSideStep']) ? PendingSideStepDTO::fromArray((array) $data['pendingSideStep']) : null,
+            pendingApothecary: isset($data['pendingApothecary']) ? PendingApothecaryDTO::fromArray(Raw::map($data, 'pendingApothecary')) : null,
+            pendingGrab: isset($data['pendingGrab']) ? PendingGrabDTO::fromArray(Raw::map($data, 'pendingGrab')) : null,
+            pendingStandFirm: isset($data['pendingStandFirm']) ? PendingStandFirmDTO::fromArray(Raw::map($data, 'pendingStandFirm')) : null,
+            pendingDivingCatch: isset($data['pendingDivingCatch']) ? PendingDivingCatchDTO::fromArray(Raw::map($data, 'pendingDivingCatch')) : null,
+            pendingBombRethrow: isset($data['pendingBombRethrow']) ? PendingBombRethrowDTO::fromArray(Raw::map($data, 'pendingBombRethrow')) : null,
+            pendingReferee: isset($data['pendingReferee']) ? PendingRefereeDTO::fromArray(Raw::map($data, 'pendingReferee')) : null,
+            pendingBlockDie: isset($data['pendingBlockDie']) ? PendingBlockDieDTO::fromArray(Raw::map($data, 'pendingBlockDie')) : null,
+            pendingJuggernaut: isset($data['pendingJuggernaut']) ? PendingJuggernautDTO::fromArray(Raw::map($data, 'pendingJuggernaut')) : null,
+            pendingPilingOn: isset($data['pendingPilingOn']) ? PendingPilingOnDTO::fromArray(Raw::map($data, 'pendingPilingOn')) : null,
+            pendingWrestle: isset($data['pendingWrestle']) ? PendingWrestleDTO::fromArray(Raw::map($data, 'pendingWrestle')) : null,
+            pendingSideStep: isset($data['pendingSideStep']) ? PendingSideStepDTO::fromArray(Raw::map($data, 'pendingSideStep')) : null,
         );
     }
 }

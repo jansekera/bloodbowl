@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\AI\AICoachInterface;
 use App\DTO\ActionResult;
 use App\DTO\GameState;
@@ -122,7 +123,7 @@ final class BombaKamHoditTest extends TestCase
     public function testOtazkaPrezijeUlozeniStavu(): void
     {
         $q = $this->hod($this->scena(), $this->resolver([6, 6]))->getNewState();
-        $ulozeny = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true));
+        $ulozeny = GameState::fromArray(Raw::toMap(json_decode((string) json_encode($q->toArray()), true), 'stav z JSONu'));
 
         self::assertSame(12, $ulozeny->getPendingBombRethrow()?->getPlayerId());
         $po = $this->resolver([6])->resolve($ulozeny, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 14, 'targetY' => 7]);

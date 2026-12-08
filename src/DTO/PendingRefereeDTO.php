@@ -84,7 +84,7 @@ final class PendingRefereeDTO
             (bool) $data['foul'],
             (bool) $data['canBribe'],
             (bool) $data['canArgue'],
-            isset($data['replay']) ? ReplayContext::fromArray((array) $data['replay']) : null,
+            isset($data['replay']) ? ReplayContext::fromArray(Raw::map($data, 'replay')) : null,
             array_values(array_map('intval', (array) ($data['queue'] ?? []))),
         );
     }

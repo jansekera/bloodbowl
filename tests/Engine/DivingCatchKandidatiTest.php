@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\ValueObject\Raw;
 use App\DTO\ReplayAnswers;
 use App\Engine\Coach;
 use App\DTO\ActionResult;
@@ -249,7 +250,7 @@ final class DivingCatchKandidatiTest extends TestCase
     public function testOtazkaSKandidatyPrezijeUlozeniStavu(): void
     {
         $q = $this->prihraj($this->dvaDomaci(), [TeamSide::HOME], [true])->getNewState();
-        $ulozena = GameState::fromArray(json_decode((string) json_encode($q->toArray()), true))->getPendingDivingCatch();
+        $ulozena = GameState::fromArray(Raw::toMap(json_decode((string) json_encode($q->toArray()), true), 'stav z JSONu'))->getPendingDivingCatch();
 
         self::assertNotNull($ulozena);
         self::assertSame(1, $ulozena->getOtherCandidates());
