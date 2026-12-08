@@ -28,12 +28,8 @@ final class HypnoticGazeHandler implements ActionHandlerInterface
         $gazerId = Raw::int($params, 'playerId');
         $targetId = Raw::int($params, 'targetId');
 
-        $gazer = $state->getPlayer($gazerId);
-        $target = $state->getPlayer($targetId);
-
-        if ($gazer === null || $target === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $gazer = $state->actionPlayer($gazerId);
+        $target = $state->actionPlayer($targetId);
         if ($gazer->hasSkill(SkillName::HypnoticGaze) === false) {
             throw new \InvalidArgumentException('Player must have Hypnotic Gaze skill');
         }

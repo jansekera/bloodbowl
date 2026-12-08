@@ -410,18 +410,10 @@ final class GreedyAICoach implements AICoachInterface
             return null;
         }
 
-        $enemies = $state->getPlayersOnPitch($side->opponent());
         $bestScore = -1;
         $bestTargetId = null;
 
-        foreach ($enemies as $enemy) {
-            $enemyPos = $enemy->getPosition();
-            if ($enemyPos === null || $player->getPosition()->distanceTo($enemyPos) !== 1) {
-                continue;
-            }
-            if ($enemy->getState()->canAct() === false) {
-                continue;
-            }
+        foreach (self::adjacentActiveEnemies($state, $player, $side) as $enemy) {
 
             $dice = CoachHeuristics::kostkyBloku($this->strCalc, $state, $player, $enemy)['signed'];
             $score = match (true) {
@@ -832,19 +824,11 @@ final class GreedyAICoach implements AICoachInterface
             return null;
         }
 
-        $enemies = $state->getPlayersOnPitch($side->opponent());
         $ball = $state->getBall();
 
         // Collect adjacent standing enemies with their individual scores
         $adjacentTargets = [];
-        foreach ($enemies as $enemy) {
-            $enemyPos = $enemy->getPosition();
-            if ($enemyPos === null || $player->getPosition()->distanceTo($enemyPos) !== 1) {
-                continue;
-            }
-            if ($enemy->getState()->canAct() === false) {
-                continue;
-            }
+        foreach (self::adjacentActiveEnemies($state, $player, $side) as $enemy) {
 
             // Each defender gets +2 ST in Multiple Block
             $dice = CoachHeuristics::kostkyBloku($this->strCalc, $state, $player, $enemy, 2)['signed'];
@@ -880,5 +864,24 @@ final class GreedyAICoach implements AICoachInterface
             ],
             'score' => $combinedScore,
         ];
+    }
+
+    /**
+     * Soupeři vedle hráče, kteří můžou jednat (cíle bloku). R37: dřív stejná smyčka u bloku i vícenásobného bloku.
+     *
+     * @return list<MatchPlayerDTO>
+     */
+    private static function adjacentActiveEnemies(GameState $state, MatchPlayerDTO $player, TeamSide $side): array
+    {
+        $pos = $player->getPosition();
+        $out = [];
+        foreach ($state->getPlayersOnPitch($side->opponent()) as $enemy) {
+            $enemyPos = $enemy->getPosition();
+            if ($pos !== null && $enemyPos !== null && $pos->distanceTo($enemyPos) === 1 && $enemy->getState()->canAct() === true) {
+                $out[] = $enemy;
+            }
+        }
+
+        return $out;
     }
 }

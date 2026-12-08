@@ -51,15 +51,17 @@ function init(): void {
         scoreBoard.update(gameState);
     });
 
+    // R37 (8.12.2026): pole pod myší — jednou pro pohyb i klik (dřív dvě kopie přepočtu)
+    const gridAt = (e: MouseEvent) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+        return renderer.geometry.pixelToGrid(px, py);
+    };
+
     // Mouse move: hover tooltip + cell highlight
     canvas.addEventListener('mousemove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        const gridPos = renderer.geometry.pixelToGrid(px, py);
+        const gridPos = gridAt(e);
         stateManager.setHoveredCell(gridPos);
 
         if (gridPos) {
@@ -81,13 +83,7 @@ function init(): void {
 
     // Click: select/deselect player
     canvas.addEventListener('click', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        const gridPos = renderer.geometry.pixelToGrid(px, py);
+        const gridPos = gridAt(e);
         if (!gridPos) return;
 
         const selection = stateManager.getSelection();

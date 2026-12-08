@@ -381,4 +381,29 @@ final class FeatureExtractorTest extends TestCase
             self::assertEqualsWithDelta(0.0, $features[$i], 0.001, "Feature $i should be 0 with no skills");
         }
     }
+
+    // R37 (8.12.2026): asistence ve příznaku [65] favorable_blocks — Guard (ř. 8158-8161) asistuje i markovaný.
+    //   Útočník ST3 (5,5) na obránce ST3 (6,5); pomocník (6,4) vedle obránce, markovaný soupeřem (7,3).
+    //   S Guard: 3 + 1 > 3 ⇒ výhodný blok; bez Guard asistence chybí ⇒ 3 = 3.
+    public function testAMarkedHelperWithGuardStillAssists(): void
+    {
+        self::assertGreaterThan(0.0, self::guardBoard([SkillName::Guard])[65], 'Guard asistuje i v zóně');
+        self::assertEquals(0, self::guardBoard([])[65], 'pozitivní kontrola: bez Guard markovaný pomocník neasistuje');
+    }
+
+    /**
+     * @param list<SkillName> $helperSkills
+     * @return list<float|int>
+     */
+    private static function guardBoard(array $helperSkills): array
+    {
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 3, id: 1)
+            ->addPlayer(TeamSide::HOME, 6, 4, strength: 3, skills: $helperSkills, id: 2)
+            ->addPlayer(TeamSide::AWAY, 6, 5, strength: 3, id: 12)
+            ->addPlayer(TeamSide::AWAY, 7, 3, strength: 3, id: 13)
+            ->withBallOffPitch()->build();
+
+        return FeatureExtractor::extract($s, TeamSide::HOME);
+    }
 }

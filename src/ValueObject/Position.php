@@ -93,4 +93,16 @@ final class Position
     {
         return "({$this->x},{$this->y})";
     }
+
+    /** Sousední pole o krok blíž k `$to` (diagonála dovolena); null = už tam stojí. R37: dřív dvě kopie v resolverech. */
+    public function stepToward(self $to): ?self
+    {
+        $sx = $to->x <=> $this->x;
+        $sy = $to->y <=> $this->y;
+        if ($sx === 0 && $sy === 0) {
+            return null;
+        }
+
+        return new self($this->x + $sx, $this->y + $sy);
+    }
 }

@@ -29,21 +29,8 @@ final class TacklezoneCalculator
         ?int $exceptPlayerId = null,
     ): int {
         $count = 0;
-        $enemySide = $friendlySide->opponent();
-
-        foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-            if ($exceptPlayerId !== null && $enemy->getId() === $exceptPlayerId) {
-                continue;
-            }
-            if ($enemy->getState()->exertsTacklezone() === false) {
-                continue;
-            }
-            if ($enemy->hasLostTacklezones() === true) {
-                continue;
-            }
-
-            $enemyPos = $enemy->getPosition();
-            if ($enemyPos !== null && $position->distanceTo($enemyPos) === 1) {
+        foreach ($this->getMarkingPlayers($state, $position, $friendlySide) as $enemy) {
+            if ($enemy->getId() !== $exceptPlayerId) {
                 $count++;
             }
         }
@@ -152,30 +139,17 @@ final class TacklezoneCalculator
 
         // Prehensile Tail: +1 for each enemy with the skill at the source position
         if ($source !== null) {
-            $enemySide = $player->getTeamSide()->opponent();
-            foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-                if ($enemy->hasSkill(SkillName::PrehensileTail) === false) {
-                    continue;
-                }
-                if ($enemy->hasLostTacklezones() || $enemy->getState()->exertsTacklezone() === false) {
-                    continue;
-                }
-                $enemyPos = $enemy->getPosition();
-                if ($enemyPos !== null && $source->distanceTo($enemyPos) === 1) {
+            // R37: hráči se zónou na opouštěném poli — jedna podmínka (getMarkingPlayers), dřív čtyři kopie
+            $markers = $this->getMarkingPlayers($state, $source, $player->getTeamSide());
+            foreach ($markers as $enemy) {
+                if ($enemy->hasSkill(SkillName::PrehensileTail) === true) {
                     $target++;
                 }
             }
 
             // Diving Tackle: +2 from one adjacent enemy at source with the skill
-            foreach ($state->getPlayersOnPitch($enemySide) as $enemy) {
-                if ($enemy->hasSkill(SkillName::DivingTackle) === false) {
-                    continue;
-                }
-                if ($enemy->hasLostTacklezones() || $enemy->getState()->exertsTacklezone() === false) {
-                    continue;
-                }
-                $enemyPos = $enemy->getPosition();
-                if ($enemyPos !== null && $source->distanceTo($enemyPos) === 1) {
+            foreach ($markers as $enemy) {
+                if ($enemy->hasSkill(SkillName::DivingTackle) === true) {
                     $target += 2;
                     break; // only one DT per dodge
                 }

@@ -156,10 +156,7 @@ final class ActionResolver
     private function resolveStandPat(GameState $state, array $params): ActionResult
     {
         $playerId = Raw::intOr($params, 'playerId', 0);
-        $player = $state->getPlayer($playerId);
-        if ($player === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $player = $state->actionPlayer($playerId);
 
         $newState = $state->withPlayer(
             $player->withHasActed(true)->withHasMoved(true),

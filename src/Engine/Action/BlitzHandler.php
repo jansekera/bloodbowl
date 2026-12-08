@@ -38,10 +38,7 @@ final class BlitzHandler implements ActionHandlerInterface
         //   move“ -- cil se pri ohlaseni nerika, hrac pak chodi kamkoli (MOVE) a ranu da, kdy chce
         //   (BLITZ s cilem). Kontrola pred akci (Wild Animal s +2) uz probehla v `ActionResolver`.
         if (isset($params['targetId']) === false) {
-            $side = $state->getPlayer($attackerId)?->getTeamSide();
-            if ($side === null) {
-                throw new \InvalidArgumentException('Player not found');
-            }
+            $side = $state->actionPlayer($attackerId)->getTeamSide();
             $state = $state->withTeamState($side, $state->getTeamState($side)->withBlitzUsed())
                 ->withDeclaredBlitzer($attackerId);
 
@@ -49,12 +46,8 @@ final class BlitzHandler implements ActionHandlerInterface
         }
         $targetId = Raw::int($params, 'targetId');
 
-        $attacker = $state->getPlayer($attackerId);
-        $defender = $state->getPlayer($targetId);
-
-        if ($attacker === null || $defender === null) {
-            throw new \InvalidArgumentException('Player not found');
-        }
+        $attacker = $state->actionPlayer($attackerId);
+        $defender = $state->actionPlayer($targetId);
 
         $attackerPos = $attacker->getPosition();
         $defenderPos = $defender->getPosition();

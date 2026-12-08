@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\DTO\MatchPlayerDTO;
+use App\ValueObject\Position;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -110,47 +112,11 @@ final class FeatureExtractor
         }
 
         if ($myStandingOnPitch !== []) {
-            $sumX = 0.0;
-            $sumStr = 0.0;
-            $sumArmour = 0.0;
-            $sumAgility = 0.0;
-            foreach ($myStandingOnPitch as $p) {
-                $pos = $p->getPosition();
-                if ($pos === null) {
-                    continue;
-                }
-                $sumX += self::normalizeX($pos->getX(), $perspective);
-                $sumStr += $p->getStats()->getStrength();
-                $sumArmour += $p->getStats()->getArmour();
-                $sumAgility += $p->getStats()->getAgility();
-            }
-            $count = count($myStandingOnPitch);
-            $myAvgX = ($sumX / $count) / 26.0;
-            $myAvgStr = ($sumStr / $count) / 5.0;
-            $myAvgArmour = ($sumArmour / $count) / 10.0;
-            $myAvgAgility = ($sumAgility / $count) / 5.0;
+            [$myAvgX, $myAvgStr, $myAvgArmour, $myAvgAgility] = self::averages($myStandingOnPitch, $perspective);
         }
 
         if ($oppStandingOnPitch !== []) {
-            $sumX = 0.0;
-            $sumStr = 0.0;
-            $sumArmour = 0.0;
-            $sumAgility = 0.0;
-            foreach ($oppStandingOnPitch as $p) {
-                $pos = $p->getPosition();
-                if ($pos === null) {
-                    continue;
-                }
-                $sumX += self::normalizeX($pos->getX(), $perspective);
-                $sumStr += $p->getStats()->getStrength();
-                $sumArmour += $p->getStats()->getArmour();
-                $sumAgility += $p->getStats()->getAgility();
-            }
-            $count = count($oppStandingOnPitch);
-            $oppAvgX = ($sumX / $count) / 26.0;
-            $oppAvgStr = ($sumStr / $count) / 5.0;
-            $oppAvgArmour = ($sumArmour / $count) / 10.0;
-            $oppAvgAgility = ($sumAgility / $count) / 5.0;
+            [$oppAvgX, $oppAvgStr, $oppAvgArmour, $oppAvgAgility] = self::averages($oppStandingOnPitch, $perspective);
         }
 
         // Cage count: my players adjacent to my ball carrier
@@ -246,16 +212,7 @@ final class FeatureExtractor
         if ($iHaveBall > 0 && $ball->getCarrierId() !== null) {
             $carrier = $state->getPlayer($ball->getCarrierId());
             if ($carrier !== null && $carrier->getPosition() !== null) {
-                $cPos = $carrier->getPosition();
-                foreach ($oppStandingOnPitch as $opp_p) {
-                    $oppPos = $opp_p->getPosition();
-                    if ($oppPos === null) {
-                        continue;
-                    }
-                    if (max(abs($oppPos->getX() - $cPos->getX()), abs($oppPos->getY() - $cPos->getY())) === 1) {
-                        $carrierTzCount += 1.0;
-                    }
-                }
+                $carrierTzCount = (float) self::adjacentCount($oppStandingOnPitch, $carrier->getPosition());
             }
         }
 
@@ -284,40 +241,8 @@ final class FeatureExtractor
         }
 
         // Engaged fractions: standing players in opponent TZ (Chebyshev dist=1)
-        $myEngaged = 0;
-        foreach ($myStandingOnPitch as $p) {
-            $pPos = $p->getPosition();
-            if ($pPos === null) {
-                continue;
-            }
-            foreach ($oppStandingOnPitch as $opp_p) {
-                $oppPos = $opp_p->getPosition();
-                if ($oppPos === null) {
-                    continue;
-                }
-                if (max(abs($oppPos->getX() - $pPos->getX()), abs($oppPos->getY() - $pPos->getY())) === 1) {
-                    $myEngaged++;
-                    break;
-                }
-            }
-        }
-        $oppEngaged = 0;
-        foreach ($oppStandingOnPitch as $opp_p) {
-            $oppPos = $opp_p->getPosition();
-            if ($oppPos === null) {
-                continue;
-            }
-            foreach ($myStandingOnPitch as $p) {
-                $pPos = $p->getPosition();
-                if ($pPos === null) {
-                    continue;
-                }
-                if (max(abs($pPos->getX() - $oppPos->getX()), abs($pPos->getY() - $oppPos->getY())) === 1) {
-                    $oppEngaged++;
-                    break;
-                }
-            }
-        }
+        $myEngaged = self::engagedCount($myStandingOnPitch, $oppStandingOnPitch);
+        $oppEngaged = self::engagedCount($oppStandingOnPitch, $myStandingOnPitch);
         $myEngagedFraction = $myStandingOnPitch !== [] ? $myEngaged / count($myStandingOnPitch) : 0.0;
         $oppEngagedFraction = $oppStandingOnPitch !== [] ? $oppEngaged / count($oppStandingOnPitch) : 0.0;
 
@@ -392,21 +317,7 @@ final class FeatureExtractor
         if ($iHaveBall > 0 && $ball->getCarrierId() !== null) {
             $carrier = $state->getPlayer($ball->getCarrierId());
             if ($carrier !== null && $carrier->getPosition() !== null) {
-                $cx = $carrier->getPosition()->getX();
-                $cy = $carrier->getPosition()->getY();
-                $diags = [[$cx - 1,$cy - 1], [$cx + 1,$cy - 1], [$cx - 1,$cy + 1], [$cx + 1,$cy + 1]];
-                foreach ($diags as [$dx, $dy]) {
-                    if ($dx < 0 || $dx > 25 || $dy < 0 || $dy > 14) {
-                        continue;
-                    }
-                    foreach ($myStandingOnPitch as $p) {
-                        $pPos = $p->getPosition();
-                        if ($pPos !== null && $pPos->getX() === $dx && $pPos->getY() === $dy) {
-                            $cageDiagonal++;
-                            break;
-                        }
-                    }
-                }
+                $cageDiagonal = self::cageDiagonals($myStandingOnPitch, $carrier->getPosition());
             }
         }
 
@@ -421,21 +332,7 @@ final class FeatureExtractor
         if ($oppHasBall > 0 && $ball->getCarrierId() !== null) {
             $carrier = $state->getPlayer($ball->getCarrierId());
             if ($carrier !== null && $carrier->getPosition() !== null) {
-                $cx = $carrier->getPosition()->getX();
-                $cy = $carrier->getPosition()->getY();
-                $diags = [[$cx - 1,$cy - 1], [$cx + 1,$cy - 1], [$cx - 1,$cy + 1], [$cx + 1,$cy + 1]];
-                foreach ($diags as [$dx, $dy]) {
-                    if ($dx < 0 || $dx > 25 || $dy < 0 || $dy > 14) {
-                        continue;
-                    }
-                    foreach ($oppStandingOnPitch as $p) {
-                        $pPos = $p->getPosition();
-                        if ($pPos !== null && $pPos->getX() === $dx && $pPos->getY() === $dy) {
-                            $oppCageDiagonal++;
-                            break;
-                        }
-                    }
-                }
+                $oppCageDiagonal = self::cageDiagonals($oppStandingOnPitch, $carrier->getPosition());
             }
         }
 
@@ -484,20 +381,11 @@ final class FeatureExtractor
                 continue;
             }
             $myFrenzyCount++;
-            $adjOpp = 0;
             $pPos = $p->getPosition();
             if ($pPos === null) {
                 continue;
             }
-            foreach ($oppStandingOnPitch as $opp_p) {
-                $oppPos = $opp_p->getPosition();
-                if ($oppPos === null) {
-                    continue;
-                }
-                if (max(abs($oppPos->getX() - $pPos->getX()), abs($oppPos->getY() - $pPos->getY())) === 1) {
-                    $adjOpp++;
-                }
-            }
+            $adjOpp = self::adjacentCount($oppStandingOnPitch, $pPos);
             if ($adjOpp >= 2) {
                 $frenzyTraps++;
             }
@@ -591,69 +479,8 @@ final class FeatureExtractor
                     continue;
                 }
                 // Simplified: count my adjacent (excl attacker) - opp adjacent (excl defender)
-                $myAssist = 0;
-                $oppAssist = 0;
-                foreach ($myStandingOnPitch as $helper) {
-                    if ($helper->getId() === $p->getId()) {
-                        continue;
-                    }
-                    $hPos = $helper->getPosition();
-                    if ($hPos === null) {
-                        continue;
-                    }
-                    if (max(abs($hPos->getX() - $oppPos->getX()), abs($hPos->getY() - $oppPos->getY())) === 1) {
-                        // Check if helper is free from enemy TZ (excluding defender)
-                        $helperInOppTz = false;
-                        foreach ($oppStandingOnPitch as $check) {
-                            if ($check->getId() === $opp_p->getId()) {
-                                continue;
-                            }
-                            $cPos2 = $check->getPosition();
-                            if ($cPos2 === null) {
-                                continue;
-                            }
-                            if (max(abs($cPos2->getX() - $hPos->getX()), abs($cPos2->getY() - $hPos->getY())) === 1) {
-                                if ($helper->hasSkill(SkillName::Guard) === false) {
-                                    $helperInOppTz = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if ($helperInOppTz === false) {
-                            $myAssist++;
-                        }
-                    }
-                }
-                foreach ($oppStandingOnPitch as $helper) {
-                    if ($helper->getId() === $opp_p->getId()) {
-                        continue;
-                    }
-                    $hPos = $helper->getPosition();
-                    if ($hPos === null) {
-                        continue;
-                    }
-                    if (max(abs($hPos->getX() - $pPos->getX()), abs($hPos->getY() - $pPos->getY())) === 1) {
-                        $helperInMyTz = false;
-                        foreach ($myStandingOnPitch as $check) {
-                            if ($check->getId() === $p->getId()) {
-                                continue;
-                            }
-                            $cPos2 = $check->getPosition();
-                            if ($cPos2 === null) {
-                                continue;
-                            }
-                            if (max(abs($cPos2->getX() - $hPos->getX()), abs($cPos2->getY() - $hPos->getY())) === 1) {
-                                if ($helper->hasSkill(SkillName::Guard) === false) {
-                                    $helperInMyTz = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if ($helperInMyTz === false) {
-                            $oppAssist++;
-                        }
-                    }
-                }
+                $myAssist = self::assists($myStandingOnPitch, $p->getId(), $oppPos, $oppStandingOnPitch, $opp_p->getId());
+                $oppAssist = self::assists($oppStandingOnPitch, $opp_p->getId(), $pPos, $myStandingOnPitch, $p->getId());
                 $attST = $p->getStats()->getStrength() + $myAssist;
                 $defST = $opp_p->getStats()->getStrength() + $oppAssist;
                 if ($attST > $defST) {
@@ -705,32 +532,9 @@ final class FeatureExtractor
         $pickupClear = 0.0;        // [72] loose ball is uncontested (clean pickup)
         if ($ballOnGround > 0 && $ball->isOnPitch() && $ball->getPosition() !== null) {
             $bPos = $ball->getPosition();
-            $myClosest = 99;
-            $oppClosest = 99;
-            $tzOnBall = 0;
-            foreach ($myStandingOnPitch as $p) {
-                $pPos = $p->getPosition();
-                if ($pPos === null) {
-                    continue;
-                }
-                $d = max(abs($pPos->getX() - $bPos->getX()), abs($pPos->getY() - $bPos->getY()));
-                if ($d < $myClosest) {
-                    $myClosest = $d;
-                }
-            }
-            foreach ($oppStandingOnPitch as $p) {
-                $pPos = $p->getPosition();
-                if ($pPos === null) {
-                    continue;
-                }
-                $d = max(abs($pPos->getX() - $bPos->getX()), abs($pPos->getY() - $bPos->getY()));
-                if ($d < $oppClosest) {
-                    $oppClosest = $d;
-                }
-                if ($d === 1) {
-                    $tzOnBall++;
-                }
-            }
+            $myClosest = self::closest($myStandingOnPitch, $bPos);
+            $oppClosest = self::closest($oppStandingOnPitch, $bPos);
+            $tzOnBall = self::adjacentCount($oppStandingOnPitch, $bPos);
             $looseBallProx = self::clamp(($oppClosest - $myClosest + 5) / 10.0, 0.0, 1.0);
             // [70] field position of the scoring chance (0 = ball on my target endzone)
             $looseBallDistToTd = self::clamp(
@@ -921,5 +725,144 @@ final class FeatureExtractor
     private static function clamp(float $value, float $min, float $max): float
     {
         return max($min, min($max, $value));
+    }
+
+    // ---- R37 (8.12.2026, duplicity): sdílené počty — stejné pořadí operací jako dřívější smyčky (příznaky bit po bitu) ----
+
+    private static function chebyshev(Position $a, Position $b): int
+    {
+        return max(abs($a->getX() - $b->getX()), abs($a->getY() - $b->getY()));
+    }
+
+    /**
+     * Kolik hráčů stojí vedle pole (Čebyšev 1), bez hráče `$exceptId`.
+     *
+     * @param list<MatchPlayerDTO> $players
+     */
+    private static function adjacentCount(array $players, Position $pos, ?int $exceptId = null): int
+    {
+        $n = 0;
+        foreach ($players as $q) {
+            $qPos = $q->getPosition();
+            if ($qPos !== null && $q->getId() !== $exceptId && self::chebyshev($qPos, $pos) === 1) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Kolik hráčů z `$players` má vedle sebe aspoň jednoho z `$others`.
+     *
+     * @param list<MatchPlayerDTO> $players
+     * @param list<MatchPlayerDTO> $others
+     */
+    private static function engagedCount(array $players, array $others): int
+    {
+        $n = 0;
+        foreach ($players as $p) {
+            $pPos = $p->getPosition();
+            if ($pPos !== null && self::adjacentCount($others, $pPos) > 0) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Vzdálenost (Čebyšev) nejbližšího hráče k poli; nikdo na hřišti ⇒ 99.
+     *
+     * @param list<MatchPlayerDTO> $players
+     */
+    private static function closest(array $players, Position $pos): int
+    {
+        $best = 99;
+        foreach ($players as $p) {
+            $pPos = $p->getPosition();
+            if ($pPos !== null) {
+                $best = min($best, self::chebyshev($pPos, $pos));
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Obsazené diagonální rohy klece kolem nosiče (rohy mimo hřiště se nepočítají).
+     *
+     * @param list<MatchPlayerDTO> $players
+     */
+    private static function cageDiagonals(array $players, Position $carrier): int
+    {
+        $n = 0;
+        foreach ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as [$dx, $dy]) {
+            $x = $carrier->getX() + $dx;
+            $y = $carrier->getY() + $dy;
+            if ($x < 0 || $x > 25 || $y < 0 || $y > 14) {
+                continue;
+            }
+            foreach ($players as $p) {
+                $pPos = $p->getPosition();
+                if ($pPos !== null && $pPos->getX() === $x && $pPos->getY() === $y) {
+                    $n++;
+                    break;
+                }
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Asistence k bloku: hráč z `$helpers` (kromě `$exceptHelperId`) vedle `$target`, kterého nikdo z `$markers`
+     * (kromě `$exceptMarkerId`) nemarkuje — Guard asistuje i markovaný.
+     *
+     * @param list<MatchPlayerDTO> $helpers
+     * @param list<MatchPlayerDTO> $markers
+     */
+    private static function assists(array $helpers, int $exceptHelperId, Position $target, array $markers, int $exceptMarkerId): int
+    {
+        $n = 0;
+        foreach ($helpers as $helper) {
+            $hPos = $helper->getPosition();
+            if ($helper->getId() === $exceptHelperId || $hPos === null || self::chebyshev($hPos, $target) !== 1) {
+                continue;
+            }
+            if ($helper->hasSkill(SkillName::Guard) === true || self::adjacentCount($markers, $hPos, $exceptMarkerId) === 0) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Průměrná poloha (normovaná pro `$perspective`), síla, zbroj a obratnost; hráči bez pole se nesčítají, dělí se
+     * počtem všech (jako dřív).
+     *
+     * @param list<MatchPlayerDTO> $players
+     * @return array{float, float, float, float}
+     */
+    private static function averages(array $players, TeamSide $perspective): array
+    {
+        $sumX = 0.0;
+        $sumStr = 0.0;
+        $sumArmour = 0.0;
+        $sumAgility = 0.0;
+        foreach ($players as $p) {
+            $pos = $p->getPosition();
+            if ($pos === null) {
+                continue;
+            }
+            $sumX += self::normalizeX($pos->getX(), $perspective);
+            $sumStr += $p->getStats()->getStrength();
+            $sumArmour += $p->getStats()->getArmour();
+            $sumAgility += $p->getStats()->getAgility();
+        }
+        $count = count($players);
+
+        return [($sumX / $count) / 26.0, ($sumStr / $count) / 5.0, ($sumArmour / $count) / 10.0, ($sumAgility / $count) / 5.0];
     }
 }

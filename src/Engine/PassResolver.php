@@ -164,15 +164,9 @@ final class PassResolver
         // Kam míč dopadne: přesná přihrávka na cílové pole, nepřesná se třikrát rozptýlí (ř. 735-740).
         $landingPos = $target;
         if ($accurate === false) {
-            [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
-            if ($landingPos->isOnPitch() === false) {
-                $state = $state->withBall(BallState::onGround($lastOnPitch));
-                $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
-                $events = array_merge($events, $throwInResult['events']);
-                $state = $throwInResult['state'];
-            }
+            ['state' => $state, 'events' => $events, 'landing' => $landingPos] = $this->scatterFrom($state, $target, $events);
         }
-        if ($landingPos->isOnPitch() === true) {
+        if ($landingPos !== null) {
             $landingResult = $this->ballResolver->resolveLanding($state, $landingPos, accuratePass: $accurate, rerollSide: $activeSide);
             $events = array_merge($events, $landingResult['events']);
             $state = $landingResult['state'];
@@ -456,14 +450,9 @@ final class PassResolver
         $events[] = GameEvent::passAttempt($thrower->getId(), (string) $from, (string) $target, 'hail_mary', 2, $roll, 'inaccurate');
 
         // Always inaccurate: scatter 3 times from target
-        [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
+        ['state' => $state, 'events' => $events, 'landing' => $landingPos] = $this->scatterFrom($state, $target, $events);
 
-        if ($landingPos->isOnPitch() === false) {
-            $state = $state->withBall(BallState::onGround($lastOnPitch));
-            $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
-            $events = array_merge($events, $throwInResult['events']);
-            $state = $throwInResult['state'];
-        } else {
+        if ($landingPos !== null) {
             $landingResult = $this->ballResolver->resolveLanding($state, $landingPos, rerollSide: $activeSide);
             $events = array_merge($events, $landingResult['events']);
             $state = $landingResult['state'];
@@ -521,11 +510,9 @@ final class PassResolver
 
         $landingPos = $target;
         if ($accurate === false) {
-            [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
-            if ($landingPos->isOnPitch() === false) {
-                $state = $state->withBall(BallState::onGround($lastOnPitch));
-                $throwInResult = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
-                return ['state' => $throwInResult['state'], 'events' => array_merge($events, $throwInResult['events'])];
+            ['state' => $state, 'events' => $events, 'landing' => $landingPos] = $this->scatterFrom($state, $target, $events);
+            if ($landingPos === null) {
+                return ['state' => $state, 'events' => $events];
             }
         }
 
@@ -538,6 +525,25 @@ final class PassResolver
         //   bez Diving Catch.
         $landingResult = $this->ballResolver->resolveLanding($state, $landingPos, accuratePass: $accurate, rerollSide: $state->getActiveTeam());
         return ['state' => $landingResult['state'], 'events' => array_merge($events, $landingResult['events'])];
+    }
+
+    /**
+     * Nepřesná přihrávka: trojí rozptyl od cíle; míč mimo hřiště ⇒ vhazování (ř. 735-740) a `landing` null.
+     * R37 (8.12.2026): dřív třikrát (přihrávka, Hail Mary, Dump-Off).
+     *
+     * @param list<GameEvent> $events
+     * @return array{state: GameState, events: list<GameEvent>, landing: ?Position}
+     */
+    private function scatterFrom(GameState $state, Position $target, array $events): array
+    {
+        [$landingPos, $lastOnPitch] = $this->scatterMissedPass($target);
+        if ($landingPos->isOnPitch() === true) {
+            return ['state' => $state, 'events' => $events, 'landing' => $landingPos];
+        }
+        $state = $state->withBall(BallState::onGround($lastOnPitch));
+        $throwIn = $this->ballResolver->resolveThrowIn($state, $lastOnPitch, $landingPos);
+
+        return ['state' => $throwIn['state'], 'events' => array_merge($events, $throwIn['events']), 'landing' => null];
     }
 
     /**
@@ -609,7 +615,7 @@ final class PassResolver
         assert($pos !== null); // bestPlayer was selected from loop that skips null positions
         $currentPos = $pos;
         for ($step = 0; $step < 3; $step++) {
-            $nextPos = $this->stepToward($currentPos, $target);
+            $nextPos = $currentPos->stepToward($target);
             if ($nextPos === null || $nextPos->equals($currentPos)) {
                 break;
             }
@@ -632,20 +638,6 @@ final class PassResolver
         return ['state' => $state, 'events' => $events];
     }
 
-    private function stepToward(Position $from, Position $to): ?Position
-    {
-        $dx = $to->getX() - $from->getX();
-        $dy = $to->getY() - $from->getY();
-
-        $sx = $dx === 0 ? 0 : ($dx > 0 ? 1 : -1);
-        $sy = $dy === 0 ? 0 : ($dy > 0 ? 1 : -1);
-
-        if ($sx === 0 && $sy === 0) {
-            return null;
-        }
-
-        return new Position($from->getX() + $sx, $from->getY() + $sy);
-    }
 
     private function isDifferentRace(MatchPlayerDTO $a, MatchPlayerDTO $b): bool
     {

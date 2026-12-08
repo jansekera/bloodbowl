@@ -614,31 +614,26 @@ export class PitchRenderer {
 
     /** Draw hand-off target highlights */
     drawHandoffTargets(targets: HandOffTarget[]): void {
-        const { ctx, geometry: g } = this;
-        for (const t of targets) {
-            const { px, py } = g.gridToTopLeft({ x: t.x, y: t.y });
-            ctx.fillStyle = 'rgba(100, 255, 200, 0.25)';
-            ctx.fillRect(px + 1, py + 1, g.cellSize - 2, g.cellSize - 2);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-            ctx.font = `${Math.round(g.cellSize * 0.25)}px system-ui, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText('HO', px + g.cellSize / 2, py + g.cellSize - 1);
-        }
+        this.drawLabeledTargets(targets, 'rgba(100, 255, 200, 0.25)', 'HO');
     }
 
     /** Draw foul target highlights */
     drawFoulTargets(targets: FoulTarget[]): void {
+        this.drawLabeledTargets(targets, 'rgba(180, 50, 180, 0.25)', 'F');
+    }
+
+    /** Zvýrazněná pole cílů s popiskem dole (R37: dřív stejný kód pro předávku i faul) */
+    private drawLabeledTargets(targets: { x: number; y: number }[], fill: string, label: string): void {
         const { ctx, geometry: g } = this;
         for (const t of targets) {
             const { px, py } = g.gridToTopLeft({ x: t.x, y: t.y });
-            ctx.fillStyle = 'rgba(180, 50, 180, 0.25)';
+            ctx.fillStyle = fill;
             ctx.fillRect(px + 1, py + 1, g.cellSize - 2, g.cellSize - 2);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
             ctx.font = `${Math.round(g.cellSize * 0.25)}px system-ui, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText('F', px + g.cellSize / 2, py + g.cellSize - 1);
+            ctx.fillText(label, px + g.cellSize / 2, py + g.cellSize - 1);
         }
     }
 
