@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\ActionResult;
+use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
@@ -76,5 +77,76 @@ final class FrenzySecondBlockTriggerTest extends TestCase
 
         self::assertContains('frenzy', $this->typy($r));
         self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
+    }
+
+    // === P339 (9.12.2026): druhá rána v blitzu a nabídka Pro ===
+
+    /**
+     * Útočník HOME (5,7) Block + Frenzy, obránce AWAY (6,7); `$pohyb` = zbývající pohyb útočníka.
+     *
+     * @param list<SkillName> $navic
+     */
+    private function stav(int $pohyb = 6, array $navic = []): GameState
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Block, SkillName::Frenzy, ...$navic], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->withBallOffPitch()
+            ->withNoRerolls()
+            ->build();
+
+        return $s->withPlayer($s->requirePlayer(1)->withMovementRemaining($pohyb));
+    }
+
+    /** Každá rána v blitzu stojí pole (P82, C++ `block_handler.cpp`), i druhá rána Frenzy; follow-up je zdarma. */
+    public function testDruhaRanaVBlitzuStojiPole(): void
+    {
+        $r = (new ActionResolver(new FixedDiceRoller([3, 6, 1, 1])))->resolve($this->stav(), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertContains('frenzy', $this->typy($r));
+        self::assertSame(4, $r->getNewState()->requirePlayer(1)->getMovementRemaining(), '6 − 1 − 1');
+    }
+
+    /** Mimo blitz rána pole nestojí — ani druhá rána Frenzy. */
+    public function testDruhaRanaMimoBlitzPoleNestoji(): void
+    {
+        $r = (new ActionResolver(new FixedDiceRoller([3, 6, 1, 1])))->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertContains('frenzy', $this->typy($r));
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->getMovementRemaining());
+    }
+
+    /**
+     * Útočník po jednom GFI (pohyb −1): první rána stojí druhé GFI (hod 6), na druhou ránu už pole nemá ⇒ druhá rána
+     * Frenzy se nehodí (ř. 8138-8141 „must … so long as“ — bez pole ji hodit nesmí), bez turnoveru.
+     */
+    public function testNezaplatitelnaDruhaRanaVBlitzuNeni(): void
+    {
+        $r = (new ActionResolver(new FixedDiceRoller([6, 3])))->resolve($this->stav(-1), ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertFalse($r->isTurnover());
+        self::assertNotContains('frenzy', $this->typy($r));
+        self::assertCount(1, array_keys($this->typy($r), 'block', true));
+    }
+
+    /** Pro „once per turn“ (ř. 8381): použitý v tomto kole se u druhé rány Frenzy nenabízí; nepoužitý ano. */
+    public function testDruhaRanaNabidneProJenNepouzity(): void
+    {
+        foreach ([[false, true], [true, false]] as [$pouzity, $nabidnut]) {
+            $s = $this->stav(navic: [SkillName::Pro]);
+            $s = $s->withPlayer($s->requirePlayer(1)->withProUsedThisTurn($pouzity));
+            $r = new ActionResolver(new FixedDiceRoller([3]));
+            $r->setInteractiveBlocks(true);
+            $r->setHumanSides([TeamSide::HOME]);
+            $hod = $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
+            $r2 = new ActionResolver(new FixedDiceRoller([4]));
+            $r2->setInteractiveBlocks(true);
+            $r2->setHumanSides([TeamSide::HOME]);
+            $druha = $r2->resolve($hod, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState()->getPendingBlock();
+
+            self::assertNotNull($druha);
+            self::assertTrue($druha->isFrenzy());
+            self::assertSame($nabidnut, $druha->isProAvailable(), $pouzity ? 'Pro použitý' : 'Pro nepoužitý');
+        }
     }
 }

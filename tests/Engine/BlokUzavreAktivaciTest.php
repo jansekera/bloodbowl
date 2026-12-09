@@ -34,6 +34,11 @@ final class BlokUzavreAktivaciTest extends TestCase
         $lezi = $lezi->withTeamState(TeamSide::HOME, $lezi->getTeamState(TeamSide::HOME)->withRerolls(0));
         $vycerpany = $dvaCile([]);
         $vycerpany = $vycerpany->withPlayer($vycerpany->requirePlayer(1)->withMovementRemaining(-2));
+        $odpudivy = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::FoulAppearance], id: 2)
+            ->withBallOffPitch()
+            ->build();
 
         return [
             // oba bloky POW, brnění 3+3 drží
@@ -48,6 +53,8 @@ final class BlokUzavreAktivaciTest extends TestCase
             'nepovedený Jump Up' => [$lezi, ActionType::BLOCK, ['targetId' => 2], [1]],
             // po dvou GFI už rána v blitzu nemá čím zaplatit (P82)
             'nezaplatitelná rána blitzu' => [$vycerpany, ActionType::BLITZ, ['targetId' => 2], []],
+            // Foul Appearance 1 ⇒ rána propadne (ř. 8127-8132); mimo blitz tím akce Block končí
+            'Foul Appearance odradil' => [$odpudivy, ActionType::BLOCK, ['targetId' => 2], [1]],
         ];
     }
 
