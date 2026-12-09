@@ -1047,72 +1047,29 @@ final class BlockHandler implements ActionHandlerInterface
         $attacker = $state->actionPlayer($pending->getAttackerId());
         $defender = $state->actionPlayer($pending->getDefenderId());
 
-        /** @var list<GameEvent> $accumulatedEvents */
-        $accumulatedEvents = [];
-
         // ⛔ 15.09.2026: tady byl nejdriv pokus o Brawler -- skill z BB2020, v BB2016
         //   neexistuje (`evidence/audit_pravidla_20260915.md`). Odstranen na pokyn uzivatele.
         $bestIdx = $this->autoChooseBlockDie($pending->getFaces(), $pending->isAttackerChooses(), $attacker, $defender, $pending->isBlitz(), $state);
 
         // P328 (uživatel 25.11.2026: „6 ano“, parita s C++ `resolveBlock`): špatný výsledek ⇒ napřed Pro, po
-        //   neúspěšném Pro týmový přehoz HODU PRO (ř. 8385-8387), bez Pro týmový přehoz kostek. Dřív PHP AI týmový
-        //   přehoz na blok nebralo vůbec. Na soupeřova nosiče je špatný každý výsledek, který ho nesrazí ani mu
-        //   nevezme míč (C++ P249c).
-        $chce = $this->aiChcePrehoz($pending->getFaces()[$bestIdx], $attacker, $defender, $pending->isBlitz(), $state);
-        $proZkouseno = false;
-        if ($chce && $pending->isProAvailable()) {
-            $proZkouseno = true;
-            $result = $this->resolveBlockReroll($state, ['type' => 'pro']);
-            $accumulatedEvents = array_merge($accumulatedEvents, $result->getEvents());
-            $state = $result->getNewState();
-            $pending = $state->getPendingBlock();
-            if ($pending === null) {
-                return $result;
+        //   neúspěšném Pro týmový přehoz HODU PRO (ř. 8385-8387), bez Pro týmový přehoz kostek. Na soupeřova nosiče je
+        //   špatný každý výsledek, který ho nesrazí ani mu nevezme míč (C++ P249c). Jeden krok na volání: ActionResolver
+        //   volá znovu, dokud blok čeká. Po úspěšném Pro je kostka přehozená ⇒ týmový přehoz už nejde (`withRerollUsed`,
+        //   C++ `rerolled`); po neúspěšném zůstaly tytéž špatné kostky a týmový přehoz přehodí hod Pro (`resolveBlockReroll`).
+        if ($this->aiChcePrehoz($pending->getFaces()[$bestIdx], $attacker, $defender, $pending->isBlitz(), $state) === true) {
+            if ($pending->isProAvailable() === true) {
+                return $this->resolveBlockReroll($state, ['type' => 'pro']);
             }
-            $attacker = $state->getPlayer($pending->getAttackerId());
-            $defender = $state->getPlayer($pending->getDefenderId());
-            if ($attacker === null || $defender === null) {
-                return $result;
+            if ($pending->isTeamRerollAvailable() === true) {
+                return $this->resolveBlockReroll($state, ['type' => 'team']);
             }
-            $bestIdx = $this->autoChooseBlockDie($pending->getFaces(), $pending->isAttackerChooses(), $attacker, $defender, $pending->isBlitz(), $state);
-        }
-
-        // Týmový přehoz: po neúspěšném Pro na hod Pro (C++ přehazuje hod Pro bez dalšího ptaní), bez Pro na kostky,
-        //   jsou-li pořád špatné. Po úspěšném Pro už ne (C++ `rerolled`).
-        $poNeuspesnemPro = $proZkouseno && $pending->isProFailed();
-        if ($pending->isTeamRerollAvailable() && $pending->isRerollUsed() === false && ($poNeuspesnemPro || ($proZkouseno === false
-            && $this->aiChcePrehoz($pending->getFaces()[$bestIdx], $attacker, $defender, $pending->isBlitz(), $state)))) {
-            $result = $this->resolveBlockReroll($state, ['type' => 'team']);
-            $accumulatedEvents = array_merge($accumulatedEvents, $result->getEvents());
-            $state = $result->getNewState();
-            $pending = $state->getPendingBlock();
-            if ($pending === null) {
-                return $result;
-            }
-            $attacker = $state->getPlayer($pending->getAttackerId());
-            $defender = $state->getPlayer($pending->getDefenderId());
-            if ($attacker === null || $defender === null) {
-                return $result;
-            }
-            $bestIdx = $this->autoChooseBlockDie($pending->getFaces(), $pending->isAttackerChooses(), $attacker, $defender, $pending->isBlitz(), $state);
         }
 
         // OPRAVENO 20.11.2026 (P308) -- kostku vybíral engine i za člověka-obránce (`autoChooseBlockDie`). Pravidla
         //   ř. 633-634: "The coach of the stronger player picks which block dice is used." (`kostkaKouce`)
         $bestIdx = $this->kostkaKouce($state, $attacker, $defender, $pending->getFaces(), $pending->isAttackerChooses(), $bestIdx, $pending->isFrenzy());
 
-        $choiceResult = $this->resolveBlockChoice($state, ['faceIndex' => $bestIdx]);
-
-        // Merge accumulated reroll events with choice events
-        if ($accumulatedEvents !== []) {
-            $allEvents = array_merge($accumulatedEvents, $choiceResult->getEvents());
-            if ($choiceResult->isTurnover() === true) {
-                return ActionResult::turnover($choiceResult->getNewState(), $allEvents);
-            }
-            return ActionResult::success($choiceResult->getNewState(), $allEvents);
-        }
-
-        return $choiceResult;
+        return $this->resolveBlockChoice($state, ['faceIndex' => $bestIdx]);
     }
 
     /**
