@@ -10,10 +10,13 @@ use App\Repository\PlayerRepository;
 use App\Repository\RaceRepository;
 use App\Repository\TeamRepository;
 use PDO;
+use App\Tests\Support\DatabaseTransaction;
 use PHPUnit\Framework\TestCase;
 
 final class PlayerRepositoryTest extends TestCase
 {
+    use DatabaseTransaction;
+
     private PlayerRepository $repository;
     private PDO $pdo;
     private int $teamId;

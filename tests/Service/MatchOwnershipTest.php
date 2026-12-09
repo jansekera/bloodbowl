@@ -18,6 +18,7 @@ use App\Repository\RaceRepository;
 use App\Service\MatchService;
 use App\Service\TeamService;
 use PDO;
+use App\Tests\Support\DatabaseTransaction;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class MatchOwnershipTest extends TestCase
 {
+    use DatabaseTransaction;
+
     private PDO $pdo;
     private MatchService $matches;
     private TeamService $teams;
