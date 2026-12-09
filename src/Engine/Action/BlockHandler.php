@@ -2233,8 +2233,7 @@ final class BlockHandler implements ActionHandlerInterface
             if ($att === null || $def === null || PilingOn::smi($state, $att, $def) === false) {
                 return [false, []];
             }
-            $armourMod = $def->hasSkill(SkillName::Chainsaw) ? InjuryResolver::CHAINSAW_ARMOUR_BONUS : 0;
-            $ai = PilingOn::aiPouzit($state, $att, $def, $brneni, $armourMod, $mightyBlow, $claw, $injuryMod, $multipleBlock);
+            $ai = PilingOn::aiPouzit($state, $att, $def, $brneni, $mightyBlow, $claw, $injuryMod, $multipleBlock);
             if ($this->coach->pilingOn($att->getTeamSide(), $attackerId, $defenderId, $brneni, $ai, $state) === false) {
                 return [false, []];
             }

@@ -38,6 +38,8 @@ final class PilingOn
      * Uživatel 24.11. (2): po použití musí zbýt aspoň jeden přehoz (kromě posledního tahu poločasu) a útočník nesmí
      * stát vedle nosiče (ležící neotevře cestu k míči).
      *
+     * Brnění oběti s pilou +3 (`rules_bb2016.txt` ř. 8011-8013) se počítá tady -- jako ve skutečném hodu.
+     *
      * @param bool $brneni přehazuje se brnění (vydrželo), jinak zranění (Stunned) s modifikátorem `$injuryMod`
      */
     public static function aiPouzit(
@@ -45,7 +47,6 @@ final class PilingOn
         MatchPlayerDTO $attacker,
         MatchPlayerDTO $defender,
         bool $brneni,
-        int $armourMod,
         bool $mightyBlow,
         bool $claw,
         int $injuryMod,
@@ -71,7 +72,8 @@ final class PilingOn
         if ($poleNosice !== null && $pole !== null && $poleNosice->distanceTo($pole) <= 1) {
             return false;
         }
-        $zisk = $brneni ? self::brneniPakVen($defender, $armourMod, $mightyBlow, $claw) : self::zraneniVen($defender, $injuryMod);
+        $pila = $defender->hasSkill(SkillName::Chainsaw) ? InjuryResolver::CHAINSAW_ARMOUR_BONUS : 0;
+        $zisk = $brneni ? self::brneniPakVen($defender, $pila, $mightyBlow, $claw) : self::zraneniVen($defender, $injuryMod);
 
         return $zisk > self::faulVen($state, $attacker, $defender->getId());
     }
