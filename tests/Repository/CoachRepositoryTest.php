@@ -6,10 +6,13 @@ namespace App\Tests\Repository;
 
 use App\Database;
 use App\Repository\CoachRepository;
+use App\Tests\Support\DatabaseTransaction;
 use PHPUnit\Framework\TestCase;
 
 final class CoachRepositoryTest extends TestCase
 {
+    use DatabaseTransaction;
+
     private CoachRepository $repository;
 
     protected function setUp(): void

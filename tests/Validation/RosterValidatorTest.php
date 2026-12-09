@@ -13,10 +13,13 @@ use App\Repository\TeamRepository;
 use App\Validation\RosterValidator;
 use App\ValueObject\PlayerStats;
 use PDO;
+use App\Tests\Support\DatabaseTransaction;
 use PHPUnit\Framework\TestCase;
 
 final class RosterValidatorTest extends TestCase
 {
+    use DatabaseTransaction;
+
     private RosterValidator $validator;
     private PlayerRepository $playerRepository;
     private PDO $pdo;
