@@ -556,9 +556,13 @@ final class Phase12SkillsTest extends TestCase
         self::assertNotEquals(2, $result->getNewState()->getBall()->getCarrierId());
     }
 
-    public function testDumpOffNotTriggeredIfPassUsed(): void
+    /**
+     * OPRAVENO 9.12.2026 (P339, mutační test) -- test se jmenoval `testDumpOffNotTriggeredIfPassUsed` a hlídal vadu:
+     * Dump-Off chtěl, aby tým obránce „ještě nepřihrával“, a ten příznak je z jeho minulého tahu. Ř. 8093-8103:
+     * Dump-Off je rychlá přihrávka mimo akci Pass, žádné takové omezení nemá. Kostky jako výš: fumble 1, odraz 3, blok 3.
+     */
+    public function testDumpOffPlatiIKdyzTymObranceVMinulemTahuPrihraval(): void
     {
-        // If pass already used this turn, Dump-Off doesn't trigger
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
@@ -567,13 +571,9 @@ final class Phase12SkillsTest extends TestCase
             ->withAwayTeam(TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2)->withPassUsed())
             ->withNoRerolls()->build();
 
-        // Block: roll 3 = PUSHED (no dump-off rolls needed)
-        $dice = new FixedDiceRoller([3]);
-        $resolver = new ActionResolver($dice);
-
-        $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+        $result = (new ActionResolver(new FixedDiceRoller([1, 3, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        self::assertNotContains('dump_off', $types);
+        self::assertContains('dump_off', $types);
     }
 }
