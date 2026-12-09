@@ -426,6 +426,20 @@ final class MultipleBlockTest extends TestCase
         self::assertTrue($result->isTurnover());
     }
 
+    /**
+     * Pro je volba (ř. 8382 „is allowed to re-roll“): AI přehazuje jen špatnou kostku (lebka, Both Down bez Blocku —
+     * parita s C++ `shouldRerollBlock`), dobrou si nechá. Blok 1: [3,3] Pushed ⇒ bez přehozu; blok 2: [3,3] Pushed.
+     */
+    public function testProVMultipleBlockDobrouKostkuNeprehazuje(): void
+    {
+        $result = (new ActionResolver(new FixedDiceRoller([3, 3, 3, 3])))->resolve($this->sPro(false), ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertSame([], $this->proUdalosti($result->getEvents()));
+        self::assertFalse($result->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'Pro zůstal na později');
+    }
+
     /** Pro použitý dřív v tomto kole už v Multiple Block nepřehazuje (ř. 8381 „Once per turn“). */
     public function testProPouzityVTomtoKoleVMultipleBlockNeprehazuje(): void
     {
