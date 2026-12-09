@@ -3002,12 +3002,12 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             if (!leg.legal || leg.hailMary) return;
             const PassRange range = leg.band;
             // P256: modifikátory hodu z téhož místa jako resolver (helpers.cpp throwRollMods)
-            const int throwTarget = 7 - carrier->stats.agility - throwRollMods(state, *carrier, range);
+            const int throwTarget = agilityRollTarget(carrier->stats.agility, throwRollMods(state, *carrier, range));
             // chycení: totéž místo jako engine (helpers.cpp calculateCatchTarget) — +1 za přesnou přihrávku
             // i za předání (resolveHandOff), Diving Catch jen u přesné přihrávky
             const int catchTarget = calculateCatchTarget(state, target, 1, !handOff);
             auto chance = [](int t) {
-                return (7.0 - static_cast<double>(std::clamp(t, 2, 6))) / 6.0;
+                return (7.0 - static_cast<double>(t)) / 6.0;
             };
             // expandPass() performs a HAND_OFF whenever the target is adjacent
             // and only falls back to a throw beyond that -- but this filter

@@ -75,9 +75,7 @@ ActionResult resolveThrowTeamMate(GameState& state, int throwerId, int projectil
     // ⛔ TA3, ř. 8606-8607: −1 za hod spoluhráčem (dřív chybělo úplně).
     // P76 (30.09.2026): fumble je „1 OR LESS BEFORE OR AFTER MODIFICATION“ (ř. 1742-1744) ⇒ součet před ořezem.
     const int ttmMods = throwRollMods(state, thrower, range) - 1;
-    int passTarget = 7 - thrower.stats.agility - ttmMods;
-
-    passTarget = std::clamp(passTarget, 2, 6);
+    const int passTarget = agilityRollTarget(thrower.stats.agility, ttmMods);
 
     // Kdyz se spoluhrac vykroutil (l. 7792-7794), je akce "automatically treated
     // as a fumbled pass" -- hod na presnost uz se NEDELA.
@@ -204,10 +202,8 @@ ActionResult resolveThrowTeamMate(GameState& state, int throwerId, int projectil
     bool landedOnFeet = false;
     if (!landedOnSomeone) {
         // P321 — Swoop (ř. 8559-8560): k hodu na přistání +1
-        int landTarget = std::clamp(
-            7 - projectile.stats.agility + countTacklezones(state, landPos, projectile.teamSide) -
-                (projectile.hasSkill(SkillName::Swoop) ? 1 : 0),
-            2, 6);
+        const int landTarget = agilityRollTarget(projectile.stats.agility,
+            (projectile.hasSkill(SkillName::Swoop) ? 1 : 0) - countTacklezones(state, landPos, projectile.teamSide));
         // P283: týmový přehoz i na hod na přistání (ř. 929-931) — přes attemptRoll (kouč / Pro / týmový, Loner).
         int landRoll = 0;
         landedOnFeet = attemptRoll(state, projectileId, dice, landTarget, SkillName::SKILL_COUNT, false,

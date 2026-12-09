@@ -121,7 +121,7 @@ final class BallResolver
      */
     private function divingCatchChance(GameState $state, MatchPlayerDTO $hrac, ?TeamSide $rerollSide, int $modifikator): array
     {
-        $jednou = (7 - max(2, min(6, $this->getCatchTarget($state, $hrac, $modifikator)))) / 6;
+        $jednou = (7 - $this->getCatchTarget($state, $hrac, $modifikator)) / 6;
         if ($hrac->hasSkill(SkillName::Catch) === true) {
             return ['sance' => $jednou + (1 - $jednou) * $jednou, 'tymovy' => false];
         }
@@ -537,11 +537,11 @@ final class BallResolver
             ? 0
             : $this->tzCalc->countTacklezones($state, $pos, $player->getTeamSide());
 
-        $target = 7 - $ag - 1 + $tz;
+        $mod = 1 - $tz;   // zvednutí +1, zóny −1; dál modifikátory hodu (+ pomáhá)
 
         // Extra Arms: -1 to pickup target
         if ($player->hasSkill(SkillName::ExtraArms) === true) {
-            $target--;
+            $mod++;
         }
 
         // Weather modifier: +1 for Pouring Rain
@@ -550,10 +550,10 @@ final class BallResolver
         // ⛔ A Big Hand ignoruje pri zvedani i dest (r. 7837-7839: "ignores
         //   modifier(s) for enemy tackle zones OR POURING RAIN weather").
         if ($state->getWeather() === Weather::POURING_RAIN && $player->hasSkill(SkillName::BigHand) === false) {
-            $target++;
+            $mod--;
         }
 
-        return max(2, min(6, $target));
+        return AgilityRoll::cil($ag, $mod);
     }
 
     /**
@@ -580,31 +580,31 @@ final class BallResolver
             ? 0
             : $tzCalc->countTacklezones($state, $pos, $catcher->getTeamSide());
 
-        $target = 7 - $ag + $tz - $modifier;
+        $mod = $modifier - $tz;   // modifikátory hodu (+ pomáhá)
 
         // Extra Arms: -1 to catch target
         if ($catcher->hasSkill(SkillName::ExtraArms) === true) {
-            $target--;
+            $mod++;
         }
 
         // OPRAVENO 07.10.2026 (P165) — tady bylo „-1 v zóně soupeře“. Pravidla ř. 8063-8065:
         // "The player may add 1 to any catch roll from an accurate pass targeted to his square."
         // ⇒ jen přesná přihrávka na hráčovo pole; zóny soupeře s tím nesouvisí.
         if ($accuratePass && $catcher->hasSkill(SkillName::DivingCatch)) {
-            $target--;
+            $mod++;
         }
 
         // Disturbing Presence: +1 per DP enemy within 3 squares
-        $target += $tzCalc->countDisturbingPresence($state, $pos, $catcher->getTeamSide());
+        $mod -= $tzCalc->countDisturbingPresence($state, $pos, $catcher->getTeamSide());
 
         // Weather modifier: +1 for Pouring Rain
         // ⛔ OPRAVENO 15.09.2026 -- Blizzard sem nepatri (r. 1490-1494: jen GFI
         //   a omezeni dosahu prihravky, zadny modifikator k chytani ani zvedani).
         if ($state->getWeather() === Weather::POURING_RAIN) {
-            $target++;
+            $mod--;
         }
 
-        return max(2, min(6, $target));
+        return AgilityRoll::cil($ag, $mod);
     }
 
     /**

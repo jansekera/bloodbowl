@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine\Action;
 
+use App\Engine\AgilityRoll;
 use App\Enum\RollType;
 use App\ValueObject\Raw;
 use App\Engine\ThrowTarget;
@@ -151,7 +152,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         //   Accurate a Strong Arm — dřív jen pásmo a zóny. Parita s C++ ttm_handler.cpp (throwRollMods − 1).
         $ag = $thrower->getStats()->getAgility();
         $modifikator = $this->passResolver->getThrowRollModifierForRulerBand($state, $thrower, $range) - 1;
-        $accuracyTarget = max(2, min(6, 7 - $ag - $modifikator));
+        $accuracyTarget = AgilityRoll::cil($ag, $modifikator);
 
         $roll = $this->dice->rollD6();
         $fumble = $roll === 1 || ($roll + $modifikator) <= 1;
@@ -344,7 +345,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
         $ag = $projectile->getStats()->getAgility();
         $tz = $this->tzCalc->countTacklezones($state, $landingPos, $projectile->getTeamSide());
         // P321 — Swoop (ř. 8559-8560): „when rolling to see whether the player lands on their feet … add 1 to the result“
-        $landingTarget = max(2, min(6, 7 - $ag + $tz - ($projectile->hasSkill(SkillName::Swoop) ? 1 : 0)));
+        $landingTarget = AgilityRoll::cil($ag, ($projectile->hasSkill(SkillName::Swoop) ? 1 : 0) - $tz);
 
         // Right Stuff ř. 8421-8431: na přistání se nehází, když dopadl na hráče — pak rovnou leží (P278)
         $landingSuccess = false;

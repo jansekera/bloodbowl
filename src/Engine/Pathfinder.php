@@ -332,8 +332,7 @@ final class Pathfinder
     /** Hod na skok: 7 − AG bez modifikátorů, Very Long Legs −1 (ř. 8270-8271, VLL). Parita s C++ calculateLeapTarget. */
     public static function cilSkoku(MatchPlayerDTO $player): int
     {
-        $cil = 7 - $player->getStats()->getAgility() - ($player->hasSkill(SkillName::VeryLongLegs) ? 1 : 0);
-        return max(2, min(6, $cil));
+        return AgilityRoll::cil($player->getStats()->getAgility(), $player->hasSkill(SkillName::VeryLongLegs) ? 1 : 0);
     }
 
     /**

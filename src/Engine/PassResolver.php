@@ -200,7 +200,7 @@ final class PassResolver
     {
         $ag = $thrower->getStats()->getAgility();
 
-        return max(2, min(6, 7 - $ag - $this->getPassRollModifier($state, $thrower, $range)));
+        return AgilityRoll::cil($ag, $this->getPassRollModifier($state, $thrower, $range));
     }
 
     /**
@@ -292,27 +292,27 @@ final class PassResolver
      */
     public function getInterceptionTarget(GameState $state, MatchPlayerDTO $interceptor): int
     {
-        $target = 7 - $interceptor->getStats()->getAgility() + 2;
+        $mod = -2;   // zachycení −2; dál modifikátory hodu (+ pomáhá)
         $pos = $interceptor->getPosition();
 
         if ($pos !== null) {
             if ($interceptor->hasSkill(SkillName::NervesOfSteel) === false) {
-                $target += $this->tzCalc->countTacklezones($state, $pos, $interceptor->getTeamSide());
+                $mod -= $this->tzCalc->countTacklezones($state, $pos, $interceptor->getTeamSide());
             }
-            $target += $this->tzCalc->countDisturbingPresence($state, $pos, $interceptor->getTeamSide());
+            $mod -= $this->tzCalc->countDisturbingPresence($state, $pos, $interceptor->getTeamSide());
         }
 
         if ($state->getWeather() === Weather::POURING_RAIN) {
-            $target++;
+            $mod--;
         }
         if ($interceptor->hasSkill(SkillName::ExtraArms) === true) {
-            $target--;
+            $mod++;
         }
         if ($interceptor->hasSkill(SkillName::VeryLongLegs) === true) {
-            $target--;
+            $mod++;
         }
 
-        return max(2, min(6, $target));
+        return AgilityRoll::cil($interceptor->getStats()->getAgility(), $mod);
     }
 
     /**
@@ -365,7 +365,7 @@ final class PassResolver
         }
         $events[] = GameEvent::interception($player->getId(), $target, $roll, $success);
         if ($success && $thrower->hasSkill(SkillName::SafeThrow) && $player->hasSkill(SkillName::VeryLongLegs) === false) {
-            $cilSafeThrow = max(2, min(6, 7 - $thrower->getStats()->getAgility()));
+            $cilSafeThrow = AgilityRoll::cil($thrower->getStats()->getAgility(), 0);
             $hod = $this->dice->rollD6();
             $saved = $hod >= $cilSafeThrow;
             $events[] = GameEvent::safeThrow($thrower->getId(), $hod, $saved);
