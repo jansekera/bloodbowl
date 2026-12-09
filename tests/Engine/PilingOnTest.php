@@ -82,10 +82,17 @@ final class PilingOnTest extends TestCase
         return $this->clovek($kostky)->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
     }
 
-    /** @return list<string> */
-    private function typy(ActionResult $r): array
+    /**
+     * Co Piling On přehodil (ř. 8364-8365 „re-roll the Armour roll or Injury roll“) — z události `piling_on`.
+     *
+     * @return list<mixed>
+     */
+    private function prehozeno(ActionResult $r): array
     {
-        return array_map(static fn($e): string => $e->getType(), $r->getEvents());
+        return array_values(array_map(
+            static fn($e): mixed => $e->getData()['rerollType'] ?? null,
+            array_filter($r->getEvents(), static fn($e): bool => $e->getType() === 'piling_on'),
+        ));
     }
 
     // ── kouč-člověk (otázka 3: „ano“) ──
@@ -116,7 +123,7 @@ final class PilingOnTest extends TestCase
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
         self::assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
         self::assertFalse($s->getTeamState(TeamSide::HOME)->canUseReroll());
-        self::assertContains('piling_on', $this->typy($r));
+        self::assertSame(['armour'], $this->prehozeno($r), 'přehozeno brnění');
     }
 
     public function testClovekNeNicSeNeprehodi(): void
@@ -133,8 +140,10 @@ final class PilingOnTest extends TestCase
     {
         $q = $this->clovekBlok($this->stav(), [2, 6, 6, 1, 1])->getNewState();   // brnění padlo, zranění 2 = Stunned
         self::assertFalse($q->getPendingPilingOn()?->isArmour() ?? true, 'otázka na zranění');
-        $s = $this->clovek([4, 4])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true])->getNewState();
+        $r = $this->clovek([4, 4])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true]);
+        $s = $r->getNewState();
 
+        self::assertSame(['injury'], $this->prehozeno($r), 'přehozeno zranění');
         self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
     }
@@ -270,6 +279,25 @@ final class PilingOnTest extends TestCase
         $s = $this->ai($this->stav(2, avUtocnika: 9), [2, 1, 1, 6, 6, 4, 4])->getNewState();
         self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+    }
+
+    /**
+     * AI odhaduje přehoz brnění tak, jak se pak hodí: oběť s pilou má brnění +3 (ř. 8011-8013). Útočník AV9 se dvěma
+     * soupeři vedle: faul ho vyřadí s 15/36 · 15/36 (0,174). Oběť AV7 bez pily: zisk taky 15/36 · 15/36 — ne větší,
+     * AI nepiluje. Táž oběť s pilou: brnění padne na 2k6+3 > 7 (26/36) ⇒ zisk 0,301, AI piluje.
+     */
+    public function testAiPocitaBrneniObetiSPilou(): void
+    {
+        $s = $this->stav(2, avUtocnika: 9);
+        $b = (new GameStateBuilder())->addPlayer(TeamSide::AWAY, 4, 4, id: 5)->addPlayer(TeamSide::AWAY, 4, 6, id: 6)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 7, id: 2)->build();
+        $s = $s->withPlayer($b->requirePlayer(5))->withPlayer($b->requirePlayer(6))->withPlayer($b->requirePlayer(2));
+        $utocnik = $s->requirePlayer(1);
+        $obet = $s->requirePlayer(2);
+
+        self::assertFalse(PilingOn::aiPouzit($s, $utocnik, $obet, true, false, false, 0, false), 'bez pily: zisk = riziko faulu');
+        $sPilou = $obet->withSkills([...$obet->getSkills(), SkillName::Chainsaw]);
+        self::assertTrue(PilingOn::aiPouzit($s->withPlayer($sPilou), $utocnik, $sPilou, true, false, false, 0, false), 's pilou +3');
     }
 
     /** … se dvěma stojícími soupeři vedle (asistence k faulu, 0,174) ne — „cíl pro faul“. */
