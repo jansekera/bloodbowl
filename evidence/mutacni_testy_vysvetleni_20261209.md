@@ -201,6 +201,12 @@ jestli si toho některý test všimne.
 Odpověď přehrání je stejná ve všech situacích. Správná hodnota v kódu zůstává; test
 `JuggernautWrestleP323Test::testSurfMaPrednostIUtocnikaSGrabem` hlídá výsledek (dav má přednost), mutanta zabít nemůže.
 
+### 8.4 Mutant 8: Dauntless `$rozdil > 0` → `>= 0` (zapsáno, uživatel 9. 12. „1 ano“)
+
+`BlockHandler` (srovnání druhé rány Frenzy, ř. 283): seznam `$silaNavic` začíná vždy `[0]` (bez Dauntless).
+Mutant při `$rozdil === 0` přidá druhou nulu — tatáž větev se spočítá dvakrát se stejným výsledkem.
+Výsledek funkce se nemůže změnit ⇒ ekvivalentní; správná hodnota v kódu zůstává.
+
 ## 9. Měřidlo samo: timeouty jako falešná zabití (nález 9. 12. 2026)
 
 Druhý běh Infection na BlockHandleru: 1 155 mutantů, zabito 1 010, přežilo 56, **timeout 89**.
@@ -218,6 +224,10 @@ cenu delšího běhu. Skutečný počet přeživších může být až 56 + 89; 
 (`var/infection_blockhandler_20261209c.log`). Důsledek: i MSI 83 % z 8. 12. mohla být nadhodnocená timeouty
 (tehdy jich bylo 26) — přeměří se při příštím celém běhu.
 
+**Výsledek (9. 12. večer):** 180 s nestačilo (89 timeoutů dál, 47 min). Změřen nejhorší případ — celá sada PHPUnit 7× souběžně: **486 s** (dva testy celého zápasu 234 s + 183 s) ⇒ uživatel „1 a — ať se nemusí posouvat“ ⇒ **limit 900 s**. Běh BlockHandleru trval **94 min**: 1 120 mutantů, zabito 1 020, **přežilo 97**, timeout 1, chyby 2, **Covered MSI 91 %**. ⇒ Z 89 „zabitých“ timeoutů bylo skoro všech **41 falešných zabití** (přeživší 56 → 97). Z 97 je 43 v tabulce `scoreBlockFace` (ekvivalentní, zapsané), 54 k projití.
+
+**Druhý nález o měřidle:** 38 testů zapisujících do sdílené databáze (MatchOwnershipTest, RosterValidatorTest, PlayerRepositoryTest…) při souběžném běhu kolidují (cizí a unikátní klíče) ⇒ v Infection s více vlákny možná falešná zabití u Service/Repository. **Vyřešeno 9. 12.** (uživatel „2 a“): trait `tests/Support/DatabaseTransaction` — transakce před `setUp`, rollback po `tearDown` (6 tříd: MatchOwnership, TeamService, RosterValidator, Player/Team/CoachRepository). Měření DB testů 7× souběžně × 5 opakování: před 34/35 běhů s chybami (14–32 chyb), po 35/35 zelených; pozitivní kontrola (trait u MatchOwnershipTest vypnut) ⇒ chyby jen v té třídě (257).
+
 ## 10. Co dál
 
 1. Výsledek měření se 180 s → projít skutečné přeživší BlockHandleru stejným postupem (oddíl 4).
@@ -225,7 +235,9 @@ cenu delšího běhu. Skutečný počet přeživších může být až 56 + 89; 
 3. Další soubory Engine podle počtu přeživších z 8. 12.: RulesEngine 100, KickoffResolver 66, PassResolver 66,
    BallAndChainHandler 60, ThrowTeamMateHandler 59, ActionResolver 54, … pak AI (302) a DTO (296).
 4. Po dokončení Engine: celý běh `src/` se 180 s, nová baseline MSI do `evidence/php_msi_baseline.txt`.
-5. Mutační testy C++ (Mull, R15) a TypeScriptu (Stryker, R21) — v plánu `evidence/pravidla_a_postupy_20261205.md`.
+5. **Frekvence (uživatel 9. 12. „3 ano“):** týdně jen soubory `src/` změněné za týden, měsíčně celé `src/` přes noc
+   (s limitem 900 s jeden velký soubor ~1,5 h, celé `src/` řádově noc).
+6. Mutační testy C++ (Mull, R15) a TypeScriptu (Stryker, R21) — v plánu `evidence/pravidla_a_postupy_20261205.md`.
 
 ## 11. Kde co je
 

@@ -14,10 +14,13 @@ use App\Repository\TeamRepository;
 use App\Service\TeamService;
 use App\Validation\RosterValidator;
 use PDO;
+use App\Tests\Support\DatabaseTransaction;
 use PHPUnit\Framework\TestCase;
 
 final class TeamServiceTest extends TestCase
 {
+    use DatabaseTransaction;
+
     private TeamService $service;
     private TeamRepository $teamRepository;
     private PlayerRepository $playerRepository;
