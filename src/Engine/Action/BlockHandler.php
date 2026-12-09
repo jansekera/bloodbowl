@@ -1459,12 +1459,10 @@ final class BlockHandler implements ActionHandlerInterface
         Position|false|null $grabVolba = null,
         bool $druhaRanaFrenzy = false,
     ): ActionResult {
-        $attackerPos = $attacker->getPosition();
-        $defenderPos = $defender->getPosition();
-
-        if ($attackerPos === null || $defenderPos === null) {
-            return ActionResult::failure($state, $events);
-        }
+        // Oba na hřišti: ověřeno před hodem (`overitSousedstvi`); druhý cíl Multiple Block první blok nepohne
+        //   (`resolveSingleMultipleBlock`). Dřív tu byl tichý `failure` pro cestu, která nenastává.
+        $attackerPos = $attacker->requirePosition();
+        $defenderPos = $defender->requirePosition();
 
         $attackerDown = false;
         $defenderDown = false;
@@ -2226,9 +2224,9 @@ final class BlockHandler implements ActionHandlerInterface
     private function pilingOnHacek(GameState &$state, int $attackerId, int $defenderId, bool $multipleBlock, bool $claw, bool $mightyBlow, bool &$piled): \Closure
     {
         return function (bool $brneni, int $injuryMod) use (&$state, $attackerId, $defenderId, $multipleBlock, $claw, $mightyBlow, &$piled): array {
-            $att = $state->getPlayer($attackerId);
-            $def = $state->getPlayer($defenderId);
-            if ($att === null || $def === null || PilingOn::smi($state, $att, $def) === false) {
+            $att = $state->requirePlayer($attackerId);
+            $def = $state->requirePlayer($defenderId);
+            if (PilingOn::smi($state, $att, $def) === false) {
                 return [false, []];
             }
             $ai = PilingOn::aiPouzit($state, $att, $def, $brneni, $mightyBlow, $claw, $injuryMod, $multipleBlock);
