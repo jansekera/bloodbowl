@@ -2280,6 +2280,34 @@ TEST(BlockHandler, P194FollowUpIsDecidedBeforeTheCrowdThrowsTheBallBackIn) {
     EXPECT_LT(eventIndex(evs, GameEvent::Type::FOLLOW_UP), eventIndex(evs, GameEvent::Type::BALL_BOUNCE));
 }
 
+// P352 (uživatel 9.12.2026: „oprav pořadí podle pravidel“) -- ř. 609-610: „The player's coach must decide whether
+// to follow up before any other dice rolls are made.“ Hráč v ŘETĚZU vytlačený do davu se zraní až po follow-upu;
+// dřív se zranění házelo hned v pushOne. Sestava jako PHP ChainPushTest::testChainCrowdSurfInjuryAfterFollowUp.
+TEST(BlockHandler, P352ChainCrowdSurfInjuryIsRolledAfterTheFollowUp) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    placePlayer(gs, 1, {22, 7}, TeamSide::HOME, 6, 4, 3, 8);   // ST4 ⇒ 2 kostky
+    placePlayer(gs, 12, {23, 7}, TeamSide::AWAY);
+    placePlayer(gs, 13, {24, 7}, TeamSide::AWAY);
+    placePlayer(gs, 14, {24, 6}, TeamSide::AWAY);
+    placePlayer(gs, 15, {24, 8}, TeamSide::AWAY);
+    placePlayer(gs, 16, {25, 7}, TeamSide::AWAY);
+    placePlayer(gs, 17, {25, 6}, TeamSide::AWAY);
+    placePlayer(gs, 18, {25, 8}, TeamSide::AWAY);
+    gs.ball = BallState::onGround({5, 5});
+
+    FixedDiceRoller dice({3, 3, 3, 3, 1, 1, 1, 1});
+    std::vector<GameEvent> evs;
+    resolveBlock(gs, BlockParams{1, 12, false, false}, dice, &evs);
+
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{23, 7}));
+    ASSERT_GE(eventIndex(evs, GameEvent::Type::FOLLOW_UP), 0);
+    ASSERT_GE(eventIndex(evs, GameEvent::Type::CROWD_SURF), 0) << "v řetězu má někdo vyletět do davu";
+    ASSERT_GE(eventIndex(evs, GameEvent::Type::INJURY), 0);
+    EXPECT_LT(eventIndex(evs, GameEvent::Type::FOLLOW_UP), eventIndex(evs, GameEvent::Type::INJURY))
+        << "zranění od davu až po follow-upu (ř. 609-610)";
+}
+
 // ⭐ 15.10.2026 (nalezeno při P156): V BLITZU JEN JEDEN BLOK. BB2016 ř. 347-350: „He may make one
 //   block during the move.“ Po bloku v blitzu zůstává aktivace otevřená (M1/N10 — smí dál běžet),
 //   ale podmínka bloku pouštěla každého s `usedBlitz` ⇒ engine nabízel druhý BLOCK (4793× ve 199
