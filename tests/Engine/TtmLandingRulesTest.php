@@ -103,4 +103,28 @@ final class TtmLandingRulesTest extends TestCase
         self::assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
         self::assertFalse($dice->hasRemainingRolls());
     }
+
+    /**
+     * Hod na přistání je „an Agility roll with a -1 modifier for each opposing player's tackle zone on the square he
+     * lands in“ (ř. 8424-8425). Goblin AG3 dopadne na (11,5) vedle soupeře (12,5) ⇒ 7 − 3 + 1 = 5+; hod 4 nestačí,
+     * leží (brnění 2+2 drží). Bez zóny by 4 stačila. Bez přehozů.
+     */
+    public function testPristaniDoZonySoupereJeTezsi(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 5, skills: [SkillName::ThrowTeamMate], id: 1)
+            ->addPlayer(TeamSide::HOME, 6, 5, skills: [SkillName::RightStuff], id: 2)
+            ->addPlayer(TeamSide::AWAY, 12, 5, id: 3)
+            ->withBallOffPitch()
+            ->withNoRerolls()
+            ->build();
+        // přesnost 4, rozptyly 3/3/3 ⇒ (11,5), přistání 4, brnění 2+2
+        $r = (new ActionResolver(new FixedDiceRoller([4, 3, 3, 3, 4, 2, 2])))->resolve($state, ActionType::THROW_TEAM_MATE, [
+            'playerId' => 1, 'targetId' => 2, 'targetX' => 8, 'targetY' => 5,
+        ]);
+
+        $hozeny = $r->getNewState()->requirePlayer(2);
+        self::assertSame([11, 5], [$hozeny->requirePosition()->getX(), $hozeny->requirePosition()->getY()], 'fixtura: dopad vedle soupeře');
+        self::assertSame(PlayerState::PRONE, $hozeny->getState());
+    }
 }

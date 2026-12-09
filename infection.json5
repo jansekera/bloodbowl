@@ -4,7 +4,10 @@
     "$schema": "vendor/infection/infection/resources/schema.json",
     "tmpDir": "var/infection-tmp",
     // 8.12.: s výchozími 10 s se 1582 mutantů přeskočilo (testy, které je pokrývají, trvají déle)
-    "timeout": 60,
+    // 9.12. (uživatel „1 B - máme čas“): 60 → 180 s. Testy celého zápasu (LearningAIIntegrationTest 76 s a 56 s, pod
+    //   zátěží víc) byly nad limitem ⇒ mutant, kterého rychlé testy nezabily, skončil timeoutem a počítal se jako
+    //   zabitý (falešné zabití; timeout dostaly i ekvivalentní mutanty scoreBlockFace).
+    "timeout": 180,
     "source": {
         "directories": ["src"]
     },

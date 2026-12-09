@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\DTO\ActionResult;
+use App\Engine\AgilityRoll;
 use App\ValueObject\Raw;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
@@ -70,7 +71,7 @@ final class HypnoticGazeHandler implements ActionHandlerInterface
         );
         // ⛔ OPRAVA 25.09.2026 (balik E): je to "Agility roll" (r. 8182) -- cil
         //   7 - AG + zony, 2..6. Drive `2 + tz` = jako by kazdy mel AG 5.
-        $target_roll = max(2, min(6, 7 - $gazer->getStats()->getAgility() + $tz));
+        $target_roll = AgilityRoll::cil($gazer->getStats()->getAgility(), -$tz);
 
         $roll = $this->dice->rollD6();
         $success = $roll >= $target_roll;

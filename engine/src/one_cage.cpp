@@ -115,7 +115,7 @@ double readyMateChance(const GameState& state, const Player& p, Position sq, Tea
     double pc = (7 - ct) / 6.0;
     if (p.hasSkill(SkillName::Catch)) pc = 1.0 - (1.0 - pc) * (1.0 - pc);
     if (k == 0) return pc;
-    const int dt = std::clamp(6 - static_cast<int>(p.stats.agility), 2, 6);   // úhyb do pole bez zón
+    const int dt = agilityRollTarget(p.stats.agility, 1);   // úhyb do pole bez zón: +1
     double pd = (7 - dt) / 6.0;
     if (p.hasSkill(SkillName::Dodge)) pd = 1.0 - (1.0 - pd) * (1.0 - pd);
     return pc * pd;
@@ -168,7 +168,7 @@ double looseBallLossRisk(const GameState& state, TeamSide side, Position ball) {
 
 double carrierFallCost(const GameState& state, const Player& carrier, Position ball) {
     const double loss = looseBallLossRisk(state, carrier.teamSide, ball);
-    const int target = std::clamp(7 - static_cast<int>(carrier.stats.agility) - 1, 2, 6);   // zvednutí: +1
+    const int target = agilityRollTarget(carrier.stats.agility, 1);   // zvednutí: +1
     double pick = (target - 1) / 6.0;
     if (carrier.hasSkill(SkillName::SureHands)) pick *= pick;
     const double tempo = teamHasTimeSlack(state, carrier) ? 0.0 : 0.5;
@@ -285,7 +285,7 @@ double handOffTdChance(const GameState& state, const Player& carrier, const Play
     }
     if (p1 <= 0.0) return 0.0;
     // 2) zachycení předávky
-    const int target = std::clamp(calculateCatchTarget(state, receiver, 1), 2, 6);
+    const int target = calculateCatchTarget(state, receiver, 1);
     double p2 = (7 - target) / 6.0;
     // přehoz: Catch, jinak týmový přehoz, je-li v tomto tahu k dispozici (uživatel 08.10.2026:
     // „předávka nevyjde — počítej s team rerollem, pokud je k dispozici“)
@@ -734,7 +734,7 @@ void CageController::planStart(const GameState& state) {
             }
             if (!via.isOnPitch()) return;
             // 2) chycení (přehoz Catch / týmový jako u TD předávkou)
-            const int target = std::clamp(calculateCatchTarget(state, m, 1), 2, 6);
+            const int target = calculateCatchTarget(state, m, 1);
             double pc = (7 - target) / 6.0;
             pc = passCompletionChance(-1.0, pc, false, m.hasSkill(SkillName::Catch),   // review P253: SSOT
                                       state.getTeamState(side).canUseReroll(), false,
@@ -3387,7 +3387,7 @@ void CageController::planLaggards(const GameState& state) {
             if (std::find(neededForCorners.begin(), neededForCorners.end(), p.id) != neededForCorners.end()) return;   // roh (stojí, nebo ho dostaví)
             // P180 (7): „kdo netvoří klec a neblitzují“ — kdo už má v tahu klece jinou akci (blitz, rána, roh), se nechystá
             if (std::any_of(queue_.begin(), queue_.end(), [&](const Macro& q) { return q.playerId == p.id; })) return;
-            const int target = std::clamp(calculateCatchTarget(state, p, 1), 2, 6);
+            const int target = calculateCatchTarget(state, p, 1);
             double pc = (7 - target) / 6.0;
             if (p.hasSkill(SkillName::Catch)) pc = 1.0 - (1.0 - pc) * (1.0 - pc);
             const int budget = p.movementRemaining;

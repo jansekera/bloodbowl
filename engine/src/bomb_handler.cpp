@@ -96,7 +96,7 @@ ActionResult throwBombFrom(GameState& state, int throwerId, Position target, Dic
     }
 
     const int bombMods = hailMary ? 0 : throwRollMods(state, thrower, legality.band);
-    const int passTarget = hailMary ? 2 : std::clamp(7 - thrower.stats.agility - bombMods, 2, 6);
+    const int passTarget = hailMary ? 2 : agilityRollTarget(thrower.stats.agility, bombMods);
     auto isFumble = [&](int r) { return isThrowFumble(r, bombMods); };
 
     int roll = dice.rollD6();

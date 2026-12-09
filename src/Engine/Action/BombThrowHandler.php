@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine\Action;
 
+use App\Engine\AgilityRoll;
 use App\Enum\RollType;
 use App\ValueObject\Raw;
 use App\DTO\ActionResult;
@@ -122,7 +123,7 @@ final class BombThrowHandler implements ActionHandlerInterface
         }
 
         $modifier = $range === null ? 0 : $this->passResolver->getThrowRollModifierForRulerBand($state, $thrower, $range);
-        $accuracyTarget = max(2, min(6, 7 - $thrower->getStats()->getAgility() - $modifier));
+        $accuracyTarget = AgilityRoll::cil($thrower->getStats()->getAgility(), $modifier);
         // R37 (8.12.2026): hod bombou jednou — první hod i hod po přehozu (dřív dvě kopie)
         $hodBombou = function () use ($modifier, $hailMary, $accuracyTarget, $throwerId, &$events): array {
             $roll = $this->dice->rollD6();

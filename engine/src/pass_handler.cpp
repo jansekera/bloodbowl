@@ -56,13 +56,13 @@ int checkInterception(GameState& state, int passerId, Position target,
 // Cíl hodu na zachycení (ř. 1736-1737, 1800-1802): 7 − AG + 2, Very Long Legs a Extra Arms −1, zóny (ne s Nerves of
 // Steel), Disturbing Presence, liják; ořez 2..6. Jedno místo pro výběr i hod (L2: „musí být na OBOU místech“).
 int interceptionTarget(const GameState& state, const Player& p) {
-    int t = 7 - p.stats.agility + 2;
-    if (p.hasSkill(SkillName::VeryLongLegs)) t -= 1;
-    if (p.hasSkill(SkillName::ExtraArms)) t -= 1;
-    if (!p.hasSkill(SkillName::NervesOfSteel)) t += countTacklezones(state, p.position, p.teamSide);
-    t += countDisturbingPresence(state, p.position, p.teamSide);
-    if (state.weather == Weather::POURING_RAIN) t += 1;
-    return std::clamp(t, 2, 6);
+    int mod = -2;   // modifikátory hodu (+ pomáhá)
+    if (p.hasSkill(SkillName::VeryLongLegs)) mod += 1;
+    if (p.hasSkill(SkillName::ExtraArms)) mod += 1;
+    if (!p.hasSkill(SkillName::NervesOfSteel)) mod -= countTacklezones(state, p.position, p.teamSide);
+    mod -= countDisturbingPresence(state, p.position, p.teamSide);
+    if (state.weather == Weather::POURING_RAIN) mod -= 1;
+    return agilityRollTarget(p.stats.agility, mod);
 }
 
 int pickInterceptor(const GameState& state, const Player& passer, Position target) {
@@ -122,7 +122,7 @@ bool rollInterception(GameState& state, const Player& passer, int interceptorId,
     // prehoz kostky zachycujiciho proti jeho cili.
     if (success && passer.hasSkill(SkillName::SafeThrow) &&
         !interceptor.hasSkill(SkillName::VeryLongLegs)) {
-        const int safeTarget = std::clamp(7 - passer.stats.agility, 2, 6);
+        const int safeTarget = agilityRollTarget(passer.stats.agility, 0);
         const int safeRoll = dice.rollD6();
         if (safeRoll != 1 && (safeRoll == 6 || safeRoll >= safeTarget)) {
             success = false;
@@ -231,7 +231,7 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     // helpers.cpp throwRollMods; dřív tu byly rozepsané (a v bombě a TTM jinak). F7 (24.08.): modifikátory jdou
     // do HODU, ne jen do cíle, protože fumble je „1 or less before or after modification“ (ř. 1742-1744).
     const int passMods = throwRollMods(state, passer, range);
-    int passTarget = std::clamp(7 - passer.stats.agility - passMods, 2, 6);
+    const int passTarget = agilityRollTarget(passer.stats.agility, passMods);
 
     // BB2016 l. 1742-1744 (F7): "if the D6 roll for a pass is 1 OR LESS BEFORE
     // OR AFTER MODIFICATION, then the thrower has fumbled". Do 24.08.2026 se

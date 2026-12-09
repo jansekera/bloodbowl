@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine\Action;
 
+use App\Engine\AgilityRoll;
 use App\Enum\RollType;
 use App\ValueObject\Raw;
 use App\DTO\ActionResult;
@@ -74,7 +75,7 @@ final class BlockHandler implements ActionHandlerInterface
         if ($attacker->getState() !== PlayerState::PRONE || $attacker->hasSkill(SkillName::JumpUp) === false) {
             return ['state' => $state, 'attacker' => $attacker, 'ok' => true];
         }
-        $cil = max(2, min(6, 7 - $attacker->getStats()->getAgility() - 2));
+        $cil = AgilityRoll::cil($attacker->getStats()->getAgility(), 2);   // „Agility roll with a +2 modifier“
         $hod = $this->dice->rollD6();
         if ($hod < $cil) {
             $prehoz = ThrowReroll::proThenTeam($this->dice, $state, $attacker, $attacker->getTeamSide(), true, $events, $this->coach, RollType::JUMP_UP, $hod, $cil);
