@@ -136,6 +136,7 @@ Rozhodnutí uživatele 9. 12.: „pokračuj stejně důkladně“ — žádný h
 | 8 | kontrola „útočník stojí“ před 2. blokem MB (jen po Piling On kouče-člověka) | test podle ř. 8305-8306 + 8366-8368; podmínka zjednodušena | a + b | a64dcb41 |
 | 9 | zranění útočníka sraženého blokem: dvojí cesta regenerace; brnění bez testu hranice | regenerace v `resolve`; `UtocnikSrazenNaBlokuTest` | b + a | 93d73ab6 |
 | 10 | +3 za pilu oběti v odhadu AI pro Piling On mimo `PilingOn`; typ přehozu bez testu; Grab v přehrání | přesunuto do `PilingOn::aiPouzit` + test hranice; test `rerollType`; Grab = ekvivalentní (oddíl 8) | b + a + c | d58683e6 |
+| 11 | (po 900 s) Juggernaut ruší Fend a Wrestle jen v blitzu a jen sám — `&&` → `||` neodhaleno (Fend ř. 223, Wrestle ř. 2216) | `JuggernautJenVBlitzuTest`: obyčejný blok s Juggernautem a blitz bez něj, Fend i Wrestle platí (ř. 8191-8193); C++ `defenderWouldWrestle` totéž | a | (tento krok) |
 
 Mutanti, kteří zmizeli spolu s kódem: 42 ve staré `srazNeboVyrazi` (krok 1), 4 u `withTurnoverPending` (krok 6),
 retro-chycení po follow-upu (P352).
