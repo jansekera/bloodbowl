@@ -519,7 +519,7 @@ final class ActionResolver
                     //   Do 11.09. tahle vetev neexistovala a kolo beželo dal.
                     if (($checkResult['turnover'] ?? false) === true) {
                         return ActionResult::turnover(
-                            $checkResult['state']->withTurnoverPending(true),
+                            $checkResult['state'],
                             $checkResult['events'],
                         );
                     }
@@ -543,7 +543,7 @@ final class ActionResolver
                 $state = $krmeni['state'];
                 $preEvents = array_merge($preEvents, $krmeni['events']);
                 if ($krmeni['turnover'] === true) {
-                    return ActionResult::turnover($state->withTurnoverPending(true), $preEvents);
+                    return ActionResult::turnover($state, $preEvents);
                 }
             }
         }

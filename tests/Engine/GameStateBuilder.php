@@ -216,7 +216,6 @@ final class GameStateBuilder
             awayTeam: $this->awayTeam,
             players: $this->players,
             ball: $this->ball,
-            turnoverPending: false,
             kickingTeam: TeamSide::AWAY,
             weather: $this->weather,
         );

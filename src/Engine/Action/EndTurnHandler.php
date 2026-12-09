@@ -54,8 +54,7 @@ final class EndTurnHandler implements ActionHandlerInterface
         // Reset players for the new turn
         $newState = $state
             ->withActiveTeam($newActiveTeam)
-            ->resetPlayersForNewTurn($newActiveTeam)
-            ->withTurnoverPending(false);
+            ->resetPlayersForNewTurn($newActiveTeam);
 
         // Increment turn counter for the team that just started
         $updatedTeamState = $state->getTeamState($newActiveTeam)->resetForNewTurn();

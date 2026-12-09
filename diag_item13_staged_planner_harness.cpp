@@ -112,7 +112,6 @@ static GameState makeState(const json& st) {
     s.activeTeam = (st["active"] == "home") ? TeamSide::HOME : TeamSide::AWAY;
     s.weather = parseWeather(st["weather"]);
     s.kickingTeam = TeamSide::AWAY;
-    s.turnoverPending = false;
     s.currentActivationId = -1;
 
     s.homeTeam.score = st["home_score"];

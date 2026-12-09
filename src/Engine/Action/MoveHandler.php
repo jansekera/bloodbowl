@@ -291,7 +291,7 @@ final class MoveHandler implements ActionHandlerInterface
                     [$currentState, $events] = $this->knockDownAt($currentState, $currentPlayer, $to, $events);
 
                     return ActionResult::turnover(
-                        $currentState->withTurnoverPending(true),
+                        $currentState,
                         $events,
                     );
                 }
@@ -360,7 +360,7 @@ final class MoveHandler implements ActionHandlerInterface
                     [$currentState, $events] = $this->knockDownAt($currentState, $currentPlayer, $to, $events);
 
                     return ActionResult::turnover(
-                        $currentState->withTurnoverPending(true),
+                        $currentState,
                         $events,
                     );
                 }
@@ -471,7 +471,7 @@ final class MoveHandler implements ActionHandlerInterface
             $events[] = GameEvent::turnover('Failed pickup');
             $state = $state->withPlayer(($state->getPlayer($playerId) ?? $hrac)->withHasMoved(true)->withHasActed(true));
 
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
         $hrac = $state->getPlayer($playerId) ?? $hrac;
 
@@ -489,7 +489,7 @@ final class MoveHandler implements ActionHandlerInterface
         $events[] = GameEvent::turnover('Failed leap');
         [$state, $events] = $this->knockDownAt($state, $hrac, $to, $events);
 
-        return ActionResult::turnover($state->withTurnoverPending(true), $events);
+        return ActionResult::turnover($state, $events);
     }
 
     /**

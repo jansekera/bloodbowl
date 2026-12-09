@@ -61,7 +61,6 @@ export function createDemoGameState(): GameState {
             isHeld: true,
             carrierId: 7,
         },
-        turnoverPending: false,
         kickingTeam: null,
         aiTeam: null,
         weather: 'nice',

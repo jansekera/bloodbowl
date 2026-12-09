@@ -149,7 +149,7 @@ final class HandOffHandler implements ActionHandlerInterface
             }
 
             $events[] = GameEvent::turnover('Failed hand-off');
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
 
         return ActionResult::success($state, $events);
