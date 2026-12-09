@@ -198,6 +198,37 @@ final class PilingOnTest extends TestCase
         self::assertNotSame(1, $r->getNewState()->getBall()->getCarrierId());
     }
 
+    /**
+     * Multiple Block: „To have the option to throw the second block the player must still be on his feet after the
+     * first block“ (ř. 8305-8306). Piling On po prvním bloku útočníka položí (ř. 8366-8368, bez turnoveru) ⇒ druhý blok
+     * už nehodí. MB je bez follow-upu, takže vedle oběti útočník zůstane jen po Both Down (obránce padá na místě) nebo
+     * u Stand Firm. Útočník ST3 s Block proti 3+1+2 ⇒ 2 kostky volí obránce (AI): [2,2] Both Down, útočník s Block
+     * stojí; brnění 1+1 drží ⇒ otázka; „ano“: přehoz 6+6 prolomí, zranění 1+1 omráčen.
+     */
+    public function testMultipleBlockPoPilingOnDruhyBlokNeni(): void
+    {
+        $s = (new GameStateBuilder())
+            ->withHomeTeam(TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 1))
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::MultipleBlock, SkillName::PilingOn, SkillName::Block], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, armour: 7, id: 3)
+            ->addPlayer(TeamSide::AWAY, 20, 2, id: 4)
+            ->withBallCarried(4)
+            ->build();
+        $q = $this->clovek([2, 2, 1, 1])->resolve($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3])->getNewState();
+        self::assertNotNull($q->getPendingPilingOn(), 'fixtura: otázka na Piling On po prvním bloku');
+
+        $r = $this->clovek([6, 6, 1, 1, 6, 6, 1, 1])->resolve($q, ActionType::RESOLVE_PILING_ON, ['use' => true]);
+
+        $po = $r->getNewState();
+        self::assertFalse($r->isTurnover());
+        self::assertSame(PlayerState::PRONE, $po->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $po->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(3)->getState(), 'ležící útočník druhý blok nehází');
+        $blokyNaTri = array_filter($r->getEvents(), static fn($e): bool => $e->getType() === 'block' && ($e->getData()['defenderId'] ?? null) === 3);
+        self::assertSame([], $blokyNaTri, 'druhý blok hozen');
+    }
+
     // ── AI ──
 
     public function testAiStunnedPrehodiZraneni(): void
