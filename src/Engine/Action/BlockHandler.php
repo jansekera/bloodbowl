@@ -1121,13 +1121,13 @@ final class BlockHandler implements ActionHandlerInterface
             if ($attacker->getState() !== PlayerState::STANDING || $attacker->getPosition() === null) {
                 break;
             }
-            [$state, $events, $attackerDown, $otazka] = $this->resolveSingleMultipleBlock($state, $attacker, $defender, $events, $obnoveno, $targets, $i);
+            [$state, $events, $vysledek] = $this->resolveSingleMultipleBlock($state, $attacker, $defender, $events, $obnoveno, $targets, $i);
             $obnoveno = null;
-            if ($otazka !== null) {
-                return ActionResult::success($state->withPendingStandFirm($otazka), $events);
+            if ($vysledek instanceof PendingStandFirmDTO) {
+                return ActionResult::success($state->withPendingStandFirm($vysledek), $events);
             }
             // If attacker went down, turnover, no further block
-            if ($attackerDown === true) {
+            if ($vysledek === true) {
                 return ActionResult::turnover($this->multipleBlockHotovo($state, $attackerId), $events);
             }
         }
@@ -1147,12 +1147,12 @@ final class BlockHandler implements ActionHandlerInterface
     /**
      * Resolve a single block within a Multiple Block action (+2 defender ST, no follow-up).
      * P226: hráče kouče-člověka se ptá na Stand Firm -- vrátí stav před odtlačením a otázku
-     * (4. prvek); `$obnoveno` = kostka už padla, zbývá odtlačení s odpověďmi.
+     * (3. prvek); `$obnoveno` = kostka už padla, zbývá odtlačení s odpověďmi.
      *
      * @param list<GameEvent> $events
      * @param array{face: BlockDiceFace, odpovedi: array<int, bool>}|null $obnoveno
      * @param list<int> $targets
-     * @return array{0: GameState, 1: list<GameEvent>, 2: bool, 3: ?PendingStandFirmDTO} Updated state, events, whether attacker went down, question
+     * @return array{0: GameState, 1: list<GameEvent>, 2: bool|PendingStandFirmDTO} stav, události, útočník padl / otázka
      */
     private function resolveSingleMultipleBlock(
         GameState $state,
@@ -1179,7 +1179,7 @@ final class BlockHandler implements ActionHandlerInterface
             $events[] = GameEvent::foulAppearance($defender->getId(), $attacker->getId(), $faRoll, $faRoll >= 2);
             if ($faRoll < 2) {
                 // Failed: this block does nothing (but does NOT end the Multiple Block action)
-                return [$state, $events, false, null];
+                return [$state, $events, false];
             }
         }
 
@@ -1188,9 +1188,7 @@ final class BlockHandler implements ActionHandlerInterface
 
         // Stab: bypass block dice
         if ($attacker->hasSkill(SkillName::Stab) === true) {
-            $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
-            [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
-            return [$state, $events, false, null];
+            return [...$this->bodnout($state, $attacker, $defender, $events), false];
         }
 
         // Sily pro blok; obrance ma v Multiple Block +2 (`rules_bb2016.txt` r. 8300-8301:
@@ -1251,7 +1249,7 @@ final class BlockHandler implements ActionHandlerInterface
      * @param list<GameEvent> $events
      * @param array<int, bool> $odpovedi
      * @param list<int> $targets
-     * @return array{0: GameState, 1: list<GameEvent>, 2: bool, 3: ?PendingStandFirmDTO}
+     * @return array{0: GameState, 1: list<GameEvent>, 2: bool|PendingStandFirmDTO} stav, události, útočník padl / otázka
      */
     private function multipleBlockOdtlaceni(
         GameState $state,
@@ -1269,7 +1267,7 @@ final class BlockHandler implements ActionHandlerInterface
             fn(): ActionResult => $this->applyBlockResult($state, $attacker, $defender, $face, $events, false, true),
         );
         if ($kdo !== null) {
-            return [$state, $events, false, new PendingStandFirmDTO(
+            return [$state, $events, new PendingStandFirmDTO(
                 $kdo,
                 $attacker->getId(),
                 $defender->getId(),
@@ -1284,7 +1282,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
         assert($result instanceof ActionResult);
 
-        return [$result->getNewState(), $result->getEvents(), $result->isTurnover(), null];
+        return [$result->getNewState(), $result->getEvents(), $result->isTurnover()];
     }
 
     /**
@@ -1381,6 +1379,20 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
+     * Bodnutí místo bloku: „Make an unmodified Armour roll (except for Stakes)“ (`rules_bb2016.txt` ř. 8491-8503).
+     * Jedno místo pro Block i Multiple Block.
+     *
+     * @param list<GameEvent> $events
+     * @return array{0: GameState, 1: list<GameEvent>}
+     */
+    private function bodnout(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, array $events): array
+    {
+        $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
+
+        return $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
+    }
+
+    /**
      * Resolve Stab: armor roll (no block dice, no pushback, never turnover).
      *
      * @param list<GameEvent> $events
@@ -1391,8 +1403,7 @@ final class BlockHandler implements ActionHandlerInterface
         MatchPlayerDTO $defender,
         array $events,
     ): ActionResult {
-        $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
-        [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
+        [$state, $events] = $this->bodnout($state, $attacker, $defender, $events);
 
         // Mark attacker as acted
         $state = $state->withPlayer(
