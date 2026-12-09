@@ -679,25 +679,9 @@ final class BlockHandler implements ActionHandlerInterface
             $attacker = $state->requirePlayer($attackerId);
         }
 
-        // Dump-Off: defender with ball can quick pass before block
-        if ($defender->hasSkill(SkillName::DumpOff)
-            && $state->getBall()->getCarrierId() === $defender->getId()
-            && $state->getTeamState($defender->getTeamSide())->isPassUsedThisTurn() === false
-        ) {
-            // Find closest friendly teammate adjacent to defender
-            $dumpTarget = $this->findDumpOffTarget($state, $defender);
-            if ($dumpTarget !== null) {
-                $dumpResult = $this->passResolver->resolveDumpOff($state, $defender, $dumpTarget);
-                $state = $dumpResult['state'];
-                $events = array_merge($events, $dumpResult['events']);
-                // Refresh attacker/defender from updated state
-                $attacker = $state->getPlayer($attackerId);
-                $defender = $state->getPlayer($targetId);
-                if ($attacker === null || $defender === null) {
-                    throw new \InvalidArgumentException('Player not found after dump-off');
-                }
-            }
-        }
+        [$state, $events] = $this->dumpOff($state, $defender, $events);
+        $attacker = $state->requirePlayer($attackerId);
+        $defender = $state->requirePlayer($targetId);
 
         // Foul Appearance: defender check before any block type proceeds
         if ($defender->hasSkill(SkillName::FoulAppearance) === true) {
@@ -1130,17 +1114,11 @@ final class BlockHandler implements ActionHandlerInterface
      */
     private function multipleBlockOd(GameState $state, int $attackerId, array $targets, int $od, array $events, ?array $obnoveno): ActionResult
     {
-        foreach ($targets as $i => $targetId) {
-            if ($i < $od) {
-                continue;
-            }
-            $attacker = $state->getPlayer($attackerId);
-            $defender = $state->getPlayer($targetId);
-            if ($attacker === null || $defender === null) {
-                break;
-            }
-            // Block 2 jen, když útočník stojí na hřišti
-            if ($i > 0 && ($attacker->getState() !== PlayerState::STANDING || $attacker->getPosition() === null)) {
+        foreach (array_slice($targets, $od, null, true) as $i => $targetId) {
+            $attacker = $state->requirePlayer($attackerId);
+            $defender = $state->requirePlayer($targetId);
+            // Další blok jen, když útočník stojí na hřišti (po Piling On kouče-člověka leží bez turnoveru)
+            if ($attacker->getState() !== PlayerState::STANDING || $attacker->getPosition() === null) {
                 break;
             }
             [$state, $events, $attackerDown, $otazka] = $this->resolveSingleMultipleBlock($state, $attacker, $defender, $events, $obnoveno, $targets, $i);
@@ -1185,33 +1163,15 @@ final class BlockHandler implements ActionHandlerInterface
         array $targets,
         int $index,
     ): array {
-        $attackerPos = $attacker->getPosition();
-        $defenderPos = $defender->getPosition();
-
-        if ($attackerPos === null || $defenderPos === null) {
-            return [$state, $events, false, null];
-        }
+        // Oba stojí na hřišti vedle sebe: ověřeno na začátku (`overitSousedstvi`) a první blok druhého cíle nepohne
+        //   (pole odtlačení i řetězu jsou od útočníka 2 daleko, Grab jen na volné pole).
         if ($obnoveno !== null) {
             return $this->multipleBlockOdtlaceni($state, $attacker, $defender, $events, $obnoveno['face'], $obnoveno['odpovedi'], $targets, $index);
         }
 
-        // Dump-Off: defender with ball can quick pass before block
-        if ($defender->hasSkill(SkillName::DumpOff)
-            && $state->getBall()->getCarrierId() === $defender->getId()
-            && $state->getTeamState($defender->getTeamSide())->isPassUsedThisTurn() === false
-        ) {
-            $dumpTarget = $this->findDumpOffTarget($state, $defender);
-            if ($dumpTarget !== null) {
-                $dumpResult = $this->passResolver->resolveDumpOff($state, $defender, $dumpTarget);
-                $state = $dumpResult['state'];
-                $events = array_merge($events, $dumpResult['events']);
-                $attacker = $state->getPlayer($attacker->getId());
-                $defender = $state->getPlayer($defender->getId());
-                if ($attacker === null || $defender === null) {
-                    return [$state, $events, false, null];
-                }
-            }
-        }
+        [$state, $events] = $this->dumpOff($state, $defender, $events);
+        $attacker = $state->requirePlayer($attacker->getId());
+        $defender = $state->requirePlayer($defender->getId());
 
         // Foul Appearance check
         if ($defender->hasSkill(SkillName::FoulAppearance) === true) {
@@ -2116,6 +2076,30 @@ final class BlockHandler implements ActionHandlerInterface
     /**
      * Find the best dump-off target: closest friendly teammate adjacent to the ball carrier.
      */
+    /**
+     * Dump-Off (ř. 8093-8103): nosič, na kterého jde blok, hodí před ním rychlou přihrávku; „neither team's turn ends“.
+     * Není to akce Pass ⇒ nezávisí na tom, jestli jeho tým přihrával. OPRAVENO 9.12.2026 (P339, mutační test) -- obě
+     * kopie (blok, Multiple Block) chtěly `isPassUsedThisTurn() === false` týmu obránce, a ten příznak je z jeho
+     * minulého tahu (nuluje se až na začátku vlastního) ⇒ kdo ve svém tahu přihrával, v soupeřově Dump-Off neměl.
+     * C++ Dump-Off zatím nemá (P311).
+     *
+     * @param list<GameEvent> $events
+     * @return array{0: GameState, 1: list<GameEvent>}
+     */
+    private function dumpOff(GameState $state, MatchPlayerDTO $defender, array $events): array
+    {
+        if ($defender->hasSkill(SkillName::DumpOff) === false || $state->getBall()->getCarrierId() !== $defender->getId()) {
+            return [$state, $events];
+        }
+        $cil = $this->findDumpOffTarget($state, $defender);
+        if ($cil === null) {
+            return [$state, $events];
+        }
+        $r = $this->passResolver->resolveDumpOff($state, $defender, $cil);
+
+        return [$r['state'], array_merge($events, $r['events'])];
+    }
+
     private function findDumpOffTarget(GameState $state, MatchPlayerDTO $carrier): ?Position
     {
         $carrierPos = $carrier->getPosition();
