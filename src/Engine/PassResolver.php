@@ -156,7 +156,7 @@ final class PassResolver
             $events = array_merge($events, $bounceResult['events']);
 
             return ActionResult::turnover(
-                $bounceResult['state']->withTurnoverPending(true),
+                $bounceResult['state'],
                 $events,
             );
         }
@@ -175,7 +175,7 @@ final class PassResolver
         // Check if own team ended up with the ball
         if ($this->ballCaughtByTeam($state, $activeSide) === false) {
             $events[] = GameEvent::turnover('Pass not caught');
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
 
         return ActionResult::success($state, $events);
@@ -416,7 +416,7 @@ final class PassResolver
                 // Intercepted! Ball caught by enemy
                 $state = $state->withBall(BallState::carried($pathPos, $player->getId()));
                 $events[] = GameEvent::turnover('Pass intercepted');
-                return ['intercepted' => true, 'result' => ActionResult::turnover($state->withTurnoverPending(true), $events), 'events' => $events];
+                return ['intercepted' => true, 'result' => ActionResult::turnover($state, $events), 'events' => $events];
             }
 
             // Only one interception attempt per pass — pass continues with events
@@ -444,7 +444,7 @@ final class PassResolver
             $state = $state->withBall(BallState::onGround($from));
             $bounceResult = $this->ballResolver->resolveBounce($state, $from);
             $events = array_merge($events, $bounceResult['events']);
-            return ActionResult::turnover($bounceResult['state']->withTurnoverPending(true), $events);
+            return ActionResult::turnover($bounceResult['state'], $events);
         }
 
         $events[] = GameEvent::passAttempt($thrower->getId(), (string) $from, (string) $target, 'hail_mary', 2, $roll, 'inaccurate');
@@ -460,7 +460,7 @@ final class PassResolver
 
         if ($this->ballCaughtByTeam($state, $activeSide) === false) {
             $events[] = GameEvent::turnover('Hail Mary pass not caught');
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
 
         return ActionResult::success($state, $events);

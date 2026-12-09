@@ -24,7 +24,6 @@ function createMinimalGameState(): GameState {
             createPlayer(3, 'away', { x: 13, y: 7 }),
         ],
         ball: { position: { x: 5, y: 5 }, isHeld: true, carrierId: 1 },
-        turnoverPending: false,
         kickingTeam: null,
         aiTeam: null,
         weather: 'nice',

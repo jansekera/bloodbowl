@@ -32,7 +32,7 @@ function state(players: MatchPlayer[], passUsed = false): GameState {
         matchId: 1, half: 1, activeTeam: 'home', phase: 'play',
         homeTeam: team('home'), awayTeam: team('away'), players,
         ball: { position: null, isHeld: false, carrierId: null },
-        turnoverPending: false, kickingTeam: null, aiTeam: 'away', weather: 'nice',
+        kickingTeam: null, aiTeam: 'away', weather: 'nice',
     } as unknown as GameState;
 }
 

@@ -177,7 +177,7 @@ final class FoulHandler implements ActionHandlerInterface
         //   r. 1879-1881: "the player taking the Foul Action is sent off ... In addition,
         //   his team suffers a turnover and their turn ends immediately."
         if ($vyloucen === true) {
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
 
         return ActionResult::success($state, $events);

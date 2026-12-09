@@ -50,7 +50,6 @@ public:
     TeamState awayTeam;
     std::array<Player, PLAYERS_TOTAL> players{};  // home first, then away; ID = index+1
     BallState ball;
-    bool turnoverPending = false;
     // One-activation-per-player tracking: id of the player whose activation is
     // currently open (-1 = none). Used by executeAction to close out a mover's
     // activation (hasActed = true) when a different player starts acting, so a

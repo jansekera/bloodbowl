@@ -111,7 +111,6 @@ static GameState makeState(int rerolls) {
     s.activeTeam = TeamSide::HOME;
     s.weather = Weather::NICE;
     s.kickingTeam = TeamSide::AWAY;  // not used by the macro search path
-    s.turnoverPending = false;
     s.currentActivationId = -1;
 
     s.homeTeam.score = 1; s.awayTeam.score = 0;

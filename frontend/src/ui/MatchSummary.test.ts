@@ -30,7 +30,6 @@ function makeGameState(homeScore: number, awayScore: number): GameState {
         },
         players: [],
         ball: { x: 0, y: 0, isHeld: false, carrierId: null },
-        turnoverPending: false,
         kickingTeam: 'away',
         weather: 'nice',
     };

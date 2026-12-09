@@ -59,7 +59,7 @@ final class GameStateTest extends TestCase
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), false, null);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), null);
 
         $found = $state->getPlayerAtPosition(new Position(5, 5));
         self::assertNotNull($found);
@@ -77,7 +77,7 @@ final class GameStateTest extends TestCase
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $p1, 2 => $p2, 3 => $p3], BallState::offPitch(), false, null);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $p1, 2 => $p2, 3 => $p3], BallState::offPitch(), null);
 
         self::assertCount(2, $state->getTeamPlayers(TeamSide::HOME));
         self::assertCount(1, $state->getTeamPlayers(TeamSide::AWAY));
@@ -90,7 +90,7 @@ final class GameStateTest extends TestCase
 
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $movedPlayer], BallState::offPitch(), false, null);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $movedPlayer], BallState::offPitch(), null);
 
         $resetState = $state->resetPlayersForNewTurn(TeamSide::HOME);
         $resetPlayer = $resetState->requirePlayer(1);
@@ -111,7 +111,7 @@ final class GameStateTest extends TestCase
         $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player->withStunned()], BallState::offPitch(), false, null);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player->withStunned()], BallState::offPitch(), null);
 
         // Konec kola, ve kterém byl omráčen: neotáčí se. Konec kola soupeře se ho netýká.
         self::assertSame(PlayerState::STUNNED, $state->turnStunnedFaceUp(TeamSide::HOME)->requirePlayer(1)->getState());
@@ -137,7 +137,7 @@ final class GameStateTest extends TestCase
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
         $ball = BallState::carried(new Position(5, 5), 1);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], $ball, false, TeamSide::AWAY);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], $ball, TeamSide::AWAY);
 
         $array = $state->toArray();
         $json = json_encode($array);
@@ -161,7 +161,7 @@ final class GameStateTest extends TestCase
         $player = MatchPlayerDTO::create(1, 1, 'Test', 1, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(5, 5), 50000);
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
         $away = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
-        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), false, null);
+        $state = new GameState(1, 1, GamePhase::PLAY, TeamSide::HOME, $home, $away, [1 => $player], BallState::offPitch(), null);
 
         self::assertSame(1, $state->actionPlayer(1)->getId());
         $this->expectException(\InvalidArgumentException::class);

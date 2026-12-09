@@ -144,7 +144,6 @@ static bool makeState(const Snapshot& sn, GameState& s) {
     s.activeTeam = (sn.active == 0) ? TeamSide::HOME : TeamSide::AWAY;
     s.weather = Weather::NICE;
     s.kickingTeam = TeamSide::AWAY;   // not used by the macro search path
-    s.turnoverPending = false;
     s.currentActivationId = -1;
 
     s.homeTeam.score = sn.hs; s.awayTeam.score = sn.as_;
