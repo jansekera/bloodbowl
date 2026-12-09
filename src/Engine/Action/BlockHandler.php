@@ -2427,42 +2427,32 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
-     * Špatná kostka pro AI (přehoz Pro): lebka, nebo Both Down útočníka bez Blocku. Parita s C++ `shouldRerollBlock`
-     * (dřív PHP `scoreBlockFace < 0` — Both Down útočníka s Wrestle nebralo jako špatnou).
+     * P328: chce AI přehodit (C++ `wantsReroll`): špatná kostka (lebka, Both Down útočníka bez Blocku — jako
+     * `spatnaKostka`), nebo na soupeřova nosiče výsledek, který ho nesrazí ani mu nevezme míč (C++
+     * `blockFaceDownsOrStrips`): Stumbles proti Dodge bez Tackle, Pushed, Both Down proti Blocku — leda Strip Ball
+     * (Stumbles, Pushed) nebo Wrestle kohokoli (Both Down). Útočník tu míč nenese (nese ho obránce), proto C++ podmínka
+     * „útočník bez míče“ u Wrestle odpadá.
      */
-    /** P328: chce AI přehodit (C++ `wantsReroll`): špatná kostka, nebo na soupeřova nosiče výsledek bez sražení / míče. */
     private function aiChcePrehoz(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, GameState $state): bool
     {
-        if ($this->spatnaKostka($face, $attacker, $defender, $isBlitz, $state) === true) {
-            return true;
-        }
-
-        return $defender->getTeamSide() !== $attacker->getTeamSide()
-            && $state->getBall()->getCarrierId() === $defender->getId()
-            && $this->srazNeboVyrazi($face, $attacker, $defender, $isBlitz, $state) === false;
-    }
-
-    /**
-     * C++ `blockFaceDownsOrStrips`: Defender Down vždy; Stumbles ne, má-li obránce Dodge a útočník ne Tackle (leda Strip
-     * Ball); Pushed jen Strip Ball na nosiče; Both Down: Wrestle kohokoli, jinak obránce bez Blocku; Attacker Down nikdy.
-     */
-    private function srazNeboVyrazi(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, GameState $state): bool
-    {
-        $strip = $state->getBall()->getCarrierId() === $defender->getId() && $this->stripBallVyrazi($attacker, $defender);
-        $utocnikWrestle = $attacker->hasSkill(SkillName::Wrestle) && ($attacker->hasSkill(SkillName::Block) === false
-            || ($state->getBall()->getCarrierId() !== $attacker->getId() && $defender->hasSkill(SkillName::Block)));
-        $obranceWrestle = $this->obranceSmiWrestle($attacker, $defender, $isBlitz)
-            && ($defender->hasSkill(SkillName::Block) === false || $attacker->hasSkill(SkillName::Block));
+        $naNosice = $state->getBall()->getCarrierId() === $defender->getId();   // blokuje se vždy soupeř
+        $nevyrazi = $naNosice && $this->stripBallVyrazi($attacker, $defender) === false;
 
         return match ($this->aiJuggernautFace($face, $attacker, $defender, $isBlitz, $state)) {
-            BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW => true,
-            BlockDiceFace::DEFENDER_STUMBLES => $strip || ($defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false) === false,
-            BlockDiceFace::PUSHED => $strip,
-            BlockDiceFace::BOTH_DOWN => $utocnikWrestle || $obranceWrestle || $defender->hasSkill(SkillName::Block) === false,
-            BlockDiceFace::ATTACKER_DOWN => false,
+            BlockDiceFace::ATTACKER_DOWN => true,
+            BlockDiceFace::BOTH_DOWN => $attacker->hasSkill(SkillName::Block) === false
+                || ($naNosice && $defender->hasSkill(SkillName::Block) && $attacker->hasSkill(SkillName::Wrestle) === false
+                    && $this->obranceSmiWrestle($attacker, $defender, $isBlitz) === false),
+            BlockDiceFace::PUSHED => $nevyrazi,
+            BlockDiceFace::DEFENDER_STUMBLES => $nevyrazi && $defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false,
+            BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW => false,
         };
     }
 
+    /**
+     * Špatná kostka pro AI (přehoz Pro): lebka, nebo Both Down útočníka bez Blocku. Parita s C++ `shouldRerollBlock`
+     * (dřív PHP `scoreBlockFace < 0` — Both Down útočníka s Wrestle nebralo jako špatnou).
+     */
     private function spatnaKostka(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, ?GameState $state = null): bool
     {
         $face = $this->aiJuggernautFace($face, $attacker, $defender, $isBlitz, $state);
