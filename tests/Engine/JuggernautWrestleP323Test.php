@@ -20,10 +20,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class JuggernautWrestleP323Test extends TestCase
 {
-    private function blitz(int $maUtocnika, int $maObrance, int $y = 5, ?int $nosic = null, int $yUtocnika = 5, int $xObrance = 6): ActionResult
+    /** @param list<SkillName> $navic */
+    private function blitz(int $maUtocnika, int $maObrance, int $y = 5, ?int $nosic = null, int $yUtocnika = 5, int $xObrance = 6, array $navic = []): ActionResult
     {
         $b = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, $yUtocnika, movement: $maUtocnika, skills: [SkillName::Juggernaut, SkillName::Wrestle], id: 1)
+            ->addPlayer(TeamSide::HOME, 5, $yUtocnika, movement: $maUtocnika, skills: [SkillName::Juggernaut, SkillName::Wrestle, ...$navic], id: 1)
             ->addPlayer(TeamSide::AWAY, $xObrance, $y, movement: $maObrance, id: 2);
         $b = $nosic !== null ? $b->withBallCarried($nosic) : $b->withBallOffPitch();
 
@@ -64,5 +65,17 @@ final class JuggernautWrestleP323Test extends TestCase
         $r = $this->blitz(5, 8, y: 0, nosic: 2, yUtocnika: 1, xObrance: 5);
         self::assertNotContains('wrestle', $this->typy($r));
         self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(1)->getState());
+    }
+
+    /**
+     * Útočník s Grabem: Grab v blitzu neplatí (ř. 8146-8148 „only while making a Block Action“) a AI ho nepoužije ani
+     * jinde, vede-li běžné odtlačení do davu (ř. 8149 „may“, uživatel 10.10.). Obránce na lajně jde do davu ⇒ Pushed,
+     * ne Wrestle, i když je rychlejší a nese míč.
+     */
+    public function testSurfMaPrednostIUtocnikaSGrabem(): void
+    {
+        $r = $this->blitz(5, 8, y: 0, nosic: 2, yUtocnika: 1, xObrance: 5, navic: [SkillName::Grab]);
+        self::assertNotContains('wrestle', $this->typy($r));
+        self::assertNull($r->getNewState()->requirePlayer(2)->getPosition(), 'obránce v davu');
     }
 }
