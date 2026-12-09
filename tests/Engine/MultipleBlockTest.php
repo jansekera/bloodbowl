@@ -357,4 +357,51 @@ final class MultipleBlockTest extends TestCase
         self::assertNotEmpty($errors);
         self::assertContains('Target must be adjacent to block', $errors);
     }
+
+    /**
+     * Dump-Off platí i před blokem Multiple Block (ř. 8093-8103 „when an opponent declares that he will throw a block
+     * at him“). Nosič (6,5) hodí rychlou přihrávku prvnímu spoluhráči v dosahu — tady druhému blokovanému (5,6);
+     * volbu cíle řeší P311. Přesnost 6, chycení 6; oba bloky jako v `testMultipleBlockBothDefendersDown`; odraz 1.
+     */
+    public function testMultipleBlockDumpOffBeforeTheBlock(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 7, skills: [SkillName::MultipleBlock, SkillName::Block], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, strength: 3, armour: 7, skills: [SkillName::DumpOff], id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, strength: 3, armour: 7, id: 3)
+            ->addPlayer(TeamSide::AWAY, 8, 5, id: 4)
+            ->withBallCarried(2)
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([6, 6, 6, 6, 3, 3, 6, 6, 3, 3, 1, 1, 1])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1,
+            'targetId' => 2,
+            'targetId2' => 3,
+        ]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        $dumpOff = array_search('dump_off', $types, true);
+        self::assertIsInt($dumpOff);
+        self::assertLessThan(array_search('block', $types, true), $dumpOff, 'Dump-Off před prvním blokem');
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(3)->getState());
+    }
+
+    /** Handler sám odmítne nesousední PRVNÍ cíl (RulesEngine to hlídá dřív; tady obrana handleru). */
+    public function testMultipleBlockHandlerRejectsANonAdjacentFirstTarget(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 5, skills: [SkillName::MultipleBlock], id: 1)
+            ->addPlayer(TeamSide::AWAY, 8, 5, id: 2)
+            ->addPlayer(TeamSide::AWAY, 6, 5, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new ActionResolver(new FixedDiceRoller([6, 6, 6, 6])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1,
+            'targetId' => 2,
+            'targetId2' => 3,
+        ]);
+    }
 }
