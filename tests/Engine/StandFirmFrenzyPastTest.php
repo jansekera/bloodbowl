@@ -304,4 +304,99 @@ final class StandFirmFrenzyPastTest extends TestCase
         self::assertSame([7, 8], $this->pole($po, 2), 've druhé ráně drží pole');
         self::assertNull($po->getPendingBlock());
     }
+
+    // === P339 (9.12.2026): hranice srovnání kostek v pasti (mutanti v `pastNaFrenzy` / `kostkyDruheRany`) ===
+
+    /**
+     * Útočník ST3 (5,7), pomocník HOME (5,6) sousedí s obráncem jen na jeho původním poli; obránce ST2 se Stand Firm.
+     * Ze stejného pole 3+1 : 2 = dvě kostky útočníka, z nového pole (obránce na (7,x), útočník na (6,7)) 3 : 2 = taky
+     * dvě kostky útočníka ⇒ druhá rána není horší ⇒ past není, AI Stand Firm použije. Posun síly o 1 na jedné ze stran
+     * by srovnání převrátil (3:2 proti 2:2, nebo 4:3 proti 3:3).
+     *
+     * @param list<SkillName> $navic
+     */
+    private function rovnost(array $navic = []): GameState
+    {
+        return (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Frenzy, ...$navic], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, strength: 2, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 6, id: 3)
+            ->withBallOffPitch()
+            ->build();
+    }
+
+    public function testStejneKostkyZObouPoliPastNeni(): void
+    {
+        $s = $this->blok($this->rovnost());
+        self::assertSame([6, 7], $this->pole($s, 2), 'Stand Firm použit');
+        self::assertSame([5, 7], $this->pole($s, 1));
+    }
+
+    /** Horns platí jen v blitzu (ř. 8173-8175) — v Block Action přehrání druhé rány sílu nepřidá. */
+    public function testHornsMimoBlitzPastNevytvori(): void
+    {
+        $s = $this->blok($this->rovnost([SkillName::Horns]));
+        self::assertSame([6, 7], $this->pole($s, 2), 'Stand Firm použit');
+    }
+
+    /**
+     * Větev Dauntless jen útočníkovi s Dauntless (ř. 8023-8033). Útočník ST1 bez Dauntless proti ST6: ze stejného pole
+     * 1+1 : 6 i z nového 1 : 6+1 tři kostky obránce ⇒ stejné, past není. Kdyby se větev Dauntless počítala i bez
+     * skillu, vyšlo by 7:6 proti 6:7 ⇒ past. Oba kouči AI, kostky 3 = Pushed.
+     */
+    public function testBezDauntlessVetevDauntlessNeni(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, strength: 1, skills: [SkillName::Frenzy], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, strength: 6, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 6, id: 3)
+            ->addPlayer(TeamSide::AWAY, 7, 6, id: 4)
+            ->withBallOffPitch()->build();
+        $po = (new ActionResolver(new FixedDiceRoller(array_fill(0, 20, 3))))
+            ->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
+
+        self::assertSame([6, 7], $this->pole($po, 2), 'Stand Firm použit');
+    }
+
+    /**
+     * Přehrání druhé rány kostkou Dauntless nehází (hod ještě nepadl — obě větve se srovnávají bez hodu). Situace
+     * z `testDauntlessVetevDelaPast`; po volbě kostky padnou přesně 4 kostky: Dauntless druhé rány (3: 1+3 ≤ 6) a tři
+     * kostky bloku 1 : 7. Hod navíc v přehrání by kostky vyčerpal.
+     */
+    public function testPrehraniPastiNehaziDauntless(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, strength: 1, skills: [SkillName::Frenzy, SkillName::Dauntless], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, strength: 6, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 6, id: 3)
+            ->addPlayer(TeamSide::AWAY, 7, 6, id: 4)
+            ->withBallOffPitch()->build();
+        $r = new ActionResolver(new FixedDiceRoller([6, 3, 3]));
+        $r->setInteractiveBlocks(true);
+        $hod = $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
+        $r2 = new ActionResolver(new FixedDiceRoller([3, 3, 3, 3]));
+        $r2->setInteractiveBlocks(true);
+        $po = $r2->resolve($hod, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
+
+        self::assertContains('frenzy', array_map(static fn($e): string => $e->getType(), $po->getEvents()));
+    }
+
+    /**
+     * Dauntless se srovnává až po Horns (ř. 8034-8035 „after all other modifiers“). Blitz: útočník ST1 + Horns (+1),
+     * Dauntless, Frenzy; obránce ST7 se Stand Firm; pomocník HOME (5,6) jen u původního pole obránce. Bez Dauntless:
+     * 3:7 i 2:7 = tři kostky obránce (stejné). Dauntless zvedne útočníka na 7 (2 + 5): 8:7 proti 7:7 ⇒ z nového pole
+     * horší ⇒ past, Stand Firm nepoužije. (Kdyby se Horns k rozdílu přičetl místo odečetl, vyšlo by 10:7 proti 9:7 =
+     * stejné, past by nebyla.) První rána: Dauntless 6 (2 + 6 > 7) ⇒ 8:7, dvě kostky útočníka, Pushed.
+     */
+    public function testDauntlessVBlitzuSeSrovnavaPoHorns(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, strength: 1, skills: [SkillName::Frenzy, SkillName::Dauntless, SkillName::Horns], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, strength: 7, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 6, id: 3)
+            ->withBallOffPitch()->build();
+        $po = $this->blok($s, [6, 3, 3], ActionType::BLITZ);
+
+        self::assertNotSame([6, 7], $this->pole($po, 2), 'past ⇒ Stand Firm nepoužit, obránce odtlačen');
+    }
 }

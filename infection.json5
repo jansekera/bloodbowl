@@ -6,8 +6,10 @@
     // 8.12.: s výchozími 10 s se 1582 mutantů přeskočilo (testy, které je pokrývají, trvají déle)
     // 9.12. (uživatel „1 B - máme čas“): 60 → 180 s. Testy celého zápasu (LearningAIIntegrationTest 76 s a 56 s, pod
     //   zátěží víc) byly nad limitem ⇒ mutant, kterého rychlé testy nezabily, skončil timeoutem a počítal se jako
-    //   zabitý (falešné zabití; timeout dostaly i ekvivalentní mutanty scoreBlockFace).
-    "timeout": 180,
+    //   zabitý (falešné zabití; timeout dostaly i ekvivalentní mutanty scoreBlockFace). 180 s nestačilo (89 timeoutů dál).
+    // 9.12. (uživatel „1 a … ať se nemusí posouvat“): 180 → 900 s podle měření nejhoršího případu — celá sada PHPUnit
+    //   7× souběžně (jako 7 vláken Infection) trvala 486 s, z toho dva testy celého zápasu 234 s + 183 s. Rezerva ~1,85×.
+    "timeout": 900,
     "source": {
         "directories": ["src"]
     },
