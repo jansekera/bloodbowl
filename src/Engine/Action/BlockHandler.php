@@ -130,8 +130,8 @@ final class BlockHandler implements ActionHandlerInterface
     private bool $nanecisto = false;
 
     /**
-     * @var array<int, true> review P226 (LOW 4): lidé v řetězu, kteří při přehrání nanečisto ještě
-     *   neodpověděli (přehrání je bere jako držící) -- na jejich odpovědi pole v otázce závisí.
+     * @var array<int, int> review P226 (LOW 4): lidé v řetězu, kteří při přehrání nanečisto ještě
+     *   neodpověděli (přehrání je bere jako držící) -- na jejich odpovědi pole v otázce závisí. Id => id (bez duplicit).
      */
     private array $neodpovezeni = [];
 
@@ -154,7 +154,7 @@ final class BlockHandler implements ActionHandlerInterface
         if ($this->nanecisto === false) {
             throw new StandFirmQuestion($hrac->getId());
         }
-        $this->neodpovezeni[$hrac->getId()] = true;
+        $this->neodpovezeni[$hrac->getId()] = $hrac->getId();
 
         return true;
     }
@@ -312,21 +312,21 @@ final class BlockHandler implements ActionHandlerInterface
         Position|false|null $grabVolba,
     ): GameState {
         // Review P225 (LOW 6): `resolvePushback` ve `finally` nuluje `odlozitPoFollowUp` a odložené
-        //   výsledky -- uprostřed skutečného odtlačení by je přehrání zahodilo.
-        if ($this->odlozitPoFollowUp || $this->nanecisto) {
+        //   výsledky -- uprostřed skutečného odtlačení by je přehrání zahodilo. Nanečisto se vždy odkládá ⇒ stačí
+        //   `odlozitPoFollowUp`. Bez `finally`: otázka na Stand Firm se nanečisto nehází (`odpovedKouce`), jiná
+        //   výjimka je vada a akce celá spadne.
+        if ($this->odlozitPoFollowUp === true) {
             throw new \LogicException('Push replay must not run inside a push');
         }
         $this->nanecisto = true;
+        $this->neodpovezeni = [];
         $puvodni = $this->standFirmOdpovedi;
         $this->standFirmOdpovedi = $odpovedi;
-        try {
-            // P306 A1: události nanečisto se zahodí ⇒ mimo log akce
-            [$po] = GameEvent::bezLogu(fn(): array => $this->resolvePushback($state, $attacker, $defender, $defender->requirePosition(), [], odlozitPoFollowUp: true, grabNeplati: $grabNeplati, grabVolba: $grabVolba));
-        } finally {
-            $this->nanecisto = false;
-            $this->standFirmOdpovedi = $puvodni;
-            $this->odlozene = [];
-        }
+        // P306 A1: události nanečisto se zahodí ⇒ mimo log akce
+        [$po] = GameEvent::bezLogu(fn(): array => $this->resolvePushback($state, $attacker, $defender, $defender->requirePosition(), [], odlozitPoFollowUp: true, grabNeplati: $grabNeplati, grabVolba: $grabVolba));
+        $this->nanecisto = false;
+        $this->standFirmOdpovedi = $puvodni;
+        $this->odlozene = [];
 
         return $po;
     }
@@ -392,11 +392,10 @@ final class BlockHandler implements ActionHandlerInterface
         $grabPossible = $sOtazkouNaGrab && $grabVolba === null && $this->interaktivniTah
             && $this->grabSquares($state, $attacker, $defender, $grabNeplati) !== [];
         $odpovedi[$kdo] = false;
-        $this->neodpovezeni = [];
         $pushTo = $this->odtlacitNanecisto($state, $attacker, $defender, $grabNeplati, $odpovedi, $grabPossible ? false : $grabVolba)
             ->requirePlayer($kdo)->getPosition();
 
-        return ['pushTo' => $pushTo, 'grabPossible' => $grabPossible, 'pushToDependsOn' => array_keys($this->neodpovezeni)];
+        return ['pushTo' => $pushTo, 'grabPossible' => $grabPossible, 'pushToDependsOn' => array_values($this->neodpovezeni)];
     }
 
     /**
@@ -405,7 +404,7 @@ final class BlockHandler implements ActionHandlerInterface
      * (ř. 8173-8175). Dauntless se tu nehází: `$silaNavic` je větev, kterou volající zkouší (0 = bez
      * Dauntless, rozdíl sil = Dauntless uspěl), viz `pastNaFrenzy`.
      */
-    private function kostkyDruheRany(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, int $silaNavic = 0): int
+    private function kostkyDruheRany(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, int $silaNavic): int
     {
         [$att, $def] = $this->blockStrengths($state, $attacker, $defender, $this->hornsBonus($attacker, $isBlitz) + $silaNavic, 0, dauntless: false);
         $info = $this->strCalc->getBlockDiceInfo($att, $def);
@@ -425,7 +424,11 @@ final class BlockHandler implements ActionHandlerInterface
         return $isBlitz && $attacker->hasSkill(SkillName::Horns) ? 1 : 0;
     }
 
-    /** Grab používá hráč se skillem Grab bez Frenzy (stejně jako dřív v `odtlacit`). */
+    /**
+     * Grab používá hráč se skillem Grab bez Frenzy (stejně jako dřív v `odtlacit`).
+     *
+     * @phpstan-assert-if-true MatchPlayerDTO $utocnik
+     */
     private function maGrab(?MatchPlayerDTO $utocnik): bool
     {
         return $utocnik !== null && $utocnik->hasSkill(SkillName::Grab) && $utocnik->hasSkill(SkillName::Frenzy) === false;
@@ -472,7 +475,7 @@ final class BlockHandler implements ActionHandlerInterface
         // OPRAVENO 30.10.2026 (uživatel, parita s C++ `pushSkills`) -- Grab platil i proti spoluhráči
         // (blok B&C "friend or foe", ř. 7820-7822). Grab ř. 8146-8150: "grab his opponent … any empty
         // square adjacent to his opponent to push back his opponent" ⇒ spoluhráče B&C odtlačí běžně.
-        if ($attacker?->getTeamSide() === $defender->getTeamSide()) {
+        if ($attacker->getTeamSide() === $defender->getTeamSide()) {
             return [];
         }
         $squares = [];
