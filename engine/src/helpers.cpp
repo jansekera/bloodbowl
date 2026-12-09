@@ -77,10 +77,16 @@ int maxGfiSquares(const Player& player) {
     return player.hasSkill(SkillName::Sprint) ? 3 : 2;            // r. 8487-8490
 }
 
+// Cíl hodu na AG (P339, 9.12.2026 -- dřív `clamp(7 - AG ..., 2, 6)` na ~17 místech): tabulka „7 − AG“ s modifikátory
+//   hodu (+ pomáhá) a „A roll of 1 before modification always fails and a roll of 6 before modification always
+//   succeeds“ (`rules_bb2016.txt` ř. 445-449, 491-492) ⇒ potřeba 2..6. PHP `AgilityRoll::cil`.
+int agilityRollTarget(int agility, int modifier) {
+    return std::clamp(7 - agility - modifier, 2, 6);
+}
+
 int calculateLeapTarget(const Player& player) {
-    int target = 7 - player.stats.agility;
-    if (player.hasSkill(SkillName::VeryLongLegs)) target -= 1;
-    return std::clamp(target, 2, 6);
+    // Very Long Legs: +1 ke skoku
+    return agilityRollTarget(player.stats.agility, player.hasSkill(SkillName::VeryLongLegs) ? 1 : 0);
 }
 
 int calculateDodgeTarget(const GameState& state, const Player& player,
@@ -100,10 +106,10 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
     // the game was one step harder than it should be -- the most frequent
     // roll there is, and it hurt Dodge-less teams the most since they had
     // no re-roll to cushion it.
-    int target = 6 - ag;
+    int mod = 1;   // „Making a Dodge roll +1“; dál modifikátory hodu (+ pomáhá)
 
     // TZ at destination
-    target += countTacklezones(state, dest, player.teamSide);
+    mod -= countTacklezones(state, dest, player.teamSide);
 
     // ⛔⛔ 24.08.2026: TADY BYL VYMYSLENY MODIFIKATOR. Dodge dostaval -1 na cil
     // (tj. +1 na hod), a k tomu jeste reroll pres attemptRoll v move_handleru.
@@ -129,12 +135,12 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
     //   are moving to“.
     if (player.hasSkill(SkillName::Stunty) && !player.hasSkill(SkillName::SecretWeapon) &&
         !player.hasSkill(SkillName::Swoop)) {
-        target -= countTacklezones(state, dest, player.teamSide);
+        mod += countTacklezones(state, dest, player.teamSide);
     }
     // Titchy, l. 8638-8639: "may add 1 to any Dodge roll he attempts."
-    if (player.hasSkill(SkillName::Titchy)) target -= 1;
+    if (player.hasSkill(SkillName::Titchy)) mod += 1;
     // Two Heads, l. 8644-8646: "Add 1 to all Dodge rolls the player makes."
-    if (player.hasSkill(SkillName::TwoHeads)) target -= 1;
+    if (player.hasSkill(SkillName::TwoHeads)) mod += 1;
 
     // Skills that make dodging harder (opponents at source)
     auto srcAdj = source.getAdjacent();
@@ -146,7 +152,7 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
             // Prehensile Tail, l. 8598-8601: "opposing players must subtract 1
             // from the D6 roll if they attempt to dodge out of any of the
             // player's tackle zones."
-            if (opp->hasSkill(SkillName::PrehensileTail)) target += 1;
+            if (opp->hasSkill(SkillName::PrehensileTail)) mod -= 1;
         }
     }
 
@@ -160,28 +166,28 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
         if (opp && opp->teamSide != player.teamSide &&
             exertsTacklezone(opp->state) && !opp->lostTacklezones &&
             opp->hasSkill(SkillName::DivingTackle)) {
-            target += 2;
+            mod -= 2;
             break; // only one DivingTackle applies
         }
     }
 
-    return std::clamp(target, 2, 6);
+    return agilityRollTarget(ag, mod);
 }
 
 int calculatePickupTargetAt(const GameState& state, const Player& player,
                             Position at) {
-    int target = 6 - player.stats.agility;
+    int mod = 1;   // zvednutí míče +1; dál modifikátory hodu (+ pomáhá)
 
     if (!player.hasSkill(SkillName::BigHand)) {
-        target += countTacklezones(state, at, player.teamSide);
+        mod -= countTacklezones(state, at, player.teamSide);
         if (state.weather == Weather::POURING_RAIN) {
-            target += 1;
+            mod -= 1;
         }
     }
 
-    if (player.hasSkill(SkillName::ExtraArms)) target -= 1;
+    if (player.hasSkill(SkillName::ExtraArms)) mod += 1;
 
-    return std::clamp(target, 2, 6);
+    return agilityRollTarget(player.stats.agility, mod);
 }
 
 int calculatePickupTarget(const GameState& state, const Player& player) {
@@ -227,22 +233,22 @@ int standUpTarget(const GameState& state, const Player& player) {
 }
 
 int calculateCatchTarget(const GameState& state, const Player& catcher, int modifier, bool accuratePass) {
-    int target = 7 - catcher.stats.agility - modifier;
+    int mod = modifier;   // modifikátory hodu (+ pomáhá)
 
     if (!catcher.hasSkill(SkillName::NervesOfSteel)) {
-        target += countTacklezones(state, catcher.position, catcher.teamSide);
+        mod -= countTacklezones(state, catcher.position, catcher.teamSide);
     }
 
-    target += countDisturbingPresence(state, catcher.position, catcher.teamSide);
+    mod -= countDisturbingPresence(state, catcher.position, catcher.teamSide);
 
-    if (catcher.hasSkill(SkillName::ExtraArms)) target -= 1;
+    if (catcher.hasSkill(SkillName::ExtraArms)) mod += 1;
     // OPRAVENO 07.10.2026 (P165) — tady bylo +1 z Diving Catch na KAŽDÉ chytání. Pravidla
     // ř. 8063-8065: "may add 1 to any catch roll from an accurate pass targeted to his square"
     // ⇒ jen přesná přihrávka; ne odskok, předání, výkop ani vhazování.
-    if (accuratePass && catcher.hasSkill(SkillName::DivingCatch)) target -= 1;
-    if (state.weather == Weather::POURING_RAIN) target += 1;
+    if (accuratePass && catcher.hasSkill(SkillName::DivingCatch)) mod += 1;
+    if (state.weather == Weather::POURING_RAIN) mod -= 1;
 
-    return std::clamp(target, 2, 6);
+    return agilityRollTarget(catcher.stats.agility, mod);
 }
 
 int countAssists(const GameState& state, Position targetPos, TeamSide assistingSide,

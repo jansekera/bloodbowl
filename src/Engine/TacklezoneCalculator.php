@@ -135,7 +135,7 @@ final class TacklezoneCalculator
         //   HORSI: pravidla davaji AG4 cil `2+`, engine daval `3+`.
         //   ⇒ Lisi se JEN utek na uplne volne pole, a to je prave ten pripad,
         //   ktery rozhoduje, jestli nosic unikne z obklicení.
-        $target = 7 - $agility - 1 + $tzAtDest;
+        $mod = 1 - $tzAtDest;   // „Making a Dodge roll +1“, zóny na cíli −1; dál modifikátory hodu (+ pomáhá)
 
         // Prehensile Tail: +1 for each enemy with the skill at the source position
         if ($source !== null) {
@@ -143,14 +143,14 @@ final class TacklezoneCalculator
             $markers = $this->getMarkingPlayers($state, $source, $player->getTeamSide());
             foreach ($markers as $enemy) {
                 if ($enemy->hasSkill(SkillName::PrehensileTail) === true) {
-                    $target++;
+                    $mod--;
                 }
             }
 
             // Diving Tackle: +2 from one adjacent enemy at source with the skill
             foreach ($markers as $enemy) {
                 if ($enemy->hasSkill(SkillName::DivingTackle) === true) {
-                    $target += 2;
+                    $mod -= 2;
                     break; // only one DT per dodge
                 }
             }
@@ -183,17 +183,17 @@ final class TacklezoneCalculator
         //   modifiers for enemy tackle zones on the square they are moving to“.
         if ($player->hasSkill(SkillName::Stunty) && $player->hasSkill(SkillName::SecretWeapon) === false
             && $player->hasSkill(SkillName::Swoop) === false) {
-            $target -= $tzAtDest;
+            $mod += $tzAtDest;
         }
 
         // Titchy: -1 dodge target (easier dodge, stacks with Stunty)
         if ($player->hasSkill(SkillName::Titchy) === true) {
-            $target--;
+            $mod++;
         }
 
         // Two Heads: -1 dodge target
         if ($player->hasSkill(SkillName::TwoHeads) === true) {
-            $target--;
+            $mod++;
         }
 
         // Titchy enemies: easier to dodge away from (-1 per Titchy enemy exerting TZ at destination)
@@ -207,12 +207,12 @@ final class TacklezoneCalculator
             }
             $enemyPos = $enemy->getPosition();
             if ($enemyPos !== null && $destination->distanceTo($enemyPos) === 1) {
-                $target--;
+                $mod++;
             }
         }
 
         // Clamp to 2-6 range
-        return max(2, min(6, $target));
+        return AgilityRoll::cil($agility, $mod);
     }
 
     /**

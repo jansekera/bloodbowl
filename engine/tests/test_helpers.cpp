@@ -520,3 +520,15 @@ TEST(Helpers, P244NoNewEventsOutsideLiveGame) {
     EXPECT_FALSE(attemptRoll(gs, 12, dice, 2, SkillName::SKILL_COUNT, false, true, &ev));
     EXPECT_TRUE(rerolly(ev).empty());
 }
+
+// P339 (9.12.2026): cíl hodu na AG na jednom místě. Tabulka 7 − AG s modifikátory hodu a „A roll of 1 before
+//   modification always fails and a roll of 6 before modification always succeeds“ (rules_bb2016.txt ř. 445-449).
+TEST(Helpers, AgilityRollTargetTableAndNaturalOneAndSix) {
+    EXPECT_EQ(agilityRollTarget(3, 0), 4);    // AG3 4+
+    EXPECT_EQ(agilityRollTarget(3, 1), 3);    // + pomáhá
+    EXPECT_EQ(agilityRollTarget(3, -2), 6);   // − ztěžuje
+    EXPECT_EQ(agilityRollTarget(4, 1), 2);    // 7 − 4 − 1 = 2: přesně na hranici
+    EXPECT_EQ(agilityRollTarget(4, 2), 2);    // 1 by bylo málo: přirozená 1 vždy selže
+    EXPECT_EQ(agilityRollTarget(1, 0), 6);    // 7 − 1 = 6: přesně na hranici
+    EXPECT_EQ(agilityRollTarget(1, -1), 6);   // 7 by nešlo hodit: přirozená 6 vždy uspěje
+}

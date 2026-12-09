@@ -1,6 +1,12 @@
-# Mutační testy — co to je a jak se s nimi pracuje (P339, 9. 12. 2026)
+# Mutační testy — celá problematika (P339, stav 9. 12. 2026)
 
-Podklad k učení. Všechny pojmy jsou vysvětlené tady, příklady jsou ze skutečné práce na `src/Engine/Action/BlockHandler.php`.
+Podklad k učení i záznam práce. Všechny pojmy jsou vysvětlené tady; příklady jsou ze skutečné práce na
+`src/Engine/BombTarget.php` a `src/Engine/Action/BlockHandler.php`.
+
+Obsah: 1 otázka · 2 pojmy · 3 druhy přeživších · 4 postup · 5 pasti · 6 stav čísel · 7 BlockHandler krok po kroku ·
+8 ekvivalentní mutanti podrobně · 9 měřidlo samo (timeouty) · 10 co dál · 11 kde co je
+
+---
 
 ## 1. Otázka, na kterou mutační testy odpovídají
 
@@ -14,13 +20,15 @@ Mutační test to zkouší přímo: **schválně do kódu zanese malou chybu a p
 | pojem | význam |
 |---|---|
 | **mutant** | kopie kódu s jednou drobnou změnou (mutací) na jednom místě |
-| **mutátor** | druh změny. Příklady z BlockHandleru: `=== false` → `!== false` (Identical), `true` → `false` (TrueValue), `0` → `-1` / `1` (Decrement/IncrementInteger), `\|\|` → `&&` (LogicalOr), `?? throw new X` → `?? new X` (Throw_), odstranění větve `match` (MatchArmRemoval) |
+| **mutátor** | druh změny. Příklady z BlockHandleru: `=== false` → `!== false` (Identical), `true` → `false` (TrueValue), `0` → `-1` / `1` (Decrement/IncrementInteger), `\|\|` → `&&` (LogicalOr), `?? throw new X` → `?? new X` (Throw_), odstranění větve `match` (MatchArmRemoval), prohození `a <=> b` (Spaceship) |
 | **zabitý mutant** (killed) | aspoň jeden test spadl ⇒ testy tu změnu poznají. Dobře. |
 | **přeživší mutant** (escaped) | všechny testy prošly ⇒ chování se dá změnit a nic to nepozná. **Tohle se řeší.** |
-| **timeout** | testy s mutantem běžely moc dlouho (typicky nekonečná smyčka) — počítá se jako zabitý |
-| **skipped** | mutant se vůbec nespustil. ⚠️ Není to přeživší. |
+| **timeout** | testy s mutantem běžely déle než limit (`infection.json5`) — počítá se jako zabitý. ⚠️ Může jít o falešné zabití (oddíl 9). |
+| **„Skipped mutants“ v textovém logu** | v Infection 0.35.12 jsou v tomhle oddílu logu právě mutanty **s timeoutem** (počet sedí se souhrnem „required more time than configured“). Nejsou to přeživší. |
 | **nepokrytý** (not covered) | řádek neprochází žádný test — mutant nemá co zabít |
-| **MSI** (Mutation Score Indicator) | podíl zabitých ze všech vyzkoušených mutantů, v procentech. Vyšší = testy hlídají víc. |
+| **MSI** (Mutation Score Indicator) | podíl zabitých (včetně timeoutů) ze všech vyzkoušených mutantů. **Covered Code MSI** = totéž jen z pokrytých řádků. Vyšší = testy hlídají víc. |
+| **ekvivalentní mutant** | změna, která v žádné situaci nezmění výsledek ⇒ zabít ho nejde (oddíl 8) |
+| **pozitivní kontrola** | mutant ručně vrátit do kódu a ověřit, že nový test spadne — důkaz, že test opravdu hlídá |
 
 Nástroj: **Infection 0.35.12** (PHP), konfigurace `infection.json5`. Jeden soubor:
 
@@ -28,15 +36,13 @@ Nástroj: **Infection 0.35.12** (PHP), konfigurace `infection.json5`. Jeden soub
 vendor/bin/infection --filter=src/Engine/Action/BlockHandler.php --min-covered-msi=0 --threads=max --no-progress
 ```
 
-BlockHandler trvá asi 20 minut. Opakovaná kontrola: `make check-mutation`, MSI nesmí klesnout pod `evidence/php_msi_baseline.txt` (83).
+Opakovaná kontrola: `make check-mutation` (moduly změněné za měsíc), MSI nesmí klesnout pod
+`evidence/php_msi_baseline.txt` (83). V denním `make check` není — je pomalá.
 
-**Výchozí stav 8. 12. 2026** (celé `src/`): 12 336 mutantů, zabito 8 919, **přežilo 1 806** (Engine 1 084, AI 302,
-DTO 296), timeout 26, MSI 83 %. Samotný BlockHandler 9. 12.: 1 304 mutantů, **150 přeživších**.
-
-## 3. Proč přeživší vadí
+## 3. Proč přeživší vadí — čtyři druhy a co s nimi
 
 Přeživší mutant ukazuje **místo v kódu, kde se dá změnit chování hry a žádný test to nezjistí**. Má jednu ze čtyř
-příčin — a každá se řeší jinak:
+příčin — a každá se řeší jinak.
 
 ### a) Chybí test požadavku → napsat test podle pravidel
 
@@ -45,73 +51,186 @@ Kód je správně, ale nic ho nehlídá. Příště ho někdo rozbije a nikdo si
 - `withHasMoved(true)` → `withHasMoved(false)` na šesti místech (konec Multiple Block, Stab, pila, zpětný ráz pily,
   nepovedený Jump Up, nezaplatitelná rána v blitzu). Co by se stalo ve hře: útočník by po akci dostal nabídku
   **pohybu** — porušení „Each player may only perform one Action per turn“ (`rules_bb2016.txt` ř. 423-429).
-  Test `BlokUzavreAktivaciTest` — šest situací, jedna na každé místo.
 - `isProUsedThisTurn() === false` → `!== false` v Multiple Block: Pro se nesmí použít dvakrát za kolo
   (ř. 8381 „Once per turn“). Žádný test Pro v Multiple Block nebyl.
-- Stab: brnění `0` → `-1` / `+1`. Testy házely brnění daleko od hranice (6 proti AV8), takže posun o jedna nic
-  nezměnil. Nový test hází přesně na hranici: 8 proti AV8 drží, 8 proti AV7 prolomí.
+- Stab: brnění `0` → `-1` / `+1`. Testy házely brnění daleko od hranice (6 proti AV8), posun o jedna nic nezměnil.
+  Nový test hází přesně na hranici: 8 proti AV8 drží, 8 proti AV7 prolomí.
 
 ### b) Kód je navíc → smazat (zjednodušit)
 
 Mutant přežije, protože na tom kódu **nic nezávisí**. Správná oprava není test, ale odstranění.
 
 - `turnoverPending`: pole stavu hry se v obou enginech **jen zapisovalo**, nikde nečetlo (PHP 21 zápisů, C++ 6).
-  Odstraněno všude.
-- Podmínka „útočník stojí **nebo** nemá pozici“: hráč mimo hřiště nikdy nestojí ⇒ druhá půlka je zbytečná.
+- Podmínka „útočník stojí **nebo** nemá pozici“: hráč mimo hřiště nikdy nestojí ⇒ druhá půlka zbytečná.
 - Regenerace útočníka se počítala zvlášť po `resolve(... regenerace: false)` — `resolve` to umí sám.
-- Pouštění míče po Stabu měl vlastní větev pro hráče mimo hřiště, i když `handleBallOnPlayerDown` to zvládá.
-- Pozitivní kontrola (oddíl 4), která **nespadla**, prozradila nadbytečné podmínky `isProFailed` a `isRerollUsed`.
+- Pouštění míče po Stabu mělo vlastní větev pro hráče mimo hřiště, i když `handleBallOnPlayerDown` to zvládá.
+- Pozitivní kontrola, která **nespadla**, prozradila nadbytečné podmínky `isProFailed` a `isRerollUsed`.
 
-### c) Ekvivalentní mutant → zapsat jako přeživší s důvodem
+### c) Ekvivalentní mutant → ukázat uživateli, zapsat jako přeživší s důvodem
 
-Změna nemůže ovlivnit výsledek v žádné situaci. Test napsat nejde (nebylo by co ověřit).
+Změna nemůže ovlivnit výsledek v žádné situaci. Test napsat nejde. Podrobně v oddílu 8.
 
-- `scoreBlockFace` ±1: hodnocení stran kostky je na škále ×10 (0, 30, 50, 90, 100…) a porovnávají se jen hodnoty
-  z jednoho bloku. Posun o 1 pořadí nezmění. Zapsáno v knize u P339.
-- Tolerance zaokrouhlení `<= 0.999` v BombTarget — zapsána jako přeživší (uživatel chtěl řešit jen cenu cíle).
-
-Ekvivalentní mutant se **ukáže uživateli** a zapíše s důvodem — „neřešilo se“ a „nedá se“ se jinak za rok neodliší.
-
-### d) Mutant odhalí skutečnou vadu → opravit podle pravidel
+### d) Mutant odhalí skutečnou vadu → opravit podle pravidel (v obou enginech)
 
 Nejcennější případ: při hledání, proč mutant přežil, se ukáže, že **kód je špatně**.
 
-- **Dump-Off**: mutant na `isPassUsedThisTurn()` vedl k nálezu, že Dump-Off nefungoval, když tým obránce
-  v **minulém** svém tahu přihrával (příznak se nuluje až na začátku jeho tahu). Pravidla ř. 8093-8103:
-  Dump-Off není Pass Action. Starý test tu vadu dokonce **kódoval** — psal se podle kódu, ne podle pravidel.
-- **P352 pořadí hodů**: mutant v odtlačení vedl k nálezu, že hráč v řetězu odtlačený do davu se zraňoval **před**
-  rozhodnutím o follow-upu. Pravidla ř. 609-610: follow-up se rozhoduje „before any other dice rolls are made“.
-  Opraveno v obou enginech.
+- **Dump-Off** (commit 42077755): Dump-Off nefungoval, když tým obránce v **minulém** svém tahu přihrával
+  (příznak „přihrávka použita“ se nuluje až na začátku jeho tahu). Pravidla ř. 8093-8103: Dump-Off není Pass Action.
+  Starý test tu vadu dokonce **kódoval** — psal se podle kódu, ne podle pravidel.
+- **P352 pořadí hodů** (f42b0511): hráč v řetězu odtlačený do davu se zraňoval **před** rozhodnutím o follow-upu.
+  Pravidla ř. 609-610: follow-up se rozhoduje „before any other dice rolls are made“. Opraveno v PHP i C++.
 
 ## 4. Postup u jednoho přeživšího
 
 1. **Přečíst diff mutantu** v logu (co přesně se změnilo).
 2. **Zeptat se: co by se změnilo ve hře?** Ne „jak to otestovat“, ale „jakou situaci by to pokazilo“.
 3. **Najít řádek pravidel** v `rules_bb2016.txt`. Test cituje pravidlo, ne kód.
-4. Rozhodnout podle oddílu 3: test / smazat / zapsat jako ekvivalentní / opravit vadu.
-5. **Test napřed musí spadnout.** Kostky volit tak, aby odlišily správné a špatné chování (hranice brnění, ne hod daleko od ní).
-6. **Pozitivní kontrola**: mutant ručně vrátit do kódu (zálohu napřed), pustit test — **musí spadnout**.
-   Kdyby prošel, test mutanta nezabije a je k ničemu. Pak kód obnovit a ověřit `cmp`.
-7. `make check` celý zelený → commit → push → zápis do knihy a do „kde navázat“.
-8. Co nejde jednoduše (rozhodnutí, ekvivalence, nová věc v enginu) → **ukázat uživateli příklad** a zeptat se.
+4. Rozhodnout podle oddílu 3: test / smazat / ekvivalentní / vada.
+5. **Test napřed musí spadnout.** Kostky volit tak, aby odlišily správné a špatné chování (hranice, ne hod daleko od ní).
+6. **Pozitivní kontrola**: mutant ručně vrátit (zálohu napřed), test **musí spadnout**; kód obnovit a ověřit `cmp`.
+   Když nespadne: buď je test slabý, nebo je mutant ekvivalentní, nebo je kód navíc (to se pak řeší).
+7. `make check` celý zelený (během běhu repo neměnit) → commit → push → zápis do knihy a do „kde navázat“.
+8. Co nejde jednoduše (ekvivalence, sporné čtení pravidla, nová věc v enginu) → **ukázat uživateli situaci a zeptat se**.
 
 ## 5. Pasti, do kterých se už spadlo
 
 | past | co se stalo | jak se vyhnout |
 |---|---|---|
-| **Skipped vypadá jako přeživší** | log má dvě číslované řady; druhá (od „Skipped mutants:“) nejsou přeživší | číst jen oddíl „Escaped mutants“ |
-| **čísla řádků v logu stárnou** | po každé úpravě se řádky posunou; log je z běhu před úpravami | hledat podle textu diffu, ne podle čísla; po dávce oprav pustit Infection znovu |
+| **druhá řada v logu vypadá jako přeživší** | log má dvě číslované řady; druhá (od „Skipped mutants:“) jsou mutanty s timeoutem | přeživší jsou jen v oddílu „Escaped mutants“ |
+| **timeout = falešné zabití** | testy celého zápasu jsou nad limitem; mutant, kterého rychlé testy nezabijí, skončí timeoutem a počítá se jako zabitý | oddíl 9 |
+| **čísla řádků v logu stárnou** | po každé úpravě se řádky posunou; log je z běhu před úpravami | hledat podle textu diffu; po dávce oprav pustit Infection znovu |
 | **test prošel i bez opravy** | kostky, na kterých se stará i nová mechanika shodnou | kostky na hranici; pozitivní kontrola |
 | **test kóduje vadu** | Dump-Off: starý test potvrzoval špatné chování | test psát proti pravidlům, ne proti kódu |
-| **„FixedDiceRoller: no more rolls“** | kostky došly ⇒ kód šel jinudy, než test čekal (Piling On v Multiple Block se nezeptal) | vypsat události a zjistit proč; tady: bez follow-upu je oběť 2 pole daleko, Piling On jde jen po Both Down / Stand Firm |
+| **„FixedDiceRoller: no more rolls“** | kostky došly ⇒ kód šel jinudy, než test čekal (Piling On v Multiple Block se nezeptal — bez follow-upu je oběť 2 pole daleko) | vypsat události a zjistit proč; Piling On v MB jde jen po Both Down / Stand Firm |
 | **odpověď na otázku kouče** | výsledek po odpovědi nese jen události od otázky dál | ptát se na konkrétní událost (blok proti cíli 3), ne na počet všech |
-| **pomalý test vypadá jako zaseknutý** | `LearningAIIntegrationTest::testZeroWeightsCompletesMatch` trvá 83-87 s | před zastavením změřit test sám a na starém kódu |
-| **úpravy během `make check`** | výsledek běhu pak nedokazuje nic | během běhu jen číst; po úpravě nový běh |
+| **pomalý test vypadá jako zaseknutý** | `LearningAIIntegrationTest::testZeroWeightsCompletesMatch` trvá 76-87 s | před zastavením změřit test sám a na starém kódu |
+| **úpravy během `make check`** | výsledek běhu pak nedokazuje nic (9. 12. porušeno ⇒ běh zahozen a zopakován) | během běhu jen číst |
 | **text od AI o pravidlech** | „+2 ST obránci = −2 ST útočníkovi“ neplatí (počet kostek podle poměru, ř. 567, 631) | každé tvrzení ověřit v `rules_bb2016.txt`; web bývá edice 2020 |
+| **nepoužitá pomocná metoda v testu** | po úpravě testu zůstala `typy()` bez volání ⇒ PHPStan `method.unused` | po úpravě testů pustit PHPStan dřív než celý `make check` |
 
-## 6. Kde co je
+## 6. Stav v číslech
 
-- log běhu BlockHandleru: `var/infection_blockhandler_20261209.log`
-- celkový log: `var/infection.log`
-- kniha úkolů: `evidence/task_queue.md` řádek **P339** (přeživší zapsaní s důvodem), P352 (vada nalezená mutantem)
+**Celé `src/`, první běh 8. 12. 2026:** 12 336 mutantů, zabito 8 919, **přežilo 1 806**, timeout 26, MSI 83 %.
+Přeživší podle vrstev: Engine 1 084, AI 302, DTO 296. Pořadí práce: Engine napřed, soubor po souboru.
+
+| soubor | přeživší na začátku | teď | commity |
+|---|---|---|---|
+| `src/Engine/BombTarget.php` | 81 | **1** (tolerance 0,999 — ekvivalentní, zapsáno) | 5ca080d2 (testy, 81 → 50), 840623bc (zjednodušení, 50 → 1) |
+| `src/Engine/Action/BlockHandler.php` | 150 (z 1 304 mutantů, Covered MSI 87 %) | **56** (z 1 155 mutantů, Covered MSI 94 %) — měřeno s limitem 60 s, nové měření se 180 s běží | oddíl 7 |
+
+Rozhodnutí uživatele 9. 12.: „pokračuj stejně důkladně“ — žádný hromadný zápis přeživších, každý se posoudí.
+
+## 7. BlockHandler krok po kroku (9. 12. 2026)
+
+| krok | co mutanti ukázali | co se udělalo | druh | commit |
+|---|---|---|---|---|
+| 1 | dvě funkce pro rozhodnutí AI o přehozu bloku na nosiče (`srazNeboVyrazi`, `aiChcePrehoz`) s podmínkami, které nic neměnily | sloučeno do jedné tabulky po stěnách kostky; 15 případů testu `BlokTymovyPrehozAiTest` | b + a | c8902930 |
+| 2 | vhazování z rohu a hráč bez míče v davu bez testu; podmínka `\|\| nanecisto` navíc | testy v `PushbackCrowdOrderTest`; podmínka pryč | a + b | 3f031499 |
+| P352 | hráč v řetězu do davu se zraňoval před follow-upem | hody odtlačení až po follow-upu (ř. 609-610), PHP i C++ | **d** | f42b0511 |
+| — | `scoreBlockFace` ±1 | zapsáno jako přeživší (uživatel „2 a“) | c | f42b0511 (kniha) |
+| 3 | AI přehoz bloku: příznaky `proZkouseno`, `isRerollUsed`, `isProFailed` nic neměnily | jeden krok na volání (smyčku má ActionResolver); testy Pro úspěch / neúspěch | b + a | 943e3893 |
+| 4 | Dump-Off v Multiple Block; zbytečná kontrola pozic | **vada Dump-Off opravena**; Multiple Block zjednodušen; test nesousedního cíle | **d** + b | 42077755 |
+| 5 | `withHasMoved(true)` na 6 místech; Stab, Pro, Juggernaut, Grab v Multiple Block bez testu | `BlokUzavreAktivaciTest` (6 situací); `bodnout()` jedno místo pro Stab; výsledek bloku MB jako trojice; 5 testů MB | a + b | 5fb76d91 |
+| 6 | `withTurnoverPending(true)` — mutant přežil všude | pole `turnoverPending` odstraněno v obou enginech | b | daa7aaf2 |
+| 7 | vnitřní větev pouštění míče; čtyři kopie „útočník dohrál“; zpětný ráz pily u nosiče bez testu | `handleBallOnPlayerDown` jednou; `utocnikDohral()`; test nosič drží míč | b + a | a64dcb41 |
+| 8 | kontrola „útočník stojí“ před 2. blokem MB (jen po Piling On kouče-člověka) | test podle ř. 8305-8306 + 8366-8368; podmínka zjednodušena | a + b | a64dcb41 |
+| 9 | zranění útočníka sraženého blokem: dvojí cesta regenerace; brnění bez testu hranice | regenerace v `resolve`; `UtocnikSrazenNaBlokuTest` | b + a | 93d73ab6 |
+| 10 | +3 za pilu oběti v odhadu AI pro Piling On mimo `PilingOn`; typ přehozu bez testu; Grab v přehrání | přesunuto do `PilingOn::aiPouzit` + test hranice; test `rerollType`; Grab = ekvivalentní (oddíl 8) | b + a + c | d58683e6 |
+
+Mutanti, kteří zmizeli spolu s kódem: 42 ve staré `srazNeboVyrazi` (krok 1), 4 u `withTurnoverPending` (krok 6),
+retro-chycení po follow-upu (P352).
+
+## 8. Ekvivalentní mutanti podrobně
+
+Ekvivalentní mutant se zapisuje do knihy (`evidence/task_queue.md`, řádek P339) s důvodem — jinak se za rok
+neodliší „nedá se“ od „nikdo to neřešil“. Uživatel rozhoduje, jestli zapsat, nebo kód raději zjednodušit.
+
+### 8.1 `scoreBlockFace` — body za stranu kostky (zapsáno: ±1 i logické změny 100-104)
+
+**Jak AI vybírá kostku bloku:** každá strana dostane body; útočník bere nejvyšší, obránce nejnižší. Porovnávají se
+**jen kostky z téhož hodu** (`autoChooseBlockDie`).
+
+| strana | body |
+|---|---|
+| Attacker Down | 0 |
+| Pushed | 50 |
+| Defender Stumbles | 50 (obránce má Dodge a útočník ne Tackle) nebo 90 |
+| Defender Down / POW | 100 |
+| Both Down | 80 (padne jen obránce) · 70 / 60 (my Wrestle) · 40 (oba Block, nic) · 30 (padnou oba) · 10 (padneme jen my, nebo jeho Wrestle) |
+
+**Proč ±1 a logické změny nic nezmění:** všechny kostky Both Down v jednom hodu mají stejné body (titíž dva hráči).
+Both Down tedy soupeří jen s 0, 50, 90 a 100. Změna 10 → 11, 30 → 29, nebo mutant 100 `$attBlock && $defBlock` →
+`$attBlock || $defBlock` (náš hráč bez Blocku proti soupeři s Blockem: 10 → 40) jen přehazuje hodnoty uvnitř
+pásma 0–50 nebo 50–90 — pořadí proti ostatním stranám zůstane.
+
+**Situace:** náš lineman bez Blocku blokuje orčího Blitzera s Blockem, 2 kostky, volíme my.
+Both Down + Pushed: 10 (s mutantem 40) proti 50 → Pushed. Both Down + Attacker Down: 10 (40) proti 0 → Both Down.
+Volba stejná.
+
+**Kdy by to začalo vadit:** kdyby se body sčítaly nebo porovnávaly mezi různými bloky (např. „koho blokovat“).
+Dnes je čte jen výběr kostky v jednom hodu.
+
+**Zvážená druhá možnost:** zjednodušit Both Down na dvě hodnoty („lepší než Pushed“ 70, „horší“ 30). Mutanti
+by zmizeli, ale PHP by se tvarem rozešlo s C++ `scoreFace`, které má stejnou škálu. Uživatel 9. 12.: „zapiš jako přeživší“.
+
+### 8.2 Tolerance `<= 0.999` v BombTarget (zapsáno)
+
+Porovnání podílu s tolerancí na zaokrouhlení; mutant `< 0.999` / `<= 1.0` nezmění volbu cíle v žádné dosažitelné
+situaci. Tolerance byla v kódu před P351; uživatel chtěl u bomby řešit jen pravidlo o ceně cíle.
+
+### 8.3 Mutant 99: Grab v přehrání odtlačení u Juggernautu s Wrestle (zapsáno)
+
+**Situace:** náš útočník s Juggernautem a Wrestle (bez Blocku) blitzuje a padne Both Down. AI volí: Juggernaut smí
+Both Down brát jako Pushed (ř. 8191-8195), nebo Wrestle (oba si lehnou, bez brnění). Pravidlo P323: když by
+odtlačení poslalo obránce do davu, AI volí Pushed. Aby to zjistila, přehraje si odtlačení nanečisto — s argumentem
+„Grab neplatí“, protože Grab funguje jen v Block Action, ne v blitzu (ř. 8146-8148).
+
+**Grab v blitzu je vypnutý** — skutečné odtlačení dostává `grabNeplati: $isBlitz` (BlockHandler, `applyBlockResult`)
+a hlídají to testy `GrabPravyTest::testGrabVBlitzuNeplati` a `GrabKoucTest::testVBlitzuSeNeptaGrabNeplati`.
+Přehrání u Juggernautu předává „Grab neplatí“ taky (`true`).
+
+**Mutant** je umělá změna, kterou Infection zkouší: v tomhle jednom přehrání Grab povolí (`true` → `false`) a sleduje,
+jestli si toho některý test všimne.
+
+**Proč nic nezmění:**
+- Vede-li běžné odtlačení do davu (obránce na horní lajně (5,0), útočník (5,1) pod ním — všechna tři pole mimo
+  hřiště), AI s Grabem ho **nepoužije**, protože dav je pro soupeře horší (pravidlo z 10. 10.: „může grab nevyužít
+  pro vysurfování“). Přehrání tedy i s Grabem skončí v davu.
+- Nevede-li běžné odtlačení do davu, Grab smí jen na volné pole na hřišti — dav nevytvoří.
+
+Odpověď přehrání je stejná ve všech situacích. Správná hodnota v kódu zůstává; test
+`JuggernautWrestleP323Test::testSurfMaPrednostIUtocnikaSGrabem` hlídá výsledek (dav má přednost), mutanta zabít nemůže.
+
+## 9. Měřidlo samo: timeouty jako falešná zabití (nález 9. 12. 2026)
+
+Druhý běh Infection na BlockHandleru: 1 155 mutantů, zabito 1 010, přežilo 56, **timeout 89**.
+
+**Příčina:** dva testy celého zápasu — `LearningAIIntegrationTest::testZeroWeightsCompletesMatch` (76 s) a
+`testRandomWeightsCompletesMatch` (56,5 s) — byly nad limitem 60 s (pod zátěží 7 vláken ještě pomalejší). Infection
+pouští testy od nejrychlejších; mutant, kterého rychlé testy nezabijí, doběhne k pomalému testu a skončí na limitu
+⇒ **počítá se jako zabitý, i když ho nic nezabilo**.
+
+**Důkaz (pozitivní kontrola měřidla):** timeout dostaly i mutanty `scoreBlockFace` ±1 (ř. 2311-2326), o kterých
+víme, že jsou ekvivalentní — zabít je nejde, takže jejich „zabití“ je falešné.
+
+**Rozhodnutí uživatele („1 B - máme čas“):** limit zvednut na **180 s** (`infection.json5`). Měření je poctivé za
+cenu delšího běhu. Skutečný počet přeživších může být až 56 + 89; nové měření BlockHandleru běží
+(`var/infection_blockhandler_20261209c.log`). Důsledek: i MSI 83 % z 8. 12. mohla být nadhodnocená timeouty
+(tehdy jich bylo 26) — přeměří se při příštím celém běhu.
+
+## 10. Co dál
+
+1. Výsledek měření se 180 s → projít skutečné přeživší BlockHandleru stejným postupem (oddíl 4).
+2. ~~Rozhodnutí o mutantech 99 a 100-104~~ — zapsány jako přeživší (uživatel 9. 12.).
+3. Další soubory Engine podle počtu přeživších z 8. 12.: RulesEngine 100, KickoffResolver 66, PassResolver 66,
+   BallAndChainHandler 60, ThrowTeamMateHandler 59, ActionResolver 54, … pak AI (302) a DTO (296).
+4. Po dokončení Engine: celý běh `src/` se 180 s, nová baseline MSI do `evidence/php_msi_baseline.txt`.
+5. Mutační testy C++ (Mull, R15) a TypeScriptu (Stryker, R21) — v plánu `evidence/pravidla_a_postupy_20261205.md`.
+
+## 11. Kde co je
+
+- logy BlockHandleru: `var/infection_blockhandler_20261209.log` (ráno, 150), `…209b.log` (po krocích, 56, limit 60 s),
+  `…209c.log` (limit 180 s); celkový: `var/infection.log`
+- kniha úkolů: `evidence/task_queue.md` — **P339** (přeživší zapsaní s důvodem), **P352** (vada nalezená mutantem)
 - zálohy před úpravami: `src/Engine/Action/BlockHandler.php.bak_p339bh*`
+- zobecnění pravidel a kontrol projektu: `evidence/pravidla_a_kontroly_zobecneni_20261209.md`

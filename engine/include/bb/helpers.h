@@ -51,6 +51,9 @@ int countDisturbingPresence(const GameState& state, Position pos, TeamSide frien
 Position pickApproachStep(const GameState& state, const Player& mover,
                           Position from, Position targetPos);
 
+// Cíl hodu na AG: 7 − AG − modifikátor hodu (+ pomáhá), ořez 2..6 (ř. 445-449). Jediné místo pravidla.
+int agilityRollTarget(int agility, int modifier);
+
 // Agility roll targets (clamped to 2-6)
 int calculateDodgeTarget(const GameState& state, const Player& player,
                          Position dest, Position source);

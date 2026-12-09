@@ -28,7 +28,7 @@ ActionResult resolveHypnoticGaze(GameState& state, int gazerId, int targetId,
         if (opp->id == targetId) continue;   // "other than the victim's"
         ++tz;
     }
-    int gazeTarget = std::clamp(7 - gazer.stats.agility + tz, 2, 6);
+    const int gazeTarget = agilityRollTarget(gazer.stats.agility, -tz);
 
     int roll = dice.rollD6();
     emitEvent(events, {GameEvent::Type::SKILL_USED, gazerId, targetId, gazer.position,
