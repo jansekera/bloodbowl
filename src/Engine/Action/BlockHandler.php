@@ -527,8 +527,7 @@ final class BlockHandler implements ActionHandlerInterface
     {
         $remaining = $attacker->getMovementRemaining() - 1;
         if ($this->ranaVBlitzuZaplatitelna($attacker) === false) {
-            $state = $state->withPlayer($attacker->withHasActed(true)->withHasMoved(true));
-            return ['state' => $state, 'outcome' => 'unpayable'];
+            return ['state' => $this->utocnikDohral($state, $attacker->getId()), 'outcome' => 'unpayable'];
         }
         $attacker = $attacker->withMovementRemaining($remaining);
         $state = $state->withPlayer($attacker);
@@ -1117,8 +1116,8 @@ final class BlockHandler implements ActionHandlerInterface
         foreach (array_slice($targets, $od, null, true) as $i => $targetId) {
             $attacker = $state->requirePlayer($attackerId);
             $defender = $state->requirePlayer($targetId);
-            // Další blok jen, když útočník stojí na hřišti (po Piling On kouče-člověka leží bez turnoveru)
-            if ($attacker->getState() !== PlayerState::STANDING || $attacker->getPosition() === null) {
+            // Další blok jen, když útočník stojí (ř. 8305-8306) -- po Piling On kouče-člověka leží bez turnoveru
+            if ($attacker->getState() !== PlayerState::STANDING) {
                 break;
             }
             [$state, $events, $vysledek] = $this->resolveSingleMultipleBlock($state, $attacker, $defender, $events, $obnoveno, $targets, $i);
@@ -1128,20 +1127,17 @@ final class BlockHandler implements ActionHandlerInterface
             }
             // If attacker went down, turnover, no further block
             if ($vysledek === true) {
-                return ActionResult::turnover($this->multipleBlockHotovo($state, $attackerId), $events);
+                return ActionResult::turnover($this->utocnikDohral($state, $attackerId), $events);
             }
         }
 
-        return ActionResult::success($this->multipleBlockHotovo($state, $attackerId), $events);
+        return ActionResult::success($this->utocnikDohral($state, $attackerId), $events);
     }
 
-    private function multipleBlockHotovo(GameState $state, int $attackerId): GameState
+    /** Akce útočníka skončila: už se nehne ani nejedná (`rules_bb2016.txt` ř. 423-429). */
+    private function utocnikDohral(GameState $state, int $attackerId): GameState
     {
-        $updatedAttacker = $state->getPlayer($attackerId);
-
-        return $updatedAttacker === null
-            ? $state
-            : $state->withPlayer($updatedAttacker->withHasActed(true)->withHasMoved(true));
+        return $state->withPlayer($state->requirePlayer($attackerId)->withHasActed(true)->withHasMoved(true));
     }
 
     /**
@@ -1346,33 +1342,21 @@ final class BlockHandler implements ActionHandlerInterface
         int $armourBonus,
         array $events,
     ): array {
-        $defenderPos = $defender->getPosition();
-        $wasBallCarrier = $state->getBall()->getCarrierId() === $defender->getId();
         $injResult = $this->injuryResolver->resolve(
             $defender,
             $this->dice,
             $armourBonus,
-            0,
-            false,
-            $attacker->hasSkill(SkillName::Stakes),
-            $attacker->hasSkill(SkillName::NurglesRot),
-            false,
+            hasStakes: $attacker->hasSkill(SkillName::Stakes),
+            hasNurglesRot: $attacker->hasSkill(SkillName::NurglesRot),
             chainsawHolderBonus: false,
         );
         $defender = $injResult['player'];
         $state = $state->withPlayer($defender);
         $events = array_merge($events, $injResult['events']);
 
-        // Padlý nosič pustí míč; odstraněný ze hřiště (KO, zranění) ho pustí na svém původním poli
-        if ($wasBallCarrier && $defender->getState() !== PlayerState::STANDING && $defenderPos !== null) {
-            if ($defender->getPosition() === null) {
-                $state = $state->withBall(BallState::onGround($defenderPos));
-                $bounceResult = $this->ballResolver->resolveBounce($state, $defenderPos);
-                $state = $bounceResult['state'];
-                $events = array_merge($events, $bounceResult['events']);
-            } else {
-                [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
-            }
+        // Padlý nosič pustí míč; odstraněný ze hřiště (KO, zranění) ho pustí na svém původním poli (pozice míče)
+        if ($defender->getState() !== PlayerState::STANDING) {
+            [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $defender, $events);
         }
 
         return [$state, $events];
@@ -1405,12 +1389,7 @@ final class BlockHandler implements ActionHandlerInterface
     ): ActionResult {
         [$state, $events] = $this->bodnout($state, $attacker, $defender, $events);
 
-        // Mark attacker as acted
-        $state = $state->withPlayer(
-            $attacker->withHasActed(true)->withHasMoved(true),
-        );
-
-        return ActionResult::success($state, $events);
+        return ActionResult::success($this->utocnikDohral($state, $attacker->getId()), $events);
     }
 
     /**
@@ -1443,13 +1422,7 @@ final class BlockHandler implements ActionHandlerInterface
                 [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $attacker, $events);
             }
 
-            // Mark as acted
-            $freshAttacker = $state->getPlayer($attacker->getId());
-            if ($freshAttacker !== null) {
-                $state = $state->withPlayer(
-                    $freshAttacker->withHasActed(true)->withHasMoved(true),
-                );
-            }
+            $state = $this->utocnikDohral($state, $attacker->getId());
             // Srazeny hrac tymu na tahu = turnover (`rules_bb2016.txt` r. 366-368).
             if ($attacker->getState()->canAct() === false) {
                 return ActionResult::turnover($state, $events);
@@ -1460,15 +1433,7 @@ final class BlockHandler implements ActionHandlerInterface
         // Normal chainsaw attack on defender: armor roll (2D6) +3 (ř. 8001-8002)
         [$state, $events] = $this->zasahMistoBloku($state, $attacker, $defender, InjuryResolver::CHAINSAW_ARMOUR_BONUS, $events);
 
-        // Mark attacker as acted
-        $freshAttacker = $state->getPlayer($attacker->getId());
-        if ($freshAttacker !== null) {
-            $state = $state->withPlayer(
-                $freshAttacker->withHasActed(true)->withHasMoved(true),
-            );
-        }
-
-        return ActionResult::success($state, $events);
+        return ActionResult::success($this->utocnikDohral($state, $attacker->getId()), $events);
     }
 
     /**
