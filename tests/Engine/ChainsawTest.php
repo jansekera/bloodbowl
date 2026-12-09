@@ -152,6 +152,22 @@ final class ChainsawTest extends TestCase
         self::assertSame(PlayerState::STANDING, $attacker->getState());
     }
 
+    /** Zpětný ráz, který brnění nosiče neprorazí, „has no effect“ (ř. 8005-8006) — nosič míč drží dál. */
+    public function testChainsawKickbackArmorHoldsCarrierKeepsTheBall(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::Chainsaw], armour: 9, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 7, id: 2)
+            ->withBallCarried(1)
+            ->build();
+
+        // pila 1 = zpětný ráz; brnění 2+3 +3 = 8 ≤ AV9 drží
+        $result = (new ActionResolver(new FixedDiceRoller([1, 2, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertFalse($result->isTurnover());
+        self::assertSame(1, $result->getNewState()->getBall()->getCarrierId());
+    }
+
     public function testChainsawDropsBallOnDefenderKnockdown(): void
     {
         $state = (new GameStateBuilder())
