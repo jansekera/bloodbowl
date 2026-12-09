@@ -119,6 +119,36 @@ final class ChainPushTest extends TestCase
         self::assertNull($newState->requirePlayer(6)->getPosition());
     }
 
+    /**
+     * P352 (uživatel 9.12.2026: „oprav pořadí podle pravidel“) — ř. 609-610: „The player's coach must decide whether to
+     * follow up before any other dice rolls are made.“ Hráč v řetězu vytlačený do davu se zraní až PO follow-upu; dřív
+     * se zranění házelo hned při odtlačení. Rozestavení jako `testChainPushCrowdSurf`, útočník ST4 ⇒ 2 kostky 3,3.
+     */
+    public function testChainCrowdSurfInjuryAfterFollowUp(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 22, 7, strength: 4, id: 1)
+            ->addPlayer(TeamSide::AWAY, 23, 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 24, 7, id: 3)
+            ->addPlayer(TeamSide::AWAY, 24, 6, id: 4)
+            ->addPlayer(TeamSide::AWAY, 24, 8, id: 5)
+            ->addPlayer(TeamSide::AWAY, 25, 7, id: 6)
+            ->addPlayer(TeamSide::AWAY, 25, 6, id: 7)
+            ->addPlayer(TeamSide::AWAY, 25, 8, id: 8)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([3, 3, 3, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        $followUp = array_search('follow_up', $types, true);
+        $zraneni = array_search('injury_roll', $types, true);
+        self::assertIsInt($followUp, 'útočník ST4 proti odtlačenému následuje');
+        self::assertIsInt($zraneni);
+        self::assertLessThan($zraneni, $followUp, 'zranění od davu až po follow-upu (ř. 609-610)');
+        self::assertSame([23, 7], [$result->getNewState()->requirePlayer(1)->requirePosition()->getX(), $result->getNewState()->requirePlayer(1)->requirePosition()->getY()]);
+    }
+
     // Test `testAllStandFirmCrowdSurf` (vsechna tri pole drzi Stand Firm => dav uprostred
     //   hriste) kodoval vadu -- odstranen 09.10.2026 (review P186, M3). Pravidla r. 8514-8516:
     //   "neither player moves"; hlida `HoldsGroundTest::testPushedDoHracuSeStandFirmNikymNepohne`.

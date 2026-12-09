@@ -624,10 +624,37 @@ static bool usesSideStep(const GameState& state, const Player& p) {
     return true;
 }
 
+// P352 (uživatel 9.12.2026: „oprav pořadí podle pravidel“) -- hod odtlačení odložený za follow-up. Ř. 609-610:
+// „The player's coach must decide whether to follow up BEFORE ANY OTHER DICE ROLLS are made.“ Dřív se za follow-up
+// odkládal jen přímý obránce (P194/6); hráč v řetězu se zranil v davu a volný míč pod odtlačeným se odrazil hned.
+// Teď blok (resolveBlock) sbírá oboje sem a hází až po follow-upu, v pořadí vzniku. Bez seznamu (Ball & Chain,
+// simulace s neutrálními kostkami) se hází hned jako dřív. Vzor PHP `BlockHandler::$odlozene`.
+struct OdlozenyHod {
+    bool dav;           // true = hráč v davu (vhazování, nesl-li míč; zranění), false = odraz míče
+    int playerId;       // dav: kdo vyletěl
+    Position pole;      // dav: poslední pole na hřišti; odraz: kde míč leží
+    Position vyletel;   // dav: pole za hranou (šablona vhazování)
+    bool nesl;          // dav: nesl míč
+};
+
+static void dokoncitOdlozene(GameState& state, std::vector<OdlozenyHod>& odlozene, DiceRollerBase& dice,
+                             std::vector<GameEvent>* events) {
+    for (const OdlozenyHod& o : odlozene) {
+        if (!o.dav) {
+            resolveBounce(state, o.pole, dice, 0, events);
+            continue;
+        }
+        if (o.nesl) resolveThrowIn(state, o.pole, o.vyletel, dice, events);
+        resolveCrowdSurf(state, o.playerId, o.pole, dice, events);
+    }
+    odlozene.clear();
+}
+
 static bool pushOne(GameState& state, Position pusherPos, Player& pushed,
                     bool sideStep, bool grab, bool resolveSurfHere,
                     TeamSide blockingSide, DiceRollerBase& dice, Position& dest,
-                    std::vector<GameEvent>* events, int depth) {
+                    std::vector<GameEvent>* events, int depth,
+                    std::vector<OdlozenyHod>* odlozene = nullptr) {
     Position cand[8];
     bool wide = sideStep || grab;
     int count = pushCandidates(state, pusherPos, pushed.position, wide, cand);
@@ -657,7 +684,12 @@ static bool pushOne(GameState& state, Position pusherPos, Player& pushed,
         Position last = pushed.position;
         emitEvent(events, {GameEvent::Type::PUSH, pushed.id, -1, last, {-1, -1}, 0, true});
         dest = {-1, -1};
-        if (resolveSurfHere) {
+        if (resolveSurfHere && odlozene) {
+            const bool nesl = state.ball.isHeld && state.ball.carrierId == pushed.id;
+            if (nesl) state.ball = BallState::onGround(last);   // míč čeká na vhazování
+            odlozene->push_back({true, pushed.id, last, pushOffPitchExit(pusherPos, last), nesl});
+            pushed.position = {-1, -1};
+        } else if (resolveSurfHere) {
             if (state.ball.isHeld && state.ball.carrierId == pushed.id) {
                 state.ball = BallState::onGround(last);
                 resolveThrowIn(state, last, pushOffPitchExit(pusherPos, last), dice, events);
@@ -705,7 +737,7 @@ static bool pushOne(GameState& state, Position pusherPos, Player& pushed,
             pushOne(state, pushed.position, *occupant,
                     usesSideStep(state, *occupant), false,
                     /*resolveSurfHere=*/true, blockingSide, dice, chainDest, events,
-                    depth + 1);
+                    depth + 1, odlozene);
             if (occupant->position != cand[i]) {
                 dest = cand[i];
                 vacated = true;
@@ -723,8 +755,9 @@ static bool pushOne(GameState& state, Position pusherPos, Player& pushed,
     if (state.ball.isHeld && state.ball.carrierId == pushed.id) {
         state.ball.position = dest;
     } else if (!state.ball.isHeld && state.ball.position == dest) {
-        // Pushed onto a loose ball -- it scatters, no catch attempt/turnover
-        resolveBounce(state, dest, dice, 0, events);
+        // Pushed onto a loose ball -- it scatters, no catch attempt/turnover; v bloku až po follow-upu (P352)
+        if (odlozene) odlozene->push_back({false, pushed.id, dest, {}, false});
+        else resolveBounce(state, dest, dice, 0, events);
     }
     return false;
 }
@@ -899,7 +932,8 @@ GameState previewPushBack(const GameState& state, int attackerId, int defenderId
 static bool resolvePushback(GameState& state, Player& attacker, Player& defender,
                             bool isBlitz, bool frenzyTrapPossible, bool followUpAllowed,
                             DiceRollerBase& dice,
-                            Position& pushDest, std::vector<GameEvent>* events) {
+                            Position& pushDest, std::vector<GameEvent>* events,
+                            std::vector<OdlozenyHod>& odlozene) {
     // Take Root, l. 8578-8579: zakorenený hráč "may not Go For It, BE PUSHED
     // BACK FOR ANY REASON, or use any skill that would allow him to move out of
     // his current square". Zadny Juggernaut override -- pravidlo vyjimku nema.
@@ -937,7 +971,7 @@ static bool resolvePushback(GameState& state, Player& attacker, Player& defender
     pushSkills(state, attacker, defender, /*grabMayApply=*/!isBlitz, sideStep, grab);
     return pushOne(state, attacker.position, defender, sideStep, grab,
                    /*resolveSurfHere=*/false, attacker.teamSide, dice, pushDest,
-                   events, 0);
+                   events, 0, &odlozene);
 }
 
 bool pushAwayFrom(GameState& state, Player& pusher, Player& pushed, bool isBlock,
@@ -1059,10 +1093,11 @@ static bool wantsFollowUp(const GameState& state, const Player& att, const Playe
 // Follow-up útočníka na pole uvolněné obráncem (l. 606-611). Volá se HNED po
 // odtlačení, před jakýmkoli dalším hodem (l. 609-610) -- míč, který se pak odrazí
 // na jeho nové pole, tak najde stojícího hráče a ten ho chytá (resolveBounce).
+// P352: i odraz volného míče pod odtlačeným (dřív se hodil při odtlačení a chycení se tu dohánělo).
 // 2026-08-28: FOLLOW_UP se emituje I KDYŽ se nenásleduje -- `success` nese volbu,
 // ne úspěch hodu; bez toho v logu chybí jmenovatel (viz game_event.h).
 static void followUp(GameState& state, Player& att, const Player& def, const BlockParams& params,
-                     Position defOldPos, DiceRollerBase& dice, std::vector<GameEvent>* events) {
+                     Position defOldPos, std::vector<GameEvent>* events) {
     const Position attOldPos = att.position;
     const bool wants = wantsFollowUp(state, att, def, params, defOldPos);
     emitEvent(events, {GameEvent::Type::FOLLOW_UP, att.id, def.id, attOldPos, defOldPos, 0, wants});
@@ -1070,15 +1105,6 @@ static void followUp(GameState& state, Player& att, const Player& def, const Blo
     att.position = defOldPos;
     if (state.ball.isHeld && state.ball.carrierId == att.id) {
         state.ball.position = att.position;
-    } else if (!state.ball.isHeld && state.ball.position == att.position) {
-        // Míč na uvolněném poli už leží: odrazil se tam během odtlačení (odtlačený
-        // vstoupil na pole s míčem, l. 605-607), tedy hodem, který podle l. 609-610
-        // přišel až PO rozhodnutí o follow-upu -- útočník tam už stál a míč CHYTÁ.
-        // OPRAVENO 13.10.2026 (P194/6, uživatel: „ano chytá ... při follow se hýbe
-        // voluntarily“) -- tady bylo zvednutí (jiný cíl hodu) a neúspěch = turnover.
-        if (!resolveCatch(state, att.id, dice, 0, events)) {
-            resolveBounce(state, att.position, dice, 0, events);
-        }
     }
 }
 
@@ -1627,8 +1653,9 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
         // obránce stojí, není to druhý blok ani Multiple Block a v blitzu ho útočník zaplatí.
         const bool frenzyTrapPossible = !frenzySecondBlock && !frenzyDisabled && !defKnockedDown &&
             att.hasSkill(SkillName::Frenzy) && (!params.isBlitz || blitzBlockPayable(att));
+        std::vector<OdlozenyHod> odlozene;   // P352: hody řetězu a odrazy až po follow-upu
         bool crowdSurf = resolvePushback(state, att, def, params.isBlitz, frenzyTrapPossible,
-                                          !noFollowUp && !fendPrevents, dice, pushDest, events);
+                                          !noFollowUp && !fendPrevents, dice, pushDest, events, odlozene);
 
         if (crowdSurf) {
             // Crowd surf. A surfed BALL CARRIER does not just drop the ball
@@ -1652,7 +1679,8 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
             const bool defHadBall = state.ball.isHeld && state.ball.carrierId == def.id;
             if (!defHadBall) handleBallOnPlayerDown(state, def.id, dice, events);
             def.position = {-1, -1};
-            if (!noFollowUp && !fendPrevents) followUp(state, att, def, params, defOldPos, dice, events);
+            if (!noFollowUp && !fendPrevents) followUp(state, att, def, params, defOldPos, events);
+            dokoncitOdlozene(state, odlozene, dice, events);   // P352: řetěz před obráncem (pořadí vzniku)
             if (defHadBall) {
                 state.ball = BallState::onGround(lastPos);
                 resolveThrowIn(state, lastPos, exitAt, dice, events);
@@ -1688,8 +1716,9 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
         // we used to walk the attacker onto him -- two players on one square.
         bool defVacated = def.position != defOldPos;
         if (!noFollowUp && !fendPrevents && defVacated) {
-            followUp(state, att, def, params, defOldPos, dice, events);
+            followUp(state, att, def, params, defOldPos, events);
         }
+        dokoncitOdlozene(state, odlozene, dice, events);   // P352: dav v řetězu, odraz volného míče
 
         // OPRAVENO 13.10.2026 (P194/6) -- vyražení míče Strip Ballem stálo PŘED
         // follow-upem, takže se míč odrážel dřív, než kouč rozhodl (ř. 609-610).
