@@ -1692,21 +1692,15 @@ final class BlockHandler implements ActionHandlerInterface
 
                 // Armor/injury roll for attacker; kdo se srazi o nositele pily, ma +3
                 //   (`rules_bb2016.txt` r. 8011-8013)
+                //   Regenerace (ř. 8406-8411) v `resolve` -- útočníka se Piling On netýká, nic se nepřehazuje
                 $injResult = $this->injuryResolver->resolve(
                     $freshAttacker,
                     $this->dice,
                     $defender->hasSkill(SkillName::Chainsaw) ? InjuryResolver::CHAINSAW_ARMOUR_BONUS : 0,
-                    regenerace: false,
                 );
                 $freshAttacker = $injResult['player'];
                 $currentState = $currentState->withPlayer($freshAttacker);
                 $events = array_merge($events, $injResult['events']);
-
-                // Regeneration (r. 8406-8411); lékárník řeší ActionResolver po akci (P206)
-                $regen = $this->injuryResolver->resolveRegeneration($freshAttacker, $this->dice, false, $events);
-                $freshAttacker = $regen['player'];
-                $currentState = $currentState->withPlayer($freshAttacker);
-                $events = $regen['events'];
 
                 // Drop ball if carrier
                 [$currentState, $events] = $this->ballResolver->handleBallOnPlayerDown($currentState, $freshAttacker, $events);
