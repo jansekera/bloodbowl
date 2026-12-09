@@ -650,6 +650,24 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
+     * Foul Appearance (`rules_bb2016.txt` ř. 8127-8132): kdo blokuje hráče s tímto skillem, hodí D6 a na 1 je „too
+     * revolted to make the block“ -- rána propadne. Jedno místo pro Block, Blitz i Multiple Block. Vrací true = propadla.
+     *
+     * @param list<GameEvent> $events
+     */
+    private function foulAppearanceOdradi(MatchPlayerDTO $attacker, MatchPlayerDTO $defender, array &$events): bool
+    {
+        if ($defender->hasSkill(SkillName::FoulAppearance) === false) {
+            return false;
+        }
+        $hod = $this->dice->rollD6();
+        $ok = $hod >= 2;
+        $events[] = GameEvent::foulAppearance($defender->getId(), $attacker->getId(), $hod, $ok);
+
+        return $ok === false;
+    }
+
+    /**
      * @param array<string, mixed> $params
      */
     public function resolve(GameState $state, array $params): ActionResult
@@ -662,6 +680,7 @@ final class BlockHandler implements ActionHandlerInterface
 
         $this->overitSousedstvi($attacker, $defender);
         $events = [];
+        $isBlitz = ($params['isBlitz'] ?? false) === true;
 
         // P303: Jump Up — z lehu jen po hodu AG +2 (ř. 8199-8203)
         ['state' => $state, 'attacker' => $attacker, 'ok' => $vstal] = $this->jumpUpZLehu($state, $attacker, $events);
@@ -670,7 +689,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         // P82: rana v blitzu stoji pole pohybu (pripadne GFI).
-        if (($params['isBlitz'] ?? false) === true) {
+        if ($isBlitz === true) {
             $paid = $this->payBlitzBlock($state, $attacker, $events);
             $state = $paid['state'];
             if ($paid['outcome'] === 'fell') {
@@ -686,21 +705,14 @@ final class BlockHandler implements ActionHandlerInterface
         $attacker = $state->requirePlayer($attackerId);
         $defender = $state->requirePlayer($targetId);
 
-        // Foul Appearance: defender check before any block type proceeds
-        if ($defender->hasSkill(SkillName::FoulAppearance) === true) {
-            $faRoll = $this->dice->rollD6();
-            $events[] = GameEvent::foulAppearance($defender->getId(), $attacker->getId(), $faRoll, $faRoll >= 2);
-            if ($faRoll < 2) {
-                // Failed: rana propadla, NOT a turnover.
-                // OPRAVENO 16.10.2026 (P210, prevod C++ P209 (4)) -- tady se zavirala cela akce.
-                //   `rules_bb2016.txt` r. 8131-8132: „too revolted to make the block and IT is wasted“
-                //   -- propada rana, ne akce (jinde pravidla pisou vyslovne „the Action is wasted“,
-                //   r. 8669). V blitzu smi tedy dal bezet (r. 551-552); pole za ranu uz je zaplacene
-                //   (P82 vyse; rozhodl uzivatel 15.10.). Mimo blitz akce Block konci jako drive.
-                $attacker = $state->getPlayer($attackerId) ?? $attacker;
-                $state = $this->ukoncitRanu($state, $attacker, ($params['isBlitz'] ?? false) === true);
-                return ActionResult::success($state, $events);
-            }
+        // Foul Appearance: rana propadla, NOT a turnover.
+        // OPRAVENO 16.10.2026 (P210, prevod C++ P209 (4)) -- tady se zavirala cela akce.
+        //   `rules_bb2016.txt` r. 8131-8132: „too revolted to make the block and IT is wasted“
+        //   -- propada rana, ne akce (jinde pravidla pisou vyslovne „the Action is wasted“,
+        //   r. 8669). V blitzu smi tedy dal bezet (r. 551-552); pole za ranu uz je zaplacene
+        //   (P82 vyse; rozhodl uzivatel 15.10.). Mimo blitz akce Block konci jako drive.
+        if ($this->foulAppearanceOdradi($attacker, $defender, $events) === true) {
+            return ActionResult::success($this->ukoncitRanu($state, $attacker, $isBlitz), $events);
         }
 
         // Chainsaw: D6 misto kostek bloku; 1 = zpetny raz. `rules_bb2016.txt` r. 7996-8017:
@@ -728,7 +740,6 @@ final class BlockHandler implements ActionHandlerInterface
             $faces[] = $this->rollBlockDie();
         }
 
-        $isBlitz = ($params['isBlitz'] ?? false) === true;
         $activeSide = $state->getActiveTeam();
 
         // Create pending block for interactive resolution
@@ -880,14 +891,12 @@ final class BlockHandler implements ActionHandlerInterface
         $frenzyTrigger = $ucinek === BlockDiceFace::PUSHED || $ucinek === BlockDiceFace::DEFENDER_STUMBLES;
         if ($frenzyTrigger && $result->isTurnover() === false && $attacker->hasSkill(SkillName::Frenzy) && $pending->isFrenzy() === false) {
             $frenzyState = $result->getNewState();
-            $frenzyAttacker = $frenzyState->getPlayer($pending->getAttackerId());
-            $frenzyDefender = $frenzyState->getPlayer($pending->getDefenderId());
+            $frenzyAttacker = $frenzyState->requirePlayer($pending->getAttackerId());
+            $frenzyDefender = $frenzyState->requirePlayer($pending->getDefenderId());
 
-            if ($frenzyAttacker !== null && $frenzyDefender !== null
-                && $frenzyAttacker->getState() === PlayerState::STANDING
-                && $frenzyDefender->getState() === PlayerState::STANDING
-                && $frenzyAttacker->getPosition() !== null && $frenzyDefender->getPosition() !== null
-                && $frenzyAttacker->getPosition()->distanceTo($frenzyDefender->getPosition()) === 1
+            // stojící hráč je vždy na hřišti (má pole)
+            if ($frenzyAttacker->getState() === PlayerState::STANDING && $frenzyDefender->getState() === PlayerState::STANDING
+                && $frenzyAttacker->requirePosition()->distanceTo($frenzyDefender->requirePosition()) === 1
             ) {
                 $frenzyEvents = $result->getEvents();
                 // P82: i druha rana Frenzy v blitzu stoji pole (C++ `block_handler.cpp:557`).
@@ -1078,13 +1087,10 @@ final class BlockHandler implements ActionHandlerInterface
         $this->overitSousedstvi($attacker, $defender2);
         $events = [];
 
-        // P303: Jump Up — z lehu jen po hodu AG +2 (ř. 8199-8203)
-        ['state' => $state, 'attacker' => $attacker, 'ok' => $vstal] = $this->jumpUpZLehu($state, $attacker, $events);
-        if ($vstal === false) {
-            return ActionResult::success($state, $events);
-        }
-
         $events[] = GameEvent::multipleBlock($attackerId, $targetId1, $targetId2);
+        // P303: Jump Up — z lehu jen po hodu AG +2 (ř. 8199-8203); nevstal-li, `multipleBlockOd` nehodí nic (neleží-li
+        //   útočník, další blok není) a akci uzavře
+        ['state' => $state] = $this->jumpUpZLehu($state, $attacker, $events);
 
         return $this->multipleBlockOd($state, $attackerId, [$targetId1, $targetId2], 0, $events, null);
     }
@@ -1120,9 +1126,10 @@ final class BlockHandler implements ActionHandlerInterface
         foreach (array_slice($targets, $od, null, true) as $i => $targetId) {
             $attacker = $state->requirePlayer($attackerId);
             $defender = $state->requirePlayer($targetId);
-            // Další blok jen, když útočník stojí (ř. 8305-8306) -- po Piling On kouče-člověka leží bez turnoveru
+            // Další blok jen, když útočník stojí (ř. 8305-8306) -- po Piling On kouče-člověka leží bez turnoveru;
+            //   z lehu i po nepovedeném Jump Up
             if ($attacker->getState() !== PlayerState::STANDING) {
-                break;
+                return ActionResult::success($this->utocnikDohral($state, $attackerId), $events);
             }
             [$state, $events, $vysledek] = $this->resolveSingleMultipleBlock($state, $attacker, $defender, $events, $obnoveno, $targets, $i);
             $obnoveno = null;
@@ -1173,14 +1180,9 @@ final class BlockHandler implements ActionHandlerInterface
         $attacker = $state->requirePlayer($attacker->getId());
         $defender = $state->requirePlayer($defender->getId());
 
-        // Foul Appearance check
-        if ($defender->hasSkill(SkillName::FoulAppearance) === true) {
-            $faRoll = $this->dice->rollD6();
-            $events[] = GameEvent::foulAppearance($defender->getId(), $attacker->getId(), $faRoll, $faRoll >= 2);
-            if ($faRoll < 2) {
-                // Failed: this block does nothing (but does NOT end the Multiple Block action)
-                return [$state, $events, false];
-            }
+        // Foul Appearance: tahle rána propadne, Multiple Block pokračuje
+        if ($this->foulAppearanceOdradi($attacker, $defender, $events) === true) {
+            return [$state, $events, false];
         }
 
         // Pila se v Multiple Block nepouziva (`rules_bb2016.txt` r. 8014-8015) --
@@ -1767,14 +1769,14 @@ final class BlockHandler implements ActionHandlerInterface
                 $bounce = $this->ballResolver->resolveBounce($state, $o['pole']);
                 $state = $bounce['state'];
                 $events = array_merge($events, $bounce['events']);
-                continue;
+            } else {
+                if ($o['hadBall'] === true) {
+                    [$state, $events] = $this->throwInFromCrowd($state, $o['kde'], $o['odkud'], $events);
+                }
+                $injResult = $this->injuryResolver->resolveCrowdSurf($state->requirePlayer($o['kdo']), $this->dice);
+                $state = $state->withPlayer($injResult['player']);
+                $events = array_merge($events, $injResult['events']);
             }
-            if ($o['hadBall'] === true) {
-                [$state, $events] = $this->throwInFromCrowd($state, $o['kde'], $o['odkud'], $events);
-            }
-            $injResult = $this->injuryResolver->resolveCrowdSurf($state->requirePlayer($o['kdo']), $this->dice);
-            $state = $state->withPlayer($injResult['player']);
-            $events = array_merge($events, $injResult['events']);
         }
 
         return [$state, $events];
@@ -1934,22 +1936,14 @@ final class BlockHandler implements ActionHandlerInterface
             $hadBall = $state->getBall()->getCarrierId() === $kdo->getId();
             $kdo = $kdo->withPosition(null);
             $state = $state->withPlayer($kdo);
-            // P352: i hráč v řetězu (dřív jen přímý obránce); nanečisto se odkládá vždy ⇒ bez kostek (P225)
-            if ($this->odlozitPoFollowUp === true) {
-                $this->odlozene[] = ['co' => 'dav', 'kde' => $kde, 'odkud' => $odkud, 'hadBall' => $hadBall, 'kdo' => $kdo->getId()];
-                if ($hadBall === true) {
-                    $state = $state->withBall(BallState::onGround($kde));   // nosič je v davu, míč čeká na vhazování
-                }
-
-                return [$state, $events];
-            }
+            // P352: i hráč v řetězu (dřív jen přímý obránce); nanečisto se odkládá vždy ⇒ bez kostek (P225).
+            //   Bez odkládání (Ball & Chain …) se vyhodnotí hned -- týmž `dokoncitOdlozene`.
+            $this->odlozene[] = ['co' => 'dav', 'kde' => $kde, 'odkud' => $odkud, 'hadBall' => $hadBall, 'kdo' => $kdo->getId()];
             if ($hadBall === true) {
-                [$state, $events] = $this->throwInFromCrowd($state, $kde, $odkud, $events);
+                $state = $state->withBall(BallState::onGround($kde));   // nosič je v davu, míč čeká na vhazování
             }
-            $injResult = $this->injuryResolver->resolveCrowdSurf($kdo, $this->dice);
-            $events = array_merge($events, $injResult['events']);
 
-            return [$state->withPlayer($injResult['player']), $events];
+            return $this->odlozitPoFollowUp === true ? [$state, $events] : $this->dokoncitOdlozene($state, $events);
         }
 
         $events[] = $utocnik !== null
