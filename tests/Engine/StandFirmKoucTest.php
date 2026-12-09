@@ -588,6 +588,43 @@ final class StandFirmKoucTest extends TestCase
     }
 
     /**
+     * Multiple Block je Block Action, Grab v něm platí (ř. 8146-8150 „only while making a Block Action“), na Grab se
+     * ale neptá ani člověka — pole volí jako AI. Otázka na Stand Firm proto musí nést skutečné pole (s Grabem) a nesmí
+     * slibovat otázku na Grab. Útočník ST6 (6 proti 3+2 ⇒ 2 kostky volí útočník), kostky 3 = Pushed; oba kouči lidé.
+     */
+    public function testMultipleBlockSGrabemPoleVOtazceJeSkutecnePole(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, strength: 6, skills: [SkillName::MultipleBlock, SkillName::Grab], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::AWAY, 4, 7, id: 4)
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 3)
+            ->addPlayer(TeamSide::HOME, 6, 4, id: 5)
+            ->withBallOffPitch()
+            ->build();
+        $q = $this->resolver(array_fill(0, 20, 3))->resolve($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 4])->getNewState();
+        $otazka = $q->getPendingStandFirm();
+        self::assertNotNull($otazka);
+        self::assertSame('mb', $otazka->getKind());
+        self::assertFalse($otazka->isGrabPossible(), 'Multiple Block se na Grab neptá');
+
+        $po = $this->odpovez($q, ['use' => false])->getNewState();
+        self::assertNull($po->getPendingGrab());
+        self::assertNotSame(7, $this->pole($po, 2)[0], 'fixtura: Grab poslal obránce mimo diagram odtlačení');
+        self::assertNotNull($otazka->getPushTo());
+        self::assertSame($this->pole($po, 2), [$otazka->getPushTo()->getX(), $otazka->getPushTo()->getY()]);
+    }
+
+    /** Otázka Multiple Block bez strany kostky je rozbitá (kostka padla před otázkou) — odpověď na ni se odmítne. */
+    public function testOdpovedNaOtazkuMultipleBlockBezKostkySeOdmitne(): void
+    {
+        $s = $this->multipleBlock()->withPendingStandFirm(new \App\DTO\PendingStandFirmDTO(2, 1, 2, null, null, kind: 'mb', targets: [2, 3]));
+
+        $this->expectException(\LogicException::class);
+        $this->odpovez($s, ['use' => true]);
+    }
+
+    /**
      * LOW 4: obránce 2 (Stand Firm), za ním tři hráči se Stand Firm. Při otázce na 2 ještě nikdo
      * z nich neodpověděl -- přehrání je bere jako držící, a pole proto závisí na jejich odpovědích.
      */

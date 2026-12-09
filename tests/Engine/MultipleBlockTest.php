@@ -387,6 +387,100 @@ final class MultipleBlockTest extends TestCase
         self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(3)->getState());
     }
 
+    /**
+     * Stab v Multiple Block: „Make an unmodified Armour roll … If the score is less than or equal to the victim's
+     * Armour value then the attack has no effect“ (ř. 8491-8503), a bodnutí útočníka neshodí — druhý cíl přijde na
+     * řadu. Hranice brnění: cíl 2 AV8 hod 4+4 = 8 drží, cíl 3 AV7 hod 4+4 = 8 prolomí; zranění 1+1 = omráčen.
+     */
+    public function testStabVMultipleBlockHaziBrneniBezModifikatoruNaObaCile(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::MultipleBlock, SkillName::Stab], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 8, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, armour: 7, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([4, 4, 4, 4, 1, 1])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertFalse($result->isTurnover());
+        self::assertSame(PlayerState::STANDING, $result->getNewState()->requirePlayer(2)->getState(), '8 ≤ AV8 drží');
+        self::assertSame(PlayerState::STUNNED, $result->getNewState()->requirePlayer(3)->getState(), '8 > AV7 prolomeno');
+    }
+
+    /**
+     * Pro „Once per turn“ (ř. 8378-8386) i v Multiple Block. Blok 1: 7 proti 3+1+2 = 6 ⇒ 2 kostky volí útočník;
+     * [1,1] = Attacker Down ⇒ Pro 4 uspěje, nový hod [6,6] POW, brnění 3+3 drží. Blok 2: [1,1] a Pro už použitý ⇒
+     * útočník padá (brnění 3+3), turnover.
+     */
+    public function testProVMultipleBlockJenJednouZaKolo(): void
+    {
+        $result = (new ActionResolver(new FixedDiceRoller([1, 1, 4, 6, 6, 3, 3, 1, 1, 3, 3])))->resolve($this->sPro(false), ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState(), 'Pro přehodil první blok');
+        self::assertCount(1, $this->proUdalosti($result->getEvents()));
+        self::assertTrue($result->isTurnover());
+    }
+
+    /** Pro použitý dřív v tomto kole už v Multiple Block nepřehazuje (ř. 8381 „Once per turn“). */
+    public function testProPouzityVTomtoKoleVMultipleBlockNeprehazuje(): void
+    {
+        $result = (new ActionResolver(new FixedDiceRoller([1, 1, 3, 3, 3, 3])))->resolve($this->sPro(true), ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertSame([], $this->proUdalosti($result->getEvents()));
+        self::assertTrue($result->isTurnover());
+    }
+
+    /**
+     * Juggernaut platí jen v Blitz Action (ř. 8190-8195); Multiple Block je Block Action. Útočník bez Blocku volí
+     * z [Both Down, Pushed]: Both Down by ho položil (turnover), takže Pushed — a Stand Firm obránce (AI) platí,
+     * obránce drží pole. Blok 2: [3,3] Pushed.
+     */
+    public function testJuggernautVMultipleBlockNeniBlitz(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 7, skills: [SkillName::MultipleBlock, SkillName::Juggernaut], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([2, 3, 3, 3, 3, 3])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertFalse($result->isTurnover(), 'Both Down mimo blitz není Pushed');
+        $obrance = $result->getNewState()->requirePlayer(2)->requirePosition();
+        self::assertSame([6, 5], [$obrance->getX(), $obrance->getY()], 'Stand Firm proti Juggernautu mimo blitz platí');
+    }
+
+    private function sPro(bool $pouzity): \App\DTO\GameState
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 7, skills: [SkillName::MultipleBlock, SkillName::Pro], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, strength: 3, armour: 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, strength: 3, armour: 7, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        return $state->withPlayer($state->requirePlayer(1)->withProUsedThisTurn($pouzity));
+    }
+
+    /**
+     * @param list<\App\DTO\GameEvent> $udalosti
+     * @return list<\App\DTO\GameEvent>
+     */
+    private function proUdalosti(array $udalosti): array
+    {
+        return array_values(array_filter($udalosti, static fn(\App\DTO\GameEvent $e): bool => $e->getType() === 'pro'));
+    }
+
     /** Handler sám odmítne nesousední PRVNÍ cíl (RulesEngine to hlídá dřív; tady obrana handleru). */
     public function testMultipleBlockHandlerRejectsANonAdjacentFirstTarget(): void
     {
