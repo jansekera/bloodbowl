@@ -310,7 +310,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
             }
 
             $events[] = GameEvent::turnover($hadBall ? 'Thrown player off pitch' : 'Thrown player knocked down a team-mate');
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
 
         // OPRAVENO 10.11.2026 (P278, audit goblinů) — dopad na obsazené pole jen rozptýlil dál. Ř. 8617-8622: „treat the
@@ -381,7 +381,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
                 // OPRAVENO 10.11.2026 (P279) — tady turnover chyběl. Ř. 8430-8431: „does not cause a turnover, unless
                 //   he was holding the ball“ (u davu větev výš už turnover měla). C++ totéž.
                 $events[] = GameEvent::turnover('Thrown player with the ball failed to land');
-                return ActionResult::turnover($state->withTurnoverPending(true), $events);
+                return ActionResult::turnover($state, $events);
             }
         }
 
@@ -393,7 +393,7 @@ final class ThrowTeamMateHandler implements ActionHandlerInterface
 
         if ($srazenSpoluhrac === true) {
             $events[] = GameEvent::turnover('Thrown player knocked down a team-mate');
-            return ActionResult::turnover($state->withTurnoverPending(true), $events);
+            return ActionResult::turnover($state, $events);
         }
         return ActionResult::success($state, $events);
     }

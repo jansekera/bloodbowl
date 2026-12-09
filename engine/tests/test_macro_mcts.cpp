@@ -85,7 +85,6 @@ GameState makeRiskSeqState(const char* homeRace, const char* awayRace, TeamSide 
     s.activeTeam = active;
     s.weather = Weather::NICE;
     s.kickingTeam = TeamSide::AWAY;
-    s.turnoverPending = false;
     s.currentActivationId = -1;
 
     s.homeTeam.score = homeScore; s.awayTeam.score = awayScore;

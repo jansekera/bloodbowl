@@ -671,7 +671,7 @@ final class BlockHandler implements ActionHandlerInterface
             $paid = $this->payBlitzBlock($state, $attacker, $events);
             $state = $paid['state'];
             if ($paid['outcome'] === 'fell') {
-                return ActionResult::turnover($state->withTurnoverPending(true), $events);
+                return ActionResult::turnover($state, $events);
             }
             if ($paid['outcome'] === 'unpayable') {
                 return ActionResult::success($state, $events);
@@ -891,7 +891,7 @@ final class BlockHandler implements ActionHandlerInterface
                 if ($isBlitz === true) {
                     $paid = $this->payBlitzBlock($frenzyState, $frenzyAttacker, $frenzyEvents);
                     if ($paid['outcome'] === 'fell') {
-                        return ActionResult::turnover($paid['state']->withTurnoverPending(true), $frenzyEvents);
+                        return ActionResult::turnover($paid['state'], $frenzyEvents);
                     }
                     if ($paid['outcome'] === 'unpayable') {
                         return ActionResult::success($paid['state'], $frenzyEvents);
@@ -1546,7 +1546,7 @@ final class BlockHandler implements ActionHandlerInterface
 
                     if ($activeHeldBall === true) {
                         $events[] = GameEvent::turnover('Wrestle with the ball');
-                        return ActionResult::turnover($wState->withTurnoverPending(true), $events);
+                        return ActionResult::turnover($wState, $events);
                     }
 
                     return ActionResult::success($wState, $events);
@@ -1712,7 +1712,7 @@ final class BlockHandler implements ActionHandlerInterface
                     [$currentState, $events] = $this->ballResolver->handleBallOnPlayerDown($currentState, $pilingAttacker, $events);
                     $events[] = GameEvent::turnover('Piling On player with the ball placed prone');
 
-                    return ActionResult::turnover($currentState->withTurnoverPending(true), $events);
+                    return ActionResult::turnover($currentState, $events);
                 }
             }
         }
@@ -1749,7 +1749,7 @@ final class BlockHandler implements ActionHandlerInterface
 
             // Turnover
             $events[] = GameEvent::turnover('Attacker knocked down');
-            return ActionResult::turnover($currentState->withTurnoverPending(true), $events);
+            return ActionResult::turnover($currentState, $events);
         }
 
         return ActionResult::success($currentState, $events);

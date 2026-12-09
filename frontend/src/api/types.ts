@@ -210,7 +210,6 @@ export interface GameState {
     awayTeam: TeamState;
     players: MatchPlayer[];
     ball: BallState;
-    turnoverPending: boolean;
     kickingTeam: 'home' | 'away' | null;
     aiTeam: 'home' | 'away' | null;
     weather: string;

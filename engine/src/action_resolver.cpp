@@ -631,7 +631,6 @@ ActionResult executeAction(GameState& state, const Action& action,
 
     auto feedEndsTurn = [&](int vampId) {
         if (!feedBloodlust(state, vampId, dice, events)) return false;
-        state.turnoverPending = true;
         endTurn(state, dice, events, /*wasTurnover=*/true);
         return true;
     };
@@ -676,7 +675,6 @@ ActionResult executeAction(GameState& state, const Action& action,
 
     // Auto end turn on turnover
     if (result.turnover) {
-        state.turnoverPending = true;
         endTurn(state, dice, events, /*wasTurnover=*/true);
     }
 

@@ -27,7 +27,6 @@ final class GameState
         private TeamStateDTO $awayTeam,
         private array $players,
         private BallState $ball,
-        private bool $turnoverPending,
         private ?TeamSide $kickingTeam,
         private ?TeamSide $aiTeam = null,
         private Weather $weather = Weather::NICE,
@@ -85,7 +84,6 @@ final class GameState
             awayTeam: $awayTeam,
             players: $players,
             ball: BallState::offPitch(),
-            turnoverPending: false,
             kickingTeam: $receivingTeam->opponent(),
         );
     }
@@ -117,10 +115,6 @@ final class GameState
     public function getBall(): BallState
     {
         return $this->ball;
-    }
-    public function isTurnoverPending(): bool
-    {
-        return $this->turnoverPending;
     }
     public function getKickingTeam(): ?TeamSide
     {
@@ -527,13 +521,6 @@ final class GameState
         return $clone;
     }
 
-    public function withTurnoverPending(bool $pending): self
-    {
-        $clone = clone $this;
-        $clone->turnoverPending = $pending;
-        return $clone;
-    }
-
     public function withKickingTeam(?TeamSide $kickingTeam): self
     {
         $clone = clone $this;
@@ -680,7 +667,6 @@ final class GameState
             'awayTeam' => $this->awayTeam->toArray(),
             'players' => $playersArray,
             'ball' => $this->ball->toArray(),
-            'turnoverPending' => $this->turnoverPending,
             'kickingTeam' => $this->kickingTeam?->value,
             'aiTeam' => $this->aiTeam?->value,
             'weather' => $this->weather->value,
@@ -723,7 +709,6 @@ final class GameState
             awayTeam: TeamStateDTO::fromArray(Raw::map($data, 'awayTeam')),
             players: $players,
             ball: BallState::fromArray(Raw::map($data, 'ball')),
-            turnoverPending: (bool) $data['turnoverPending'],
             kickingTeam: isset($data['kickingTeam']) ? TeamSide::from(Raw::string($data, 'kickingTeam')) : null,
             aiTeam: isset($data['aiTeam']) ? TeamSide::from(Raw::string($data, 'aiTeam')) : null,
             weather: Weather::from(Raw::stringOr($data, 'weather', 'nice')),
