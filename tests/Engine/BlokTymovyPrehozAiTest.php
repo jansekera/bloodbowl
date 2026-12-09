@@ -64,12 +64,34 @@ final class BlokTymovyPrehozAiTest extends TestCase
     /** Pro 2 neuspěje ⇒ týmový přehoz přehodí HOD PRO (5), ten pustí nové kostky 6,6. */
     public function testPoNeuspesnemProPrehodiHodPro(): void
     {
-        $s = $this->blok($this->stav([SkillName::Pro]), [1, 1, 2, 5, 6, 6, 1, 1]);
+        $r = (new ActionResolver(new FixedDiceRoller([1, 1, 2, 5, 6, 6, 1, 1])))
+            ->resolve($this->stav([SkillName::Pro]), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+        $s = $r->getNewState();
+        $pro = array_values(array_filter($r->getEvents(), fn($e) => $e->getType() === 'pro'));
+        self::assertFalse($pro[0]->getData()['proSuccess'], 'Pro 2 neuspěl');
+        self::assertCount(2, $pro, 'týmový přehoz přehazuje hod Pro (ř. 8385-8387), ne rovnou kostky');
+        self::assertTrue($pro[1]->getData()['proSuccess']);
 
         self::assertSame(2, $s->getTeamState(TeamSide::HOME)->getRerolls());
         self::assertTrue($s->requirePlayer(1)->isProUsedThisTurn());
         self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(2)->getState());
+    }
+
+    /**
+     * Pro 4 uspěje a nové kostky jsou zase lebky ⇒ týmový přehoz už ne (ř. 926: kostka se přehazuje nejvýš jednou;
+     * C++ `rerolled`). Útočník padá: brnění 1,1.
+     */
+    public function testPoUspesnemProUzTymovyPrehozNe(): void
+    {
+        $r = (new ActionResolver(new FixedDiceRoller([1, 1, 4, 1, 1, 1, 1, 1, 1])))
+            ->resolve($this->stav([SkillName::Pro]), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $pro = array_values(array_filter($r->getEvents(), fn($e) => $e->getType() === 'pro'));
+        self::assertCount(1, $pro);
+        self::assertTrue($pro[0]->getData()['proSuccess']);
+        self::assertSame(3, $r->getNewState()->getTeamState(TeamSide::HOME)->getRerolls(), 'po úspěšném Pro týmový přehoz ne');
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(1)->getState());
     }
 
     /** Pushed na soupeřova nosiče je špatný výsledek (P249c), mimo nosiče ne. */
