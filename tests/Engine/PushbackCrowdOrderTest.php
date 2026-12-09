@@ -90,4 +90,46 @@ final class PushbackCrowdOrderTest extends TestCase
         self::assertNull($r->getNewState()->requirePlayer(2)->getPosition());
         self::assertNotContains('chain_push', $this->typy($r));
     }
+
+    /**
+     * Nosič vytlačený z rohu podél horní lajny vyletí levou hranou ⇒ šablona vhazování od levé hrany (jako C++
+     * `pushOffPitchExit`), ne rohová. ř. 659-663: vhazuje se od posledního pole nosiče. Útočník (1,0) → nosič (0,0):
+     * pole odtlačení (-1,-1), (-1,0), (-1,1) jsou mimo ⇒ dav. Kostky: 3 Pushed; šablona 3 = rovně; 2D6 = 2+2 ⇒ míč
+     * letí o 3 pole po řádku 0 na (3,0) (rohová šablona by ho poslala šikmo na (3,3)); zbytek jedničky.
+     */
+    public function testNosicZRohuPodelLajnyVhazujeDavOdHranyKudyVyletel(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 1, 0, id: 1)
+            ->addPlayer(TeamSide::AWAY, 0, 0, id: 2)
+            ->withBallCarried(2)
+            ->withNoRerolls()
+            ->build();
+
+        $r = (new ActionResolver(new FixedDiceRoller([3, 3, 2, 2, ...array_fill(0, 20, 1)])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $vhazovani = array_values(array_filter($r->getEvents(), fn($e) => $e->getType() === 'throw_in'));
+        self::assertNotSame([], $vhazovani);
+        self::assertSame('(0,0)', $vhazovani[0]->getData()['from']);
+        self::assertSame('(3,0)', $vhazovani[0]->getData()['to']);
+    }
+
+    /** Do davu odtlačený hráč bez míče: míč, který nese někdo jiný, zůstane u něj (nic se nevhazuje). */
+    public function testHracBezMiceVDavuNechaMicNosici(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 1, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 0, 5, id: 2)
+            ->addPlayer(TeamSide::HOME, 10, 7, id: 3)
+            ->withBallCarried(3)
+            ->build();
+
+        $r = (new ActionResolver(new FixedDiceRoller([3, ...array_fill(0, 20, 1)])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertContains('crowd_surf', $this->typy($r));
+        self::assertSame(3, $r->getNewState()->getBall()->getCarrierId());
+        self::assertNotContains('throw_in', $this->typy($r));
+    }
 }

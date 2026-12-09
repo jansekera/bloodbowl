@@ -2087,7 +2087,7 @@ final class BlockHandler implements ActionHandlerInterface
             if ($utocnik !== null && $this->stripBallVyrazi($utocnik, $kdo)) {
                 $events[] = GameEvent::ballStripped($kdo->getId());
                 $state = $state->withBall(BallState::onGround($pushTo));
-                if ($this->odlozitPoFollowUp || $this->nanecisto) {
+                if ($this->odlozitPoFollowUp === true) {   // i nanečisto: `odtlacitNanecisto` odkládá vždy
                     $this->odlozenyStrip = $pushTo;
 
                     return [$state, $events];
@@ -2378,7 +2378,7 @@ final class BlockHandler implements ActionHandlerInterface
             if ($nosic === $attacker->getId()) {
                 return false;
             }
-            if ($this->odlozitPoFollowUp === false && $this->nanecisto === false) {
+            if ($this->odlozitPoFollowUp === false) {   // ne uvnitř odtlačení (nanečisto se vždy odkládá)
                 $po = $this->odtlacitNanecisto($state, $attacker, $defender, true, null, null);
                 $odtlaceny = $po->getPlayer($defender->getId());
                 if ($odtlaceny === null || $odtlaceny->getPosition() === null) {
