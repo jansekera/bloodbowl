@@ -91,6 +91,8 @@ final class GrabKoucTest extends TestCase
             'ř. 8149-8150: libovolné volné pole vedle obránce',
         );
         self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r->getNewState()), 'type'));
+        // P339: akce do odpovědi neskončila — útočník ještě nejednal (web by ho jinak zašedil, `PitchRenderer`)
+        self::assertFalse($r->getNewState()->requirePlayer(1)->hasActed(), 'útočník dohrál dřív, než odpověděl');
     }
 
     public function testNeDaStandardniOdtlaceni(): void

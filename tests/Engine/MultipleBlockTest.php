@@ -460,6 +460,30 @@ final class MultipleBlockTest extends TestCase
         self::assertSame([6, 5], [$obrance->getX(), $obrance->getY()], 'Stand Firm proti Juggernautu mimo blitz platí');
     }
 
+    /**
+     * Juggernaut platí jen v blitzu (ř. 8190-8195) — v Multiple Block je Both Down útočníka bez Blocku špatná kostka,
+     * Pro ji přehodí (ř. 8378-8386) a po přehozu AI volí Pushed. Blok 1: 7 proti 3+1+2 ⇒ 2 kostky útočníka [2,2] Both
+     * Down; Pro 4 uspěje; nové [2,3] ⇒ Pushed. Blok 2: [3,3] Pushed.
+     */
+    public function testJuggernautVMultipleBlockProPrehodiBothDown(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 7, skills: [SkillName::MultipleBlock, SkillName::Juggernaut, SkillName::Pro], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, strength: 3, armour: 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 5, 6, strength: 3, armour: 7, id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([2, 2, 4, 2, 3, 3, 3, 1, 1])))->resolve($state, ActionType::MULTIPLE_BLOCK, [
+            'playerId' => 1, 'targetId' => 2, 'targetId2' => 3,
+        ]);
+
+        self::assertFalse($result->isTurnover(), 'Both Down mimo blitz útočníka položí — Pro ho měl přehodit');
+        $pro = $this->proUdalosti($result->getEvents());
+        self::assertCount(1, $pro);
+        self::assertTrue($pro[0]->getData()['proSuccess'] ?? null, 'Pro 4 uspěl');
+    }
+
     private function sPro(bool $pouzity): \App\DTO\GameState
     {
         $state = (new GameStateBuilder())

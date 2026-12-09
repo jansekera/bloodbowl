@@ -102,4 +102,21 @@ final class FollowUpChoiceTest extends TestCase
         $r = $resolver->resolve($this->crowded(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
+
+    /**
+     * Hranice (P339): na uvolněném poli stejně zón jako tam, kde útočník stojí ⇒ AI v blitzu následuje (nehorší se).
+     * (5,7) je v zóně hráče 3 na (4,7), uvolněné (6,7) v zóně odtlačeného obránce — po jedné.
+     */
+    public function testTheAiFollowsInABlitzWhenTheTacklezonesAreEqual(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->addPlayer(TeamSide::AWAY, 4, 7, id: 3)
+            ->withBallOffPitch()
+            ->build();
+        $r = (new ActionResolver(new FixedDiceRoller([3, 3, 3, 3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'AI nenásledovala při stejném počtu zón');
+    }
 }

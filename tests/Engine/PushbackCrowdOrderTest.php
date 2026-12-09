@@ -115,6 +115,30 @@ final class PushbackCrowdOrderTest extends TestCase
         self::assertSame('(3,0)', $vhazovani[0]->getData()['to']);
     }
 
+    /**
+     * Zrcadlo testu výš, osa Y: nosič vytlačený z rohu podél levé lajny vyletí horní hranou ⇒ šablona vhazování od horní
+     * hrany, ne rohová (ř. 659-663). Útočník (0,1) → nosič (0,0): pole odtlačení (-1,-1), (0,-1), (1,-1) jsou mimo ⇒ dav.
+     * Kostky: 3 Pushed; šablona 3 = rovně; 2D6 = 2+2 ⇒ míč letí o 3 pole po sloupci 0 na (0,3) (rohová šablona by ho
+     * poslala šikmo na (3,3)); zbytek jedničky.
+     */
+    public function testNosicZRohuPodelLeveLajnyVhazujeDavOdHorniHrany(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 0, 1, id: 1)
+            ->addPlayer(TeamSide::AWAY, 0, 0, id: 2)
+            ->withBallCarried(2)
+            ->withNoRerolls()
+            ->build();
+
+        $r = (new ActionResolver(new FixedDiceRoller([3, 3, 2, 2, ...array_fill(0, 20, 1)])))
+            ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+
+        $vhazovani = array_values(array_filter($r->getEvents(), fn($e) => $e->getType() === 'throw_in'));
+        self::assertNotSame([], $vhazovani);
+        self::assertSame('(0,0)', $vhazovani[0]->getData()['from']);
+        self::assertSame('(0,3)', $vhazovani[0]->getData()['to']);
+    }
+
     /** Do davu odtlačený hráč bez míče: míč, který nese někdo jiný, zůstane u něj (nic se nevhazuje). */
     public function testHracBezMiceVDavuNechaMicNosici(): void
     {
