@@ -34,14 +34,17 @@ use App\Engine\TacklezoneCalculator;
 
 final class BlockHandler implements ActionHandlerInterface
 {
-    /** P198: odložit odraz / dav přímého obránce za follow-up (nastavuje resolvePushback). */
+    /** P198: odložit hody odtlačení za follow-up (nastavuje resolvePushback). */
     private bool $odlozitPoFollowUp = false;
 
-    /** P198: pole, kam odtlačený upustil míč vyražený Strip Ballem (odraz až po follow-upu). */
-    private ?Position $odlozenyStrip = null;
-
-    /** @var array{kde: Position, odkud: Position, hadBall: bool, kdo: int}|null P198: vytlačení do davu */
-    private ?array $odlozenyDav = null;
+    /**
+     * Hody odtlačení odložené za follow-up, v pořadí, jak vznikly (ř. 609-610: o follow-upu se rozhoduje „before any
+     * other dice rolls are made“): odraz míče (Strip Ball, odtlačený na volný míč) a dav (vhazování, zranění).
+     * P198 odkládal jen přímého obránce; P352 (uživatel 9.12.2026: „oprav pořadí podle pravidel“) i hráče v řetězu.
+     *
+     * @var list<array{co: 'odraz', pole: Position}|array{co: 'dav', kde: Position, odkud: Position, hadBall: bool, kdo: int}>
+     */
+    private array $odlozene = [];
 
     public function __construct(
         private readonly DiceRollerInterface $dice,
@@ -321,8 +324,7 @@ final class BlockHandler implements ActionHandlerInterface
         } finally {
             $this->nanecisto = false;
             $this->standFirmOdpovedi = $puvodni;
-            $this->odlozenyStrip = null;
-            $this->odlozenyDav = null;
+            $this->odlozene = [];
         }
 
         return $po;
@@ -1694,7 +1696,7 @@ final class BlockHandler implements ActionHandlerInterface
         ) {
             $events[] = GameEvent::ballStripped($defender->getId());
             $currentState = $currentState->withBall(BallState::onGround($defenderPos));
-            $this->odlozenyStrip = $defenderPos;
+            $this->odlozene[] = ['co' => 'odraz', 'pole' => $defenderPos];
         }
 
         // Follow-up: attacker moves to defender's old position
@@ -1721,22 +1723,11 @@ final class BlockHandler implements ActionHandlerInterface
             // Move ball with attacker if carried
             if ($currentState->getBall()->getCarrierId() === $attacker->getId()) {
                 $currentState = $currentState->withBall(BallState::carried($defenderPos, $attacker->getId()));
-            } elseif ($this->odlozenyStrip === null && $this->odlozenyDav === null
-                && $currentState->getBall()->isHeld() === false && $currentState->getBall()->getPosition()?->equals($defenderPos) === true) {
-                // (odložený odraz po Strip Ballu / vhazování z davu se hází až po follow-upu níž)
-                // OPRAVENO 16.10.2026 (audit parity 08.10. bod (c), rozhodl uzivatel: „follow up chyta“;
-                //   C++ od 13.10., P194/6). Mic se odrazil na uvolnene pole behem odtlaceni -- hodem,
-                //   ktery podle `rules_bb2016.txt` r. 609-610 prisel az PO rozhodnuti o follow-upu,
-                //   takze utocnik tam uz stal a mic CHYTA. Driv na lezici mic jen vstoupil.
-                // OPRAVENO 3.12.2026 (měsíční review M9) -- tady bylo `resolveCatch` bez týmového přehozu; je to chytání
-                //   odraženého míče (ř. 929-933, 1263) ⇒ táž cesta jako každý odraz (SSOT `tymovyPrehozPoRuce`).
-                $chyceni = $this->ballResolver->resolveCatchFromBounce($currentState, $attacker);
-                $currentState = $chyceni['state'];
-                $events = array_merge($events, $chyceni['events']);
-                $attacker = $currentState->getPlayer($attacker->getId()) ?? $attacker;
             }
+            // P352: odraz míče na uvolněné pole se hází až po follow-upu níž (`dokoncitOdlozene`) ⇒ útočník tam už stojí
+            //   a chytá přes `resolveBounce`. Dřív se míč odrazil při odtlačení a chycení se tu dohánělo (P194/6, M9).
         }
-        // P198: odraz vyraženého míče a dav až po follow-upu
+        // P198/P352: odražení míče, dav (i v řetězu) až po follow-upu
         [$currentState, $events] = $this->dokoncitOdlozene($currentState, $events);
         $defender = $currentState->getPlayer($defender->getId()) ?? $defender;
 
@@ -1860,8 +1851,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         $this->odlozitPoFollowUp = $odlozitPoFollowUp;
-        $this->odlozenyStrip = null;
-        $this->odlozenyDav = null;
+        $this->odlozene = [];
         try {
             return $this->odtlacit($state, $attackerPos, $defender, $defenderOriginalPos, $attacker->getTeamSide(), $attacker, $events, $grabNeplati, $grabVolba);
         } finally {
@@ -1870,33 +1860,33 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
-     * P198 (14.10.2026), převod C++ P194 (6) + review P208: co odtlačení PŘÍMÉHO obránce
-     * odložilo za follow-up (ř. 609-610 "before any other dice rolls") -- odraz vyraženého
-     * míče (Strip Ball), vhazování a zranění v davu. Obránce v davu už na hřišti není.
+     * P198 (14.10.2026), převod C++ P194 (6) + review P208; P352 i řetěz: co odtlačení odložilo za follow-up
+     * (ř. 609-610 "before any other dice rolls"), v pořadí vzniku -- odraz míče (Strip Ball, odtlačený na volný míč),
+     * vhazování a zranění v davu. Hráči v davu už na hřišti nejsou.
      *
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
      */
     private function dokoncitOdlozene(GameState $state, array $events): array
     {
-        $strip = $this->odlozenyStrip;
-        $o = $this->odlozenyDav;
-        $this->odlozenyStrip = null;
-        $this->odlozenyDav = null;
-        if ($strip !== null) {
-            $bounce = $this->ballResolver->resolveBounce($state, $strip);
+        $odlozene = $this->odlozene;
+        $this->odlozene = [];
+        foreach ($odlozene as $o) {
+            if ($o['co'] === 'odraz') {
+                $bounce = $this->ballResolver->resolveBounce($state, $o['pole']);
+                $state = $bounce['state'];
+                $events = array_merge($events, $bounce['events']);
+                continue;
+            }
+            if ($o['hadBall'] === true) {
+                [$state, $events] = $this->throwInFromCrowd($state, $o['kde'], $o['odkud'], $events);
+            }
+            $injResult = $this->injuryResolver->resolveCrowdSurf($state->requirePlayer($o['kdo']), $this->dice);
+            $state = $state->withPlayer($injResult['player']);
+            $events = array_merge($events, $injResult['events']);
+        }
 
-            return [$bounce['state'], array_merge($events, $bounce['events'])];
-        }
-        if ($o === null) {
-            return [$state, $events];
-        }
-        if ($o['hadBall'] === true) {
-            [$state, $events] = $this->throwInFromCrowd($state, $o['kde'], $o['odkud'], $events);
-        }
-        $injResult = $this->injuryResolver->resolveCrowdSurf($state->requirePlayer($o['kdo']), $this->dice);
-
-        return [$state->withPlayer($injResult['player']), array_merge($events, $injResult['events'])];
+        return [$state, $events];
     }
 
     /**
@@ -2053,16 +2043,14 @@ final class BlockHandler implements ActionHandlerInterface
             $hadBall = $state->getBall()->getCarrierId() === $kdo->getId();
             $kdo = $kdo->withPosition(null);
             $state = $state->withPlayer($kdo);
-            if ($utocnik !== null && $this->odlozitPoFollowUp) {
-                $this->odlozenyDav = ['kde' => $kde, 'odkud' => $odkud, 'hadBall' => $hadBall, 'kdo' => $kdo->getId()];
+            // P352: i hráč v řetězu (dřív jen přímý obránce); nanečisto se odkládá vždy ⇒ bez kostek (P225)
+            if ($this->odlozitPoFollowUp === true) {
+                $this->odlozene[] = ['co' => 'dav', 'kde' => $kde, 'odkud' => $odkud, 'hadBall' => $hadBall, 'kdo' => $kdo->getId()];
                 if ($hadBall === true) {
                     $state = $state->withBall(BallState::onGround($kde));   // nosič je v davu, míč čeká na vhazování
                 }
 
                 return [$state, $events];
-            }
-            if ($this->nanecisto === true) {
-                return [$state, $events];   // P225: jen pozice, bez kostek
             }
             if ($hadBall === true) {
                 [$state, $events] = $this->throwInFromCrowd($state, $kde, $odkud, $events);
@@ -2088,7 +2076,7 @@ final class BlockHandler implements ActionHandlerInterface
                 $events[] = GameEvent::ballStripped($kdo->getId());
                 $state = $state->withBall(BallState::onGround($pushTo));
                 if ($this->odlozitPoFollowUp === true) {   // i nanečisto: `odtlacitNanecisto` odkládá vždy
-                    $this->odlozenyStrip = $pushTo;
+                    $this->odlozene[] = ['co' => 'odraz', 'pole' => $pushTo];
 
                     return [$state, $events];
                 }
@@ -2101,8 +2089,11 @@ final class BlockHandler implements ActionHandlerInterface
         } else {
             // Odtlacen (i v retezu) na pole s volnym micem: mic odskoci, neni to turnover
             //   (r. 441-444, 640-641) -- viz `bounceLooseBallUnderPlayer`.
-            if ($this->nanecisto === false) {
+            // P352: odraz až po follow-upu (ř. 609-610), i v řetězu; nanečisto se odkládá vždy ⇒ bez kostek
+            if ($this->odlozitPoFollowUp === false) {
                 [$state, $events] = $this->ballResolver->bounceLooseBallUnderPlayer($state, $pushTo, $events);
+            } elseif ($state->getBall()->isHeld() === false && $state->getBall()->getPosition()?->equals($pushTo) === true) {
+                $this->odlozene[] = ['co' => 'odraz', 'pole' => $pushTo];
             }
         }
 
