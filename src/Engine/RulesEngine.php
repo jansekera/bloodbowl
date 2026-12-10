@@ -800,15 +800,12 @@ final class RulesEngine
      */
     public function blitzLandingSquares(GameState $state, int $attackerId, array $targets): array
     {
-        $attacker = $state->getPlayer($attackerId);
-        $from = $attacker?->getPosition();
+        // volají kouči AI s blitzujícím na hřišti a soupeři na hřišti (P339: dřív kontroly null, které nenastaly)
+        $attacker = $state->requirePlayer($attackerId);
         $moves = null;
         $out = [];
         foreach ($targets as $target) {
-            $to = $target->getPosition();
-            $out[$target->getId()] = $attacker === null || $from === null || $to === null
-                ? null
-                : Action\BlitzHandler::poleRany($this->pathfinder, $state, $attacker, $to, $moves);
+            $out[$target->getId()] = Action\BlitzHandler::poleRany($this->pathfinder, $state, $attacker, $target->requirePosition(), $moves);
         }
 
         return $out;
@@ -866,8 +863,7 @@ final class RulesEngine
         }
 
         // Must be carrying the ball
-        $ball = $state->getBall();
-        if ($ball->isHeld() === false || $ball->getCarrierId() !== $playerId) {
+        if ($state->getBall()->getCarrierId() !== $playerId) {
             return ['Player must be carrying the ball to pass'];
         }
 
@@ -876,12 +872,8 @@ final class RulesEngine
             return ['Pass already used this turn'];
         }
 
-        $from = $player->getPosition();
+        $from = $player->requirePosition();   // smí jednat ⇒ je na hřišti
         $target = new Position(Raw::int($params, 'targetX'), Raw::int($params, 'targetY'));
-
-        if ($from === null) {
-            return ['Player must be on the pitch'];
-        }
 
         if ($target->isOnPitch() === false) {
             return ['Target position is off the pitch'];
@@ -923,8 +915,7 @@ final class RulesEngine
             return ['Player cannot act'];
         }
 
-        $ball = $state->getBall();
-        if ($ball->isHeld() === false || $ball->getCarrierId() !== $playerId) {
+        if ($state->getBall()->getCarrierId() !== $playerId) {
             return ['Player must be carrying the ball to hand-off'];
         }
 
@@ -941,14 +932,8 @@ final class RulesEngine
             return ['Target must be standing'];
         }
 
-        $playerPos = $player->getPosition();
-        $targetPos = $target->getPosition();
-
-        if ($playerPos === null || $targetPos === null) {
-            return ['Players must be on the pitch'];
-        }
-
-        if ($playerPos->distanceTo($targetPos) !== 1) {
+        // podávající smí jednat a cíl stojí ⇒ oba na hřišti
+        if ($player->requirePosition()->distanceTo($target->requirePosition()) !== 1) {
             return ['Target must be adjacent for hand-off'];
         }
 
@@ -1040,12 +1025,9 @@ final class RulesEngine
             return ['Target must be standing'];
         }
 
-        $playerPos = $player->getPosition();
-        $targetPos = $target->getPosition();
-        if ($playerPos === null || $targetPos === null) {
-            return ['Players must be on the pitch'];
-        }
-        if ($playerPos->distanceTo($targetPos) !== 1) {
+        // vrhač smí jednat a cíl stojí ⇒ oba na hřišti
+        $playerPos = $player->requirePosition();
+        if ($playerPos->distanceTo($target->requirePosition()) !== 1) {
             return ['Target must be adjacent'];
         }
 
@@ -1070,10 +1052,10 @@ final class RulesEngine
      */
     public function getThrowTeamMateTargets(GameState $state, MatchPlayerDTO $player): array
     {
-        $pos = $player->getPosition();
-        if ($pos === null || $player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::ThrowTeamMate) === false) {
+        if ($player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::ThrowTeamMate) === false) {
             return [];
         }
+        $pos = $player->requirePosition();   // smí jednat ⇒ je na hřišti
 
         $targets = [];
         foreach ($state->getTeamPlayers($player->getTeamSide()) as $teammate) {
