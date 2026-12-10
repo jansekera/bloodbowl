@@ -742,6 +742,13 @@ Bití bylo **systematicky podhodnocené ve všech třech vrstvách naráz**:
 
 # CO JE TEĎ PRVNÍ
 
+## ⭐ 10.12.2026 — KDE NAVÁZAT (nejnovější; uživatel: „vše bb zapiš, ať se to neztratí — i kde navázat“)
+
+- **P339 mutační testy** (Infection, limit 900 s; postup `evidence/mutacni_testy_vysvetleni_20261209.md`): ✅ **BlockHandler** (46 přeživších = jen schválení ekvivalentní, MSI 95 %), ✅ **RulesEngine** (182 → 0), ⏳ **KickoffResolver**: K1 hotovo; nové měření 10.12. večer po P353/P357 = **412 mutantů, 83 přeživších, MSI 79 %** (`var/infection_kickoff_20261210b.log`) ⇒ **pokračovat K2 po shlucích**. Pak PassResolver, BallAndChainHandler, ThrowTeamMateHandler, ActionResolver, … AI, DTO.
+- **Opraveno 10.12. (PHP, C++ správně):** R6 čára „kolik jde“, P353 8 kol obou týmů + Riot, P354 po TD kope skórující, P355 ukazatel kol při TD mimo kolo + `dohratAkci`, P357 výkopová tabulka zná místo dopadu (High Kick, Quick Snap, poryv).
+- **⏳ Čeká na uživatele:** **P358 Blitz!** (volné kolo kopajících — nový mechanismus v PHP; převést z C++ Ž1?); P356 duplicita rozestavení (dořešit u SetupHandler); otázka kouči u High Kick / Quick Snap.
+- **PÁ 11.12.:** audit parity PHP × C++ **nutný** (týden s commity PRAVIDLA), `make check-all`, bezpečnost, dávka R*/T*; review dávky (`/code-review` + `/simplify`) za ~20 commitů P339 9.–10.12.
+
 ## ⭐ STAV PODLE SEKCÍ — přepsáno 23.11.2026 (po N3, ověřeno proti stavům položek v knize)
 
 **Pořadí od uživatele 23.11.:** *„po měření projdi knihu a přepiš sekce — pak bude mít nejvyšší prioritu dokončení oprav nálezů podle pravidel — pak se vrať k P149 — pohyb by měl být dokončený a odzkoušený před klecí — pak se vrať ke kleci“*.
