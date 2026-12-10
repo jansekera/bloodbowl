@@ -1702,8 +1702,8 @@ final class BlockHandler implements ActionHandlerInterface
         MatchPlayerDTO $defender,
         Position $defenderOriginalPos,
         array $events,
-        bool $odlozitPoFollowUp = false,
-        bool $grabNeplati = false,
+        bool $odlozitPoFollowUp,
+        bool $grabNeplati,
         Position|false|null $grabVolba = null,
     ): array {
         $attackerPos = $attacker->getPosition();
@@ -1714,7 +1714,10 @@ final class BlockHandler implements ActionHandlerInterface
         $this->odlozitPoFollowUp = $odlozitPoFollowUp;
         $this->odlozene = [];
         try {
-            return $this->odtlacit($state, $attackerPos, $defender, $defenderOriginalPos, $attacker->getTeamSide(), $attacker, $events, $grabNeplati, $grabVolba);
+            // Grab jen u přímo blokovaného (ř. 8146-8150); řetěz níž dostane prázdnou nabídku
+            $grabNabidka = $this->grabSquares($state, $attacker, $defender, $grabNeplati);
+
+            return $this->odtlacit($state, $attackerPos, $defender, $defenderOriginalPos, $attacker->getTeamSide(), $attacker, $events, $grabNabidka, $grabVolba);
         } finally {
             $this->odlozitPoFollowUp = false;
         }
@@ -1764,6 +1767,7 @@ final class BlockHandler implements ActionHandlerInterface
      * - nosic odtlaceny v retezu mic DRZI (neni sraženy).
      *
      * @param list<GameEvent> $events
+     * @param list<Position> $grabNabidka pole, kam smí Grab útočníka odtlačit (`grabSquares`); v řetězu prázdná
      * @return array{0: GameState, 1: list<GameEvent>}
      */
     private function odtlacit(
@@ -1774,8 +1778,8 @@ final class BlockHandler implements ActionHandlerInterface
         TeamSide $blockingSide,
         ?MatchPlayerDTO $utocnik,
         array $events,
-        bool $grabNeplati = false,
-        Position|false|null $grabVolba = null,
+        array $grabNabidka,
+        Position|false|null $grabVolba,
     ): array {
         $emptySquares = [];
         $occupiedSquares = [];
@@ -1803,8 +1807,8 @@ final class BlockHandler implements ActionHandlerInterface
         $maSideStep = $this->maSideStep($kdo);
         // OPRAVENO 20.10.2026 (P192, parita) -- Grab platil i v blitzu. Pravidla ř. 8148: "only
         //   while making a Block Action"; Side Step ale ruší i v blitzu (ř. 8151, `$maGrab` výš).
-        //   Predikát Grabu je `grabSquares` (sdílí ho otázka kouče).
-        $grabNabidka = $this->grabSquares($state, $utocnik, $kdo, $grabNeplati);
+        //   Predikát Grabu je `grabSquares` (sdílí ho otázka kouče); nabídku spočítá `resolvePushback` (P339:
+        //   dřív tu s výchozím `grabNeplati = false` i pro řetěz, kde Grab není -- útočník null).
         // OPRAVENO 08.10.2026 (audit parity, nález 11) -- Side Step tu vybíral jen ze tří
         //   polí odtlačení, a když volné nebylo, šel rovnou do řetězu (i tam, kde podle
         //   běžného pořadí patří hráč do davu). Pravidla ř. 8474-8478: "the coach may choose
@@ -1874,7 +1878,7 @@ final class BlockHandler implements ActionHandlerInterface
                 if ($this->drziPole($obsazene['player'], $blockingSide) === true) {
                     continue;
                 }
-                [$poRetezu, $udalostiRetezu] = $this->odtlacit($state, $kde, $obsazene['player'], $obsazene['pos'], $blockingSide, null, $events);
+                [$poRetezu, $udalostiRetezu] = $this->odtlacit($state, $kde, $obsazene['player'], $obsazene['pos'], $blockingSide, null, $events, [], null);
                 if ($poRetezu->getPlayerAtPosition($obsazene['pos']) === null) {
                     $state = $poRetezu;
                     $events = $udalostiRetezu;
