@@ -28,7 +28,7 @@ final class KickTargetChoiceTest extends TestCase
         $tz = new TacklezoneCalculator();
         $dice = new SeededDiceRoller(20261001);
 
-        return new KickoffResolver($dice, new ScatterCalculator(), new BallResolver($dice, $tz, new ScatterCalculator()), new InjuryResolver());
+        return new KickoffResolver($dice, new ScatterCalculator(), new BallResolver($dice, $tz, new ScatterCalculator()), new InjuryResolver(), new TacklezoneCalculator());
     }
 
     /**

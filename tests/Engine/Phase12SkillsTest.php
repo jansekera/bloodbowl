@@ -144,7 +144,7 @@ final class Phase12SkillsTest extends TestCase
         $tzCalc = new TacklezoneCalculator();
         $scatterCalc = new ScatterCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
@@ -172,7 +172,7 @@ final class Phase12SkillsTest extends TestCase
         $tzCalc = new TacklezoneCalculator();
         $scatterCalc = new ScatterCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 
@@ -210,6 +210,7 @@ final class Phase12SkillsTest extends TestCase
             $scatterCalc,
             new BallResolver($dice, new TacklezoneCalculator(), $scatterCalc),
             new InjuryResolver(),
+            new TacklezoneCalculator(),
         );
 
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
@@ -239,6 +240,7 @@ final class Phase12SkillsTest extends TestCase
             $scatterCalc,
             new BallResolver($dice, new TacklezoneCalculator(), $scatterCalc),
             new InjuryResolver(),
+            new TacklezoneCalculator(),
         );
 
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
@@ -308,7 +310,7 @@ final class Phase12SkillsTest extends TestCase
         $tzCalc = new TacklezoneCalculator();
         $scatterCalc = new ScatterCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $kickoffResolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $kickoffResolver->resolveKickoff($state, new Position(6, 7));
 

@@ -17,6 +17,7 @@ use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\ValueObject\Position;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,7 +31,7 @@ final class RefereeCallTest extends TestCase
     {
         $scatter = new ScatterCalculator();
 
-        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
+        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
     }
 
     private function foulState(int $bribes, bool $coachEjected = false): \App\DTO\GameState
@@ -105,7 +106,7 @@ final class RefereeCallTest extends TestCase
     {
         $s = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 5, id: 1)->addPlayer(TeamSide::AWAY, 20, 7, id: 2)->build();
         // 1+1 = 2 = Get the Ref
-        $r = $this->kickoff(new FixedDiceRoller([1, 1]))->resolveKickoffTable($s, TeamSide::HOME);
+        $r = $this->kickoff(new FixedDiceRoller([1, 1]))->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame(1, $r['state']->getHomeTeam()->getBribes());
         self::assertSame(1, $r['state']->getAwayTeam()->getBribes());
@@ -117,7 +118,7 @@ final class RefereeCallTest extends TestCase
         $homeBefore = $s->getHomeTeam()->getRerolls();
         $awayBefore = $s->getAwayTeam()->getRerolls();
         // 2+4 = 6 Cheering; D3 z D6: 5 ⇒ 3, 6 ⇒ 3 — shoda
-        $r = $this->kickoff(new FixedDiceRoller([2, 4, 5, 6]))->resolveKickoffTable($s, TeamSide::HOME);
+        $r = $this->kickoff(new FixedDiceRoller([2, 4, 5, 6]))->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame($homeBefore + 1, $r['state']->getHomeTeam()->getRerolls());
         self::assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());
@@ -129,7 +130,7 @@ final class RefereeCallTest extends TestCase
         $s = (new GameStateBuilder())->withHomeTeam($home)->addPlayer(TeamSide::HOME, 5, 5, id: 1)->addPlayer(TeamSide::AWAY, 20, 7, id: 2)->build();
         $awayBefore = $s->getAwayTeam()->getRerolls();
         // 4+4 = 8 Brilliant; obě D3 = 3, domácí −1 ⇒ hosté vyhrají sami
-        $r = $this->kickoff(new FixedDiceRoller([4, 4, 6, 6]))->resolveKickoffTable($s, TeamSide::HOME);
+        $r = $this->kickoff(new FixedDiceRoller([4, 4, 6, 6]))->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame(2, $r['state']->getHomeTeam()->getRerolls());
         self::assertSame($awayBefore + 1, $r['state']->getAwayTeam()->getRerolls());

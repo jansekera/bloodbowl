@@ -16,6 +16,7 @@ use App\Engine\TacklezoneCalculator;
 use App\Enum\ActionType;
 use App\Enum\GamePhase;
 use App\Enum\TeamSide;
+use App\ValueObject\Position;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -109,9 +110,9 @@ final class KolaPolocasuTest extends TestCase
         $s = $s->withHomeTeam($s->getHomeTeam()->withTurnNumber($prijimajici))->withAwayTeam($s->getAwayTeam()->withTurnNumber($kopajici));
         $dice = new FixedDiceRoller($kostky);
         $scatter = new ScatterCalculator();
-        $vykop = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
+        $vykop = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
 
-        $po = $vykop->resolveKickoffTable($s, TeamSide::HOME)['state'];
+        $po = $vykop->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7))['state'];
 
         self::assertSame([$prijimajiciPo, $kopajiciPo], [$po->getHomeTeam()->getTurnNumber(), $po->getAwayTeam()->getTurnNumber()]);
     }
@@ -123,9 +124,9 @@ final class KolaPolocasuTest extends TestCase
         $s = $s->withHomeTeam($s->getHomeTeam()->withTurnNumber(4))->withAwayTeam(TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 3));
         $dice = new FixedDiceRoller([1, 2, 6]);
         $scatter = new ScatterCalculator();
-        $vykop = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
+        $vykop = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
 
-        $po = $vykop->resolveKickoffTable($s, TeamSide::HOME)['state'];
+        $po = $vykop->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7))['state'];
 
         self::assertSame([3, 0], [$po->getHomeTeam()->getTurnNumber(), $po->getAwayTeam()->getTurnNumber()]);
     }

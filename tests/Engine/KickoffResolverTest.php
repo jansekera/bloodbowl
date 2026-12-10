@@ -26,7 +26,7 @@ final class KickoffResolverTest extends TestCase
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        return new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        return new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
     }
 
     // --- Existing scatter/touchback/catch tests (updated with kickoff table dice) ---
@@ -35,14 +35,14 @@ final class KickoffResolverTest extends TestCase
     {
         // Home receives, kick target at (6,7)
         // Scatter: D8=1 (North), D6=2 -> (6,5)
-        // Kickoff table: 3+4=7 (Changing Weather, no-op)
+        // Kickoff table: 1+3=4 (Perfect Defence, bez účinku)
         // Player at (6,5) catches: roll 4, AG3 target=4+
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 6, 5, agility: 3, id: 1)
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $dice = new FixedDiceRoller([1, 2, 3, 4, 3, 3, 4]); // D8, D6(scatter), D6(kt1), D6(kt2), D6(weather1), D6(weather2), catch roll
+        $dice = new FixedDiceRoller([1, 2, 1, 3, 4]); // D8, D6(scatter), D6(kt1), D6(kt2), catch roll
         $resolver = $this->createResolver($dice);
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
@@ -58,14 +58,14 @@ final class KickoffResolverTest extends TestCase
     public function testKickoffLandsEmptySquareBounces(): void
     {
         // Scatter: D8=3 (East), D6=1 -> (7,7) - no player
-        // Kickoff table: 3+4=7 (Changing Weather)
+        // Kickoff table: 1+3=4 (Perfect Defence, bez účinku)
         // Bounce: D8=5 (South) -> (7,8)
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 5]); // D8, D6(scatter), D6(kt1), D6(kt2), D6(weather1), D6(weather2), bounce D8
+        $dice = new FixedDiceRoller([3, 1, 1, 3, 5]); // D8, D6(scatter), D6(kt1), D6(kt2), bounce D8
         $resolver = $this->createResolver($dice);
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
@@ -79,13 +79,13 @@ final class KickoffResolverTest extends TestCase
     public function testKickoffScattersOutOfReceivingHalfTouchback(): void
     {
         // Scatter: D8=3 (East), D6=5 -> (15,7) not in home half -> touchback
-        // Kickoff table: 3+4=7 (Changing Weather)
+        // Kickoff table: 1+3=4 (Perfect Defence, bez účinku)
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 6, 5, agility: 3, id: 1)
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $dice = new FixedDiceRoller([3, 5, 3, 4, 3, 3]); // D8, D6(scatter), D6(kt1), D6(kt2), D6(weather1), D6(weather2)
+        $dice = new FixedDiceRoller([3, 5, 1, 3]); // D8, D6(scatter), D6(kt1), D6(kt2)
         $resolver = $this->createResolver($dice);
 
         $result = $resolver->resolveKickoff($state, new Position(10, 7));
@@ -128,13 +128,13 @@ final class KickoffResolverTest extends TestCase
     public function testKickoffScattersOffPitchTouchback(): void
     {
         // Scatter: D8=7 (West), D6=5 -> off pitch
-        // Kickoff table: 3+4=7 (Changing Weather)
+        // Kickoff table: 1+3=4 (Perfect Defence, bez účinku)
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 6, 5, agility: 3, id: 1)
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $dice = new FixedDiceRoller([7, 5, 3, 4, 3, 3]); // D8, D6(scatter), D6(kt1), D6(kt2), D6(weather1), D6(weather2)
+        $dice = new FixedDiceRoller([7, 5, 1, 3]); // D8, D6(scatter), D6(kt1), D6(kt2)
         $resolver = $this->createResolver($dice);
 
         $result = $resolver->resolveKickoff($state, new Position(2, 7));
@@ -155,8 +155,8 @@ final class KickoffResolverTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 18, 7, id: 2)
             ->build();
 
-        // D8 východ, D6 = 1 ⇒ (12,7) prázdné; tabulka 7 + počasí; odraz D8 = 3 (východ) ⇒ (13,7)
-        $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 3]);
+        // D8 východ, D6 = 1 ⇒ (12,7) prázdné; tabulka 4 (Perfect Defence); odraz D8 = 3 (východ) ⇒ (13,7)
+        $dice = new FixedDiceRoller([3, 1, 1, 3, 3]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
         self::assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu = touchback');
@@ -172,7 +172,7 @@ final class KickoffResolverTest extends TestCase
 
         // (12,7) prázdné (kopající hráč 2 vedle nemá Diving Catch); odraz na hráče 2 na (13,7);
         // kdyby chytal, padne mu 6.
-        $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 3, 6]);
+        $dice = new FixedDiceRoller([3, 1, 1, 3, 3, 6]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
         self::assertSame(1, $result['state']->getBall()->getCarrierId(), 'odraz za lajnu = touchback, kopající nechytá');
@@ -185,9 +185,9 @@ final class KickoffResolverTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 18, 7, id: 2)
             ->build();
 
-        // D8 sever, D6 = 1 ⇒ (6,0) prázdné; tabulka 7 + počasí; odraz D8 = 1 (sever) ⇒ (6,-1) mimo
+        // D8 sever, D6 = 1 ⇒ (6,0) prázdné; tabulka 4 (Perfect Defence); odraz D8 = 1 (sever) ⇒ (6,-1) mimo
         // hřiště. Za nimi kostky vhazování (šablona, 2D6, odraz), kdyby se vhazovalo.
-        $dice = new FixedDiceRoller([1, 1, 3, 4, 3, 3, 1, 3, 2, 2, 5, 5, 5]);
+        $dice = new FixedDiceRoller([1, 1, 1, 3, 1, 3, 2, 2, 5, 5, 5]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(6, 1));
 
         self::assertTrue($result['state']->getBall()->isHeld(), 'odraz mimo hřiště = touchback');
@@ -205,7 +205,7 @@ final class KickoffResolverTest extends TestCase
             ->build();
 
         // míč na hráče 1 na (12,7); chytání 1 = neúspěch; odraz D8 = 3 (východ) ⇒ (13,7)
-        $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 1, 3]);
+        $dice = new FixedDiceRoller([3, 1, 1, 3, 1, 3]);
         $result = $this->createResolver($dice)->resolveKickoff($state, new Position(11, 7));
 
         self::assertTrue($result['state']->getBall()->isHeld(), 'odraz za lajnu po neúspěšném chytání = touchback');
@@ -223,15 +223,15 @@ final class KickoffResolverTest extends TestCase
      */
     public static function bounceRoutesOntoAKickingPlayer(): array
     {
-        // výkop D8 východ, D6 1 z (11,y) ⇒ (12,y); tabulka 3+4 = počasí 3+3
+        // výkop D8 východ, D6 1 z (11,y) ⇒ (12,y); tabulka 1+3 = Perfect Defence
         return [
             // dopad přímo na hráče na (12,7), ten nechytá; odraz D8 3 ⇒ (13,7); kopající hodí 6
-            'dopad na hráče bez tackle zón' => [7, 'bez zón', [3, 1, 3, 4, 3, 3, 3, 6]],
-            'dopad na hráče s No Hands' => [7, 'No Hands', [3, 1, 3, 4, 3, 3, 3, 6]],
+            'dopad na hráče bez tackle zón' => [7, 'bez zón', [3, 1, 1, 3, 3, 6]],
+            'dopad na hráče s No Hands' => [7, 'No Hands', [3, 1, 1, 3, 3, 6]],
             // dopad na prázdné (12,6), odraz D8 5 ⇒ hráč na (12,7), pak odraz D8 3 ⇒ (13,7)
-            'odraz na hráče, který nechytí' => [6, 'nechytí', [3, 1, 3, 4, 3, 3, 5, 1, 3, 6]],
-            'odraz na hráče s No Hands' => [6, 'No Hands', [3, 1, 3, 4, 3, 3, 5, 3, 6]],
-            'odraz přes ležícího hráče' => [6, 'leží', [3, 1, 3, 4, 3, 3, 5, 3, 6]],
+            'odraz na hráče, který nechytí' => [6, 'nechytí', [3, 1, 1, 3, 5, 1, 3, 6]],
+            'odraz na hráče s No Hands' => [6, 'No Hands', [3, 1, 1, 3, 5, 3, 6]],
+            'odraz přes ležícího hráče' => [6, 'leží', [3, 1, 1, 3, 5, 3, 6]],
         ];
     }
 
@@ -274,7 +274,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([1, 1]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertCount(1, $result['events']);
         self::assertEquals('kickoff_table', $result['events'][0]->getType());
@@ -295,32 +295,13 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([1, 3]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         $this->assertStringContains('Perfect Defence', $result['events'][0]->getDescription());
     }
 
-    public function testKickoffTableHighKickMovesPlayerUnderBall(): void
-    {
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 6, 5, id: 1) // closest to ball
-            ->addPlayer(TeamSide::HOME, 3, 7, id: 2) // farther
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 3)
-            ->withBallOnGround(8, 7)
-            ->build();
-
-        // 1+4=5 = High Kick
-        $dice = new FixedDiceRoller([1, 4]);
-        $resolver = $this->createResolver($dice);
-
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
-
-        // Player 1 should be moved to ball position (8,7)
-        $player1 = $result['state']->requirePlayer(1);
-        $pos = $player1->requirePosition();
-        self::assertEquals(8, $pos->getX());
-        self::assertEquals(7, $pos->getY());
-    }
+    // OPRAVENO 10. 12. 2026 (P357): test(y) tady kódovaly vadu (High Kick hledal míč, který ještě nedopadl; Quick Snap
+    //   všechny o pole „dopředu“). Pravidla hlídá `VykopTabulkaTest`.
 
     public function testKickoffTableCheeringHomeWins(): void
     {
@@ -335,7 +316,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([2, 4, 5, 2]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertEquals($initialRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
     }
@@ -356,7 +337,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([2, 4, 3, 3]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertEquals($initialHomeRerolls + 1, $result['state']->getHomeTeam()->getRerolls());
         self::assertEquals($initialAwayRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
@@ -375,7 +356,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([4, 4, 2, 5]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertEquals($initialRerolls + 1, $result['state']->getAwayTeam()->getRerolls());
     }
@@ -391,57 +372,14 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([3, 4, 6, 6]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         $this->assertStringContains('Changing Weather', $result['events'][0]->getDescription());
         self::assertEquals(\App\Enum\Weather::BLIZZARD, $result['state']->getWeather());
     }
 
-    public function testKickoffTableQuickSnapMovesReceivingTeam(): void
-    {
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 6, 5, id: 1) // should move to (7,5)
-            ->addPlayer(TeamSide::HOME, 10, 7, id: 2) // should move to (11,7)
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 3) // away team, not moved
-            ->build();
-
-        // 4+5=9 = Quick Snap (receiving=HOME moves +x)
-        $dice = new FixedDiceRoller([4, 5]);
-        $resolver = $this->createResolver($dice);
-
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
-
-        $p1 = $result['state']->requirePlayer(1);
-        self::assertEquals(7, $p1->requirePosition()->getX());
-
-        $p2 = $result['state']->requirePlayer(2);
-        self::assertEquals(11, $p2->requirePosition()->getX());
-
-        // Away player should not move
-        $p3 = $result['state']->requirePlayer(3);
-        self::assertEquals(15, $p3->requirePosition()->getX());
-    }
-
-    public function testKickoffTableQuickSnapDoesNotMoveIntoOccupied(): void
-    {
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 6, 5, id: 1) // should move to (7,5)
-            ->addPlayer(TeamSide::HOME, 7, 5, id: 2) // blocks player 1 from moving, but moves to (8,5)
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 3)
-            ->build();
-
-        // 4+5=9 = Quick Snap
-        $dice = new FixedDiceRoller([4, 5]);
-        $resolver = $this->createResolver($dice);
-
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
-
-        // Player 2 moves first (getPlayersOnPitch order), player 1 can then move
-        // But since we iterate the snapshot, player 1 sees (7,5) as occupied
-        $p1 = $result['state']->requirePlayer(1);
-        // Player 1 couldn't move because (7,5) was occupied in the snapshot
-        self::assertEquals(6, $p1->requirePosition()->getX());
-    }
+    // OPRAVENO 10. 12. 2026 (P357): test(y) tady kódovaly vadu (High Kick hledal míč, který ještě nedopadl; Quick Snap
+    //   všechny o pole „dopředu“). Pravidla hlídá `VykopTabulkaTest`.
 
     public function testKickoffTableBlitzMovesKickingTeam(): void
     {
@@ -456,7 +394,7 @@ final class KickoffResolverTest extends TestCase
         $resolver = $this->createResolver($dice);
 
         // Home receives, so away is kicking
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         // Away (kicking) moves -x (toward home half)
         $p2 = $result['state']->requirePlayer(2);
@@ -489,7 +427,7 @@ final class KickoffResolverTest extends TestCase
 
         // HOME 5 > AWAY 2 ⇒ házeli fanoušci HOME na AWAY; výběr 1,1; zranění 4+5 = 9 = KO.
         $dice = new FixedDiceRoller([5, 6, 5, 2, 1, 1, 4, 5]);
-        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState(), 'ř. 1345-1346: tým s vyšším hodem zasažen není');
         $zasazeny = $result['state']->requirePlayer(3);
@@ -508,7 +446,7 @@ final class KickoffResolverTest extends TestCase
         // Remíza 3:3 ⇒ kámen na oba. HOME: výběr 1,1, zranění 1+1 = omráčen.
         // AWAY: výběr 1,1, zranění 4+4 = 8 = KO.
         $dice = new FixedDiceRoller([5, 6, 3, 3, 1, 1, 1, 1, 1, 1, 4, 4]);
-        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(1)->getState());
         self::assertSame(PlayerState::KO, $result['state']->requirePlayer(3)->getState());
@@ -527,7 +465,7 @@ final class KickoffResolverTest extends TestCase
 
         // HOME 6 > AWAY 1; výběr 1,1; zranění 1+1 = omráčen.
         $dice = new FixedDiceRoller([5, 6, 6, 1, 1, 1, 1, 1]);
-        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $this->createResolver($dice)->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertSame(PlayerState::STUNNED, $result['state']->requirePlayer(3)->getState());
     }
@@ -543,7 +481,7 @@ final class KickoffResolverTest extends TestCase
         // HOME 6 > AWAY 1; výběr 2,5 ⇒ (2-1)*6 + (5-1) = 10 ⇒ jedenáctý hráč (id 20);
         // zranění 1+1 = omráčen.
         $dice = new FixedDiceRoller([5, 6, 6, 1, 2, 5, 1, 1]);
-        $result = $this->createResolver($dice)->resolveKickoffTable($builder->build(), TeamSide::HOME);
+        $result = $this->createResolver($dice)->resolveKickoffTable($builder->build(), TeamSide::HOME, new Position(6, 7));
 
         $omraceni = array_filter(
             $result['state']->getPlayersOnPitch(TeamSide::AWAY),
@@ -567,7 +505,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 6, 3, 1, 6]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         $p1 = $result['state']->requirePlayer(1);
         self::assertEquals(PlayerState::STUNNED, $p1->getState());
@@ -594,7 +532,7 @@ final class KickoffResolverTest extends TestCase
         $dice = new FixedDiceRoller([6, 6, 3, 4]);
         $resolver = $this->createResolver($dice);
 
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
+        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
 
         self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(1)->getState());
         self::assertEquals(PlayerState::STANDING, $result['state']->requirePlayer(2)->getState());
