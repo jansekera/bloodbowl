@@ -34,7 +34,7 @@ final class ValidacePohybuAPripravyTest extends TestCase
      */
     private function pohyb(GameState $s, array $params): array
     {
-        return (new RulesEngine())->validate($s, ActionType::MOVE, $params);
+        return (PravidlaHry::nove())->validate($s, ActionType::MOVE, $params);
     }
 
     public function testPohybChybyPoJedne(): void
@@ -81,7 +81,7 @@ final class ValidacePohybuAPripravyTest extends TestCase
      */
     private function rozestav(GameState $s, array $params): array
     {
-        return (new RulesEngine())->validate($s, ActionType::SETUP_PLAYER, $params);
+        return (PravidlaHry::nove())->validate($s, ActionType::SETUP_PLAYER, $params);
     }
 
     public function testRozestaveniChybyPoJedne(): void

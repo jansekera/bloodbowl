@@ -95,7 +95,7 @@ final class StandFirmKoucTest extends TestCase
         self::assertSame(2, $otazka->getPlayerId());
         self::assertSame([6, 7], $this->pole($s, 2));
         self::assertSame([5, 7], $this->pole($s, 1));
-        self::assertSame([ActionType::RESOLVE_STAND_FIRM->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
+        self::assertSame([ActionType::RESOLVE_STAND_FIRM->value], array_column((PravidlaHry::nove())->getAvailableActions($s), 'type'));
     }
 
     public function testNeObranceOdtlacenAUtocnikNasleduje(): void
@@ -246,7 +246,7 @@ final class StandFirmKoucTest extends TestCase
     public function testValidace(): void
     {
         $q = $this->zvolKostku($this->stav())->getNewState();
-        $e = new RulesEngine();
+        $e = PravidlaHry::nove();
 
         self::assertNotSame([], $e->validate($q, ActionType::END_TURN, []), 'dokud kouč neodpoví, nic jiného');
         self::assertNotSame([], $e->validate($q, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
@@ -294,7 +294,7 @@ final class StandFirmKoucTest extends TestCase
                 ? ['action' => ActionType::BLOCK, 'params' => ['playerId' => 1, 'targetId' => 2]]
                 : ['action' => ActionType::END_TURN, 'params' => []];
         });
-        $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_fill(0, 40, 3)), $ai);
+        $o = new GameOrchestrator(PravidlaHry::nove(), new FixedDiceRoller(array_fill(0, 40, 3)), $ai);
 
         $r = $o->executeAction($s, ActionType::END_TURN, []);
         $q = $r['state'];
@@ -338,8 +338,8 @@ final class StandFirmKoucTest extends TestCase
                 : ['action' => ActionType::END_TURN, 'params' => []];
         });
         // blok Pushed | zranění v davu 4+4 = KO | druhá rána Pushed, dál trojky
-        $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge([3], [4, 4], array_fill(0, 60, 3))), $ai);
-        $e = new RulesEngine();
+        $o = new GameOrchestrator(PravidlaHry::nove(), new FixedDiceRoller(array_merge([3], [4, 4], array_fill(0, 60, 3))), $ai);
+        $e = PravidlaHry::nove();
 
         $q = $o->executeAction($s, ActionType::END_TURN, [])['state'];
         self::assertNotNull($q->getPendingStandFirm(), 'fixtura: otázka na první ránu');

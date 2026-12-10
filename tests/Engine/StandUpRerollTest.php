@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\RollCategory;
@@ -83,7 +82,7 @@ final class StandUpRerollTest extends TestCase
         $s = $this->state();
         $s = $s->withPlayer($s->requirePlayer(2)->withPosition(new \App\ValueObject\Position(20, 7)));
         $cile = [];
-        foreach ((new RulesEngine())->getValidMoveTargets($s, 1) as $t) {
+        foreach ((PravidlaHry::nove())->getValidMoveTargets($s, 1) as $t) {
             $cile[$t['x'] . ',' . $t['y']] = $t['successChance'];
         }
 
@@ -96,7 +95,7 @@ final class StandUpRerollTest extends TestCase
             ->addPronePlayer(TeamSide::HOME, 5, 7, movement: 2, skills: [\App\Enum\SkillName::JumpUp], id: 1)
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
-        $t = (new RulesEngine())->getValidMoveTargets($s, 1)[0];
+        $t = (PravidlaHry::nove())->getValidMoveTargets($s, 1)[0];
 
         self::assertSame([5, 7, 100], [$t['x'], $t['y'], $t['successChance']], 'ř. 8197-8199: Jump Up vstává zdarma, bez hodu');
     }

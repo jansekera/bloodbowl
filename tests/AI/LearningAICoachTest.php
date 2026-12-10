@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\FeatureExtractor;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
 use App\AI\LearningAICoach;
 use App\DTO\TeamStateDTO;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\TeamSide;
@@ -26,7 +26,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 
@@ -57,7 +57,7 @@ final class LearningAICoachTest extends TestCase
 
         $ai = new LearningAICoach(null, 0.0);
         $ai->setWeights($weights);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 
@@ -94,7 +94,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 1.0); // always explore
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // Run 50 times and check we get variety (not always the same action)
         $actionTypes = [];
@@ -125,7 +125,7 @@ final class LearningAICoachTest extends TestCase
 
         $ai = new LearningAICoach(null, 0.0);
         $ai->setWeights($weights);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision1 = $ai->decideAction($state, $rules);
         $decision2 = $ai->decideAction($state, $rules);
@@ -147,7 +147,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 
@@ -175,7 +175,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 
@@ -200,7 +200,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 
@@ -225,7 +225,7 @@ final class LearningAICoachTest extends TestCase
         $state = $builder->build();
 
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = $ai->decideAction($state, $rules);
 

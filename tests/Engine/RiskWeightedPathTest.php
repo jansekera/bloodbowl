@@ -54,7 +54,7 @@ final class RiskWeightedPathTest extends TestCase
     /** @return array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int}>} */
     private function nabidnutaCesta(GameState $s): array
     {
-        foreach ((new RulesEngine())->getValidMoveTargets($s, 1) as $t) {
+        foreach ((PravidlaHry::nove())->getValidMoveTargets($s, 1) as $t) {
             if ($t['x'] === self::CIL_X && $t['y'] === self::CIL_Y) {
                 return $t;
             }

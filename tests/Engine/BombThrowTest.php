@@ -175,7 +175,7 @@ final class BombThrowTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 7, id: 1, skills: [SkillName::Bombardier])
             ->withBallOffPitch()
             ->build();
-        $rules = new \App\Engine\RulesEngine();
+        $rules = PravidlaHry::nove();
         $poPrihravce = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withPassUsed());
 
         self::assertSame([], $rules->validate($poPrihravce, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
@@ -195,7 +195,7 @@ final class BombThrowTest extends TestCase
             ->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7])
             ->getNewState();
 
-        self::assertNotSame([], (new \App\Engine\RulesEngine())->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
     }
 
     /**
@@ -210,7 +210,7 @@ final class BombThrowTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 4, 7, id: 2)
             ->withBallOffPitch()
             ->build();
-        $rules = new \App\Engine\RulesEngine();
+        $rules = PravidlaHry::nove();
         $hod = ['playerId' => 1, 'targetX' => 9, 'targetY' => 7];
         self::assertSame([], $rules->validate($s, ActionType::BOMB_THROW, $hod), 'pozitivní kontrola: před pohybem házet smí');
 

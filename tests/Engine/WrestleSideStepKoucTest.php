@@ -8,7 +8,6 @@ use App\DTO\ActionResult;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -102,8 +101,8 @@ final class WrestleSideStepKoucTest extends TestCase
         self::assertSame(2, $otazka->getPlayerId());
         self::assertSame(1, $otazka->getOpponentId());
         self::assertSame(PlayerState::STANDING, $q->requirePlayer(2)->getState(), 'do odpovědi se nic nestalo');
-        self::assertSame([ActionType::RESOLVE_WRESTLE->value], array_column((new RulesEngine())->getAvailableActions($q), 'type'));
-        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_WRESTLE, ['use' => 'ano']));
+        self::assertSame([ActionType::RESOLVE_WRESTLE->value], array_column((PravidlaHry::nove())->getAvailableActions($q), 'type'));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($q, ActionType::RESOLVE_WRESTLE, ['use' => 'ano']));
     }
 
     public function testObranceAnoObaNaZemiBezBrneni(): void
@@ -194,8 +193,8 @@ final class WrestleSideStepKoucTest extends TestCase
         self::assertNotContains('5,5', $pole, 'pole útočníka není volné');
         self::assertCount(7, $pole);
         self::assertSame(6, $q->requirePlayer(2)->requirePosition()->getX(), 'do odpovědi se nic nepohnulo');
-        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 9, 'y' => 9]), 'jen nabídnuté pole');
-        self::assertSame([], (new RulesEngine())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 4]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 9, 'y' => 9]), 'jen nabídnuté pole');
+        self::assertSame([], (PravidlaHry::nove())->validate($q, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 5, 'y' => 4]));
     }
 
     public function testSideStepAnoNaZvolenePole(): void

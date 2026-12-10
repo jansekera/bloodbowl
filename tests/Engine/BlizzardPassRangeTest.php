@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use App\Enum\Weather;
@@ -34,7 +33,7 @@ final class BlizzardPassRangeTest extends TestCase
     private function dosahy(Weather $pocasi): array
     {
         $s = $this->stav($pocasi);
-        $r = array_unique(array_column((new RulesEngine())->getPassTargets($s, $s->requirePlayer(1)), 'range'));
+        $r = array_unique(array_column((PravidlaHry::nove())->getPassTargets($s, $s->requirePlayer(1)), 'range'));
         sort($r);
         return $r;
     }
@@ -51,7 +50,7 @@ final class BlizzardPassRangeTest extends TestCase
 
     public function testVeVaniciJeDlouhaPrihravkaNeplatna(): void
     {
-        $chyby = (new RulesEngine())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
+        $chyby = (PravidlaHry::nove())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
             'playerId' => 1, 'targetX' => 14, 'targetY' => 5,   // 9 poli = long pass
         ]);
         self::assertNotSame([], $chyby);
@@ -59,7 +58,7 @@ final class BlizzardPassRangeTest extends TestCase
 
     public function testVeVaniciJeKratkaPrihravkaPlatna(): void
     {
-        $chyby = (new RulesEngine())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
+        $chyby = (PravidlaHry::nove())->validate($this->stav(Weather::BLIZZARD), ActionType::PASS, [
             'playerId' => 1, 'targetX' => 9, 'targetY' => 5,    // 4 pole = short pass
         ]);
         self::assertSame([], $chyby);

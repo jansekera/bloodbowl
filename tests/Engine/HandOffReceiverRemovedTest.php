@@ -6,7 +6,6 @@ namespace App\Tests\Engine;
 
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -41,7 +40,7 @@ final class HandOffReceiverRemovedTest extends TestCase
             ->withHomeTeam(\App\DTO\TeamStateDTO::create(1, 'Home', 'Vampire', TeamSide::HOME, 2, hasApothecary: false))
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA FIXTURY: hand-off na hráče 2 se OPRAVDU nabízí --
         // jinak by se do opravované větve nedošlo.

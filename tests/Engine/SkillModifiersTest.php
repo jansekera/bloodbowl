@@ -351,7 +351,7 @@ final class SkillModifiersTest extends TestCase
             ->build();
 
         // Jump Up allows blocking from prone
-        $rules = new RulesEngine(new TacklezoneCalculator(), new Pathfinder(new TacklezoneCalculator()));
+        $rules = new RulesEngine(new Pathfinder(new TacklezoneCalculator()));
         $targets = $rules->getBlockTargets($state, $state->requirePlayer(1));
 
         self::assertNotEmpty($targets);
@@ -365,7 +365,7 @@ final class SkillModifiersTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, strength: 3, id: 2)
             ->build();
 
-        $rules = new RulesEngine(new TacklezoneCalculator(), new Pathfinder(new TacklezoneCalculator()));
+        $rules = new RulesEngine(new Pathfinder(new TacklezoneCalculator()));
         $targets = $rules->getBlockTargets($state, $state->requirePlayer(1));
 
         self::assertEmpty($targets);

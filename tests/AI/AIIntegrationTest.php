@@ -10,12 +10,12 @@ use App\AI\RandomAICoach;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\GamePhase;
 use App\Enum\PlayerState;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 final class AIIntegrationTest extends TestCase
@@ -73,7 +73,7 @@ final class AIIntegrationTest extends TestCase
         $state = $builder->build();
 
         $ai = new RandomAICoach();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // Simulate a full AI turn
         $actions = 0;
@@ -114,7 +114,7 @@ final class AIIntegrationTest extends TestCase
         $state = $builder->build();
 
         $ai = new GreedyAICoach();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $decision = $ai->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
@@ -133,7 +133,7 @@ final class AIIntegrationTest extends TestCase
         $state = $builder->build();
 
         $ai = new GreedyAICoach();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $decision = $ai->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);

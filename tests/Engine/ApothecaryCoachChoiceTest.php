@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\TeamSide;
@@ -46,7 +45,7 @@ final class ApothecaryCoachChoiceTest extends TestCase
         self::assertSame(PlayerState::KO, $s->requirePlayer(1)->getState(), 'fixtura: KO');
         self::assertSame(1, $s->getPlayerAtPosition(new \App\ValueObject\Position(5, 7))?->getId(), 'do volby drží své pole — nikdo jiný tam nevstoupí');
         self::assertNotNull($s->getPendingApothecary(), 'lékárník se nabízí');
-        self::assertSame([ActionType::RESOLVE_APOTHECARY->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
+        self::assertSame([ActionType::RESOLVE_APOTHECARY->value], array_column((PravidlaHry::nove())->getAvailableActions($s), 'type'));
 
         $u = $this->resolver([])->resolve($s, ActionType::RESOLVE_APOTHECARY, ['playerId' => 1]);
         $p = $u->getNewState()->requirePlayer(1);

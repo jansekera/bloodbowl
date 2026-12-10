@@ -8,7 +8,6 @@ use App\DTO\GameState;
 use App\ValueObject\Raw;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -96,7 +95,7 @@ final class BlockDieObranceKoucTest extends TestCase
         $resolver = $this->resolverTahuAi($dice);
         $r = $resolver->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
-        self::assertSame([], (new RulesEngine())->validate($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]));
+        self::assertSame([], (PravidlaHry::nove())->validate($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]));
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
 
         self::assertNull($r->getNewState()->getPendingBlockDie());
@@ -112,7 +111,7 @@ final class BlockDieObranceKoucTest extends TestCase
         $r = $this->resolverTahuAi(new FixedDiceRoller([6, 1]))
             ->resolve($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $stav = $r->getNewState();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertNotSame([], $rules->validate($stav, ActionType::END_TURN, []));
         self::assertNotSame([], $rules->validate($stav, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]));
@@ -255,7 +254,7 @@ final class BlockDieObranceKoucTest extends TestCase
                 : ['action' => ActionType::END_TURN, 'params' => []];
         });
 
-        return new \App\Service\GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge([6, 1, 1, 1], array_fill(0, 40, 3))), $ai);
+        return new \App\Service\GameOrchestrator(PravidlaHry::nove(), new FixedDiceRoller(array_merge([6, 1, 1, 1], array_fill(0, 40, 3))), $ai);
     }
 
     public function testOdpovedKoucePisLogJakoStranuCloveka(): void

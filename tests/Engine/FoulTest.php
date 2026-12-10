@@ -6,7 +6,6 @@ namespace App\Tests\Engine;
 
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -279,7 +278,7 @@ final class FoulTest extends TestCase
         self::assertTrue($result->isSuccess());
 
         // Second foul should fail validation
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($result->getNewState(), ActionType::FOUL, [
             'playerId' => 3, 'targetId' => 4,
         ]);
@@ -295,7 +294,7 @@ final class FoulTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, id: 2) // standing
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($state, ActionType::FOUL, [
             'playerId' => 1, 'targetId' => 2,
         ]);
@@ -310,7 +309,7 @@ final class FoulTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 8, 7, id: 2) // not adjacent
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($state, ActionType::FOUL, [
             'playerId' => 1, 'targetId' => 2,
         ]);
@@ -353,7 +352,7 @@ final class FoulTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 10, 7, id: 4) // non-adjacent prone
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $player = $state->requirePlayer(1);
         $targets = $rules->getFoulTargets($state, $player);
 
@@ -368,7 +367,7 @@ final class FoulTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 6, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $actions = $rules->getAvailableActions($state);
 
         $foulActions = array_filter($actions, fn($a) => $a['type'] === 'foul');
@@ -382,7 +381,7 @@ final class FoulTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, id: 2) // standing, not prone
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $actions = $rules->getAvailableActions($state);
 
         $foulActions = array_filter($actions, fn($a) => $a['type'] === 'foul');
