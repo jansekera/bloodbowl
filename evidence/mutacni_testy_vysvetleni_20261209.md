@@ -147,7 +147,7 @@ Rozhodnutí uživatele 9. 12.: „pokračuj stejně důkladně“ — žádný h
 | 19 | sražený obránce: `regenerace: false` + vlastní `resolveRegeneration` (mutant `true` ⇒ dvojí hod), Mighty Blow `? 1 : 0` a pak `(bool)` (mutant 2 ekvivalentní), `?? $defender` (hráč nemizí) | Regenerace v `InjuryResolver::resolve` jako u útočníka (krok 9), MB rovnou bool, `requirePlayer`; `ObranceSrazenNaBlokuTest` (Regenerace jednou ř. 8406-8411, Mighty Blow ř. 8291-8293); poz. kontroly: dvojí i žádná regenerace padají | b + a | 8ce30d2b |
 | 20 | Strip Ball u obránce, který zůstal na poli: podmínka `odtlačení padlo && nepohnul se && neleží && nese míč` bez testu (mutanti 32-34) | `StripBallSureHandsTest`: Both Down s Blockem u obou míč nevyrazí (ř. 8518-8519, zabíjí všechny tři), odtlačený nosič pustí míč jednou | a | 9be6cac6 |
 | 21 | výchozí hodnoty odtlačení: `resolvePushback` `odlozitPoFollowUp`/`grabNeplati` (první používal jen B&C bez testu, druhý nikdo), `odtlacit` `grabNeplati` (jen řetěz, kde Grab není), `kostkaKouce` `isFrenzy` (MB, B&C) | `grabNabidka` počítá `resolvePushback`, řetěz dostane `[]`; B&C předává `odlozitPoFollowUp: false` výslovně. **Mezera nalezená sondou**: B&C s odkládáním by nechal hráče v davu „stojícího“ bez zranění — `BallAndChainGrabTest` teď hlídá hod a rezervy (ř. 655-658); `BlockDieObranceKoucTest::testOtazkaVMultipleBlockNeniFrenzy` (ř. 8304-8305) | b + a | 1194378f |
-| 22 | směry odtlačení (svislé, doleva, šikmo; mutanti 42-49), bližší dolní postranní čára (č. 41), stav „nanečisto“ po přehrání (č. 4), `array_values` u `pushToDependsOn` (č. 7) | `SmerOdtlaceniTest` (ř. 636-639, 6 směrů + dolní čára); `$dx <=> 0` (větve `>`/`>=` se nelišily); `StandFirmKoucTest`: dva bloky AI na člověka v jednom tahu ⇒ druhá otázka (dřív by engine rozhodl „drží“ za člověka, ř. 8510-8516), `pushToDependsOn` je seznam (JSON pole) | a + b | (tento krok) |
+| 22 | směry odtlačení (svislé, doleva, šikmo; mutanti 42-49), bližší dolní postranní čára (č. 41), stav „nanečisto“ po přehrání (č. 4), `array_values` u `pushToDependsOn` (č. 7) | `SmerOdtlaceniTest` (ř. 636-639, 6 směrů + dolní čára); `$dx <=> 0` (větve `>`/`>=` se nelišily); `StandFirmKoucTest`: dva bloky AI na člověka v jednom tahu ⇒ druhá otázka (dřív by engine rozhodl „drží“ za člověka, ř. 8510-8516), `pushToDependsOn` je seznam (JSON pole) | a + b | e70955b5 |
 
 Mutanti, kteří zmizeli spolu s kódem: 42 ve staré `srazNeboVyrazi` (krok 1), 4 u `withTurnoverPending` (krok 6),
 retro-chycení po follow-upu (P352).
@@ -218,6 +218,21 @@ Odpověď přehrání je stejná ve všech situacích. Správná hodnota v kódu
 `BlockHandler` (srovnání druhé rány Frenzy, ř. 283): seznam `$silaNavic` začíná vždy `[0]` (bez Dauntless).
 Mutant při `$rozdil === 0` přidá druhou nulu — tatáž větev se spočítá dvakrát se stejným výsledkem.
 Výsledek funkce se nemůže změnit ⇒ ekvivalentní; správná hodnota v kódu zůstává.
+
+### 8.5 Mutanti 5 a 6: `finally` v `sOtazkouNaStandFirm` (zapsáno, uživatel 10. 12. „zapiš jako přeživší“)
+
+`finally` vrací uložené odpovědi kouče na Stand Firm (`standFirmOdpovedi`) i tehdy, když vyhodnocení přeruší jiná
+výjimka než otázka na Stand Firm. Mutanti `finally` rozbalí (č. 5) nebo odstraní (č. 6) — odpovědi pak „uniknou“.
+Dnes je ale mimo tuto metodu nic nečte: každé volání (blok, Multiple Block, B&C) si je nastaví samo a přehrání
+nanečisto je ukládá a vrací vlastním kódem. Sonda se dvěma bloky AI na člověka v jednom tahu (jeden resolver) dala
+s mutantem i bez něj stejný výsledek. `finally` zůstává jako pojistka pro budoucí vnořené volání.
+
+### 8.6 Mutant 53: Grab v přehrání pro volbu Juggernaut × Wrestle (zapsáno, uživatel 10. 12.)
+
+`juggernautWrestleNechaBothDown` přehrává odtlačení nanečisto s `grabNeplati: true` (Juggernaut převádí jen v blitzu,
+kde Grab neplatí, ř. 8148). Otázka přehrání je jediná: skončí obránce v davu? Do davu jde jen tehdy, když ze tří polí
+diagramu není žádné volné (ř. 650-651) — a právě pak Grab AI nepoužije (`odtlacit`: Grab jen když běžné odtlačení
+nevede do davu). Výsledek přehrání je tedy s Grabem i bez něj stejný; mutant `true` → `false` nejde zabít.
 
 ## 9. Měřidlo samo: timeouty jako falešná zabití (nález 9. 12. 2026)
 
