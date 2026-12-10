@@ -9,6 +9,7 @@ use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
+use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\TestCase;
@@ -102,7 +103,12 @@ final class BallAndChainGrabTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        self::assertNull($this->pole($this->krok($state), 2), 'Grab nepoužit ⇒ do davu');
+        $r = $this->krok($state);
+        self::assertNull($this->pole($r, 2), 'Grab nepoužit ⇒ do davu');
+        // P339 (mutant `odlozitPoFollowUp` u B&C): dav zraní hned — B&C follow-up nemá, nic se neodkládá
+        //   (ř. 655-658 „automatically injured“; Stunned ⇒ do rezerv). Dřív hlídala jen pozice null.
+        self::assertContains('injury_roll', array_map(static fn($e): string => $e->getType(), $r->getEvents()));
+        self::assertSame(PlayerState::OFF_PITCH, $r->getNewState()->requirePlayer(2)->getState());
     }
 
     public function testOdtlaceniLezicihoNeniBlokTakzeBezGrabu(): void
