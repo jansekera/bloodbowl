@@ -95,6 +95,20 @@ final class FollowUpChoiceTest extends TestCase
         );
     }
 
+    /**
+     * Hranice (P339, mutant `<= 0` → `< 0`): rána v blitzu spotřebovala poslední pole pohybu (zbývá 0) ⇒ dál jít
+     * nemůže (bez GFI) a pole zdarma vezme i do víc zón — stejně jako mimo blitz. Tatáž sestava jako výš.
+     */
+    public function testTheAiFollowsInABlitzWhenTheBlockUsedTheLastSquare(): void
+    {
+        $s = $this->crowded();
+        $s = $s->withPlayer($s->requirePlayer(1)->withMovementRemaining(1));
+        $r = (new ActionResolver(new FixedDiceRoller([3, 3, 3, 3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+
+        self::assertSame(0, $r->getNewState()->requirePlayer(1)->getMovementRemaining(), 'fixtura: rána stála poslední pole');
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'AI nenásledovala bez zbytku pohybu');
+    }
+
     public function testOutsideABlitzTheAiStillFollowsUp(): void
     {
         // Hlidaci test: mimo blitz neni co setrit, pole zdarma se bere.

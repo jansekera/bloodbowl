@@ -58,6 +58,33 @@ final class BlitzBlockCostTest extends TestCase
         self::assertSame(0, $result->getNewState()->requirePlayer(1)->getMovementRemaining());
     }
 
+    /**
+     * P339 (mutant `> gfiPodlaha` → `>=` v `ukoncitRanu`): po ráně smí blitzující dojít, jen „if he has any squares of
+     * movement left“ (ř. 551-552) — GFI se počítá, dokud nějaké zbývá (ř. 1694-1697: jedno až dvě pole navíc).
+     * Zbývá −1 (jedno GFI použito) ⇒ rána za druhé GFI ⇒ −2 ⇒ dál ne. Zbývá 0 ⇒ rána za první GFI ⇒ −1 ⇒ smí dál.
+     */
+    public function testAfterTheBlockPaidWithTheLastGfiTheBlitzerCannotMoveOn(): void
+    {
+        self::assertTrue($this->poRaneSGfi(-1)->hasMoved(), 'po druhém GFI už žádné pole nezbývá');
+        self::assertFalse($this->poRaneSGfi(0)->hasMoved(), 'zbývá jedno GFI ⇒ smí dojít');
+    }
+
+    private function poRaneSGfi(int $zbyva): \App\DTO\MatchPlayerDTO
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->withBallOffPitch()
+            ->build();
+        $state = $state->withPlayer($state->requirePlayer(1)->withMovementRemaining($zbyva));
+
+        // GFI 6 · Pushed
+        $result = (new ActionResolver(new FixedDiceRoller([6, 3, 3])))->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+        self::assertFalse($result->isTurnover(), 'fixtura');
+
+        return $result->getNewState()->requirePlayer(1);
+    }
+
     public function testWithNoMovementLeftTheBlockNeedsAGfiAndAFailFallsBeforeIt(): void
     {
         $state = (new GameStateBuilder())
