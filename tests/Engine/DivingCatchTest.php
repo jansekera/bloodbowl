@@ -284,12 +284,12 @@ final class DivingCatchTest extends TestCase
     {
         $scatter = new ScatterCalculator();
 
-        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
+        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
     }
 
     public function testKickOffLandingNextToDivingCatchPlayer(): void
     {
-        // Výkop na (6,7), rozptyl D8 3 = V, D6 1 ⇒ prázdné (7,7). Tabulka 3+4 = Changing Weather
+        // Výkop na (6,7), rozptyl D8 3 = V, D6 1 ⇒ prázdné (7,7). Tabulka 1+3 = Perfect Defence (bez účinku)
         // (3,3). Hráč přijímajícího týmu s Diving Catch na (7,8) chytá 4 (AG3 4+).
         // Stará mechanika: odskok D8 4 = JV na (8,8).
         $state = (new GameStateBuilder())
@@ -297,7 +297,7 @@ final class DivingCatchTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $result = $this->kickoffResolver(new FixedDiceRoller([3, 1, 3, 4, 3, 3, 4]))
+        $result = $this->kickoffResolver(new FixedDiceRoller([3, 1, 1, 3, 4]))
             ->resolveKickoff($state, new Position(6, 7));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
@@ -318,7 +318,7 @@ final class DivingCatchTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 13, 7, agility: 3, skills: [SkillName::DivingCatch], id: 2)
             ->build();
 
-        $result = $this->kickoffResolver(new FixedDiceRoller([3, 2, 3, 4, 3, 3, 7]))
+        $result = $this->kickoffResolver(new FixedDiceRoller([3, 2, 1, 3, 7]))
             ->resolveKickoff($state, new Position(10, 7));
 
         $types = array_map(static fn($e) => $e->getType(), $result['events']);
@@ -362,7 +362,7 @@ final class DivingCatchTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $result = $this->kickoffResolver(new FixedDiceRoller([3, 1, 3, 4, 3, 3, 1, 3]))
+        $result = $this->kickoffResolver(new FixedDiceRoller([3, 1, 1, 3, 1, 3]))
             ->resolveKickoff($state, new Position(6, 7));
 
         $this->assertBallOnGroundAt(8, 8, $result['state'], 'odraz z pole hráče s Diving Catch');

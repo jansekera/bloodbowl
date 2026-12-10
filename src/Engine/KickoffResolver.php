@@ -22,6 +22,7 @@ final class KickoffResolver
         private readonly ScatterCalculator $scatterCalc,
         private readonly BallResolver $ballResolver,
         private readonly InjuryResolver $injuryResolver,
+        private readonly TacklezoneCalculator $tzCalc,   // High Kick: hráč mimo zóny soupeře (P357)
     ) {}
 
     /**
@@ -70,9 +71,10 @@ final class KickoffResolver
         //   A DRIVE. On a roll of 1 the player collapses and may not be set up
         //   for the next kick-off."
 
-        // Roll 2D6 kickoff table
-        $kickoffTableResult = $this->resolveKickoffTable($state, $receivingTeam);
+        // Roll 2D6 kickoff table — zná místo dopadu (High Kick, Quick Snap, poryv při „Nice“ ho mohou využít / posunout)
+        $kickoffTableResult = $this->resolveKickoffTable($state, $receivingTeam, $landingPos);
         $state = $kickoffTableResult['state'];
+        $landingPos = $kickoffTableResult['landing'];
         $events = array_merge($events, $kickoffTableResult['events']);
 
         // Check if ball landed in receiving half
@@ -141,10 +143,13 @@ final class KickoffResolver
     }
 
     /**
-     * Roll 2D6 and resolve the kickoff table event.
-     * @return array{state: GameState, events: list<GameEvent>}
+     * Roll 2D6 and resolve the kickoff table event. Tabulka se hází, než míč dopadne (ř. 1239-1243), proto dostává
+     * místo dopadu `$landing` a vrací ho — po Changing Weather s výsledkem „Nice“ ho poryv posune o pole.
+     * OPRAVENO 10. 12. 2026 (P357, převod C++ Ž5/Ž6/P91 z 2. 10.) -- tabulka místo dopadu neznala: High Kick
+     *   míč na hřišti nenašel a neudělal nic, Quick Snap táhl všechny „dopředu“ i z lajny, poryv chyběl.
+     * @return array{state: GameState, events: list<GameEvent>, landing: Position}
      */
-    public function resolveKickoffTable(GameState $state, TeamSide $receivingTeam): array
+    public function resolveKickoffTable(GameState $state, TeamSide $receivingTeam, Position $landing): array
     {
         $d1 = $this->dice->rollD6();
         $d2 = $this->dice->rollD6();
@@ -153,19 +158,31 @@ final class KickoffResolver
         $kickoffEvent = KickoffEvent::from($roll);
         $kickingTeam = $receivingTeam->opponent();
 
-        return match ($kickoffEvent) {
+        $vysledek = match ($kickoffEvent) {
             KickoffEvent::GetTheRef => $this->resolveGetTheRef($state, $roll),
             KickoffEvent::Riot => $this->resolveRiot($state, $roll, $receivingTeam),
             KickoffEvent::PerfectDefence => $this->resolvePerfectDefence($state, $roll),
-            KickoffEvent::HighKick => $this->resolveHighKick($state, $roll, $receivingTeam),
+            KickoffEvent::HighKick => $this->resolveHighKick($state, $roll, $receivingTeam, $landing),
             KickoffEvent::Cheering => $this->resolveCheering($state, $roll),
             KickoffEvent::BrilliantCoaching => $this->resolveBrilliantCoaching($state, $roll),
             KickoffEvent::ChangingWeather => $this->resolveChangingWeather($state, $roll),
-            KickoffEvent::QuickSnap => $this->resolveQuickSnap($state, $roll, $receivingTeam),
+            KickoffEvent::QuickSnap => $this->resolveQuickSnap($state, $roll, $receivingTeam, $landing),
             KickoffEvent::Blitz => $this->resolveBlitz($state, $roll, $kickingTeam),
             KickoffEvent::ThrowARock => $this->resolveThrowARock($state, $roll, $kickingTeam),
             KickoffEvent::PitchInvasion => $this->resolvePitchInvasion($state, $roll, $kickingTeam),
         };
+
+        // P357 (P91 v C++): ř. 1318-1320 „If the new Weather roll was a 'Nice' result, then a gentle gust of wind makes
+        //   the ball scatter one extra square in a random direction before landing.“ Jen míč, který ještě míří do
+        //   přijímající poloviny — mimo hřiště / za lajnou už je touchback (FAQ ř. 9315-9318).
+        if ($kickoffEvent === KickoffEvent::ChangingWeather && $vysledek['state']->getWeather() === Weather::NICE
+            && $this->scatterCalc->isInReceivingHalf($landing, $receivingTeam)) {
+            $pred = $landing;
+            $landing = $this->scatterCalc->scatterWithDistance($landing, $this->dice->rollD8(), 1);
+            $vysledek['events'][] = GameEvent::kickoffTableEvent($roll, 'Changing Weather', "A gentle gust moves the ball from {$pred} to {$landing}");
+        }
+
+        return ['state' => $vysledek['state'], 'events' => $vysledek['events'], 'landing' => $landing];
     }
 
     /**
@@ -233,31 +250,30 @@ final class KickoffResolver
      * High Kick (5): Move the closest receiving player under the ball.
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    private function resolveHighKick(GameState $state, int $roll, TeamSide $receivingTeam): array
+    private function resolveHighKick(GameState $state, int $roll, TeamSide $receivingTeam, Position $landing): array
     {
-        $ball = $state->getBall();
-        $ballPos = $ball->getPosition();
-
-        if ($ballPos === null || $ball->isHeld()) {
+        // OPRAVENO 10. 12. 2026 (P357, převod C++ Ž5): ř. 1300-1306 „Any one player on the receiving team who is not in
+        //   an opposing player's tackle zone may be moved into the square where the ball will land … as long as the
+        //   square is unoccupied.“ Dřív hledal míč na hřišti (ještě nedopadl ⇒ nikdy nic) a bral nejbližšího bez ohledu
+        //   na zóny. Volba (AI i za člověka, jako C++): nejlepší chytač — Catch, pak AG, pak nejblíž; No Hands ne.
+        if ($this->scatterCalc->isInReceivingHalf($landing, $receivingTeam) === false || $state->getPlayerAtPosition($landing) !== null) {
             return [
                 'state' => $state,
-                'events' => [GameEvent::kickoffTableEvent($roll, 'High Kick', 'No ball on pitch to move under')],
+                'events' => [GameEvent::kickoffTableEvent($roll, 'High Kick', 'The ball will not land on a free square in the receiving half')],
             ];
         }
 
-        // Find the closest receiving team player who is standing
-        $players = $state->getPlayersOnPitch($receivingTeam);
         $bestPlayer = null;
-        $bestDist = PHP_INT_MAX;
-
-        foreach ($players as $player) {
-            $pos = $player->getPosition();
-            if ($pos === null || $player->getState() !== PlayerState::STANDING) {
+        $bestScore = -1;
+        foreach ($state->getPlayersOnPitch($receivingTeam) as $player) {
+            if ($player->getState() !== PlayerState::STANDING || $player->hasSkill(SkillName::NoHands)
+                || $this->tzCalc->countTacklezones($state, $player->requirePosition(), $receivingTeam) > 0) {
                 continue;
             }
-            $dist = $pos->distanceTo($ballPos);
-            if ($dist < $bestDist) {
-                $bestDist = $dist;
+            $score = ($player->hasSkill(SkillName::Catch) ? 1000 : 0) + $player->getStats()->getAgility() * 100
+                + (99 - $player->requirePosition()->distanceTo($landing));
+            if ($score > $bestScore) {
+                $bestScore = $score;
                 $bestPlayer = $player;
             }
         }
@@ -265,15 +281,12 @@ final class KickoffResolver
         if ($bestPlayer === null) {
             return [
                 'state' => $state,
-                'events' => [GameEvent::kickoffTableEvent($roll, 'High Kick', 'No player to move under the ball')],
+                'events' => [GameEvent::kickoffTableEvent($roll, 'High Kick', 'No player free of tackle zones to move under the ball')],
             ];
         }
 
-        // Move the player to ball position
-        $state = $state->withPlayer($bestPlayer->withPosition($ballPos));
-
         return [
-            'state' => $state,
+            'state' => $state->withPlayer($bestPlayer->withPosition($landing)),
             'events' => [GameEvent::kickoffTableEvent($roll, 'High Kick', "Player {$bestPlayer->getName()} moved under the ball")],
         ];
     }
@@ -349,33 +362,41 @@ final class KickoffResolver
     }
 
     /**
-     * Quick Snap! (9): Receiving team players each move 1 square forward (towards LoS).
-     * Forward = towards opponent's half: HOME moves right (+x), AWAY moves left (-x).
+     * Quick Snap! (9), ř. 1327-1333: „All of the players on the receiving team are allowed to move one square. This is a
+     * free move and may be made into any adjacent empty square, ignoring tackle zones. It may be used to enter the
+     * opposing half of the pitch.“ OPRAVENO 10. 12. 2026 (P357, převod C++ Ž6) -- dřív všichni o pole „dopředu“, i hráči
+     * na lajně. Volba (AI i za člověka, jako C++): hráči mimo lajnu krok k místu dopadu (nejbližší napřed, ať si
+     * nepřekážejí); lajna drží.
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    private function resolveQuickSnap(GameState $state, int $roll, TeamSide $receivingTeam): array
+    private function resolveQuickSnap(GameState $state, int $roll, TeamSide $receivingTeam, Position $landing): array
     {
-        $dx = $receivingTeam === TeamSide::HOME ? 1 : -1;
+        $lajna = $receivingTeam === TeamSide::HOME ? 12 : 13;
+        $hraci = array_values(array_filter(
+            $state->getPlayersOnPitch($receivingTeam),
+            static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->requirePosition()->getX() !== $lajna,
+        ));
+        usort($hraci, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int
+            => $a->requirePosition()->distanceTo($landing) <=> $b->requirePosition()->distanceTo($landing));
+
         $movedCount = 0;
-
-        foreach ($state->getPlayersOnPitch($receivingTeam) as $player) {
-            $pos = $player->getPosition();
-            if ($pos === null || $player->getState() !== PlayerState::STANDING) {
-                continue;
+        foreach ($hraci as $hrac) {
+            $odkud = $hrac->requirePosition();
+            $kam = $odkud;
+            foreach ($odkud->getAdjacentPositions() as $pole) {
+                if ($state->getPlayerAtPosition($pole) === null && $pole->distanceTo($landing) < $kam->distanceTo($landing)) {
+                    $kam = $pole;
+                }
             }
-
-            $newPos = new Position($pos->getX() + $dx, $pos->getY());
-
-            // Only move if destination is on pitch and unoccupied
-            if ($newPos->isOnPitch() && $state->getPlayerAtPosition($newPos) === null) {
-                $state = $state->withPlayer($player->withPosition($newPos));
+            if ($kam->equals($odkud) === false) {
+                $state = $state->withPlayer($state->requirePlayer($hrac->getId())->withPosition($kam));
                 $movedCount++;
             }
         }
 
         return [
             'state' => $state,
-            'events' => [GameEvent::kickoffTableEvent($roll, 'Quick Snap!', "Receiving team moves {$movedCount} players 1 square forward")],
+            'events' => [GameEvent::kickoffTableEvent($roll, 'Quick Snap!', "Receiving team moves {$movedCount} players one square towards the ball")],
         ];
     }
 
