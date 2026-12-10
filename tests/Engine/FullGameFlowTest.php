@@ -169,7 +169,7 @@ final class FullGameFlowTest extends TestCase
         self::assertEquals(1, $tdResult['state']->getHomeTeam()->getScore());
 
         // Post-touchdown
-        $postResult = $gameFlow->resolvePostTouchdown($tdResult['state']);
+        $postResult = $gameFlow->resolvePostTouchdown($tdResult['state'], TeamSide::HOME);
         self::assertEquals(GamePhase::SETUP, $postResult['state']->getPhase());
 
         // Players should be off pitch

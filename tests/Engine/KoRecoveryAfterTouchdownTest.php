@@ -34,7 +34,7 @@ final class KoRecoveryAfterTouchdownTest extends TestCase
 
     public function testPoTouchdownuSeHaziNaNavratKoHracu(): void
     {
-        $r = (new GameFlowResolver(new FixedDiceRoller([5])))->resolvePostTouchdown($this->stavSKo());
+        $r = (new GameFlowResolver(new FixedDiceRoller([5])))->resolvePostTouchdown($this->stavSKo(), TeamSide::HOME);
 
         $typy = array_map(static fn($e) => $e->getType(), $r['events']);
         self::assertContains('ko_recovery', $typy, 'po touchdownu se hazi na navrat KO hracu');
@@ -43,7 +43,7 @@ final class KoRecoveryAfterTouchdownTest extends TestCase
 
     public function testHodTriHraceNevraci(): void
     {
-        $r = (new GameFlowResolver(new FixedDiceRoller([3])))->resolvePostTouchdown($this->stavSKo());
+        $r = (new GameFlowResolver(new FixedDiceRoller([3])))->resolvePostTouchdown($this->stavSKo(), TeamSide::HOME);
 
         self::assertSame(PlayerState::KO, $r['state']->requirePlayer(3)->getState(), 'hod 3 = zustava v KO');
     }
