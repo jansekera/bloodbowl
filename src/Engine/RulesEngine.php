@@ -361,12 +361,10 @@ final class RulesEngine
                     }
                 }
 
-                // Hypnotic Gaze: once per turn, player with HypnoticGaze, adjacent opponent
-                if ($player->canDeclareNonBlockAction() && $player->hasSkill(SkillName::HypnoticGaze)) {
-                    $gazeTargets = $this->getHypnoticGazeTargets($state, $player);
-                    if ($gazeTargets !== []) {
-                        $actions[] = ['type' => ActionType::HYPNOTIC_GAZE->value, 'playerId' => $player->getId()];
-                    }
+                // Hypnotic Gaze: hráč se skillem vedle stojícího soupeře (skill i „smí jednat“ hlídá
+                //   `getHypnoticGazeTargets` — P339: dřív ještě jednou tady)
+                if ($this->getHypnoticGazeTargets($state, $player) !== []) {
+                    $actions[] = ['type' => ActionType::HYPNOTIC_GAZE->value, 'playerId' => $player->getId()];
                 }
             }
 
@@ -382,15 +380,9 @@ final class RulesEngine
             }
 
             // Pass: once per turn, ball carrier (excluding B&C)
-            if ($teamState->isPassUsedThisTurn() === false) {
-                $ball = $state->getBall();
-                if ($ball->isHeld() && $ball->getCarrierId() !== null) {
-                    $carrier = $state->getPlayer($ball->getCarrierId());
-                    if ($carrier !== null && $carrier->getTeamSide() === $side && $carrier->canAct()
-                        && $carrier->hasSkill(SkillName::BallAndChain) === false) {
-                        $actions[] = ['type' => ActionType::PASS->value, 'playerId' => $carrier->getId()];
-                    }
-                }
+            $nosic = $this->nosicSmiHrat($state, $side);
+            if ($nosic !== null && $teamState->isPassUsedThisTurn() === false) {
+                $actions[] = ['type' => ActionType::PASS->value, 'playerId' => $nosic->getId()];
             }
 
             // Bomb throw: NESDILI akci Pass (`rules_bb2016.txt` r. 7950-7951) a hrac
@@ -408,27 +400,16 @@ final class RulesEngine
             //   dostal `hasActed`, ale PRIJEMCE ne, takze smel podat dal
             //   => mic putoval RETEZEM pres cele hriste. BB2016 dava tymu
             //   jednu Hand-off Action za kolo, stejne jako Blitz/Pass/Foul.
-            $ball = $state->getBall();
-            if ($teamState->isHandOffUsedThisTurn() === false
-                && $ball->isHeld() && $ball->getCarrierId() !== null) {
-                $carrier = $state->getPlayer($ball->getCarrierId());
-                if ($carrier !== null && $carrier->getTeamSide() === $side && $carrier->canAct()
-                    && $carrier->hasSkill(SkillName::BallAndChain) === false) {
-                    $handOffTargets = $this->getHandOffTargets($state, $carrier);
-                    if ($handOffTargets !== []) {
-                        $actions[] = ['type' => ActionType::HAND_OFF->value, 'playerId' => $carrier->getId()];
-                    }
-                }
+            if ($nosic !== null && $teamState->isHandOffUsedThisTurn() === false
+                && $this->getHandOffTargets($state, $nosic) !== []) {
+                $actions[] = ['type' => ActionType::HAND_OFF->value, 'playerId' => $nosic->getId()];
             }
 
             // Throw Team-Mate: player with TTM skill adjacent to RightStuff teammate
             if ($teamState->isPassUsedThisTurn() === false) {
                 foreach ($state->getTeamPlayers($side) as $player) {
-                    if ($player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::ThrowTeamMate) === false) {
-                        continue;
-                    }
-                    $ttmTargets = $this->getThrowTeamMateTargets($state, $player);
-                    if ($ttmTargets !== []) {
+                    // skill i „smí jednat“ hlídá `getThrowTeamMateTargets` (P339: dřív ještě jednou tady)
+                    if ($this->getThrowTeamMateTargets($state, $player) !== []) {
                         $actions[] = ['type' => ActionType::THROW_TEAM_MATE->value, 'playerId' => $player->getId()];
                     }
                 }
@@ -439,11 +420,9 @@ final class RulesEngine
             //   Throw Team-Mate, Hypnotic Gaze (`canDeclareNonBlockAction`). Bomba ne (ř. 7953-7954).
             if ($teamState->isFoulUsedThisTurn() === false) {
                 foreach ($state->getTeamPlayers($side) as $player) {
-                    if ($player->canDeclareNonBlockAction() && $player->hasSkill(SkillName::BallAndChain) === false) {
-                        $foulTargets = $this->getFoulTargets($state, $player);
-                        if ($foulTargets !== []) {
-                            $actions[] = ['type' => ActionType::FOUL->value, 'playerId' => $player->getId()];
-                        }
+                    // „smí jednat“ hlídá `getFoulTargets`; Ball & Chain jen svou akci (ř. 7809-7810)
+                    if ($player->hasSkill(SkillName::BallAndChain) === false && $this->getFoulTargets($state, $player) !== []) {
+                        $actions[] = ['type' => ActionType::FOUL->value, 'playerId' => $player->getId()];
                     }
                 }
             }
@@ -460,6 +439,19 @@ final class RulesEngine
         }
 
         return $actions;
+    }
+
+    /**
+     * Nosič míče strany na tahu, který smí jednat a nemá Ball & Chain (ř. 7809-7810: jen svou akci) — jedno místo
+     * pro nabídku přihrávky i podání (P339: dřív dvě kopie podmínky).
+     */
+    private function nosicSmiHrat(GameState $state, TeamSide $side): ?MatchPlayerDTO
+    {
+        $carrierId = $state->getBall()->getCarrierId();
+        $nosic = $carrierId === null ? null : $state->getPlayer($carrierId);
+
+        return $nosic !== null && $nosic->getTeamSide() === $side && $nosic->canAct()
+            && $nosic->hasSkill(SkillName::BallAndChain) === false ? $nosic : null;
     }
 
     /**
