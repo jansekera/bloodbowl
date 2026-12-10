@@ -50,6 +50,24 @@ final class ValidaceAkciTest extends TestCase
         self::assertSame([], $pravidla->validate($s, ActionType::END_TURN, []));
     }
 
+    /** Ohlášení blitzu bez cíle (ř. 346-349): podruhé už ne — ohlášený má blitz rozjetý. */
+    public function testBlitzBezCileJenJednou(): void
+    {
+        $pravidla = new RulesEngine();
+
+        self::assertSame([], $pravidla->validate(self::stav(), ActionType::BLITZ, ['playerId' => 1]));
+        self::assertSame(['Blitz already declared'], $pravidla->validate(self::stav()->withDeclaredBlitzer(1), ActionType::BLITZ, ['playerId' => 1]));
+    }
+
+    /** Blokovat jde jen souseda (ř. 539-540). */
+    public function testBlokJenSouseda(): void
+    {
+        $pravidla = new RulesEngine();
+
+        self::assertSame([], $pravidla->validate(self::stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame(['Target must be adjacent to block'], $pravidla->validate(self::stav(), ActionType::BLOCK, ['playerId' => 3, 'targetId' => 2]));
+    }
+
     public function testPrehozKostekBlokuJenNadCekajicimBlokem(): void
     {
         $pravidla = new RulesEngine();
