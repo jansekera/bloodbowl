@@ -86,7 +86,7 @@ final class AITurnService
                 $state = $tdResult['state'];
                 $allEvents = array_merge($allEvents, $tdResult['events']);
 
-                $postResult = $gameFlow->resolvePostTouchdown($state);
+                $postResult = $gameFlow->resolvePostTouchdown($state, $scoringTeam);
                 $state = $postResult['state'];
                 $allEvents = array_merge($allEvents, $postResult['events']);
                 break;

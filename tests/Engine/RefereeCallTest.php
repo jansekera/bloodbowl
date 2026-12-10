@@ -95,7 +95,7 @@ final class RefereeCallTest extends TestCase
             ->addPlayer(TeamSide::HOME, 6, 6, skills: [SkillName::SecretWeapon], id: 3)
             ->build();
         // protest 3 (nic), úplatek 5 ⇒ zůstává; pak případné další hody po drivu
-        $r = (new GameFlowResolver(new FixedDiceRoller([3, 5, 5, 5, 5, 5])))->resolvePostTouchdown($s);
+        $r = (new GameFlowResolver(new FixedDiceRoller([3, 5, 5, 5, 5, 5])))->resolvePostTouchdown($s, TeamSide::HOME);
 
         self::assertNotSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState());
         self::assertSame(0, $r['state']->getHomeTeam()->getBribes());

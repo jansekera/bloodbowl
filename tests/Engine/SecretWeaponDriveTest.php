@@ -40,7 +40,7 @@ final class SecretWeaponDriveTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(4)->withState(PlayerState::OFF_PITCH)->withPosition(null));
         $s = $s->withPlayer($s->requirePlayer(5)->withPlayedThisDrive(true)->withState(PlayerState::OFF_PITCH)->withPosition(null));
 
-        $r = (new GameFlowResolver(new FixedDiceRoller([5, 5, 5, 5])))->resolvePostTouchdown($s);
+        $r = (new GameFlowResolver(new FixedDiceRoller([5, 5, 5, 5])))->resolvePostTouchdown($s, TeamSide::HOME);
 
         self::assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(3)->getState(), 'KO hrac v drivu hral');
         self::assertSame(PlayerState::EJECTED, $r['state']->requirePlayer(5)->getState(), 'vytlaceny do davu v drivu hral');

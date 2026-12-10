@@ -331,7 +331,7 @@ final class Phase12SkillsTest extends TestCase
         $dice = new FixedDiceRoller([3]); // + protest Argue the call 3 = nic (P287)
         $gfr = new GameFlowResolver($dice);
 
-        $result = $gfr->resolvePostTouchdown($state);
+        $result = $gfr->resolvePostTouchdown($state, TeamSide::HOME);
 
         // Secret weapon player should be ejected
         $sw = $result['state']->requirePlayer(1);

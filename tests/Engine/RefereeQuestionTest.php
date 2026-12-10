@@ -136,7 +136,7 @@ final class RefereeQuestionTest extends TestCase
 
     public function testTajnaZbranNaKonciDriveSeZeptaPredVyloucenim(): void
     {
-        $r = $this->flow(new FixedDiceRoller(array_fill(0, 10, 5)))->resolvePostTouchdown($this->konecDrive());
+        $r = $this->flow(new FixedDiceRoller(array_fill(0, 10, 5)))->resolvePostTouchdown($this->konecDrive(), TeamSide::HOME);
 
         $q = $r['state']->getPendingReferee();
         self::assertNotNull($q);
@@ -149,7 +149,7 @@ final class RefereeQuestionTest extends TestCase
     public function testTajnaZbranOdpovediPoJednomHraci(): void
     {
         $dice = new FixedDiceRoller(array_merge(array_fill(0, 10, 5)));
-        $s = $this->flow($dice)->resolvePostTouchdown($this->konecDrive())['state'];
+        $s = $this->flow($dice)->resolvePostTouchdown($this->konecDrive(), TeamSide::HOME)['state'];
 
         // hráč 3: nic ⇒ vyloučen; pak otázka na hráče 4
         $resolver = $this->resolver(new FixedDiceRoller([6]));

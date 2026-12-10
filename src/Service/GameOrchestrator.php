@@ -99,7 +99,7 @@ final class GameOrchestrator
             $newState = $tdResult['state'];
             $allEvents = array_merge($allEvents, $tdResult['events']);
 
-            $postResult = $gameFlow->resolvePostTouchdown($newState);
+            $postResult = $gameFlow->resolvePostTouchdown($newState, $scoringTeam);
             $newState = $postResult['state'];
             $allEvents = array_merge($allEvents, $postResult['events']);
         }
