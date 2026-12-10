@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
-use App\Engine\RulesEngine;
 use App\Enum\TeamSide;
 use App\Enum\Weather;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,7 +37,7 @@ final class MoveTargetGfiChanceTest extends TestCase
             ->build();
 
         $cile = [];
-        foreach ((new RulesEngine())->getValidMoveTargets($s, 1) as $t) {
+        foreach ((PravidlaHry::nove())->getValidMoveTargets($s, 1) as $t) {
             $cile[$t['x'] . ',' . $t['y']] = $t;
         }
 

@@ -19,7 +19,6 @@ use App\Engine\DivingCatchQuestion;
 use App\Engine\FixedDiceRoller;
 use App\Engine\InjuryResolver;
 use App\Engine\KickoffResolver;
-use App\Engine\RulesEngine;
 use App\Engine\ScatterCalculator;
 use App\Engine\TacklezoneCalculator;
 use App\Enum\ActionType;
@@ -106,9 +105,9 @@ final class DivingCatchKoucTest extends TestCase
         self::assertSame(1, $otazka->getReplay()->base?->getBall()->getCarrierId(), 'přehrání ze stavu před akcí');
         self::assertSame(
             [ActionType::RESOLVE_DIVING_CATCH->value],
-            array_column((new RulesEngine())->getAvailableActions($q->getNewState()), 'type'),
+            array_column((PravidlaHry::nove())->getAvailableActions($q->getNewState()), 'type'),
         );
-        self::assertNotSame([], (new RulesEngine())->validate($q->getNewState(), ActionType::END_TURN, []), 'nic jiného do odpovědi');
+        self::assertNotSame([], (PravidlaHry::nove())->validate($q->getNewState(), ActionType::END_TURN, []), 'nic jiného do odpovědi');
     }
 
     public function testAnoSkociAChyta(): void
@@ -327,7 +326,7 @@ final class DivingCatchKoucTest extends TestCase
                 : ['action' => ActionType::END_TURN, 'params' => []];
         });
         // Hody přihrávky, pak chytání 4 (nový hod po odpovědi), pak výplň.
-        $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge(self::HODY_PRIHRAVKY, [4], array_fill(0, 40, 3))), $ai);
+        $o = new GameOrchestrator(PravidlaHry::nove(), new FixedDiceRoller(array_merge(self::HODY_PRIHRAVKY, [4], array_fill(0, 40, 3))), $ai);
 
         $q = $o->executeAction($s, ActionType::END_TURN, [])['state'];
         self::assertSame(TeamSide::AWAY, $q->getActiveTeam(), 'tah AI stojí');

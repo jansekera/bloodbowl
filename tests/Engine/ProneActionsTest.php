@@ -8,7 +8,6 @@ use App\DTO\GameState;
 use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -38,7 +37,7 @@ final class ProneActionsTest extends TestCase
     private function nabidka(GameState $s, int $hrac): array
     {
         $typy = [];
-        foreach ((new RulesEngine())->getAvailableActions($s) as $a) {
+        foreach ((PravidlaHry::nove())->getAvailableActions($s) as $a) {
             if (($a['playerId'] ?? null) === $hrac) {
                 $typy[] = $a['type'];
             }
@@ -53,7 +52,7 @@ final class ProneActionsTest extends TestCase
 
         self::assertContains(ActionType::FOUL->value, $typy, 'ř. 676 „any Action other than a Block Action“');
         self::assertNotContains(ActionType::BLOCK->value, $typy);
-        self::assertSame([], (new RulesEngine())->validate($this->stav(), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], (PravidlaHry::nove())->validate($this->stav(), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testLeziciVstaneZaTriPolePakFauluje(): void

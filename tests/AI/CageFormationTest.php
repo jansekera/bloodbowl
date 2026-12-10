@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
@@ -44,7 +44,7 @@ final class CageFormationTest extends TestCase
     {
         // Pomocník stojí na rohu (9,6) — diagonála od nosiče (10,7).
         $state = $this->stateWithCarrierAndOneHelper(9, 6);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA FIXTURY: hráč se opravdu MŮŽE hnout, takže „zůstal stát"
         // je rozhodnutí, ne nedostatek možností.
@@ -69,7 +69,7 @@ final class CageFormationTest extends TestCase
         // Pomocník stojí dál (12,7) a má se zařadit. Roh je diagonála,
         // hrana (např. 11,7 nebo 10,6) je k ničemu.
         $state = $this->stateWithCarrierAndOneHelper(13, 7);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
@@ -91,7 +91,7 @@ final class CageFormationTest extends TestCase
         // ⭐ Držení musí přebít přesun na JINÝ roh, jinak by kouč rohy jen
         //    přehazoval a klec by se pořád rozpadala a skládala.
         $state = $this->stateWithCarrierAndOneHelper(11, 8);   // taky roh
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
@@ -123,7 +123,7 @@ final class CageFormationTest extends TestCase
             );
         }
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: nosič se OPRAVDU může dostat dál než o jedno pole.
         $daleko = array_filter(
@@ -161,7 +161,7 @@ final class CageFormationTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new LearningAICoach())->decideAction($state, PravidlaHry::nove());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
         $krok = max(abs(Raw::int($decision['params'], 'x') - 10), abs(Raw::int($decision['params'], 'y') - 7));
@@ -184,7 +184,7 @@ final class CageFormationTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: pole vedle soupeře jsou vůbec dosažitelná.
         $vedle = array_filter(
@@ -228,7 +228,7 @@ final class CageFormationTest extends TestCase
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $decision = (new LearningAICoach())->decideAction($state, $rules);
 
         self::assertSame(ActionType::MOVE, $decision['action']);
@@ -259,7 +259,7 @@ final class CageFormationTest extends TestCase
             ->withBallOnGround(13, 7)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: na míč dosáhnou OBA, jinak by volba nic neznamenala.
         foreach ([1, 2] as $id) {
@@ -301,7 +301,7 @@ final class CageFormationTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: oba opravdu musí dodgovat, a šance se liší.
         $sance = [];
@@ -361,7 +361,7 @@ final class CageFormationTest extends TestCase
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
 
-        $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new LearningAICoach())->decideAction($state, PravidlaHry::nove());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
         $vzdalenostOdSoupere = max(abs(Raw::int($decision['params'], 'x') - 12), abs(Raw::int($decision['params'], 'y') - 5));
@@ -390,7 +390,7 @@ final class CageFormationTest extends TestCase
             ->withBallOnGround(13, 7)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: na míč dosáhnou OBA, jinak by volba nic neznamenala.
         foreach ([1, 2] as $id) {
@@ -427,7 +427,7 @@ final class CageFormationTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new LearningAICoach())->decideAction($state, PravidlaHry::nove());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
         // Žádný z rohů cílového pole nesmí mít soupeře v sousedství.

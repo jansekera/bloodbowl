@@ -305,7 +305,7 @@ final class InteractiveRerollTest extends TestCase
         self::assertNotNull($stateWithPending->getPendingReroll());
 
         // Trying to move another player should be blocked by RulesEngine
-        $rulesEngine = new \App\Engine\RulesEngine();
+        $rulesEngine = PravidlaHry::nove();
         $errors = $rulesEngine->validate($stateWithPending, ActionType::MOVE, [
             'playerId' => 2, 'x' => 10, 'y' => 11,
         ]);

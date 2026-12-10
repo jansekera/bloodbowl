@@ -10,7 +10,6 @@ use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Engine\GameFlowResolver;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -170,7 +169,7 @@ final class RefereeQuestionTest extends TestCase
         $r = $this->resolver(new FixedDiceRoller([3, 3]))
             ->resolve($this->faul(0), ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]);
         $s = $r->getNewState();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertNotSame([], $rules->validate($s, ActionType::END_TURN, []));
         self::assertNotSame([], $rules->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => false]), 'úplatek není');

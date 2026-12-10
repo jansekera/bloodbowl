@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
-use App\Engine\RulesEngine;
 use App\Enum\{ActionType, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ final class BlockWithAssistsTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA: blok se nabízí OBĚMA, jinak by volba nic neznamenala.
         $blokujici = [];
@@ -76,7 +76,7 @@ final class BlockWithAssistsTest extends TestCase
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
 
-        $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new LearningAICoach())->decideAction($state, PravidlaHry::nove());
 
         self::assertSame(ActionType::MOVE, $decision['action']);
         self::assertSame(3, $decision['params']['playerId']);

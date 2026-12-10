@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\CoachHeuristics;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
@@ -147,12 +148,12 @@ final class BlitzDiceThresholdTest extends TestCase
         $vedle = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
             ->addPlayer(TeamSide::HOME, 10, 7, id: 1)
             ->addPlayer(TeamSide::AWAY, 11, 7, id: 12)->build();
-        self::assertEquals([12 => new Position(10, 7)], (new RulesEngine())->blitzLandingSquares($vedle, 1, [$vedle->requirePlayer(12)]));
+        self::assertEquals([12 => new Position(10, 7)], (PravidlaHry::nove())->blitzLandingSquares($vedle, 1, [$vedle->requirePlayer(12)]));
 
         $daleko = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
             ->addPlayer(TeamSide::HOME, 2, 7, movement: 4, id: 1)
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 12)->build();
-        self::assertSame([12 => null], (new RulesEngine())->blitzLandingSquares($daleko, 1, [$daleko->requirePlayer(12)]));
+        self::assertSame([12 => null], (PravidlaHry::nove())->blitzLandingSquares($daleko, 1, [$daleko->requirePlayer(12)]));
     }
 
     /**
@@ -166,7 +167,7 @@ final class BlitzDiceThresholdTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 10, 7, armour: 9, id: 12)
             ->addPlayer(TeamSide::AWAY, 8, 5, id: 13)
             ->withBallOffPitch()->build();
-        $dopad = (new RulesEngine())->blitzLandingSquares($state, 1, [$state->requirePlayer(12)])[12];
+        $dopad = (PravidlaHry::nove())->blitzLandingSquares($state, 1, [$state->requirePlayer(12)])[12];
         self::assertNotNull($dopad);
 
         // rána: Defender Down (6), brnění 3+3 drží
@@ -187,7 +188,7 @@ final class BlitzDiceThresholdTest extends TestCase
      */
     private function cilBlitzu(\App\DTO\GameState $state): array
     {
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $learning = new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction');
         $greedy = new \ReflectionMethod(GreedyAICoach::class, 'scoreAction');
         $l = $learning->invoke(new LearningAICoach(null, 0.0), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME, 0.0);
@@ -234,9 +235,9 @@ final class BlitzDiceThresholdTest extends TestCase
             ->addPlayer(TeamSide::HOME, 2, 7, movement: 4, strength: 3, id: 1)
             ->addPlayer(TeamSide::AWAY, 9, 7, strength: 3, id: 12)
             ->withBallCarried(12)->build();
-        self::assertSame([12 => null], (new RulesEngine())->blitzLandingSquares($state, 1, [$state->requirePlayer(12)]), 'fixtura: bez pole na ránu');
+        self::assertSame([12 => null], (PravidlaHry::nove())->blitzLandingSquares($state, 1, [$state->requirePlayer(12)]), 'fixtura: bez pole na ránu');
         self::assertNotSame([], array_filter(
-            (new RulesEngine())->getValidMoveTargets($state, 1),
+            (PravidlaHry::nove())->getValidMoveTargets($state, 1),
             fn($t) => max(abs($t['x'] - 9), abs($t['y'] - 7)) === 1,
         ), 'fixtura: na sousední pole cíle dojde (přes GFI)');
         foreach ($this->cilBlitzu($state) as $kouc => $cil) {

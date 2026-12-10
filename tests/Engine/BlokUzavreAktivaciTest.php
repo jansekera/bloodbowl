@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -91,7 +90,7 @@ final class BlokUzavreAktivaciTest extends TestCase
         self::assertSame(1, $s->getActivePlayerId(), 'fixtura: útočník je pořád aktivní hráč');
         self::assertNull($s->openMovePlayerId(), 'pohyb útočníka zůstal otevřený');
         $pohyby = array_filter(
-            (new RulesEngine())->getAvailableActions($s),
+            (PravidlaHry::nove())->getAvailableActions($s),
             static fn(array $a): bool => $a['type'] === ActionType::MOVE->value && ($a['playerId'] ?? null) === 1,
         );
         self::assertSame([], $pohyby, 'útočníkovi se po akci nabízí pohyb');

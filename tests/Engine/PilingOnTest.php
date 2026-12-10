@@ -10,7 +10,6 @@ use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Engine\PilingOn;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -106,9 +105,9 @@ final class PilingOnTest extends TestCase
         self::assertSame(1, $q->getPlayerId());
         self::assertSame(2, $q->getDefenderId());
         self::assertTrue($q->isArmour());
-        self::assertSame([ActionType::RESOLVE_PILING_ON->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::RESOLVE_PILING_ON, ['use' => 1]), 'use musí být bool');
+        self::assertSame([ActionType::RESOLVE_PILING_ON->value], array_column((PravidlaHry::nove())->getAvailableActions($s), 'type'));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::RESOLVE_PILING_ON, ['use' => 1]), 'use musí být bool');
     }
 
     public function testClovekAnoPrehodiBrneniALehne(): void

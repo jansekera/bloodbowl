@@ -14,7 +14,6 @@ use App\Service\GameOrchestrator;
 use App\AI\AICoachInterface;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -90,7 +89,7 @@ final class GrabKoucTest extends TestCase
             array_map(static fn($p) => $p->getX() . ',' . $p->getY(), $otazka->getSquares()),
             'ř. 8149-8150: libovolné volné pole vedle obránce',
         );
-        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r->getNewState()), 'type'));
+        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((PravidlaHry::nove())->getAvailableActions($r->getNewState()), 'type'));
         // P339: akce do odpovědi neskončila — útočník ještě nejednal (web by ho jinak zašedil, `PitchRenderer`)
         self::assertFalse($r->getNewState()->requirePlayer(1)->hasActed(), 'útočník dohrál dřív, než odpověděl');
     }
@@ -117,7 +116,7 @@ final class GrabKoucTest extends TestCase
     public function testAnoBezPoleNeboSPolemMimoNabidkuSeOdmitne(): void
     {
         $q = $this->zvolKostku($this->stav())->getNewState();
-        $engine = new RulesEngine();
+        $engine = PravidlaHry::nove();
 
         self::assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true]), 'ano bez pole');
         self::assertNotSame([], $engine->validate($q, ActionType::RESOLVE_GRAB, ['use' => true, 'x' => 5, 'y' => 7]), 'pole útočníka není volné');
@@ -312,7 +311,7 @@ final class GrabKoucTest extends TestCase
     public function testOdpovedPouzeSeSkutecnymBoolem(): void
     {
         $q = $this->zvolKostku($this->stav())->getNewState();
-        $e = new RulesEngine();
+        $e = PravidlaHry::nove();
         foreach (['abc', 'true', 1, 0, '', null] as $podvrh) {
             self::assertNotSame([], $e->validate($q, ActionType::RESOLVE_GRAB, ['use' => $podvrh]), 'use=' . var_export($podvrh, true));
         }
@@ -338,14 +337,14 @@ final class GrabKoucTest extends TestCase
     public function testOrchestratorSPendingGrabVratiHnedAKoucCekaNaOdpoved(): void
     {
         $dice = new FixedDiceRoller([3]);
-        $o = new GameOrchestrator(new RulesEngine(), $dice, self::createStub(AICoachInterface::class));
+        $o = new GameOrchestrator(PravidlaHry::nove(), $dice, self::createStub(AICoachInterface::class));
         $hod = $o->executeAction($this->stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $r = $o->executeAction($hod['state'], ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
         self::assertNotNull($r['state']->getPendingGrab());
         self::assertFalse($r['isTurnover']);
         self::assertSame(TeamSide::HOME, $r['state']->getActiveTeam());
-        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((new RulesEngine())->getAvailableActions($r['state']), 'type'));
+        self::assertSame([ActionType::RESOLVE_GRAB->value], array_column((PravidlaHry::nove())->getAvailableActions($r['state']), 'type'));
         $this->expectException(\App\Exception\ValidationException::class);
         $o->executeAction($r['state'], ActionType::END_TURN, []);
     }

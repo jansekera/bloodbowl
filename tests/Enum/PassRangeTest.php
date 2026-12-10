@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Enum;
 
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PassRange;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -112,7 +112,7 @@ final class PassRangeTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 2, id: 1)
             ->withBallCarried(1)
             ->build();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertNotSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 12]));
         self::assertSame([], $rules->validate($state, ActionType::PASS, ['playerId' => 1, 'targetX' => 15, 'targetY' => 2]), 'kontrola: (10,0) je Long Pass');
@@ -126,7 +126,7 @@ final class PassRangeTest extends TestCase
             ->build();
 
         $pasma = [];
-        foreach ((new RulesEngine())->getPassTargets($state, $state->requirePlayer(1)) as $cil) {
+        foreach ((PravidlaHry::nove())->getPassTargets($state, $state->requirePlayer(1)) as $cil) {
             $pasma[$cil['x'] . ',' . $cil['y']] = $cil['range'];
         }
 

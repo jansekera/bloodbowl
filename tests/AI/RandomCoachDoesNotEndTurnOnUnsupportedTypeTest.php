@@ -10,6 +10,7 @@ use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,7 +43,7 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $offered = $rules->getAvailableActions($state);
 
         // SEBEKONTROLA FIXTURY: nepodporovaný typ je OPRAVDU v nabídce --
@@ -91,7 +92,7 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA FIXTURY: ten rozpor tam OPRAVDU je.
         $types = [];
@@ -143,7 +144,7 @@ final class RandomCoachDoesNotEndTurnOnUnsupportedTypeTest extends TestCase
         // `canAct()` (tj. `hasActed`) -- musí se nastavit OBOJÍ.
         $state = $state->withPlayer($state->requirePlayer(1)->withHasActed(true)->withHasMoved(true));
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $offered = $rules->getAvailableActions($state);
         $playable = array_filter(
             $offered,

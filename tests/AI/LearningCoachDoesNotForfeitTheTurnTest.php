@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
@@ -63,7 +63,7 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
             $state->getTeamState(TeamSide::HOME)->withBlitzUsed(),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $ai = new LearningAICoach();
 
         // --- SEBEKONTROLA FIXTURY: postavil jsem opravdu ten stav? ---
@@ -138,7 +138,7 @@ final class LearningCoachDoesNotForfeitTheTurnTest extends TestCase
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $playable = array_filter(
             $rules->getAvailableActions($state),
             fn(array $a) => $a['type'] !== ActionType::END_TURN->value,

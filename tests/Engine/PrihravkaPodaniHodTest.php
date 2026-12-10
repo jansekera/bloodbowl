@@ -50,7 +50,7 @@ final class PrihravkaPodaniHodTest extends TestCase
 
     public function testPrihravkaJenNosicSCilem(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav();
 
         self::assertSame([], $pravidla->validate($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 8, 'targetY' => 7]));
@@ -61,7 +61,7 @@ final class PrihravkaPodaniHodTest extends TestCase
 
     public function testPodaniJenNosicSousedoviKteryStoji(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav();
 
         self::assertSame([], $pravidla->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 3]));
@@ -72,12 +72,12 @@ final class PrihravkaPodaniHodTest extends TestCase
 
     public function testCilePodaniVsichniSousedniStojici(): void
     {
-        self::assertSame([3, 4], self::id((new RulesEngine())->getHandOffTargets(self::stav(), self::stav()->requirePlayer(1))));
+        self::assertSame([3, 4], self::id((PravidlaHry::nove())->getHandOffTargets(self::stav(), self::stav()->requirePlayer(1))));
     }
 
     public function testHodSpoluhracemCilSObemaSouradnicemi(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav([SkillName::ThrowTeamMate], [SkillName::RightStuff]);
 
         self::assertSame([], $pravidla->validate($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1, 'targetId' => 3, 'targetX' => 9, 'targetY' => 7]));
@@ -89,7 +89,7 @@ final class PrihravkaPodaniHodTest extends TestCase
     /** Cíle hodu: sousední STOJÍCÍ spoluhráči s Right Stuff; vrhač se skillem, který smí jednat. */
     public function testCileHoduSpoluhracem(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav([SkillName::ThrowTeamMate], [SkillName::RightStuff]);
 
         self::assertSame([3, 4], self::id($pravidla->getThrowTeamMateTargets($s, $s->requirePlayer(1))), 'ležící 5 a vzdálený 6 ne');

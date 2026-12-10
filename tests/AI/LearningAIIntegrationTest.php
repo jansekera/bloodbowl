@@ -12,13 +12,13 @@ use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Engine\SeededDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\GamePhase;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\PlayerStats;
 use App\ValueObject\Position;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +28,7 @@ final class LearningAIIntegrationTest extends TestCase
     public function testZeroWeightsCompletesMatch(): void
     {
         $ai = new LearningAICoach(null, 0.0);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $state = $this->buildFullGameState();
         $state = $ai->setupFormation($state, TeamSide::HOME);
@@ -80,7 +80,7 @@ final class LearningAIIntegrationTest extends TestCase
         }
         $ai->setWeights($weights);
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $state = $this->buildFullGameState();
         $state = $ai->setupFormation($state, TeamSide::HOME);
         $state = $ai->setupFormation($state, TeamSide::AWAY);

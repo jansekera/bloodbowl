@@ -38,7 +38,7 @@ final class ValidaceAkciTest extends TestCase
     /** Ohlášený blitzující smí jen chodit a dát jednu ránu (ř. 346-349); ostatních se omezení netýká. */
     public function testOhlasenyBlitzujiciSmiJenPohybABlitz(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav()->withDeclaredBlitzer(1);
 
         self::assertSame([self::JEN_BLITZ], $pravidla->validate($s, ActionType::FOUL, ['playerId' => 1, 'targetId' => 2]));
@@ -54,7 +54,7 @@ final class ValidaceAkciTest extends TestCase
     /** Ohlášení blitzu bez cíle (ř. 346-349): podruhé už ne — ohlášený má blitz rozjetý. */
     public function testBlitzBezCileJenJednou(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([], $pravidla->validate(self::stav(), ActionType::BLITZ, ['playerId' => 1]));
         self::assertSame(['Blitz already declared'], $pravidla->validate(self::stav()->withDeclaredBlitzer(1), ActionType::BLITZ, ['playerId' => 1]));
@@ -63,7 +63,7 @@ final class ValidaceAkciTest extends TestCase
     /** Blokovat jde jen souseda (ř. 539-540). */
     public function testBlokJenSouseda(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([], $pravidla->validate(self::stav(), ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
         self::assertSame(['Target must be adjacent to block'], $pravidla->validate(self::stav(), ActionType::BLOCK, ['playerId' => 3, 'targetId' => 2]));
@@ -71,7 +71,7 @@ final class ValidaceAkciTest extends TestCase
 
     public function testPrehozKostekBlokuJenNadCekajicimBlokem(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $blok = self::stav()->withPendingBlock(new PendingBlockDTO(1, 2, [BlockDiceFace::PUSHED], true, false, false, false, true));
 
         self::assertSame([], $pravidla->validate($blok, ActionType::REROLL_BLOCK, []));
@@ -81,7 +81,7 @@ final class ValidaceAkciTest extends TestCase
 
     public function testOdpovedNaPrehozJenNadCekajicimPrehozem(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $prehoz = self::stav()->withPendingReroll(new PendingRerollDTO(RollType::DODGE, 1, 4, 2, false, true, 6, 6, new ReplayContext(ActionType::MOVE, ['playerId' => 1])));
 
         self::assertSame([], $pravidla->validate($prehoz, ActionType::RESOLVE_REROLL, ['useReroll' => true]));
@@ -91,7 +91,7 @@ final class ValidaceAkciTest extends TestCase
 
     public function testAutomatickaPripravaJenVPriprave(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $priprava = (new GameStateBuilder())->withPhase(GamePhase::SETUP)->build();
 
         self::assertSame([], $pravidla->validate($priprava, ActionType::AUTO_SETUP, []));
@@ -101,7 +101,7 @@ final class ValidaceAkciTest extends TestCase
     /** Hypnotic Gaze (ř. 8178-8190): každá chyba požadavku zvlášť. */
     public function testHypnotickyPohledChyby(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::HypnoticGaze], id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::HypnoticGaze], id: 2)
@@ -120,7 +120,7 @@ final class ValidaceAkciTest extends TestCase
     /** Ball & Chain (ř. 7809-7826): každá chyba požadavku zvlášť. */
     public function testBallAndChainChyby(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::BallAndChain], id: 1)
             ->addPlayer(TeamSide::AWAY, 9, 5, skills: [SkillName::BallAndChain], id: 2)
@@ -138,7 +138,7 @@ final class ValidaceAkciTest extends TestCase
     /** Hypnotic Gaze a Ball & Chain se validují vlastní metodou — hráč bez skillu je odmítnut chybou, ne výjimkou. */
     public function testGazeABallAndChainBezSkilluOdmitnuty(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertNotSame([], $pravidla->validate(self::stav(), ActionType::HYPNOTIC_GAZE, ['playerId' => 1, 'targetId' => 2]));
         self::assertNotSame([], $pravidla->validate(self::stav(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]));

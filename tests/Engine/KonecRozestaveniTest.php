@@ -63,7 +63,7 @@ final class KonecRozestaveniTest extends TestCase
     /** @return list<string> */
     private function konec(GameState $s): array
     {
-        return (new RulesEngine())->validate($s, ActionType::END_SETUP, []);
+        return (PravidlaHry::nove())->validate($s, ActionType::END_SETUP, []);
     }
 
     public function testPlatneRozestaveniObouStran(): void

@@ -53,7 +53,7 @@ final class KnockDownDuringMoveTest extends TestCase
         // SEBEKONTROLA FIXTURY: bez dodge by se vada nemohla projevit.
         self::assertNotSame(
             [],
-            (new \App\Engine\RulesEngine())->getValidMoveTargets($state, 1),
+            (PravidlaHry::nove())->getValidMoveTargets($state, 1),
             'fixtura je vadná: hráč nemá kam',
         );
 
