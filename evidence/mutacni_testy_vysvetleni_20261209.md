@@ -152,6 +152,15 @@ Rozhodnutí uživatele 9. 12.: „pokračuj stejně důkladně“ — žádný h
 Mutanti, kteří zmizeli spolu s kódem: 42 ve staré `srazNeboVyrazi` (krok 1), 4 u `withTurnoverPending` (krok 6),
 retro-chycení po follow-upu (P352).
 
+### 7b. RulesEngine krok po kroku (od 10. 12. 2026)
+
+Výchozí měření (limit 900 s, 74 min): 988 mutantů, 806 zabito, **182 přeživších**, Covered MSI 81 %
+(`var/infection_rulesengine_20261210.log`).
+
+| krok | přeživší (co testy neviděly) | co se udělalo | druh | commit |
+|---|---|---|---|---|
+| R1 | otázky kouči uprostřed akce ve `validate` (ř. 57-157): čtyři kopie „čeká otázka ano/ne ⇒ jen odpověď s booleanem“, Side Step pole, „odpověď bez otázky“ — žádný test | `odpovedAnoNe` (jeden výraz místo čtyř), kontrola `use` jednou podmínkou `is_bool(… ?? null)` (3 místa); `OtazkyKoucValidaceTest` (Diving Catch, Juggernaut, Wrestle, Piling On, Side Step) | b + a | (tento krok) |
+
 ## 8. Ekvivalentní mutanti podrobně
 
 Ekvivalentní mutant se zapisuje do knihy (`evidence/task_queue.md`, řádek P339) s důvodem — jinak se za rok

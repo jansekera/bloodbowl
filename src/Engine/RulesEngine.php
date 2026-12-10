@@ -41,6 +41,22 @@ final class RulesEngine
     }
 
     /**
+     * Čeká otázka kouči s odpovědí ano/ne (`use`) uprostřed akce (Diving Catch, Juggernaut, Wrestle, Piling On): smí
+     * přijít jen odpověď, a to s booleanem. P339 (10. 12. 2026): dřív čtyři kopie téhož výrazu ve `validate`.
+     *
+     * @param array<string, mixed> $params
+     * @return list<string>
+     */
+    private function odpovedAnoNe(ActionType $odpoved, string $otazka, ActionType $action, array $params): array
+    {
+        if ($action !== $odpoved) {
+            return ["Must answer the {$otazka} first"];
+        }
+
+        return is_bool($params['use'] ?? null) ? [] : ['use must be a boolean'];
+    }
+
+    /**
      * Validate whether an action is legal in the current game state.
      *
      * @param array<string, mixed> $params
@@ -53,24 +69,21 @@ final class RulesEngine
         // 30.10.2026: otázka na Diving Catch má přednost úplně před vším — stav je okamžik otázky uprostřed
         //   akce (P294 5a; může nést i jiné čekající volby) a po odpovědi se akce přehraje z výchozího stavu.
         if ($state->getPendingDivingCatch() !== null) {
-            return $action !== ActionType::RESOLVE_DIVING_CATCH ? ['Must answer the Diving Catch question first']
-                : (isset($params['use']) && is_bool($params['use']) ? [] : ['use must be a boolean']);
+            return $this->odpovedAnoNe(ActionType::RESOLVE_DIVING_CATCH, 'Diving Catch question', $action, $params);
         }
         if ($action === ActionType::RESOLVE_DIVING_CATCH) {
             return ['No pending Diving Catch question'];
         }
         // P309: Juggernaut v blitzu — Both Down brát jako Pushed? Stejně přednostně (přehrání akce po odpovědi).
         if ($state->getPendingJuggernaut() !== null) {
-            return $action !== ActionType::RESOLVE_JUGGERNAUT ? ['Must answer the Juggernaut question first']
-                : (isset($params['use']) && is_bool($params['use']) ? [] : ['use must be a boolean']);
+            return $this->odpovedAnoNe(ActionType::RESOLVE_JUGGERNAUT, 'Juggernaut question', $action, $params);
         }
         if ($action === ActionType::RESOLVE_JUGGERNAUT) {
             return ['No pending Juggernaut question'];
         }
         // P312: Wrestle a Side Step — stejně přednostně; pole Side Step jen z nabídnutých.
         if ($state->getPendingWrestle() !== null) {
-            return $action !== ActionType::RESOLVE_WRESTLE ? ['Must answer the Wrestle question first']
-                : (isset($params['use']) && is_bool($params['use']) ? [] : ['use must be a boolean']);
+            return $this->odpovedAnoNe(ActionType::RESOLVE_WRESTLE, 'Wrestle question', $action, $params);
         }
         if ($action === ActionType::RESOLVE_WRESTLE) {
             return ['No pending Wrestle question'];
@@ -80,7 +93,7 @@ final class RulesEngine
             if ($action !== ActionType::RESOLVE_SIDE_STEP) {
                 return ['Must answer the Side Step question first'];
             }
-            if (isset($params['use']) === false || is_bool($params['use']) === false) {
+            if (is_bool($params['use'] ?? null) === false) {
                 return ['use must be a boolean'];
             }
             if ($params['use'] === false) {
@@ -99,8 +112,7 @@ final class RulesEngine
         }
         // P310: Piling On — stejně přednostně (přehrání akce po odpovědi).
         if ($state->getPendingPilingOn() !== null) {
-            return $action !== ActionType::RESOLVE_PILING_ON ? ['Must answer the Piling On question first']
-                : (isset($params['use']) && is_bool($params['use']) ? [] : ['use must be a boolean']);
+            return $this->odpovedAnoNe(ActionType::RESOLVE_PILING_ON, 'Piling On question', $action, $params);
         }
         if ($action === ActionType::RESOLVE_PILING_ON) {
             return ['No pending Piling On question'];
@@ -184,7 +196,7 @@ final class RulesEngine
         } elseif ($action === ActionType::RESOLVE_STAND_FIRM) {
             if ($state->getPendingStandFirm() === null) {
                 $errors[] = 'No pending Stand Firm question';
-            } elseif (isset($params['use']) === false || is_bool($params['use']) === false) {
+            } elseif (is_bool($params['use'] ?? null) === false) {
                 $errors[] = 'use must be a boolean';
             }
         } elseif ($action === ActionType::RESOLVE_REROLL) {
@@ -1496,7 +1508,7 @@ final class RulesEngine
         if ($pending === null) {
             return ['No pending Grab question'];
         }
-        if (isset($params['use']) === false || is_bool($params['use']) === false) {
+        if (is_bool($params['use'] ?? null) === false) {
             return ['use must be a boolean'];
         }
         if (isset($params['followUp']) && is_bool($params['followUp']) === false) {
