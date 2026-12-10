@@ -1986,9 +1986,9 @@ final class BlockHandler implements ActionHandlerInterface
         $dx = $defenderPos->getX() - $attackerPos->getX();
         $dy = $defenderPos->getY() - $attackerPos->getY();
 
-        // Normalize direction
-        $ndx = $dx === 0 ? 0 : ($dx > 0 ? 1 : -1);
-        $ndy = $dy === 0 ? 0 : ($dy > 0 ? 1 : -1);
+        // Směr −1 / 0 / 1 (P339: dřív `$dx === 0 ? 0 : ($dx > 0 ? 1 : -1)` — větev `> 0` / `>= 0` se nelišila)
+        $ndx = $dx <=> 0;
+        $ndy = $dy <=> 0;
 
         $squares = [];
 

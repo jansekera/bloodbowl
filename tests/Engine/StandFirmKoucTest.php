@@ -643,6 +643,8 @@ final class StandFirmKoucTest extends TestCase
         self::assertNotNull($prvni);
         self::assertSame(2, $prvni->getPlayerId());
         $zavisi = $prvni->getPushToDependsOn();
+        // P339 (mutant bez `array_values`): seznam id (v JSON pole), ne mapa id => id — `sort` níž by klíče zahodil
+        self::assertSame([0, 1, 2], array_keys($zavisi), 'pushToDependsOn je seznam');
         sort($zavisi);
         self::assertSame([3, 4, 5], $zavisi);
 
@@ -654,6 +656,32 @@ final class StandFirmKoucTest extends TestCase
             $q = $this->odpovez($q, ['use' => false])->getNewState();
         }
         self::assertNotSame($this->pole($q, 2), [$prvni->getPushTo()?->getX(), $prvni->getPushTo()?->getY()]);
+    }
+
+    /**
+     * P339 (mutant `nanecisto = true` po přehrání): otázka na Stand Firm přehrává odtlačení nanečisto (pole v dialogu).
+     * Po přehrání se musí stav „nanečisto“ vrátit — jinak se v témže tahu AI (jeden resolver) člověka na Stand Firm
+     * jeho dalšího hráče už nezeptá a engine za něj rozhodne „drží“ (ř. 8510-8516: volba hráče).
+     */
+    public function testVTahuAIDruhyBlokNaClovekaSeZeptaZnovu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 11, id: 3)
+            ->addPlayer(TeamSide::AWAY, 6, 11, skills: [SkillName::StandFirm], id: 4)
+            ->withBallOffPitch()
+            ->withNoRerolls()->build()
+            ->withAiTeam(TeamSide::HOME);
+        $tahAi = new ActionResolver(new FixedDiceRoller(array_fill(0, 40, 3)));   // Pushed
+        $tahAi->setHumanSides([TeamSide::AWAY]);
+
+        $po = $tahAi->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
+        self::assertSame(2, $po->getPendingStandFirm()?->getPlayerId(), 'fixtura: první otázka');
+        $po = $tahAi->resolve($po, ActionType::RESOLVE_STAND_FIRM, ['use' => true])->getNewState();
+        $po = $tahAi->resolve($po, ActionType::BLOCK, ['playerId' => 3, 'targetId' => 4])->getNewState();
+
+        self::assertSame(4, $po->getPendingStandFirm()?->getPlayerId(), 'druhý hráč se Stand Firm: kouč se musí zeptat');
     }
 
     /** B&C HOME (5,7) šablonou na ležícího AWAY (6,7); za ním tři hráči se Stand Firm (ř. 7843-7845). */
