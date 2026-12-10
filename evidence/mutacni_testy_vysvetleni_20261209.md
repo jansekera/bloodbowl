@@ -179,7 +179,7 @@ Výchozí měření (limit 900 s, 16 min): 367 mutantů, 290 zabito, **77 přež
 
 | krok | přeživší (co testy neviděly) | co se udělalo | druh | commit |
 |---|---|---|---|---|
-| K1 | průběh výkopu (ř. 33-133): záložní kopající strana `?? HOME`/`?? AWAY` (nikdy nenastala), Kick 6 = 3, touchback mazal záznam výkopu (3 místa), Diving Catch přijímajícího z kopající poloviny, mrtvá kontrola pozice skokana. **Vada nalezená cestou:** událost Kick nesla hráče 0 — záznam neříkal, kdo kopal | kopající strana povinná (`?? throw`), `kopac()` vrací hráče místo `bool`, `requirePosition`; `VykopPrubehTest` (Kick ř. 8211-8213, přijímající podle kopající, touchback se záznamem ř. 280-282, Diving Catch ř. 8065-8068) | b + a + d | (tento krok) |
+| K1 | průběh výkopu (ř. 33-133): záložní kopající strana `?? HOME`/`?? AWAY` (nikdy nenastala), Kick 6 = 3, touchback mazal záznam výkopu (3 místa), Diving Catch přijímajícího z kopající poloviny, mrtvá kontrola pozice skokana. **Vada nalezená cestou:** událost Kick nesla hráče 0 — záznam neříkal, kdo kopal | kopající strana povinná (`?? throw`), `kopac()` vrací hráče místo `bool`, `requirePosition`; `VykopPrubehTest` (Kick ř. 8211-8213, přijímající podle kopající, touchback se záznamem ř. 280-282, Diving Catch ř. 8065-8068) | b + a + d | 0ab6d597 |
 
 ## 8. Ekvivalentní mutanti podrobně
 
