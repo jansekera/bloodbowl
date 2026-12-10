@@ -17,7 +17,7 @@ final class TeamStateDTOTest extends TestCase
         self::assertSame(0, $team->getScore());
         self::assertSame(3, $team->getRerolls());
         self::assertFalse($team->isRerollUsedThisTurn());
-        self::assertSame(1, $team->getTurnNumber());
+        self::assertSame(0, $team->getTurnNumber(), 'P353: žádné kolo zatím nezačalo (ř. 406-409)');
         self::assertTrue($team->canUseReroll());
     }
 
@@ -46,7 +46,7 @@ final class TeamStateDTOTest extends TestCase
         self::assertFalse($reset->isRerollUsedThisTurn());
         self::assertFalse($reset->isBlitzUsedThisTurn());
         self::assertFalse($reset->isPassUsedThisTurn());
-        self::assertSame(2, $reset->getTurnNumber());
+        self::assertSame(1, $reset->getTurnNumber(), 'začátkem kola se ukazatel posune');
         self::assertSame(2, $reset->getRerolls()); // rerolls don't reset
     }
 

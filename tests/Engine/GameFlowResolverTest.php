@@ -146,12 +146,14 @@ final class GameFlowResolverTest extends TestCase
     public function testHalfTimeResetsTurnCounters(): void
     {
         $state = (new GameStateBuilder())->build();
+        $state = $state->withHomeTeam($state->getHomeTeam()->withTurnNumber(8))->withAwayTeam($state->getAwayTeam()->withTurnNumber(8));
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
         $result = $resolver->resolveHalfTime($state);
 
-        self::assertEquals(1, $result['state']->getHomeTeam()->getTurnNumber());
-        self::assertEquals(1, $result['state']->getAwayTeam()->getTurnNumber());
+        // P353: nový poločas = žádné začaté kolo (přijímající dostane první při výkopu)
+        self::assertEquals(0, $result['state']->getHomeTeam()->getTurnNumber());
+        self::assertEquals(0, $result['state']->getAwayTeam()->getTurnNumber());
     }
 
     public function testHasRemainingTurns(): void
