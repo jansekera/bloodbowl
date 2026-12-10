@@ -9,7 +9,6 @@ use App\Engine\BallResolver;
 use App\Engine\FixedDiceRoller;
 use App\Engine\InjuryResolver;
 use App\Engine\KickoffResolver;
-use App\Engine\RulesEngine;
 use App\Engine\ScatterCalculator;
 use App\Engine\TacklezoneCalculator;
 use App\Enum\ActionType;
@@ -225,7 +224,7 @@ final class AuditZbytkyP182Test extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         self::assertSame([], $pravidla->validate($state, ActionType::MOVE, ['playerId' => 1, 'x' => 11, 'y' => 7]));
         $cile = array_map(fn(array $c) => [$c['x'], $c['y']], $pravidla->getValidMoveTargets($state, 1));
         self::assertContains([11, 7], $cile, 'krok přes GFI');

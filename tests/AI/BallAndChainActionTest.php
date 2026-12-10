@@ -8,11 +8,11 @@ use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -46,7 +46,7 @@ final class BallAndChainActionTest extends TestCase
     public function testGreedyGivesBallAndChainActionAPlayerId(): void
     {
         $state = $this->stateWithFanatic();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA FIXTURY: nabídka tomu hráči opravdu NIC JINÉHO nedává.
         // Bez toho by test mohl projít nad stavem, kde kouč zvolí jinou akci.
@@ -85,7 +85,7 @@ final class BallAndChainActionTest extends TestCase
     public function testLearningGivesBallAndChainActionAPlayerId(): void
     {
         $state = $this->stateWithFanatic();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $decision = (new LearningAICoach(null, 0.0))->decideAction($state, $rules);
 
@@ -99,7 +99,7 @@ final class BallAndChainActionTest extends TestCase
         // ⭐ Druhá půlka: nestačí, že se `playerId` posílá -- resolver to
         //    musí PŘIJMOUT. Tohle je to, co v živé hře padalo.
         $state = $this->stateWithFanatic();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $decision = (new GreedyAICoach())->decideAction($state, $rules);
 
         $dice = new FixedDiceRoller([1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);

@@ -10,7 +10,6 @@ use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
-use App\Engine\RulesEngine;
 use PHPUnit\Framework\TestCase;
 
 final class BallAndChainTest extends TestCase
@@ -195,7 +194,7 @@ final class BallAndChainTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rulesEngine = new RulesEngine();
+        $rulesEngine = PravidlaHry::nove();
         $actions = $rulesEngine->getAvailableActions($state);
 
         $player1Actions = array_filter($actions, fn($a) => ($a['playerId'] ?? null) === 1);

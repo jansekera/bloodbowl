@@ -10,7 +10,6 @@ use App\DTO\ActionResult;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -71,9 +70,9 @@ final class BombaKamHoditTest extends TestCase
         self::assertFalse($otazka->getReplay()->base?->requirePlayer(1)->hasActed(), 'přehrání ze stavu před akcí');
         self::assertSame(
             [ActionType::RESOLVE_BOMB_RETHROW->value],
-            array_column((new RulesEngine())->getAvailableActions($q), 'type'),
+            array_column((PravidlaHry::nove())->getAvailableActions($q), 'type'),
         );
-        self::assertNotSame([], (new RulesEngine())->validate($q, ActionType::END_TURN, []), 'nic jiného do odpovědi');
+        self::assertNotSame([], (PravidlaHry::nove())->validate($q, ActionType::END_TURN, []), 'nic jiného do odpovědi');
     }
 
     public function testBombaLetiTamKamKoucUkazal(): void
@@ -99,7 +98,7 @@ final class BombaKamHoditTest extends TestCase
     public function testPoleMimoNabidkuSeOdmitne(): void
     {
         $q = $this->hod($this->scena(), $this->resolver([6, 6]))->getNewState();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 25, 'targetY' => 0]), 'mimo dosah');
         self::assertNotSame([], $rules->validate($q, ActionType::RESOLVE_BOMB_RETHROW, []), 'bez cíle');
@@ -141,7 +140,7 @@ final class BombaKamHoditTest extends TestCase
                 ? ['action' => ActionType::BOMB_THROW, 'params' => ['playerId' => 1, 'targetX' => 10, 'targetY' => 7]]
                 : ['action' => ActionType::END_TURN, 'params' => []];
         });
-        $o = new GameOrchestrator(new RulesEngine(), new FixedDiceRoller(array_merge([6, 6, 6], array_fill(0, 40, 3))), $ai);
+        $o = new GameOrchestrator(PravidlaHry::nove(), new FixedDiceRoller(array_merge([6, 6, 6], array_fill(0, 40, 3))), $ai);
         $q = $o->executeAction($s->withActiveTeam(TeamSide::AWAY), ActionType::END_TURN, [])['state'];
 
         self::assertSame(TeamSide::HOME, $q->getActiveTeam(), 'tah AI stojí');

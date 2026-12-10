@@ -76,7 +76,6 @@ final class ServiceProvider
             $c->get(DiceRollerInterface::class),
         ));
         $container->set(RulesEngine::class, fn(Container $c) => new RulesEngine(
-            $c->get(TacklezoneCalculator::class),
             $c->get(Pathfinder::class),
         ));
 

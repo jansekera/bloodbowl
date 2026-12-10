@@ -11,6 +11,7 @@ use App\Enum\GamePhase;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 final class GreedyAICoachTest extends TestCase
@@ -21,7 +22,7 @@ final class GreedyAICoachTest extends TestCase
     protected function setUp(): void
     {
         $this->ai = new GreedyAICoach();
-        $this->rules = new RulesEngine();
+        $this->rules = PravidlaHry::nove();
     }
 
     public function testScoreTouchdownHighestPriority(): void

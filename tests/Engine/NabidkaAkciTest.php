@@ -25,7 +25,7 @@ final class NabidkaAkciTest extends TestCase
     {
         return array_map(
             static fn(array $a): string => isset($a['playerId']) ? "{$a['type']}:{$a['playerId']}" : $a['type'],
-            (new RulesEngine())->getAvailableActions($s),
+            (PravidlaHry::nove())->getAvailableActions($s),
         );
     }
 
@@ -198,7 +198,7 @@ final class NabidkaAkciTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->withBallOffPitch()
             ->build();
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([], $pravidla->getValidMoveTargets($s, 99));
         self::assertNotSame([], $pravidla->getValidMoveTargets($s, 1), 'fixtura: hráč se hnout může');

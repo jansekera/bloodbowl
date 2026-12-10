@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -50,7 +49,7 @@ final class StepMoveTest extends TestCase
         self::assertFalse($p->hasMoved(), 'pohyb není ukončen');
         self::assertSame(5, $p->getMovementRemaining());
         self::assertSame(1, $s->openMovePlayerId());
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5]));
 
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 1, 'y' => 5])->getNewState();
         self::assertSame(1, $s->requirePlayer(1)->requirePosition()->getX());
@@ -80,7 +79,7 @@ final class StepMoveTest extends TestCase
         self::assertTrue($p->hasMoved());
         self::assertTrue($p->hasActed(), 'po jiné aktivaci už nepřihraje ani nepředá');
         self::assertNull($s->openMovePlayerId());
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 3, 'y' => 5]));
     }
 
     public function testPoDilcimKrokuNelzeOhlasitBlitz(): void
@@ -88,8 +87,8 @@ final class StepMoveTest extends TestCase
         $s = (new ActionResolver(new FixedDiceRoller([6])))
             ->resolve($this->state(), ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5, 'partial' => true])->getNewState();
 
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1]));
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testPrehozenyUhybNechaPohybOtevrenyBezNovehoBoneHead(): void
@@ -138,11 +137,11 @@ final class StepMoveTest extends TestCase
         // uživatel 11.11.: „pokud nastane akce jiného hráče, původnímu se musí akce ukončit“ (ř. 423-429)
         $resolver = new ActionResolver(new FixedDiceRoller([]));
         $s = $resolver->resolve($this->nosic(), ActionType::MOVE, ['playerId' => 1, 'x' => 7, 'y' => 5])->getNewState();
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]), 'fixtura: předat ještě smí');
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]), 'fixtura: předat ještě smí');
 
         $s = $resolver->resolve($s, ActionType::MOVE, ['playerId' => 3, 'x' => 2, 'y' => 1])->getNewState();
         self::assertTrue($s->requirePlayer(1)->hasActed(), 'akce nosiče skončila');
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::HAND_OFF, ['playerId' => 1, 'targetId' => 4]));
     }
 
     public function testPredaniPoVlastnimPohybuNehaziBoneHeadZnovu(): void

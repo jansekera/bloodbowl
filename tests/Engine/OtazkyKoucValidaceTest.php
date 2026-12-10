@@ -58,7 +58,7 @@ final class OtazkyKoucValidaceTest extends TestCase
     #[DataProvider('otazkyAnoNe')]
     public function testCekajiciOtazkaPustiJenOdpovedSBooleanem(GameState $s, ActionType $odpoved, string $otazka): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame(["Must answer the {$otazka} first"], $pravidla->validate($s, ActionType::END_TURN, []));
         self::assertSame([], $pravidla->validate($s, $odpoved, ['use' => true]));
@@ -70,7 +70,7 @@ final class OtazkyKoucValidaceTest extends TestCase
     #[DataProvider('otazkyAnoNe')]
     public function testBezOtazkyOdpovedNeniNaCo(GameState $s, ActionType $odpoved, string $otazka): void
     {
-        self::assertSame(["No pending {$otazka}"], (new RulesEngine())->validate(self::stav(), $odpoved, ['use' => true]));
+        self::assertSame(["No pending {$otazka}"], (PravidlaHry::nove())->validate(self::stav(), $odpoved, ['use' => true]));
     }
 
     private static function sideStep(): GameState
@@ -82,7 +82,7 @@ final class OtazkyKoucValidaceTest extends TestCase
 
     public function testSideStepJenNabidnutePole(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::sideStep();
 
         self::assertSame(['Must answer the Side Step question first'], $pravidla->validate($s, ActionType::END_TURN, []));
@@ -97,7 +97,7 @@ final class OtazkyKoucValidaceTest extends TestCase
     /** Chycená bomba (P272): napřed kam ji hodit, obě souřadnice celá čísla, cíl jen z nabídnutých. */
     public function testBombaNapredKamJiHodit(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav()->withPendingBombRethrow(new PendingBombRethrowDTO(1, [['x' => 8, 'y' => 5, 'range' => 'quick']], null, self::prehrani()));
 
         self::assertSame(['Must choose where to throw the caught bomb first'], $pravidla->validate($s, ActionType::END_TURN, []));
@@ -112,7 +112,7 @@ final class OtazkyKoucValidaceTest extends TestCase
      */
     public function testRozhodciNapredOdpovedAJenCoTymMa(): void
     {
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
         $s = self::stav()->withPendingReferee(new PendingRefereeDTO(1, true, false, false));
 
         self::assertSame(['Must answer the referee first'], $pravidla->validate($s, ActionType::END_TURN, []));
@@ -127,11 +127,11 @@ final class OtazkyKoucValidaceTest extends TestCase
     {
         $s = self::stav()->withPendingGrab(new PendingGrabDTO('block', 1, 2, [new Position(7, 4)]));
 
-        self::assertSame(['Must answer the Grab question first'], (new RulesEngine())->validate($s, ActionType::END_TURN, []));
+        self::assertSame(['Must answer the Grab question first'], (PravidlaHry::nove())->validate($s, ActionType::END_TURN, []));
     }
 
     public function testSideStepBezOtazkyOdpovedNeniNaCo(): void
     {
-        self::assertSame(['No pending Side Step question'], (new RulesEngine())->validate(self::stav(), ActionType::RESOLVE_SIDE_STEP, ['use' => false]));
+        self::assertSame(['No pending Side Step question'], (PravidlaHry::nove())->validate(self::stav(), ActionType::RESOLVE_SIDE_STEP, ['use' => false]));
     }
 }

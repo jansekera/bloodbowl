@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
 use App\DTO\GameState;
-use App\Engine\RulesEngine;
 use App\Enum\{ActionType, SkillName, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
 use PHPUnit\Framework\TestCase;
@@ -38,7 +38,7 @@ final class P240GuardTargetTest extends TestCase
     {
         $build = new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction');
 
-        $r = $build->invoke(new LearningAICoach(null, 0.0), $state, new RulesEngine(), $typ, 1, TeamSide::HOME, 0.0);
+        $r = $build->invoke(new LearningAICoach(null, 0.0), $state, PravidlaHry::nove(), $typ, 1, TeamSide::HOME, 0.0);
 
         return $r === null ? null : Raw::toMap($r, 'akce');
     }

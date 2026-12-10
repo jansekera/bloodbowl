@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\CoachHeuristics;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PassRange;
 use App\Enum\SkillName;
@@ -41,21 +41,21 @@ final class ThrowTeamMateAiTest extends TestCase
     public function testHodiNosiceAsponCtyriSloupceVpred(): void
     {
         $s = $this->stav();
-        $p = CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1));
+        $p = CoachHeuristics::hodSpoluhraceProAi(PravidlaHry::nove(), $s, $s->requirePlayer(1));
         self::assertNotNull($p);
         self::assertSame(2, $p['targetId']);
         self::assertGreaterThanOrEqual(6 + 4, $p['targetX']);
         $dosah = PassRange::fromOffset($p['targetX'] - 5, $p['targetY'] - 7);
         self::assertContains($dosah, [PassRange::QUICK_PASS, PassRange::SHORT_PASS]);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1] + $p));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::THROW_TEAM_MATE, ['playerId' => 1] + $p));
     }
 
     public function testBezRightStuffNebOPouzitePrihravceNic(): void
     {
         $s = $this->stav(rightStuff: false);
-        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
+        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(PravidlaHry::nove(), $s, $s->requirePlayer(1)));
         $s = $this->stav(prihravkaPouzita: true);
-        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(new RulesEngine(), $s, $s->requirePlayer(1)));
+        self::assertNull(CoachHeuristics::hodSpoluhraceProAi(PravidlaHry::nove(), $s, $s->requirePlayer(1)));
     }
 
     /** Kouči akci opravdu zvolí (dřív `default => null`). */
@@ -63,8 +63,8 @@ final class ThrowTeamMateAiTest extends TestCase
     {
         $s = $this->stav();
         $volani = [
-            [new GreedyAICoach(), 'scoreAction', [$s, new RulesEngine(), ActionType::THROW_TEAM_MATE, 1, TeamSide::HOME]],
-            [new LearningAICoach(), 'buildScoredAction', [$s, new RulesEngine(), ActionType::THROW_TEAM_MATE, 1, TeamSide::HOME, 0.5]],
+            [new GreedyAICoach(), 'scoreAction', [$s, PravidlaHry::nove(), ActionType::THROW_TEAM_MATE, 1, TeamSide::HOME]],
+            [new LearningAICoach(), 'buildScoredAction', [$s, PravidlaHry::nove(), ActionType::THROW_TEAM_MATE, 1, TeamSide::HOME, 0.5]],
         ];
         foreach ($volani as [$kouc, $metoda, $argy]) {
             $r = (new \ReflectionMethod($kouc, $metoda))->invoke($kouc, ...$argy);

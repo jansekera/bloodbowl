@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -51,7 +50,7 @@ final class BlitzDeclareFreeMoveTest extends TestCase
     private function offered(GameState $s, int $playerId): array
     {
         return array_values(array_map(fn($a) => $a['type'], array_filter(
-            (new RulesEngine())->getAvailableActions($s),
+            (PravidlaHry::nove())->getAvailableActions($s),
             fn($a) => ($a['playerId'] ?? null) === $playerId,
         )));
     }
@@ -107,7 +106,7 @@ final class BlitzDeclareFreeMoveTest extends TestCase
             ->build();
         $s = $this->act($st, ActionType::MOVE, ['playerId' => 1, 'x' => 8, 'y' => 7]);   // ohlásil POHYB
         self::assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1), 'z pohybu se blitz nestane');
-        $errors = (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+        $errors = (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
         self::assertNotEmpty($errors);
     }
 

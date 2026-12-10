@@ -10,6 +10,7 @@ use App\Enum\ActionType;
 use App\Enum\GamePhase;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 final class RandomAICoachTest extends TestCase
@@ -20,7 +21,7 @@ final class RandomAICoachTest extends TestCase
     protected function setUp(): void
     {
         $this->ai = new RandomAICoach();
-        $this->rules = new RulesEngine();
+        $this->rules = PravidlaHry::nove();
     }
 
     public function testDecideActionReturnsValidAction(): void

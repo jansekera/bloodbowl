@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\CoachHeuristics;
-use App\Engine\RulesEngine;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Enum\Weather;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,7 +44,7 @@ final class HailMaryAiTest extends TestCase
             $cil = \App\Engine\BombTarget::vyber($s, $s->requirePlayer(1), false);
             return $cil !== null && $cil['hailMary'] ? [$cil['pos']->getX() . ',' . $cil['pos']->getY()] : [];
         }
-        $cile = CoachHeuristics::cileHoduProAi(new RulesEngine(), $s, $s->requirePlayer(1));
+        $cile = CoachHeuristics::cileHoduProAi(PravidlaHry::nove(), $s, $s->requirePlayer(1));
         $hmp = array_filter($cile, fn($t) => $t['range'] === 'hail_mary');
         return array_values(array_map(fn($t) => $t['x'] . ',' . $t['y'], $hmp));
     }
@@ -73,7 +73,7 @@ final class HailMaryAiTest extends TestCase
     public function testPravitkoZustava(): void
     {
         $s = $this->bombaStav(true);
-        $cile = CoachHeuristics::cileHoduProAi(new RulesEngine(), $s, $s->requirePlayer(1));
+        $cile = CoachHeuristics::cileHoduProAi(PravidlaHry::nove(), $s, $s->requirePlayer(1));
         self::assertContains('quick_pass', array_column($cile, 'range'));
     }
 

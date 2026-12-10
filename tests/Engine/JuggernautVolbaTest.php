@@ -8,7 +8,6 @@ use App\DTO\ActionResult;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -140,8 +139,8 @@ final class JuggernautVolbaTest extends TestCase
         self::assertSame(2, $otazka->getDefenderId());
         self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState());
         self::assertSame(PlayerState::STANDING, $s->requirePlayer(2)->getState());
-        self::assertSame([ActionType::RESOLVE_JUGGERNAUT->value], array_column((new RulesEngine())->getAvailableActions($s), 'type'));
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
+        self::assertSame([ActionType::RESOLVE_JUGGERNAUT->value], array_column((PravidlaHry::nove())->getAvailableActions($s), 'type'));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::END_TURN, []), 'bez odpovědi nic jiného');
     }
 
     public function testClovekNeBothDownPlatiAUtocnikBezBlockuPada(): void
@@ -210,7 +209,7 @@ final class JuggernautVolbaTest extends TestCase
 
     public function testValidaceOdpovediNaJuggernaut(): void
     {
-        $e = new RulesEngine();
+        $e = PravidlaHry::nove();
         self::assertNotSame([], $e->validate($this->stav(), ActionType::RESOLVE_JUGGERNAUT, ['use' => true]), 'bez otázky');
         $q = $this->clovekZvoliBothDown($this->stav([SkillName::Juggernaut]))->getNewState();
         foreach ([1, 'true', null] as $podvrh) {

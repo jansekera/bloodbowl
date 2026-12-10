@@ -342,7 +342,7 @@ final class ChainsawTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 5, 6, id: 3)
             ->withBallOffPitch()
             ->build();
-        $rules = new \App\Engine\RulesEngine();
+        $rules = PravidlaHry::nove();
 
         $mb = array_filter($rules->getAvailableActions($s), fn(array $a) => $a['type'] === ActionType::MULTIPLE_BLOCK->value);
         self::assertSame([], $mb);
@@ -359,7 +359,7 @@ final class ChainsawTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $mb = array_filter((new \App\Engine\RulesEngine())->getAvailableActions($s), fn(array $a) => $a['type'] === ActionType::MULTIPLE_BLOCK->value);
+        $mb = array_filter((PravidlaHry::nove())->getAvailableActions($s), fn(array $a) => $a['type'] === ActionType::MULTIPLE_BLOCK->value);
         self::assertNotSame([], $mb);
     }
 

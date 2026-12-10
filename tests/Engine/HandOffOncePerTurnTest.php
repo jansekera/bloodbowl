@@ -35,7 +35,7 @@ final class HandOffOncePerTurnTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // SEBEKONTROLA FIXTURY: hand-off se PŘED akcí nabízí.
         $before = array_column($rules->getAvailableActions($state), 'type');
@@ -86,7 +86,7 @@ final class HandOffOncePerTurnTest extends TestCase
             $state->getTeamState(TeamSide::HOME)->withHandOffUsed(),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         self::assertNotContains(
             ActionType::HAND_OFF->value,
             array_column($rules->getAvailableActions($state), 'type'),

@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use App\Exception\ValidationException;
@@ -50,7 +49,7 @@ final class VolbaKostkyVstupTest extends TestCase
     public function testIndexZaPosledniKostkouSeOdmitne(): void
     {
         $s = $this->cekaVolba();
-        self::assertSame(['Invalid face index'], (new RulesEngine())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 2]));
+        self::assertSame(['Invalid face index'], (PravidlaHry::nove())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 2]));
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid face index');
@@ -76,7 +75,7 @@ final class VolbaKostkyVstupTest extends TestCase
     public function testChybejiciIndexNeniPrvniKostka(): void
     {
         $s = $this->cekaVolba();
-        self::assertSame(['faceIndex is required'], (new RulesEngine())->validate($s, ActionType::CHOOSE_BLOCK_DIE, []));
+        self::assertSame(['faceIndex is required'], (PravidlaHry::nove())->validate($s, ActionType::CHOOSE_BLOCK_DIE, []));
 
         $this->expectException(ValidationException::class);
         $this->clovek([1, 1])->resolve($s, ActionType::CHOOSE_BLOCK_DIE, []);
@@ -88,8 +87,8 @@ final class VolbaKostkyVstupTest extends TestCase
 
         self::assertSame(
             ['followUp must be a boolean'],
-            (new RulesEngine())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0, 'followUp' => 'false']),
+            (PravidlaHry::nove())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0, 'followUp' => 'false']),
         );
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0, 'followUp' => false]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0, 'followUp' => false]));
     }
 }

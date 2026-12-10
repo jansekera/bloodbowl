@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\GreedyAICoach;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,7 +45,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
             $state->getTeamState(TeamSide::HOME)->withBlitzUsed(),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $ai = new GreedyAICoach();
 
         // --- SEBEKONTROLA FIXTURY: postavil jsem opravdu ten stav? ---
@@ -113,7 +113,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
             $state->requirePlayer(1)->withHasActed(true)->withHasMoved(true),
         );
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $playable = array_filter(
             $rules->getAvailableActions($state),
             fn(array $a) => $a['type'] !== ActionType::END_TURN->value,
@@ -146,7 +146,7 @@ final class GreedyCoachDoesNotForfeitTheTurnTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $decision = (new GreedyAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new GreedyAICoach())->decideAction($state, PravidlaHry::nove());
 
         self::assertSame(ActionType::BALL_AND_CHAIN, $decision['action']);
         self::assertSame(1, $decision['params']['playerId']);

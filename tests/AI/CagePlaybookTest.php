@@ -9,6 +9,7 @@ use App\DTO\GameState;
 use App\Engine\{ActionResolver, RulesEngine, SeededDiceRoller};
 use App\Enum\{ActionType, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
+use App\Tests\Engine\PravidlaHry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -23,7 +24,7 @@ final class CagePlaybookTest extends TestCase
     /** Odehraje jedno kolo AI (do END_TURN nebo turnoveru) a vrátí nový stav. */
     private function odehrajKolo(GameState $state): GameState
     {
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $ai = new LearningAICoach();
         $resolver = new ActionResolver(new SeededDiceRoller(20261001));
 
@@ -161,7 +162,7 @@ final class CagePlaybookTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $decision = (new LearningAICoach())->decideAction($state, new RulesEngine());
+        $decision = (new LearningAICoach())->decideAction($state, PravidlaHry::nove());
 
         // P100: dřív `if (MOVE nosiče) assert … else addToAssertionCount` -- při jakémkoli
         // jiném rozhodnutí (i konec tahu, i TD) test prošel a nic neověřil.

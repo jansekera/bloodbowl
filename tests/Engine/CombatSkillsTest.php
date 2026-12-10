@@ -676,7 +676,7 @@ final class CombatSkillsTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rulesEngine = new \App\Engine\RulesEngine();
+        $rulesEngine = PravidlaHry::nove();
         $targets = $rulesEngine->getValidMoveTargets($state, 1);
         // Should still be able to move (dodge required)
         self::assertNotEmpty($targets);

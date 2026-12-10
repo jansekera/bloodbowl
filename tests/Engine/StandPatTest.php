@@ -113,7 +113,7 @@ final class StandPatTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $offered = fn(\App\DTO\GameState $s) => array_values(array_filter(
             $rules->getAvailableActions($s),
             fn(array $a) => $a['type'] === ActionType::STAND_PAT->value,
@@ -157,7 +157,7 @@ final class StandPatTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $types = array_column((new RulesEngine())->getAvailableActions($state), 'type');
+        $types = array_column((PravidlaHry::nove())->getAvailableActions($state), 'type');
 
         self::assertContains(
             ActionType::BALL_AND_CHAIN->value,
@@ -188,7 +188,7 @@ final class StandPatTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 10, 5, id: 2)
             ->build();
-        $engine = new \App\Engine\RulesEngine();
+        $engine = PravidlaHry::nove();
 
         self::assertSame([], $engine->validate($state, ActionType::STAND_PAT, ['playerId' => 1]));
         self::assertNotSame(
@@ -206,7 +206,7 @@ final class StandPatTest extends TestCase
             ->addPronePlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 10, 5, id: 2)
             ->build();
-        $engine = new \App\Engine\RulesEngine();
+        $engine = PravidlaHry::nove();
 
         $nabidnuto = array_filter(
             $engine->getAvailableActions($state),

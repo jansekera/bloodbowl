@@ -380,7 +380,7 @@ final class SetupTest extends TestCase
         }
         $builder->addOffPitchPlayer(TeamSide::HOME, id: 12);
 
-        $errors = (new RulesEngine())->validate($builder->build(), ActionType::SETUP_PLAYER, [
+        $errors = (PravidlaHry::nove())->validate($builder->build(), ActionType::SETUP_PLAYER, [
             'playerId' => 12, 'x' => 8, 'y' => 7,
         ]);
 
@@ -399,7 +399,7 @@ final class SetupTest extends TestCase
         }
         $builder->addOffPitchPlayer(TeamSide::HOME, id: 11);
 
-        $errors = (new RulesEngine())->validate($builder->build(), ActionType::SETUP_PLAYER, [
+        $errors = (PravidlaHry::nove())->validate($builder->build(), ActionType::SETUP_PLAYER, [
             'playerId' => 11, 'x' => 8, 'y' => 7,
         ]);
 
@@ -418,7 +418,7 @@ final class SetupTest extends TestCase
             $builder->addPlayer(TeamSide::HOME, 6, $i + 3, id: $i + 4);
         }
 
-        $errors = (new RulesEngine())->validate($builder->build(), ActionType::END_SETUP, []);
+        $errors = (PravidlaHry::nove())->validate($builder->build(), ActionType::END_SETUP, []);
 
         self::assertStringContainsString('more than 11 players', implode(' | ', $errors));
     }
@@ -441,7 +441,7 @@ final class SetupTest extends TestCase
             $builder->addPlayer(TeamSide::HOME, 6, $i + 3, id: $i + 4);
         }
 
-        $errors = (new RulesEngine())->validate($builder->build(), ActionType::END_SETUP, []);
+        $errors = (PravidlaHry::nove())->validate($builder->build(), ActionType::END_SETUP, []);
 
         self::assertSame([], $errors, 'Deviticlenny tym musi rozestaveni ukoncit: ' . implode(' | ', $errors));
     }
@@ -460,7 +460,7 @@ final class SetupTest extends TestCase
         $state = $builder->build();
         $state = $state->withPlayer($state->requirePlayer(1)->withOutNextSetup(true));
 
-        $errors = (new RulesEngine())->validate($state, ActionType::SETUP_PLAYER, [
+        $errors = (PravidlaHry::nove())->validate($state, ActionType::SETUP_PLAYER, [
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 
@@ -475,7 +475,7 @@ final class SetupTest extends TestCase
         $builder->withActiveTeam(TeamSide::HOME);
         $builder->addOffPitchPlayer(TeamSide::HOME, id: 1);
 
-        $errors = (new RulesEngine())->validate($builder->build(), ActionType::SETUP_PLAYER, [
+        $errors = (PravidlaHry::nove())->validate($builder->build(), ActionType::SETUP_PLAYER, [
             'playerId' => 1, 'x' => 6, 'y' => 7,
         ]);
 

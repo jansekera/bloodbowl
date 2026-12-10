@@ -202,7 +202,7 @@ final class MultipleBlockTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($state, ActionType::MULTIPLE_BLOCK, [
             'playerId' => 1,
             'targetId' => 2,
@@ -225,7 +225,7 @@ final class MultipleBlockTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         // Missing targetId2
         $errors = $rules->validate($state, ActionType::MULTIPLE_BLOCK, [
@@ -301,7 +301,7 @@ final class MultipleBlockTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $actions = $rules->getAvailableActions($state);
         $actionTypes = array_map(fn($a) => $a['type'], $actions);
 
@@ -347,7 +347,7 @@ final class MultipleBlockTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($state, ActionType::MULTIPLE_BLOCK, [
             'playerId' => 1,
             'targetId' => 2,

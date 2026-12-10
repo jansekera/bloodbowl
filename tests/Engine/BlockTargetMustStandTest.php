@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +22,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 6, 5, id: 2)
             ->build();
 
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testBlitzOnProneTargetIsInvalid(): void
@@ -33,7 +32,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->addPronePlayer(TeamSide::AWAY, 7, 5, id: 2)
             ->build();
 
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 
     /** Pozitivni kontrola: stojici cil projde, jinak by testy vyse merily neco jineho. */
@@ -43,7 +42,7 @@ final class BlockTargetMustStandTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 5, id: 2)
             ->build();
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertSame([], $rules->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
         self::assertSame([], $rules->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));

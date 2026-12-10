@@ -34,7 +34,7 @@ final class DalsiAkceCileTest extends TestCase
 
     private static function nabizePohyb(GameState $s, int $id): bool
     {
-        return array_any((new RulesEngine())->getAvailableActions($s), static fn(array $a): bool => $a['type'] === ActionType::MOVE->value && ($a['playerId'] ?? null) === $id);
+        return array_any((PravidlaHry::nove())->getAvailableActions($s), static fn(array $a): bool => $a['type'] === ActionType::MOVE->value && ($a['playerId'] ?? null) === $id);
     }
 
     /** Pohyb se nabídne, jen když je vedle volné pole na hřišti; ležící může vždy aspoň vstát (ř. 670-672). */
@@ -69,7 +69,7 @@ final class DalsiAkceCileTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $s = $s->withPlayer($s->requirePlayer(3)->withState(\App\Enum\PlayerState::STUNNED));
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([2, 3], self::id($pravidla->getFoulTargets($s, $s->requirePlayer(1))), 'stojící 4 a vzdálený 5 ne');
         $jednal = $s->requirePlayer(1)->withHasActed(true)->withHasMoved(true);
@@ -86,7 +86,7 @@ final class DalsiAkceCileTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 9, 9, id: 5)
             ->withBallOffPitch()
             ->build();
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([2, 3], self::id($pravidla->getHypnoticGazeTargets($s, $s->requirePlayer(1))), 'ležící 4 a vzdálený 5 ne');
         $jednal = $s->requirePlayer(1)->withHasActed(true)->withHasMoved(true);
@@ -102,7 +102,7 @@ final class DalsiAkceCileTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 5, id: 2)
             ->withBallOffPitch()
             ->build();
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame(['Target position (targetX, targetY) is required'], $pravidla->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetX' => 8]));
         self::assertSame(['Target position (targetX, targetY) is required'], $pravidla->validate($s, ActionType::BOMB_THROW, ['playerId' => 1, 'targetY' => 5]));
@@ -117,7 +117,7 @@ final class DalsiAkceCileTest extends TestCase
             ->withBallOffPitch()
             ->build()
             ->withPendingGrab(new PendingGrabDTO('block', 1, 2, [new Position(7, 4)]));
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame(['use must be a boolean'], $pravidla->validate($s, ActionType::RESOLVE_GRAB, []));
         self::assertSame([], $pravidla->validate($s, ActionType::RESOLVE_GRAB, ['use' => false]));
@@ -138,7 +138,7 @@ final class DalsiAkceCileTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 9, 9, id: 4)
             ->withBallOffPitch()
             ->build();
-        $pravidla = new RulesEngine();
+        $pravidla = PravidlaHry::nove();
 
         self::assertSame([], $pravidla->validate($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]));
         self::assertSame(['Target must be adjacent to block'], $pravidla->validate($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 4, 'targetId2' => 3]));

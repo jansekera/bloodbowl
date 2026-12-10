@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\AI;
 
 use App\AI\LearningAICoach;
+use App\Tests\Engine\PravidlaHry;
 use App\ValueObject\Raw;
-use App\Engine\RulesEngine;
 use App\Enum\{PlayerState, TeamSide};
 use App\Tests\Engine\GameStateBuilder;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +29,7 @@ final class P241DoubleGfiTest extends TestCase
         $state = $state->withPlayer($state->requirePlayer(1)->withMovementRemaining(0));
         $state = $state->withPlayer($state->requirePlayer(12)->withState($stav));
         $build = new \ReflectionMethod(LearningAICoach::class, 'buildMoveAction');
-        $r = $build->invoke(new LearningAICoach(null, 0.0), $state, new RulesEngine(), 1, TeamSide::HOME);
+        $r = $build->invoke(new LearningAICoach(null, 0.0), $state, PravidlaHry::nove(), 1, TeamSide::HOME);
 
         if ($r === null) {
             return null;

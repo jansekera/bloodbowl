@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -41,7 +40,7 @@ final class BlitzFromProneTest extends TestCase
     private function offered(GameState $s, int $playerId): array
     {
         return array_values(array_map(fn($a) => $a['type'], array_filter(
-            (new RulesEngine())->getAvailableActions($s),
+            (PravidlaHry::nove())->getAvailableActions($s),
             fn($a) => ($a['playerId'] ?? null) === $playerId,
         )));
     }
@@ -49,7 +48,7 @@ final class BlitzFromProneTest extends TestCase
     public function testAProneBlitzerStandsUpForThreeSquaresAndThenBlocks(): void
     {
         $s = $this->state(6);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'ř. 676: blitz z lehu je legální');
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'ř. 676: blitz z lehu je legální');
 
         // rána 3 = PUSHED
         $r = (new ActionResolver(new FixedDiceRoller([3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
@@ -64,7 +63,7 @@ final class BlitzFromProneTest extends TestCase
     public function testJumpUpStandsUpForFreeInABlitz(): void
     {
         $s = $this->state(6, skills: [SkillName::JumpUp]);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
 
         // Jen kostka rány: hod AG +2 (Jump Up u Block Action, ř. 8199-8203) se v blitzu NEHÁZÍ.
         $dice = new FixedDiceRoller([3]);
@@ -79,7 +78,7 @@ final class BlitzFromProneTest extends TestCase
     public function testUnderThreeMaTheBlitzerRollsFourPlusThenPaysTheBlockWithAGfi(): void
     {
         $s = $this->state(6, movement: 2);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
 
         // vstání 4 · GFI na ránu 6 · rána 3 = PUSHED
         $r = (new ActionResolver(new FixedDiceRoller([4, 6, 3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
@@ -113,8 +112,8 @@ final class BlitzFromProneTest extends TestCase
 
         self::assertContains(ActionType::BLITZ->value, $nabidka, 'ř. 676: blitz z lehu');
         self::assertNotContains(ActionType::BLOCK->value, $nabidka, 'ř. 674-676: Block z lehu ne');
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
-        self::assertCount(1, (new RulesEngine())->getBlitzTargets($s, $s->requirePlayer(1)));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]));
+        self::assertCount(1, (PravidlaHry::nove())->getBlitzTargets($s, $s->requirePlayer(1)));
     }
 
     public function testAStunnedPlayerStillCannotBlitz(): void
@@ -123,7 +122,7 @@ final class BlitzFromProneTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(1)->withState(PlayerState::STUNNED));
 
         self::assertNotContains(ActionType::BLITZ->value, $this->offered($s, 1));
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
     }
 
     public function testStandingUpShortensTheReachOfTheBlitz(): void
@@ -132,7 +131,7 @@ final class BlitzFromProneTest extends TestCase
         //   3 pole + 2 GFI = 5, z toho 1 na ránu ⇒ dojde nejvýš 4 pole -- na sousední pole nedosáhne.
         $lezi = $this->state(11);
         $stoji = $lezi->withPlayer($lezi->requirePlayer(1)->withState(PlayerState::STANDING));
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
 
         self::assertNotNull($rules->blitzLandingSquares($stoji, 1, [$stoji->requirePlayer(2)])[2], 'fixtura: stojící dosáhne');
         self::assertNull($rules->blitzLandingSquares($lezi, 1, [$lezi->requirePlayer(2)])[2], 'vstání se do dosahu nepočítalo');
@@ -148,8 +147,8 @@ final class BlitzFromProneTest extends TestCase
     {
         // Soupeř na (10,7): po vstání 3 pole + 1 GFI na (9,7), rána za 2. GFI.
         $s = $this->state(10);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
-        self::assertNotNull((new RulesEngine())->blitzLandingSquares($s, 1, [$s->requirePlayer(2)])[2]);
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]));
+        self::assertNotNull((PravidlaHry::nove())->blitzLandingSquares($s, 1, [$s->requirePlayer(2)])[2]);
 
         // GFI 6 · GFI na ránu 6 · rána 3 = PUSHED
         $r = (new ActionResolver(new FixedDiceRoller([6, 6, 3])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
@@ -171,7 +170,7 @@ final class BlitzFromProneTest extends TestCase
         $s = $s->withPlayer($s->requirePlayer(1)->withState(PlayerState::PRONE));
         $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls(0));
 
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 3]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 3]));
         // úhyb 1 = pád · brnění 1+1
         $r = (new ActionResolver(new FixedDiceRoller([1, 1, 1, 1, 1])))->resolve($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 3]);
 
@@ -182,7 +181,7 @@ final class BlitzFromProneTest extends TestCase
     public function testAProneBlitzCanBeDeclaredWithoutATargetAndTheMoveStandsUp(): void
     {
         $s = $this->state(20);
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         self::assertSame([], $rules->validate($s, ActionType::BLITZ, ['playerId' => 1]));
 
         $s = (new ActionResolver(new FixedDiceRoller([])))->resolve($s, ActionType::BLITZ, ['playerId' => 1])->getNewState();
@@ -199,7 +198,7 @@ final class BlitzFromProneTest extends TestCase
         // Ř. 692-694: „if he stands up successfully, he may not move further squares unless he Goes For It“.
         //   Týž rozpočet po vstání slouží MOVE i blitzu (`Pathfinder`); dřív ležící pod 3 MA směl jen vstát na místě.
         $s = $this->state(20, movement: 2);
-        self::assertSame([], (new RulesEngine())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7]));
+        self::assertSame([], (PravidlaHry::nove())->validate($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7]));
 
         // vstání 4 · GFI 6
         $r = (new ActionResolver(new FixedDiceRoller([4, 6])))->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 6, 'y' => 7]);
@@ -237,7 +236,7 @@ final class BlitzFromProneTest extends TestCase
         $s = (new ActionResolver(new FixedDiceRoller([1, 4])))->resolve($s, ActionType::BLITZ, ['playerId' => 1])->getNewState();
 
         self::assertSame(PlayerState::STANDING, $s->requirePlayer(1)->getState(), 'ř. 8584: vstát smí');
-        self::assertNotSame([], (new RulesEngine())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'ř. 8583: rána ne');
+        self::assertNotSame([], (PravidlaHry::nove())->validate($s, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]), 'ř. 8583: rána ne');
     }
 
     public function testADeclaredProneBlitzerIsStillOfferedTheBlitzBlow(): void

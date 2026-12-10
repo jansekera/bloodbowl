@@ -6,7 +6,6 @@ namespace App\Tests\Engine;
 
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\TeamSide;
@@ -74,7 +73,7 @@ final class StandUpTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $targets = $rules->getValidMoveTargets($state, 1);
 
         // Current position should be in targets (stand in place)
@@ -168,7 +167,7 @@ final class StandUpTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $actions = $rules->getAvailableActions($state);
 
         // MOVE should be available for prone player
@@ -187,7 +186,7 @@ final class StandUpTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $targets = $rules->getValidMoveTargets($state, 1);
 
         self::assertEquals([5, 7], [$targets[0]['x'], $targets[0]['y']], 'vstát na místě');
@@ -249,7 +248,7 @@ final class StandUpTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $errors = $rules->validate($state, ActionType::MOVE, [
             'playerId' => 1, 'x' => 5, 'y' => 7,
         ]);
@@ -292,7 +291,7 @@ final class StandUpTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
             ->build();
 
-        $rules = new RulesEngine();
+        $rules = PravidlaHry::nove();
         $actions = $rules->getAvailableActions($state);
 
         // No BLOCK action for prone player

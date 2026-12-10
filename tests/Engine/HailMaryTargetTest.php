@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
@@ -38,7 +37,7 @@ final class HailMaryTargetTest extends TestCase
      */
     private function chyby(ActionType $akce, array $skilly, Weather $pocasi = Weather::NICE): array
     {
-        return (new RulesEngine())->validate($this->stav($skilly, $pocasi), $akce, [
+        return (PravidlaHry::nove())->validate($this->stav($skilly, $pocasi), $akce, [
             'playerId' => 1, 'targetX' => 23, 'targetY' => 7,
         ]);
     }
@@ -77,7 +76,7 @@ final class HailMaryTargetTest extends TestCase
     public function testCileProClovekaObsahujiHailMary(): void
     {
         $s = $this->stav([SkillName::HailMaryPass]);
-        $cile = (new RulesEngine())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true);
+        $cile = (PravidlaHry::nove())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true);
         $cil = array_values(array_filter($cile, fn($t) => $t['x'] === 23 && $t['y'] === 7));
         self::assertSame('hail_mary', $cil[0]['range'] ?? null);
     }
@@ -86,7 +85,7 @@ final class HailMaryTargetTest extends TestCase
     public function testCileProAiBezHailMary(): void
     {
         $s = $this->stav([SkillName::HailMaryPass]);
-        $dosahy = array_unique(array_column((new RulesEngine())->getPassTargets($s, $s->requirePlayer(1)), 'range'));
+        $dosahy = array_unique(array_column((PravidlaHry::nove())->getPassTargets($s, $s->requirePlayer(1)), 'range'));
         self::assertNotContains('hail_mary', $dosahy);
         self::assertCount(4, $dosahy);   // pozitivní kontrola: pravítko je celé
     }
@@ -94,7 +93,7 @@ final class HailMaryTargetTest extends TestCase
     public function testVeVaniciCileBezHailMary(): void
     {
         $s = $this->stav([SkillName::HailMaryPass], Weather::BLIZZARD);
-        $dosahy = array_unique(array_column((new RulesEngine())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true), 'range'));
+        $dosahy = array_unique(array_column((PravidlaHry::nove())->getPassTargets($s, $s->requirePlayer(1), sHailMary: true), 'range'));
         sort($dosahy);
         self::assertSame(['quick_pass', 'short_pass'], $dosahy);
     }

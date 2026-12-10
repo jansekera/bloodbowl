@@ -16,7 +16,7 @@ final class RulesEngineTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->rules = new RulesEngine();
+        $this->rules = PravidlaHry::nove();
     }
 
     public function testValidateMoveDuringPlayPhase(): void

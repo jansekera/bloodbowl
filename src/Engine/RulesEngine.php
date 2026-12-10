@@ -29,16 +29,13 @@ final class RulesEngine
      */
     public const int MAX_PLAYERS_ON_PITCH = 11;
 
-    private readonly TacklezoneCalculator $tzCalc;
-    private readonly Pathfinder $pathfinder;
-
+    /**
+     * Závislost (`Pathfinder`) předává vždy volající (kontejner `ServiceProvider`, testy `PravidlaHry::nove`). P339 (uživatel 10. 12.:
+     * „ať je nutí vždy předat“) — dřív výchozí `?? new …` (mutanti s prohozeným pořadím nešli odlišit) a nepoužitý `TacklezoneCalculator`.
+     */
     public function __construct(
-        ?TacklezoneCalculator $tzCalc = null,
-        ?Pathfinder $pathfinder = null,
-    ) {
-        $this->tzCalc = $tzCalc ?? new TacklezoneCalculator();
-        $this->pathfinder = $pathfinder ?? new Pathfinder($this->tzCalc);
-    }
+        private readonly Pathfinder $pathfinder,
+    ) {}
 
     /**
      * Čeká otázka kouči s odpovědí ano/ne (`use`) uprostřed akce (Diving Catch, Juggernaut, Wrestle, Piling On): smí

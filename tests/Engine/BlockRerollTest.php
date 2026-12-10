@@ -211,7 +211,7 @@ final class BlockRerollTest extends TestCase
         $stateWithPending = $result->getNewState();
 
         // Try to move another player — should be blocked by validation
-        $rulesEngine = new \App\Engine\RulesEngine();
+        $rulesEngine = PravidlaHry::nove();
         $errors = $rulesEngine->validate($stateWithPending, ActionType::MOVE, ['playerId' => 3, 'x' => 3, 'y' => 4]);
         self::assertContains('Must resolve pending block first', $errors);
     }
@@ -230,7 +230,7 @@ final class BlockRerollTest extends TestCase
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
         $stateWithPending = $result->getNewState();
 
-        $rulesEngine = new \App\Engine\RulesEngine();
+        $rulesEngine = PravidlaHry::nove();
         $actions = $rulesEngine->getAvailableActions($stateWithPending);
         $actionTypes = array_map(fn($a) => $a['type'], $actions);
 

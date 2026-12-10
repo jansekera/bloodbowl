@@ -27,7 +27,7 @@ final class CilePohybuSanceTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 8, 7, id: 4)
             ->withBallOffPitch()
             ->build();
-        $cile = (new RulesEngine())->getValidMoveTargets($s, 1);
+        $cile = (PravidlaHry::nove())->getValidMoveTargets($s, 1);
 
         $dvaUhyby = 0;
         foreach ($cile as $c) {
@@ -68,7 +68,7 @@ final class CilePohybuSanceTest extends TestCase
         foreach (array_slice([[4, 7], [5, 6]], 0, $pomocniku) as $i => [$x, $y]) {
             $b = $b->addPlayer(TeamSide::HOME, $x, $y, id: 2 + $i);
         }
-        $cile = (new RulesEngine())->getValidMoveTargets($b->withBallOffPitch()->build(), 1);
+        $cile = (PravidlaHry::nove())->getValidMoveTargets($b->withBallOffPitch()->build(), 1);
         $naMiste = array_values(array_filter($cile, static fn(array $c): bool => $c['x'] === 5 && $c['y'] === 7));
 
         self::assertCount(1, $naMiste);

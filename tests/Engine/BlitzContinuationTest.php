@@ -7,7 +7,6 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -44,7 +43,7 @@ final class BlitzContinuationTest extends TestCase
     private function movesOf(GameState $state, int $playerId): array
     {
         return array_values(array_filter(
-            (new RulesEngine())->getAvailableActions($state),
+            (PravidlaHry::nove())->getAvailableActions($state),
             fn($a) => $a['type'] === ActionType::MOVE->value && ($a['playerId'] ?? null) === $playerId,
         ));
     }
