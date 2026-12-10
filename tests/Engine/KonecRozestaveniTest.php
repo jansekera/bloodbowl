@@ -90,6 +90,20 @@ final class KonecRozestaveniTest extends TestCase
         self::assertSame([], $this->konec($s));
     }
 
+    /** Zkolabovaný hráč první v soupisce: počítání pokračuje dalšími (rezerva za ním se počítá). */
+    public function testZkolabovanyPrvniNezastaviPocitaniDalsich(): void
+    {
+        $b = (new GameStateBuilder())->withPhase(GamePhase::SETUP)->withActiveTeam(TeamSide::HOME)
+            ->addOffPitchPlayer(TeamSide::HOME, id: 1);
+        foreach (self::pole(TeamSide::HOME, 10, 3) as $i => [$x, $y]) {
+            $b = $b->addPlayer(TeamSide::HOME, $x, $y, id: 10 + $i);
+        }
+        $s = $b->addOffPitchPlayer(TeamSide::HOME, id: 30)->build();
+        $s = $s->withPlayer($s->requirePlayer(1)->withOutNextSetup(true));
+
+        self::assertSame(['Need at least 11 players on the pitch (have 10)'], $this->konec($s));
+    }
+
     public function testViceNezJedenact(): void
     {
         self::assertSame(
