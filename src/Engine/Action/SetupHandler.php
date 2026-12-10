@@ -161,6 +161,13 @@ final class SetupHandler implements ActionHandlerInterface
         $kickingTeam = $state->getKickingTeam() ?? TeamSide::AWAY;
         $receivingTeam = $kickingTeam->opponent();
 
+        // P353 (10. 12. 2026): výkopem začíná kolo přijímajícího — posune si ukazatel (ř. 406-409) a vynuluje příznaky
+        //   kola (blitz, přihrávka … z jeho kola před touchdownem). Před tabulkou výkopu: Riot čte ukazatel už
+        //   s tímto kolem. Dřív se po výkopu nepřičítalo nic (a kopající proto odehrál o kolo méně). Jako C++
+        //   `kickoff_handler.cpp` (recvTeam.turnNumber++, resetForNewTurn).
+        $state = $state->withTeamState($receivingTeam, $state->getTeamState($receivingTeam)->resetForNewTurn())
+            ->resetPlayersForNewTurn($receivingTeam);
+
         // ⭐ PHP31: cil kopu se uz vybira, ne bere natvrdo -- viz `chooseKickTarget`.
         $kickTarget = $this->kickoffResolver->chooseKickTarget($state, $receivingTeam);
         $kickoffResult = $this->kickoffResolver->resolveKickoff($state, $kickTarget);

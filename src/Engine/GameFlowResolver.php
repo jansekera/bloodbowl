@@ -249,9 +249,9 @@ final class GameFlowResolver
                 ->withActiveTeam($firstHalfKicker); // first half kicker now receives = sets up first
         }
 
-        // Reset turn counters for both teams
-        $homeTeam = $state->getHomeTeam()->withTurnNumber(1);
-        $awayTeam = $state->getAwayTeam()->withTurnNumber(1);
+        // Reset turn counters for both teams — P353: 0 začatých kol (dřív 1 ⇒ kopající jen 7 kol, ř. 1034)
+        $homeTeam = $state->getHomeTeam()->withTurnNumber(0);
+        $awayTeam = $state->getAwayTeam()->withTurnNumber(0);
         $state = $state->withHomeTeam($homeTeam)->withAwayTeam($awayTeam);
 
         // ⭐ DOPLNENO 16.09.2026: tymove prehozy se o polocase vraci na vychozi pocet

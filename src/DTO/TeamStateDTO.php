@@ -52,7 +52,10 @@ final class TeamStateDTO
             score: 0,
             rerolls: $rerolls,
             rerollUsedThisTurn: false,
-            turnNumber: 1,
+            // P353 (10. 12. 2026): počet kol, která tým v poločase ZAČAL (ukazatel kol, ř. 406-409) — na začátku 0;
+            //   přijímající dostane +1 při výkopu, každý další tah na začátku kola (`resetForNewTurn`). Dřív 1 ⇒ kopající
+            //   tým odehrál v poločase jen 7 kol (ř. 1034: „both coaches have had eight turns each“). Jako C++.
+            turnNumber: 0,
             blitzUsedThisTurn: false,
             passUsedThisTurn: false,
             handOffUsedThisTurn: false,
