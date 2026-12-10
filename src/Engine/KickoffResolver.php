@@ -30,7 +30,10 @@ final class KickoffResolver
      */
     public function resolveKickoff(GameState $state, Position $kickTarget): array
     {
-        $receivingTeam = $state->getKickingTeam()?->opponent() ?? TeamSide::HOME;
+        // kopající stranu určí hod mincí / předchozí drive; bez ní výkop není (P339: dřív `?? HOME` / `?? AWAY`, které
+        //   nikdy nenastaly)
+        $kickingTeamSide = $state->getKickingTeam() ?? throw new \LogicException('Kick-off without a kicking team');
+        $receivingTeam = $kickingTeamSide->opponent();
 
         // Scatter the ball from kick target
         $d8 = $this->dice->rollD8();
@@ -38,7 +41,6 @@ final class KickoffResolver
 
         // Kick skill: halve scatter distance (round up)
         $events = [];
-        $kickingTeamSide = $state->getKickingTeam() ?? TeamSide::AWAY;
         // ⛔⛔ OPRAVA 12.09.2026 (PHP32) -- Kick byl spatne DVEMA zpusoby.
         //   `rules_bb2016.txt` r. 8205-8213:
         //   (1) ZAOKROUHLOVANI: "halve the number of squares that the ball
@@ -49,10 +51,12 @@ final class KickoffResolver
         //       when his team kicks off. The player MAY NOT BE SET UP IN
         //       EITHER WIDE ZONE OR ON THE LINE OF SCRIMMAGE." Puvodne stacilo
         //       byt kdekoli na hristi a stat.
-        if ($this->hasKickPlayer($state, $kickingTeamSide) === true) {
+        // OPRAVENO 10. 12. 2026 (P339) -- událost nesla hráče 0 místo kopajícího (záznam neříkal, kdo kopal).
+        $kopac = $this->kopac($state, $kickingTeamSide);
+        if ($kopac !== null) {
             $originalD6 = $d6;
             $d6 = intdiv($d6, 2);
-            $events[] = GameEvent::kickSkill(0, $originalD6, $d6);
+            $events[] = GameEvent::kickSkill($kopac->getId(), $originalD6, $d6);
         }
 
         $landingPos = $this->scatterCalc->scatterWithDistance($kickTarget, $d8, $d6);
@@ -109,8 +113,8 @@ final class KickoffResolver
                 || $uzNekdoSkace,
             naTahu: $receivingTeam,
         );
-        $diverPos = $diver?->getPosition();
-        if ($diver !== null && $diverPos !== null && $this->scatterCalc->isInReceivingHalf($diverPos, $receivingTeam) === false) {
+        // skáče hráč na hřišti (P339: dřív navíc kontrola pozice null, která nastat nemohla)
+        if ($diver !== null && $this->scatterCalc->isInReceivingHalf($diver->requirePosition(), $receivingTeam) === false) {
             $events[] = GameEvent::divingCatch($diver->getId());
             $touchbackResult = $this->resolveTouchback($state, $receivingTeam);
             return ['state' => $touchbackResult['state'], 'events' => array_merge($events, $touchbackResult['events'])];
@@ -624,7 +628,8 @@ final class KickoffResolver
     }
 
 
-    private function hasKickPlayer(GameState $state, TeamSide $side): bool
+    /** Hráč, který smí použít Kick (ř. 8205-8210): stojí na hřišti, ne v křídle ani na lajně; null = nikdo. */
+    private function kopac(GameState $state, TeamSide $side): ?MatchPlayerDTO
     {
         foreach ($state->getPlayersOnPitch($side) as $player) {
             if ($player->hasSkill(SkillName::Kick) === false || $player->getState() !== PlayerState::STANDING) {
@@ -641,9 +646,9 @@ final class KickoffResolver
                 continue;
             }
 
-            return true;
+            return $player;
         }
-        return false;
+        return null;
     }
 
     /**
@@ -697,7 +702,7 @@ final class KickoffResolver
     public function chooseKickTarget(GameState $state, TeamSide $receivingTeam): Position
     {
         $kickingTeam = $receivingTeam->opponent();
-        $rozptyl = $this->hasKickPlayer($state, $kickingTeam) ? 3 : 6;
+        $rozptyl = $this->kopac($state, $kickingTeam) !== null ? 3 : 6;
 
         // Pulka prijimajiciho tymu. HOME brani x 0..12, AWAY x 13..25.
         [$lo, $hi] = $receivingTeam === TeamSide::HOME ? [0, 12] : [13, 25];
