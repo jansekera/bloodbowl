@@ -1140,8 +1140,13 @@ final class RulesEngine
             }
         }
 
-        if ($losCount < 3) {
-            $errors[] = "Need at least 3 players on Line of Scrimmage (have {$losCount})";
+        // OPRAVENO 10. 12. 2026 (P339) -- tady bylo natvrdo 3: tým, kterému po zraněních zbyli méně než 3 hráči,
+        //   rozestavení nikdy neukončil. Ř. 257-259: "If you cannot set up 3 players on the Line of Scrimmage …
+        //   carry on playing by placing as many players on the line of scrimmage as possible." (C++ nevaliduje,
+        //   staví čáru první — `game_simulator.cpp`.)
+        $naCare = min(3, $required);
+        if ($losCount < $naCare) {
+            $errors[] = "Need at least {$naCare} players on Line of Scrimmage (have {$losCount})";
         }
 
         // Check wide zone limits
