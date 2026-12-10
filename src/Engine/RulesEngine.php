@@ -528,54 +528,43 @@ final class RulesEngine
      */
     private function validateMove(GameState $state, array $params): array
     {
-        $errors = [];
-
         if (isset($params['playerId']) === false) {
-            $errors[] = 'playerId is required';
-            return $errors;
+            return ['playerId is required'];
         }
 
         $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
-            $errors[] = "Player {$playerId} not found";
-            return $errors;
+            return ["Player {$playerId} not found"];
         }
 
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
-            $errors[] = 'Can only move players from the active team';
-            return $errors;
+            return ['Can only move players from the active team'];
         }
 
         if ($player->canMove() === false) {
-            $errors[] = 'Player cannot move (already moved or not standing)';
-            return $errors;
+            return ['Player cannot move (already moved or not standing)'];
         }
 
         if (isset($params['x']) === false || isset($params['y']) === false) {
-            $errors[] = 'Target position (x, y) is required';
-            return $errors;
+            return ['Target position (x, y) is required'];
         }
 
         $destination = new Position(Raw::int($params, 'x'), Raw::int($params, 'y'));
         if ($destination->isOnPitch() === false) {
-            $errors[] = 'Target position is off the pitch';
-            return $errors;
+            return ['Target position is off the pitch'];
         }
 
         // PRONE player standing in place: no pathfinding needed
         $isProne = $player->getState() === PlayerState::PRONE;
         $isStandInPlace = $isProne && $player->getPosition() !== null && $player->getPosition()->equals($destination);
 
-        if ($isStandInPlace === false) {
-            $path = $this->pathfinder->findPathTo($state, $player, $destination);
-            if ($path === null) {
-                $errors[] = 'No valid path to target position';
-            }
+        if ($isStandInPlace === false && $this->pathfinder->findPathTo($state, $player, $destination) === null) {
+            return ['No valid path to target position'];
         }
 
-        return $errors;
+        return [];
     }
 
     /**
@@ -584,29 +573,23 @@ final class RulesEngine
      */
     private function validateSetupPlayer(GameState $state, array $params): array
     {
-        $errors = [];
-
         if (isset($params['playerId']) === false) {
-            $errors[] = 'playerId is required';
-            return $errors;
+            return ['playerId is required'];
         }
 
         $playerId = Raw::int($params, 'playerId');
         $player = $state->getPlayer($playerId);
 
         if ($player === null) {
-            $errors[] = "Player {$playerId} not found";
-            return $errors;
+            return ["Player {$playerId} not found"];
         }
 
         if ($player->getTeamSide() !== $state->getActiveTeam()) {
-            $errors[] = 'Can only set up players from the active team';
-            return $errors;
+            return ['Can only set up players from the active team'];
         }
 
         if (isset($params['x']) === false || isset($params['y']) === false) {
-            $errors[] = 'Position (x, y) is required';
-            return $errors;
+            return ['Position (x, y) is required'];
         }
 
         $x = Raw::int($params, 'x');
@@ -614,10 +597,10 @@ final class RulesEngine
         $position = new Position($x, $y);
 
         if ($position->isOnPitch() === false) {
-            $errors[] = 'Position is off the pitch';
-            return $errors;
+            return ['Position is off the pitch'];
         }
 
+        $errors = [];
         $side = $player->getTeamSide();
         if ($side === TeamSide::HOME && $x > 12) {
             $errors[] = 'Home team must set up on left half (x <= 12)';
@@ -659,8 +642,6 @@ final class RulesEngine
      */
     private function validateBlock(GameState $state, array $params): array
     {
-        $errors = [];
-
         if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
@@ -701,18 +682,9 @@ final class RulesEngine
             return ['Can only block a standing player'];
         }
 
-        $playerPos = $player->getPosition();
-        $targetPos = $target->getPosition();
-
-        if ($playerPos === null || $targetPos === null) {
-            return ['Players must be on the pitch'];
-        }
-
-        if ($playerPos->distanceTo($targetPos) !== 1) {
-            $errors[] = 'Target must be adjacent to block';
-        }
-
-        return $errors;
+        // oba na hřišti: útočník smí blokovat (stojí / leží s Jump Up), cíl prošel `isOnPitch` výš (P339: dřív
+        //   kontrola pozic null, která nastat nemohla)
+        return $player->requirePosition()->distanceTo($target->requirePosition()) !== 1 ? ['Target must be adjacent to block'] : [];
     }
 
     /**
@@ -721,8 +693,6 @@ final class RulesEngine
      */
     private function validateBlitz(GameState $state, array $params): array
     {
-        $errors = [];
-
         if (isset($params['playerId']) === false) {
             return ['playerId is required'];
         }
@@ -783,7 +753,7 @@ final class RulesEngine
             return ['Can only block a standing player'];
         }
 
-        return $errors;
+        return [];
     }
 
     /**
