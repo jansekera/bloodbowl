@@ -552,6 +552,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
             return [$state, $this->blockHandler->udalostStandFirm($pusher, $target, $events)];
         }
 
-        return $this->blockHandler->resolvePushback($state, $pusher, $target, $targetPos, $events, grabNeplati: $grabNeplati, grabVolba: $grabVolba);
+        // B&C follow-up nemá ⇒ dav a odraz hned (P339: dřív výchozí hodnota, hlídá BallAndChainGrabTest)
+        return $this->blockHandler->resolvePushback($state, $pusher, $target, $targetPos, $events, odlozitPoFollowUp: false, grabNeplati: $grabNeplati, grabVolba: $grabVolba);
     }
 }

@@ -67,6 +67,28 @@ final class BlockDieObranceKoucTest extends TestCase
         self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState());
     }
 
+    /**
+     * P339 (mutant výchozího `isFrenzy` v `kostkaKouce`): otázka na kostku v Multiple Block nemá příznak Frenzy (dialog
+     * ukazuje „(Frenzy)“) — Multiple Block a Frenzy se vylučují (ř. 8304-8305), i když útočník Frenzy má.
+     */
+    public function testOtazkaVMultipleBlockNeniFrenzy(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 3, skills: [SkillName::MultipleBlock, SkillName::Frenzy], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, strength: 3, id: 2)
+            ->addPlayer(TeamSide::AWAY, 4, 5, strength: 3, id: 3)
+            ->withBallOffPitch()
+            ->withNoRerolls()->build()
+            ->withAiTeam(TeamSide::HOME);
+        $r = $this->resolverTahuAi(new FixedDiceRoller(array_fill(0, 8, 6)))
+            ->resolve($s, ActionType::MULTIPLE_BLOCK, ['playerId' => 1, 'targetId' => 2, 'targetId2' => 3]);
+
+        $q = $r->getNewState()->getPendingBlockDie();
+        self::assertNotNull($q, 'fixtura: obránce (+2 v Multiple Block) vybírá kostku');
+        self::assertFalse($q->isAttackerChooses());
+        self::assertFalse($q->isFrenzy());
+    }
+
     public function testOdpovedKouceRozhodneOKostce(): void
     {
         // 6, 1 = kostky bloku; 1, 1 = brnění sraženého obránce (AV8 drží)
