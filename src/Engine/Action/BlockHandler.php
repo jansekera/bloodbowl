@@ -762,7 +762,9 @@ final class BlockHandler implements ActionHandlerInterface
         if ($state->getPendingBlockChooserSide() === $state->getAiTeam()) {
             $index = $this->autoChooseBlockDie($faces, $pending->isAttackerChooses(), $attacker, $defender, $pending->isBlitz(), $state);
         } else {
-            $faceIndex = Raw::intOr($params, 'faceIndex', -1);
+            // Chybějící index není „první kostka“: Raw::int ho odmítne (dřív výchozí −1). Pravidla ověřují předem
+            //   (`RulesEngine::validateChooseBlockDie`); tady jen pro interní volání (přehrání Grab / Stand Firm).
+            $faceIndex = Raw::int($params, 'faceIndex');
             if ($faceIndex < 0 || $faceIndex >= count($faces)) {
                 throw new \InvalidArgumentException('Invalid face index');
             }
@@ -792,7 +794,8 @@ final class BlockHandler implements ActionHandlerInterface
         $ucinek = $juggernaut ? BlockDiceFace::PUSHED : $chosenFace;   // jak se kostka vyhodnotí
         // P81 krok 3: follow-up je volba -- clovek ji posila spolu s kostkou,
         //   bez parametru rozhodne pravidlo AI (`wantsFollowUp`).
-        $followUpChoice = array_key_exists('followUp', $params) ? (bool) $params['followUp'] : null;
+        // boolean ověřují pravidla (`validateChooseBlockDie`, `validateGrab`); dřív `(bool)` ⇒ řetězec "false" = ano
+        $followUpChoice = array_key_exists('followUp', $params) ? $params['followUp'] === true : null;
 
         // P226: otázka na Stand Firm (přímý obránce i řetěz) přeruší vyhodnocení dřív, než se cokoli
         //   hodí nebo pohne (odtlačení je až do rozhodnutí čisté) -- stav se vrací s čekajícím blokem
