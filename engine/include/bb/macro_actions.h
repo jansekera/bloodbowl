@@ -525,7 +525,8 @@ long takeStandEscapeOfferedInSearch();
 // (pathfinder.cpp), aby cesta a repozice ocenovaly GFI TYMZ vzorcem --
 // dve kopie tehoz pravidla by se rozesly (viz `endBlockActivation`, M1/N10).
 // Domena `gfiSquares` je [0,2]; volajici si vstup clampuje.
-double gfiSequenceFailProb(int gfiSquares, bool rerollAvailable, bool blizzard);
+// Cíl jednoho hodu z `gfiTarget` (P339, 10.12.2026 -- dřív vlastní `blizzard ? 2/6 : 1/6`).
+double gfiSequenceFailProb(int gfiSquares, bool rerollAvailable, Weather weather);
 // P159 (17.10.2026): pravděpodobnost turnoveru akce spočítaná z hodů (úhyby + GFI + kostky bloku
 // dohromady; zvednutí míče se nepočítá). −1 = akce, které se odklad netýká.
 double macroDirectRisk(const GameState& state, const Macro& m);

@@ -532,3 +532,11 @@ TEST(Helpers, AgilityRollTargetTableAndNaturalOneAndSix) {
     EXPECT_EQ(agilityRollTarget(1, 0), 6);    // 7 − 1 = 6: přesně na hranici
     EXPECT_EQ(agilityRollTarget(1, -1), 6);   // 7 by nešlo hodit: přirozená 6 vždy uspěje
 }
+
+// P339 (10.12.2026): cíl GFI na jednom místě — „On a roll of 1 the player trips up“ (ř. 1701-1703), za sněhové
+//   bouře „Knocked Down on a roll of 1-2“ (ř. 1489-1491).
+TEST(Helpers, GfiTargetTwoPlusBlizzardThreePlus) {
+    EXPECT_EQ(gfiTarget(Weather::NICE), 2);
+    EXPECT_EQ(gfiTarget(Weather::POURING_RAIN), 2);
+    EXPECT_EQ(gfiTarget(Weather::BLIZZARD), 3);
+}

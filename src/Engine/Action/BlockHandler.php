@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine\Action;
 
 use App\Engine\AgilityRoll;
+use App\Engine\GfiRoll;
 use App\Enum\RollType;
 use App\ValueObject\Raw;
 use App\DTO\ActionResult;
@@ -540,39 +541,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
 
         $id = $attacker->getId();
-        $side = $attacker->getTeamSide();
-        $threshold = $state->getWeather() === \App\Enum\Weather::BLIZZARD ? 3 : 2;
-        $roll = $this->dice->rollD6();
-        $ok = $roll >= $threshold;
-        $events[] = GameEvent::gfiAttempt($id, $roll, $ok);
-
-        if ($ok === false && $attacker->hasSkill(SkillName::SureFeet) && $attacker->isSureFeetUsedThisTurn() === false) {
-            $attacker = $attacker->withSureFeetUsedThisTurn(true);
-            $roll = $this->dice->rollD6();
-            $ok = $roll >= $threshold;
-            $events[] = GameEvent::rerollUsed($id, 'Sure Feet');
-            $events[] = GameEvent::gfiAttempt($id, $roll, $ok);
-        } elseif ($ok === false) {
-            // P294 /simplify (dávka 3): Pro → týmový přehoz (Loner) společným krokem; kouč-člověk otázkou jako u GFI
-            //   pohybu. OPRAVENO 17.11.2026 — dřív vlastní kopie žebříčku (ProCheck s týmovým přehozem, Loner ručně),
-            //   přehazovala i za člověka (ř. 929-931: přehoz je volba kouče). Po Sure Feet nic (ř. 926).
-            $res = ThrowReroll::prehoditNaCil(
-                $this->dice,
-                $state,
-                $attacker,
-                true,
-                $events,
-                $this->coach,
-                RollType::GFI,
-                $roll,
-                $threshold,
-                $attacker->getPosition(),
-                static fn(int $r, bool $o): GameEvent => GameEvent::gfiAttempt($id, $r, $o),
-            );
-            $state = $res['state'];
-            $attacker = $res['thrower'];
-            $ok = $res['ok'];
-        }
+        $ok = GfiRoll::hodit($this->dice, $this->coach, $state, $attacker, RollType::GFI, $attacker->requirePosition(), $events);
 
         if ($ok === true) {
             return ['state' => $state->withPlayer($attacker), 'outcome' => 'paid'];

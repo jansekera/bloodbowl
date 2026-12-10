@@ -188,7 +188,6 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
     constexpr int kScale = 100;     // 1 pole = 100 jednotek klice
     const int freeSteps = movementAfterStandUp(player);   // bez GFI
     const bool rerollAvailable = false;   // viz odduvodneni u puvodni funkce
-    const bool blizzard = (state.weather == Weather::BLIZZARD);
     const bool hasDodge = player.hasSkill(SkillName::Dodge);
     // P94 (25.11.2026, nalezeno testem P157: hráč s Break Tackle si naplánoval dva úhyby po 2+, po prvním BT
     //   došel a strop ho zastavil v zóně): u hráče s Break Tackle znamená vrstva 1 „po prvním úhybu“ — Síla
@@ -292,8 +291,8 @@ void riskWeightedDijkstra(const GameState& state, const Player& player,
             const int gfiAfter  = std::clamp(nStep      - freeSteps, 0, gfiCap);
             if (gfiAfter > gfiBefore) {
                 const double dFail =
-                    gfiSequenceFailProb(gfiAfter,  rerollAvailable, blizzard) -
-                    gfiSequenceFailProb(gfiBefore, rerollAvailable, blizzard);
+                    gfiSequenceFailProb(gfiAfter,  rerollAvailable, state.weather) -
+                    gfiSequenceFailProb(gfiBefore, rerollAvailable, state.weather);
                 risk += static_cast<int>(std::lround(dFail * kRiskMultiplier * kScale));
             }
             const int nIdx = nLayer * GRID_SIZE + nSq;
@@ -735,7 +734,7 @@ struct DodgeRolls {
 //   SELHÁNÍ, ne podmíněným úspěchem: u 2 GFI 71,8 % místo 69,4 %, chyba ve prospěch toho, kdo jde.
 double gfiSuccess(const GameState& state, const Player& player, int steps) {
     const int gfi = std::clamp(steps - movementAfterStandUp(player), 0, maxGfiSquares(player));
-    return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather == Weather::BLIZZARD);
+    return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather);
 }
 } // namespace
 
