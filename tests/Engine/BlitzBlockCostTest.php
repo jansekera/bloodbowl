@@ -40,6 +40,24 @@ final class BlitzBlockCostTest extends TestCase
         );
     }
 
+    /** P339 (10. 12. 2026, mutant `$remaining >= 0` → `> 0`): poslední pole pohybu ránu zaplatí, GFI se nehází. */
+    public function testTheLastSquareOfMovementPaysTheBlockWithoutAGfi(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->withBallOffPitch()
+            ->build();
+        $state = $state->withPlayer($state->requirePlayer(1)->withMovementRemaining(1));
+
+        $result = (new ActionResolver(new FixedDiceRoller([3, 3])))->resolve($state, ActionType::BLITZ, ['playerId' => 1, 'targetId' => 2]);
+
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+        self::assertNotContains('gfi', $types, 'za poslední pole pohybu se GFI nehází');
+        self::assertContains('block', $types);
+        self::assertSame(0, $result->getNewState()->requirePlayer(1)->getMovementRemaining());
+    }
+
     public function testWithNoMovementLeftTheBlockNeedsAGfiAndAFailFallsBeforeIt(): void
     {
         $state = (new GameStateBuilder())

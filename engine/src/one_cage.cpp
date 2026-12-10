@@ -46,7 +46,7 @@ bool wallBlitzGfiOk(const GameState& state, const Player& p, int steps) {
     // jedno GFI s přehozem i ve vánici (11 %; uživatel 30.10.: „povolil bych jedno GFI v blizzardu s RR — je to
     //   zásadní pro celý tah“; vánice ř. 1489-1492: GFI padá na 1–2)
     if (gfi == 1) return true;
-    return gfiSequenceFailProb(gfi, true, state.weather == Weather::BLIZZARD) <= kWallBlitzGfiMaxFail;
+    return gfiSequenceFailProb(gfi, true, state.weather) <= kWallBlitzGfiMaxFail;
 }
 
 // Doběh blitzu těsně před ranou (review 30.10. nálezy 1 a 6): přehoz mohl mezi plánem a ranou padnout, nebo blitz bez

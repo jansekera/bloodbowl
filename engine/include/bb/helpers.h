@@ -53,6 +53,8 @@ Position pickApproachStep(const GameState& state, const Player& mover,
 
 // Cíl hodu na AG: 7 − AG − modifikátor hodu (+ pomáhá), ořez 2..6 (ř. 445-449). Jediné místo pravidla.
 int agilityRollTarget(int agility, int modifier);
+// Cíl hodu GFI: 2+, za sněhové bouře 3+ (ř. 1701-1703, 1489-1491). PHP `GfiRoll::cil`.
+int gfiTarget(Weather weather);
 
 // Agility roll targets (clamped to 2-6)
 int calculateDodgeTarget(const GameState& state, const Player& player,

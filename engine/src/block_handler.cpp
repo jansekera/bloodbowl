@@ -1193,8 +1193,7 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
         }
         att.movementRemaining--;
         if (att.movementRemaining < 0) {
-            int gfiTarget = (state.weather == Weather::BLIZZARD) ? 3 : 2;
-            bool gfiOk = attemptRollLogged(state, att.id, dice, gfiTarget, SkillName::SureFeet, false, true,
+            bool gfiOk = attemptRollLogged(state, att.id, dice, gfiTarget(state.weather), SkillName::SureFeet, false, true,
                                            events, GameEvent::Type::GFI, att.position, att.position);
             if (!gfiOk) {
                 // Falls before the block is thrown
