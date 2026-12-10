@@ -159,7 +159,8 @@ Výchozí měření (limit 900 s, 74 min): 988 mutantů, 806 zabito, **182 pře�
 
 | krok | přeživší (co testy neviděly) | co se udělalo | druh | commit |
 |---|---|---|---|---|
-| R1 | otázky kouči uprostřed akce ve `validate` (ř. 57-157): čtyři kopie „čeká otázka ano/ne ⇒ jen odpověď s booleanem“, Side Step pole, „odpověď bez otázky“ — žádný test | `odpovedAnoNe` (jeden výraz místo čtyř), kontrola `use` jednou podmínkou `is_bool(… ?? null)` (3 místa); `OtazkyKoucValidaceTest` (Diving Catch, Juggernaut, Wrestle, Piling On, Side Step) | b + a | (tento krok) |
+| R1 | otázky kouči uprostřed akce ve `validate` (ř. 57-157): čtyři kopie „čeká otázka ano/ne ⇒ jen odpověď s booleanem“, Side Step pole, „odpověď bez otázky“ — žádný test | `odpovedAnoNe` (jeden výraz místo čtyř), kontrola `use` jednou podmínkou `is_bool(… ?? null)` (3 místa); `OtazkyKoucValidaceTest` (Diving Catch, Juggernaut, Wrestle, Piling On, Side Step) | b + a | 1f0e4f8d |
+| R2 | chycená bomba (napřed kam, obě souřadnice), rozhodčí (napřed odpověď, oba booleany, hádat se jen s trenérem), Grab (napřed odpověď) — ř. 112-157 bez testu | `OtazkyKoucValidaceTest`: bomba, rozhodčí („ne“ vždy platí; ř. 1091-1100), Grab | a | (tento krok) |
 
 ## 8. Ekvivalentní mutanti podrobně
 
