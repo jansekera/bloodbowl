@@ -46,7 +46,7 @@ final class RerollyPolocasTest extends TestCase
     public function testPoTouchdownuSePrehozyNEobnovuji(): void
     {
         // r. 941: obnova je vyslovne "at half time", ne po kazdem touchdownu.
-        $r = (new GameFlowResolver(new FixedDiceRoller([])))->resolvePostTouchdown($this->stav(0));
+        $r = (new GameFlowResolver(new FixedDiceRoller([])))->resolvePostTouchdown($this->stav(0), TeamSide::HOME);
 
         self::assertSame(0, $r['state']->getTeamState(TeamSide::HOME)->getRerolls());
     }

@@ -98,7 +98,7 @@ final class GameFlowResolver
      * Scoring team kicks off next. Reset players.
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    public function resolvePostTouchdown(GameState $state): array
+    public function resolvePostTouchdown(GameState $state, TeamSide $scoringTeam): array
     {
         // Check if we have remaining turns
         if ($this->hasRemainingTurns($state) === false) {
@@ -135,14 +135,11 @@ final class GameFlowResolver
             ->withPhase(GamePhase::SETUP)
             ->withBall(BallState::offPitch());
 
-        // The team that was scored against receives (kicks team scored)
-        // After a touchdown, the scoring team kicks off
-        // We need to figure out who scored. Check which team has higher score than before.
-        // Actually, the scoring team is determined by the caller. For setup, the receiving team goes first.
-        // The active team for setup should be the receiving team.
-        // In BB rules: after a touchdown, the scoring team kicks off.
-        // kickingTeam is already set from match creation. We update it here.
-        // The scoring team will be the kicking team for the next kickoff.
+        // OPRAVENO 10. 12. 2026 (P354) -- komentář tu sliboval „the scoring team kicks off“, ale kopající se neměnil:
+        //   po touchdownu kopal pořád tým z hodu mincí a skórující dostal míč znovu. Ř. 1014-1015: „When play is
+        //   restarted after a touchdown, the scoring team is always the one to kick off.“ Ř. 314: „The kicking team
+        //   always sets up first“ ⇒ na tahu je kopající.
+        $state = $state->withKickingTeam($scoringTeam)->withActiveTeam($scoringTeam);
 
         return ['state' => $state, 'events' => $swEvents];
     }

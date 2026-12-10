@@ -95,7 +95,7 @@ final class GameFlowResolverTest extends TestCase
             ->build();
 
         $resolver = new GameFlowResolver(new FixedDiceRoller([]));
-        $result = $resolver->resolvePostTouchdown($state);
+        $result = $resolver->resolvePostTouchdown($state, TeamSide::HOME);
 
         self::assertEquals(GamePhase::SETUP, $result['state']->getPhase());
         self::assertFalse($result['state']->getBall()->isOnPitch());
