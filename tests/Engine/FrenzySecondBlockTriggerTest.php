@@ -79,6 +79,19 @@ final class FrenzySecondBlockTriggerTest extends TestCase
         self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState());
     }
 
+    public function testPoDefenderStumblesKdyObranceLeziSeDruhaRanaNehazi(): void
+    {
+        // P339 (mutant `&&` → `||` u „oba stojí“): 5 = Defender Stumbles bez Dodge ⇒ obránce sražen; útočník
+        //   (Frenzy následuje) stojí vedle něj, ale ř. 8138-8141 „so long as they are BOTH still standing“. Brnění 1+1;
+        //   3 navíc = kostka případné druhé rány (aby ji test chytil asercí, ne došlými kostkami).
+        $r = $this->blok([], [5, 1, 1, 3]);
+
+        self::assertSame(PlayerState::PRONE, $r->getNewState()->requirePlayer(2)->getState(), 'fixtura: obránce leží');
+        self::assertSame(6, $r->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'fixtura: útočník následoval, sousedí');
+        self::assertNotContains('frenzy', $this->typy($r));
+        self::assertCount(1, array_filter($this->typy($r), fn(string $t) => $t === 'block'), 'hozena jediná rána');
+    }
+
     // === P339 (9.12.2026): druhá rána v blitzu a nabídka Pro ===
 
     /**

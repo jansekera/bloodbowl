@@ -40,7 +40,15 @@ final class BlokUzavreAktivaciTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
+        $obycejny = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, id: 2)
+            ->withBallOffPitch()
+            ->build();
+
         return [
+            // P339 (mutant `$isBlitz &&` → `||` v ukončení rány): akce Block pohyb nemá (ř. 539-540, 675) — Pushed
+            'obyčejný blok' => [$obycejny, ActionType::BLOCK, ['targetId' => 2], [3]],
             // oba bloky POW, brnění 3+3 drží
             'Multiple Block' => [$dvaCile([SkillName::MultipleBlock, SkillName::Block]), ActionType::MULTIPLE_BLOCK, ['targetId' => 2, 'targetId2' => 3], [6, 6, 3, 3, 6, 6, 3, 3]],
             // brnění 3+3 drží (ř. 8491-8503)
