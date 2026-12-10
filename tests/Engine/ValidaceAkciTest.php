@@ -13,6 +13,7 @@ use App\Enum\ActionType;
 use App\Enum\BlockDiceFace;
 use App\Enum\GamePhase;
 use App\Enum\RollType;
+use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\TestCase;
 
@@ -95,6 +96,43 @@ final class ValidaceAkciTest extends TestCase
 
         self::assertSame([], $pravidla->validate($priprava, ActionType::AUTO_SETUP, []));
         self::assertSame(['Can only set up players during setup phase'], $pravidla->validate(self::stav(), ActionType::AUTO_SETUP, []));
+    }
+
+    /** Hypnotic Gaze (ř. 8178-8190): každá chyba požadavku zvlášť. */
+    public function testHypnotickyPohledChyby(): void
+    {
+        $pravidla = new RulesEngine();
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::HypnoticGaze], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::HypnoticGaze], id: 2)
+            ->withBallOffPitch()
+            ->build();
+
+        self::assertSame([], $pravidla->validate($s, ActionType::HYPNOTIC_GAZE, ['playerId' => 1, 'targetId' => 2]));
+        self::assertSame(['playerId is required'], $pravidla->validate($s, ActionType::HYPNOTIC_GAZE, ['targetId' => 2]));
+        self::assertSame(['targetId is required'], $pravidla->validate($s, ActionType::HYPNOTIC_GAZE, ['playerId' => 1]));
+        self::assertSame(['Player 99 not found'], $pravidla->validate($s, ActionType::HYPNOTIC_GAZE, ['playerId' => 99, 'targetId' => 2]));
+        self::assertSame(['Can only use Hypnotic Gaze with players from the active team'], $pravidla->validate($s, ActionType::HYPNOTIC_GAZE, ['playerId' => 2, 'targetId' => 1]));
+        $jednal = $s->withPlayer($s->requirePlayer(1)->withHasActed(true)->withHasMoved(true));
+        self::assertSame(['Player cannot act'], $pravidla->validate($jednal, ActionType::HYPNOTIC_GAZE, ['playerId' => 1, 'targetId' => 2]));
+    }
+
+    /** Ball & Chain (ř. 7809-7826): každá chyba požadavku zvlášť. */
+    public function testBallAndChainChyby(): void
+    {
+        $pravidla = new RulesEngine();
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, skills: [SkillName::BallAndChain], id: 1)
+            ->addPlayer(TeamSide::AWAY, 9, 5, skills: [SkillName::BallAndChain], id: 2)
+            ->withBallOffPitch()
+            ->build();
+
+        self::assertSame([], $pravidla->validate($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]));
+        self::assertSame(['playerId is required'], $pravidla->validate($s, ActionType::BALL_AND_CHAIN, []));
+        self::assertSame(['Player 99 not found'], $pravidla->validate($s, ActionType::BALL_AND_CHAIN, ['playerId' => 99]));
+        self::assertSame(['Can only use Ball & Chain with players from the active team'], $pravidla->validate($s, ActionType::BALL_AND_CHAIN, ['playerId' => 2]));
+        $jednal = $s->withPlayer($s->requirePlayer(1)->withHasActed(true)->withHasMoved(true));
+        self::assertSame(['Player cannot act'], $pravidla->validate($jednal, ActionType::BALL_AND_CHAIN, ['playerId' => 1]));
     }
 
     /** Hypnotic Gaze a Ball & Chain se validují vlastní metodou — hráč bez skillu je odmítnut chybou, ne výjimkou. */
