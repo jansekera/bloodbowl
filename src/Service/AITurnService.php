@@ -38,7 +38,6 @@ final class AITurnService
     {
         $resolver = new ActionResolver($dice);
         $resolver->setHumanSides($this->interactiveApothecary);
-        $gameFlow = $resolver->getGameFlowResolver();
         $allEvents = [];
         $aiTeam = $state->getAiTeam();
         $maxActions = 100;
@@ -59,9 +58,9 @@ final class AITurnService
             $action = $decision['action'];
             $params = $decision['params'];
 
+            $pred = $state;
             $result = $resolver->resolve($state, $action, $params);
             $state = $result->getNewState();
-            $allEvents = array_merge($allEvents, $result->getEvents());
 
             // P206 (b): zranil se hráč kouče-člověka ⇒ tah AI stojí, dokud kouč nerozhodne o lékárníkovi
             //   (turnover akce nese PendingApothecaryDTO a orchestrátor ho dořeší po odpovědi).
@@ -70,25 +69,15 @@ final class AITurnService
             //   P272: totéž u otázky, kam hodit chycenou bombu
             if ($state->getPendingApothecary() !== null || $state->getPendingStandFirm() !== null
                 || $state->hasPendingReplayQuestion()) {
+                $allEvents = array_merge($allEvents, $result->getEvents());
                 break;
             }
 
-            if ($result->isTurnover() === true) {
-                $endTurnResult = $resolver->resolve($state, ActionType::END_TURN, []);
-                $state = $endTurnResult->getNewState();
-                $allEvents = array_merge($allEvents, $endTurnResult->getEvents());
-                break;
-            }
-
-            $scoringTeam = $gameFlow->checkTouchdown($state);
-            if ($scoringTeam !== null) {
-                $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
-                $state = $tdResult['state'];
-                $allEvents = array_merge($allEvents, $tdResult['events']);
-
-                $postResult = $gameFlow->resolvePostTouchdown($state, $scoringTeam);
-                $state = $postResult['state'];
-                $allEvents = array_merge($allEvents, $postResult['events']);
+            // turnover, touchdown (i po turnoveru — dřív se tu po turnoveru nekontroloval), ukazatele kol: P355
+            $po = $resolver->dohratAkci($pred, $action, $result);
+            $state = $po['state'];
+            $allEvents = array_merge($allEvents, $po['events']);
+            if ($po['turnover'] === true || $po['touchdown'] === true) {
                 break;
             }
 

@@ -137,6 +137,36 @@ final class ActionResolver
     }
 
     /**
+     * Co následuje po akci (P355, 10. 12. 2026): turnover ukončí tah, touchdown připíše skóre, posune ukazatele kol
+     * (`GameFlowResolver::ukazatelPriTouchdownu`) a připraví další výkop. Jedno místo pro hru člověka
+     * (`GameOrchestrator`) i tah AI (`AITurnService`) — dřív dvě kopie a tah AI po turnoveru touchdown nekontroloval.
+     *
+     * @param GameState $pred stav před akcí (kdo byl na tahu)
+     * @return array{state: GameState, events: list<GameEvent>, turnover: bool, touchdown: bool}
+     */
+    public function dohratAkci(GameState $pred, ActionType $akce, ActionResult $vysledek): array
+    {
+        $state = $vysledek->getNewState();
+        $events = $vysledek->getEvents();
+        $turnover = $vysledek->isTurnover();
+        if ($turnover === true) {
+            $konec = $this->resolve($state, ActionType::END_TURN, []);
+            $state = $konec->getNewState();
+            $events = [...$events, ...$konec->getEvents()];
+        }
+
+        $skoruje = $this->gameFlowResolver->checkTouchdown($state);
+        if ($skoruje === null) {
+            return ['state' => $state, 'events' => $events, 'turnover' => $turnover, 'touchdown' => false];
+        }
+        $state = $this->gameFlowResolver->ukazatelPriTouchdownu($state, $skoruje, $pred->getActiveTeam(), $akce, $turnover);
+        $td = $this->gameFlowResolver->resolveTouchdown($state, $skoruje);
+        $po = $this->gameFlowResolver->resolvePostTouchdown($td['state'], $skoruje);
+
+        return ['state' => $po['state'], 'events' => [...$events, ...$td['events'], ...$po['events']], 'turnover' => $turnover, 'touchdown' => true];
+    }
+
+    /**
      * Odecte TYMOVY limit u akce, ktera propadla pred svym provedenim.
      *
      * ⭐ MOVE a BLOCK zadny tymovy limit nemaji -- ty se neodecitaji.
