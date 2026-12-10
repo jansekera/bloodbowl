@@ -1475,6 +1475,10 @@ final class RulesEngine
         if ($faceIndex < 0 || $faceIndex >= count($pending->getFaces())) {
             return ['Invalid face index'];
         }
+        // follow-up volí kouč s kostkou (ř. 608-611); řetězec "false" není ne — jako u Grabu níž
+        if (array_key_exists('followUp', $params) && is_bool($params['followUp']) === false) {
+            return ['followUp must be a boolean'];
+        }
 
         return [];
     }
