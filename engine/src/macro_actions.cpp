@@ -4779,9 +4779,9 @@ static MacroExpansionResult expandFoul(GameState& state, const Macro& macro,
 //   hrac se Sprintem smi az 3 GFI pole (`maxGfiSquares`), a puvodni funkce
 //   by pro N=3 spadla do vetve pro N=2 -- tedy CENILA TRETI POLE JAKO
 //   ZDARMA. Obecny vzorec tohle opravuje bez zvlastniho pripadu.
-double gfiSequenceFailProb(int gfiSquares, bool rerollAvailable, bool blizzard) {
+double gfiSequenceFailProb(int gfiSquares, bool rerollAvailable, Weather weather) {
     if (gfiSquares <= 0) return 0.0;
-    const double p = blizzard ? (2.0 / 6.0) : (1.0 / 6.0);
+    const double p = (gfiTarget(weather) - 1) / 6.0;   // pád na 1 (vánice 1-2), ř. 1701-1703, 1489-1491
     const double s = 1.0 - p;
     const double sn = std::pow(s, gfiSquares);
     if (!rerollAvailable) return 1.0 - sn;

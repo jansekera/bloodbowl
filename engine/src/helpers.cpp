@@ -84,6 +84,13 @@ int agilityRollTarget(int agility, int modifier) {
     return std::clamp(7 - agility - modifier, 2, 6);
 }
 
+// Cíl hodu „going for it“ (P339, 10.12.2026 -- dřív `BLIZZARD ? 3 : 2` na třech místech: krok, skok, rána v blitzu):
+//   „On a roll of 1 the player trips up“ (`rules_bb2016.txt` ř. 1701-1703), za sněhové bouře „Knocked Down on a roll
+//   of 1-2“ (ř. 1489-1491). Sure Feet a přehozy řeší `attemptRoll`. PHP `GfiRoll::cil`.
+int gfiTarget(Weather weather) {
+    return weather == Weather::BLIZZARD ? 3 : 2;
+}
+
 int calculateLeapTarget(const Player& player) {
     // Very Long Legs: +1 ke skoku
     return agilityRollTarget(player.stats.agility, player.hasSkill(SkillName::VeryLongLegs) ? 1 : 0);

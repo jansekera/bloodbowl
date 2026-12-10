@@ -516,7 +516,10 @@ final class RulesEngine
                     $chance *= (7 - $step->getDodgeTarget()) / 6.0;
                 }
                 if ($step->isGfi() === true) {
-                    $chance *= 5.0 / 6.0;
+                    // OPRAVENO 10. 12. 2026 (P339) -- tady bylo natvrdo 5/6 i za sněhové bouře, kde GFI padá na 1-2
+                    //   (`rules_bb2016.txt` ř. 1489-1491) ⇒ AI i nabídka člověku riziko podceňovaly. C++ to mělo správně
+                    //   (`gfiSequenceFailProb`). Bez přehozů, jako úhyb výš.
+                    $chance *= (7 - GfiRoll::cil($state->getWeather())) / 6.0;
                 }
             }
             $targets[] = [

@@ -13,12 +13,12 @@ use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
-use App\Enum\Weather;
 use App\ValueObject\Position;
 use App\Engine\BallResolver;
 use App\Engine\DiceRollerInterface;
 use App\Engine\Coach;
 use App\Engine\ThrowReroll;
+use App\Engine\GfiRoll;
 use App\Engine\Pathfinder;
 use App\Engine\InjuryResolver;
 use App\Engine\TacklezoneCalculator;
@@ -318,38 +318,8 @@ final class MoveHandler implements ActionHandlerInterface
 
             // GFI roll
             if ($step->isGfi() === true) {
-                $gfiThreshold = $currentState->getWeather() === Weather::BLIZZARD ? 3 : 2;
-                $roll = $this->dice->rollD6();
-                $success = $roll >= $gfiThreshold;
-                $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-
-                // Sure Feet: reroll failed GFI
-                // ⛔ OPRAVA 18.09.2026: `rules_bb2016.txt` r. 8540-8541 -- "A player may
-                //   only use the Sure Feet skill once per turn." Limit chybel.
-                $skillRerollUsedGfi = false;
-                if ($success === false && $currentPlayer->hasSkill(SkillName::SureFeet) && $currentPlayer->isSureFeetUsedThisTurn() === false) {
-                    $skillRerollUsedGfi = true;
-                    $currentPlayer = $currentPlayer->withSureFeetUsedThisTurn(true);
-                    $currentState = $currentState->withPlayer($currentPlayer);
-                    $roll = $this->dice->rollD6();
-                    $success = $roll >= $gfiThreshold;
-                    $events[] = GameEvent::rerollUsed($playerId, 'Sure Feet');
-                    $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-                }
-
-                // P294 krok 5b: jako úhyb — po Sure Feet už nic (ř. 926), jinak Pro → týmový přehoz, kouč přehráním
-                if ($success === false && $skillRerollUsedGfi === false) {
-                    $success = $this->prehoz(
-                        $currentState,
-                        $currentPlayer,
-                        RollType::GFI,
-                        $gfiThreshold,
-                        $roll,
-                        $to,
-                        $events,
-                        static fn(int $r, bool $ok) => GameEvent::gfiAttempt($playerId, $r, $ok),
-                    );
-                }
+                // Sure Feet 1× za kolo (ř. 8540-8541), po něm nic (ř. 926), jinak Pro → týmový přehoz: `GfiRoll`
+                $success = GfiRoll::hodit($this->dice, $this->coach, $currentState, $currentPlayer, RollType::GFI, $to, $events);
 
                 if ($success === false) {
                     // Failed GFI - player falls, turnover
@@ -502,29 +472,7 @@ final class MoveHandler implements ActionHandlerInterface
     {
         $playerId = $hrac->getId();
         for ($g = 0; $g < $gfi; $g++) {
-            $gfiCil = $state->getWeather() === Weather::BLIZZARD ? 3 : 2;
-            $roll = $this->dice->rollD6();
-            $success = $roll >= $gfiCil;
-            $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-            if ($success === false && $hrac->hasSkill(SkillName::SureFeet) && $hrac->isSureFeetUsedThisTurn() === false) {
-                $hrac = $hrac->withSureFeetUsedThisTurn(true);
-                $state = $state->withPlayer($hrac);
-                $roll = $this->dice->rollD6();
-                $success = $roll >= $gfiCil;
-                $events[] = GameEvent::rerollUsed($playerId, 'Sure Feet');
-                $events[] = GameEvent::gfiAttempt($playerId, $roll, $success);
-            } elseif ($success === false) {
-                $success = $this->prehoz(
-                    $state,
-                    $hrac,
-                    RollType::LEAP_GFI,
-                    $gfiCil,
-                    $roll,
-                    $to,
-                    $events,
-                    static fn(int $r, bool $ok) => GameEvent::gfiAttempt($playerId, $r, $ok),
-                );
-            }
+            $success = GfiRoll::hodit($this->dice, $this->coach, $state, $hrac, RollType::LEAP_GFI, $to, $events);
             if ($success === false) {
                 return $this->skokSelhal($state, $hrac, $to, $events);
             }

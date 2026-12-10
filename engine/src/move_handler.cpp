@@ -183,9 +183,7 @@ ActionResult resolveMoveStep(GameState& state, int playerId, Position to,
 
     // Perform GFI roll if needed
     if (needsGfi) {
-        int gfiTarget = (state.weather == Weather::BLIZZARD) ? 3 : 2;
-
-        bool gfiOk = attemptRollLogged(state, playerId, dice, gfiTarget, SkillName::SureFeet, false, true,
+        bool gfiOk = attemptRollLogged(state, playerId, dice, gfiTarget(state.weather), SkillName::SureFeet, false, true,
                                        events, GameEvent::Type::GFI, from, to);
 
         if (!gfiOk) {
@@ -310,8 +308,7 @@ ActionResult resolveLeap(GameState& state, int playerId, Position to,
 
     // GFI -- jeden hod za KAZDE pole nad ramec MA (l. 1701)
     for (int g = 0; g < gfiSquares; ++g) {
-        int gfiTarget = (state.weather == Weather::BLIZZARD) ? 3 : 2;
-        bool gfiOk = attemptRoll(state, playerId, dice, gfiTarget,
+        bool gfiOk = attemptRoll(state, playerId, dice, gfiTarget(state.weather),
                                   SkillName::SureFeet, false, true, events);
         if (!gfiOk) {
             player.position = to;
