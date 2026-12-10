@@ -831,7 +831,7 @@ final class BlockHandler implements ActionHandlerInterface
             }
 
             // Clear pending block
-            return $this->applyBlockResult($state->withPendingBlock(null), $attacker, $defender, $ucinek, $events, $isBlitz, false, $followUpChoice, $grabVolba, $pending->isFrenzy());
+            return $this->applyBlockResult($state->withPendingBlock(null), $attacker, $defender, $ucinek, $events, $isBlitz, false, $pending->isFrenzy() ? null : $ucinek, $followUpChoice, $grabVolba);
         });
         if ($kdo !== null) {
             return ActionResult::success($state->withPendingStandFirm(new PendingStandFirmDTO(
@@ -1238,7 +1238,7 @@ final class BlockHandler implements ActionHandlerInterface
         // Apply block result with noFollowUp = true
         [$result, $kdo] = $this->sOtazkouNaStandFirm(
             $odpovedi,
-            fn(): ActionResult => $this->applyBlockResult($state, $attacker, $defender, $face, $events, false, true),
+            fn(): ActionResult => $this->applyBlockResult($state, $attacker, $defender, $face, $events, false, true, null),
         );
         if ($kdo !== null) {
             return [$state, $events, new PendingStandFirmDTO(
@@ -1418,6 +1418,9 @@ final class BlockHandler implements ActionHandlerInterface
      * Apply the chosen block die result.
      *
      * @param list<GameEvent> $events
+     * @param BlockDiceFace|null $pastFace strana kostky pro past na Frenzy (`obranceDrziPole`), smí-li po ráně přijít
+     *   druhá rána; null = nesmí (sama druhá rána Frenzy, Multiple Block). Dřív dva příznaky (`$druhaRanaFrenzy`,
+     *   `$noFollowUp`) s výchozími hodnotami, které nikdo nepoužil (P339 mutanti 27-29).
      */
     private function applyBlockResult(
         GameState $state,
@@ -1425,11 +1428,11 @@ final class BlockHandler implements ActionHandlerInterface
         MatchPlayerDTO $defender,
         BlockDiceFace $face,
         array $events,
-        bool $isBlitz = false,
-        bool $noFollowUp = false,
+        bool $isBlitz,
+        bool $noFollowUp,
+        ?BlockDiceFace $pastFace,
         ?bool $followUpChoice = null,
         Position|false|null $grabVolba = null,
-        bool $druhaRanaFrenzy = false,
     ): ActionResult {
         // Oba na hřišti: ověřeno před hodem (`overitSousedstvi`); druhý cíl Multiple Block první blok nepohne
         //   (`resolveSingleMultipleBlock`). Dřív tu byl tichý `failure` pro cestu, která nenastává.
@@ -1524,7 +1527,7 @@ final class BlockHandler implements ActionHandlerInterface
         // Stand Firm prevents pushback (but not knockdown); Juggernaut on blitz ignores Stand Firm.
         // Zakoreneny se neodtlaci nikdy, ani Juggernautem (r. 8578-8579 "for any reason").
         // P226/P225: Stand Firm je volba (ř. 8510-8516) -- kouč-člověk, nebo AI (past na Frenzy).
-        if ($defenderPushed && $this->obranceDrziPole($state, $attacker, $defender, $isBlitz, $druhaRanaFrenzy || $noFollowUp ? null : $face)) {
+        if ($defenderPushed && $this->obranceDrziPole($state, $attacker, $defender, $isBlitz, $pastFace)) {
             $defenderPushed = false;
             $events = $this->udalostStandFirm($attacker, $defender, $events);
         }
