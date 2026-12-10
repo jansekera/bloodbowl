@@ -64,8 +64,6 @@ final class RulesEngine
      */
     public function validate(GameState $state, ActionType $action, array $params): array
     {
-        $errors = [];
-
         // 30.10.2026: otázka na Diving Catch má přednost úplně před vším — stav je okamžik otázky uprostřed
         //   akce (P294 5a; může nést i jiné čekající volby) a po odpovědi se akce přehraje z výchozího stavu.
         if ($state->getPendingDivingCatch() !== null) {
@@ -176,45 +174,30 @@ final class RulesEngine
             return ['Must answer the Stand Firm question first'];
         }
 
-        // Check game phase
-        if ($action === ActionType::SETUP_PLAYER || $action === ActionType::END_SETUP || $action === ActionType::AUTO_SETUP) {
-            if ($state->getPhase()->isSetup() === false) {
-                $errors[] = 'Can only set up players during setup phase';
-            }
-        } elseif ($action === ActionType::CHOOSE_BLOCK_DIE || $action === ActionType::REROLL_BLOCK) {
-            if ($state->getPendingBlock() === null) {
-                $errors[] = 'No pending block to resolve';
-            }
-        } elseif ($action === ActionType::RESOLVE_APOTHECARY) {
-            if ($state->getPendingApothecary() === null) {
-                $errors[] = 'No pending apothecary choice';
-            }
-        } elseif ($action === ActionType::RESOLVE_GRAB) {
-            if ($state->getPendingGrab() === null) {
-                $errors[] = 'No pending Grab question';
-            }
-        } elseif ($action === ActionType::RESOLVE_STAND_FIRM) {
-            if ($state->getPendingStandFirm() === null) {
-                $errors[] = 'No pending Stand Firm question';
-            } elseif (is_bool($params['use'] ?? null) === false) {
-                $errors[] = 'use must be a boolean';
-            }
-        } elseif ($action === ActionType::RESOLVE_REROLL) {
-            if ($state->getPendingReroll() === null) {
-                $errors[] = 'No pending reroll to resolve';
-            }
-        } elseif ($state->getPendingBlock() !== null) {
-            $errors[] = 'Must resolve pending block first';
-        } elseif ($state->getPendingReroll() !== null) {
-            $errors[] = 'Must resolve pending reroll first';
-        } elseif ($action !== ActionType::END_TURN) {
-            if ($state->getPhase()->isPlayable() === false) {
-                $errors[] = 'Game is not in a playable phase';
-            }
-        }
-
-        if ($errors !== []) {
-            return $errors;
+        // Check game phase (P339: dřív seznam `$errors`, do kterého řetěz `elseif` přidal nejvýš jednu chybu)
+        $chyba = match (true) {
+            $action === ActionType::SETUP_PLAYER || $action === ActionType::END_SETUP || $action === ActionType::AUTO_SETUP
+                => $state->getPhase()->isSetup() === false ? 'Can only set up players during setup phase' : null,
+            $action === ActionType::CHOOSE_BLOCK_DIE || $action === ActionType::REROLL_BLOCK
+                => $state->getPendingBlock() === null ? 'No pending block to resolve' : null,
+            $action === ActionType::RESOLVE_APOTHECARY
+                => $state->getPendingApothecary() === null ? 'No pending apothecary choice' : null,
+            $action === ActionType::RESOLVE_GRAB
+                => $state->getPendingGrab() === null ? 'No pending Grab question' : null,
+            $action === ActionType::RESOLVE_STAND_FIRM => match (true) {
+                $state->getPendingStandFirm() === null => 'No pending Stand Firm question',
+                is_bool($params['use'] ?? null) === false => 'use must be a boolean',
+                default => null,
+            },
+            $action === ActionType::RESOLVE_REROLL
+                => $state->getPendingReroll() === null ? 'No pending reroll to resolve' : null,
+            $state->getPendingBlock() !== null => 'Must resolve pending block first',
+            $state->getPendingReroll() !== null => 'Must resolve pending reroll first',
+            $action !== ActionType::END_TURN && $state->getPhase()->isPlayable() === false => 'Game is not in a playable phase',
+            default => null,
+        };
+        if ($chyba !== null) {
+            return [$chyba];
         }
 
         // P210 (16.10.2026): kdo ohlasil blitz, smi uz jen chodit a dat jednu ranu (r. 346-349).
