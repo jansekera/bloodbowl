@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\GameState;
+use App\DTO\PendingBombRethrowDTO;
 use App\DTO\PendingDivingCatchDTO;
+use App\DTO\PendingGrabDTO;
 use App\DTO\PendingJuggernautDTO;
 use App\DTO\PendingPilingOnDTO;
+use App\DTO\PendingRefereeDTO;
 use App\DTO\PendingSideStepDTO;
 use App\DTO\PendingWrestleDTO;
 use App\DTO\ReplayContext;
@@ -89,6 +92,42 @@ final class OtazkyKoucValidaceTest extends TestCase
         // x z jednoho nabídnutého pole, y z druhého ⇒ pole nabídnuté nebylo
         self::assertSame(['Side Step square not offered'], $pravidla->validate($s, ActionType::RESOLVE_SIDE_STEP, ['use' => true, 'x' => 7, 'y' => 5]));
         self::assertSame(['Side Step square not offered'], $pravidla->validate($s, ActionType::RESOLVE_SIDE_STEP, ['use' => true]));
+    }
+
+    /** Chycená bomba (P272): napřed kam ji hodit, obě souřadnice celá čísla, cíl jen z nabídnutých. */
+    public function testBombaNapredKamJiHodit(): void
+    {
+        $pravidla = new RulesEngine();
+        $s = self::stav()->withPendingBombRethrow(new PendingBombRethrowDTO(1, [['x' => 8, 'y' => 5, 'range' => 'quick']], null, self::prehrani()));
+
+        self::assertSame(['Must choose where to throw the caught bomb first'], $pravidla->validate($s, ActionType::END_TURN, []));
+        self::assertSame(['targetX and targetY must be integers'], $pravidla->validate($s, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 8]));
+        self::assertSame(['Bomb cannot be thrown to that square'], $pravidla->validate($s, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 8, 'targetY' => 6]));
+        self::assertSame([], $pravidla->validate($s, ActionType::RESOLVE_BOMB_RETHROW, ['targetX' => 8, 'targetY' => 5]));
+    }
+
+    /**
+     * Rozhodčí (P291): napřed odpověď; `bribe` i `argue` booleany; „Argue the call“ (ř. 1091-1100) jen
+     * s trenérem na lavičce, podplatit jen s úplatkem — „ne“ je ale vždy platné.
+     */
+    public function testRozhodciNapredOdpovedAJenCoTymMa(): void
+    {
+        $pravidla = new RulesEngine();
+        $s = self::stav()->withPendingReferee(new PendingRefereeDTO(1, true, false, false));
+
+        self::assertSame(['Must answer the referee first'], $pravidla->validate($s, ActionType::END_TURN, []));
+        self::assertSame(['bribe and argue must be booleans'], $pravidla->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => false]));
+        self::assertSame(['No bribe available'], $pravidla->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => true, 'argue' => false]));
+        self::assertSame(['Head coach was sent off and cannot argue'], $pravidla->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => true]));
+        self::assertSame([], $pravidla->validate($s, ActionType::RESOLVE_REFEREE, ['bribe' => false, 'argue' => false]));
+    }
+
+    /** Otázka na Grab (P224) přeruší blok před odtlačením — do odpovědi nejde nic jiného. */
+    public function testGrabNapredOdpoved(): void
+    {
+        $s = self::stav()->withPendingGrab(new PendingGrabDTO('block', 1, 2, [new Position(7, 4)]));
+
+        self::assertSame(['Must answer the Grab question first'], (new RulesEngine())->validate($s, ActionType::END_TURN, []));
     }
 
     public function testSideStepBezOtazkyOdpovedNeniNaCo(): void
