@@ -30,16 +30,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class StripBallSureHandsTest extends TestCase
 {
-    /** @param list<SkillName> $nosic */
-    private function blok(array $nosic): ActionResult
+    /**
+     * @param list<SkillName> $nosic
+     * @param list<int> $kostky
+     * @param list<SkillName> $utocnik navíc ke Strip Ball
+     */
+    private function blok(array $nosic, array $kostky = [3, 1], array $utocnik = []): ActionResult
     {
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::StripBall], id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::StripBall, ...$utocnik], id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 7, skills: $nosic, id: 2)
             ->withBallCarried(2)
             ->withNoRerolls()->build();
 
-        return (new ActionResolver(new FixedDiceRoller([3, 1])))
+        return (new ActionResolver(new FixedDiceRoller($kostky)))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
     }
 
@@ -59,6 +63,32 @@ final class StripBallSureHandsTest extends TestCase
         self::assertSame(2, $po->getBall()->getCarrierId(), 'ř. 8545-8546: Strip Ball proti Sure Hands neplatí');
         self::assertTrue($po->getBall()->getPosition()?->equals($po->requirePlayer(2)->requirePosition()), 'míč jde s nosičem');
         self::assertSame(PlayerState::STANDING, $po->requirePlayer(2)->getState());
+    }
+
+    /**
+     * P339: odtlačený nosič pustí míč JEDNOU, na poli, kam byl odtlačen (ř. 8518-8521) — větev pro obránce, který
+     * zůstal stát na svém poli (Stand Firm, zakořenění), se k odtlačenému nepřidá. Kostky navíc chytí případný druhý
+     * odraz asercí. (Mutanty té větve zabíjí test Both Down níž: po odtlačení už míč obránce nemá.)
+     */
+    public function testOdtlacenyNosicPustiMicJednou(): void
+    {
+        $r = $this->blok([], [3, 1, 1, 1]);
+
+        self::assertCount(1, array_filter($this->typy($r), static fn(string $t): bool => $t === 'strip_ball'));
+    }
+
+    /**
+     * P339 (mutanti `&&` → `||` v podmínce „obránce zůstal na poli“): Strip Ball platí jen na Pushed / Defender
+     * Stumbles (ř. 8518-8519) — ne na Both Down, kde oba s Blockem stojí.
+     */
+    public function testBothDownSBlockemMicNevyrazi(): void
+    {
+        $r = $this->blok([SkillName::Block], [2, 1, 1], [SkillName::Block]);
+        $po = $r->getNewState();
+
+        self::assertSame(PlayerState::STANDING, $po->requirePlayer(2)->getState(), 'fixtura: oba s Blockem stojí');
+        self::assertNotContains('strip_ball', $this->typy($r));
+        self::assertSame(2, $po->getBall()->getCarrierId());
     }
 
     public function testKontrolaBezSureHandsStripBallMicVyrazi(): void
