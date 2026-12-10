@@ -1205,12 +1205,9 @@ final class RulesEngine
             return ['Can only foul prone or stunned players'];
         }
 
-        $playerPos = $player->getPosition();
-        $targetPos = $target->getPosition();
-
-        if ($playerPos === null || $targetPos === null) {
-            return ['Players must be on the pitch'];
-        }
+        // faulující smí jednat, cíl leží / je omráčen na hřišti ⇒ oba mají pole
+        $playerPos = $player->requirePosition();
+        $targetPos = $target->requirePosition();
 
         if ($playerPos->distanceTo($targetPos) !== 1) {
             return ['Target must be adjacent to foul'];
@@ -1234,25 +1231,8 @@ final class RulesEngine
             return true;
         }
 
-        // Check if any adjacent square is empty and on pitch
-        for ($dx = -1; $dx <= 1; $dx++) {
-            for ($dy = -1; $dy <= 1; $dy++) {
-                if ($dx === 0 && $dy === 0) {
-                    continue;
-                }
-                $nx = $pos->getX() + $dx;
-                $ny = $pos->getY() + $dy;
-                if ($nx < 0 || $nx >= Position::PITCH_WIDTH || $ny < 0 || $ny >= Position::PITCH_HEIGHT) {
-                    continue;
-                }
-                $neighbor = new Position($nx, $ny);
-                if ($state->getPlayerAtPosition($neighbor) === null) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        // volné sousední pole na hřišti (P339: dřív vlastní kopie smyčky a hranic z `Position::getAdjacentPositions`)
+        return array_any($pos->getAdjacentPositions(), static fn(Position $p): bool => $state->getPlayerAtPosition($p) === null);
     }
 
     /**
@@ -1262,10 +1242,10 @@ final class RulesEngine
      */
     public function getFoulTargets(GameState $state, MatchPlayerDTO $player): array
     {
-        $pos = $player->getPosition();
-        if ($pos === null || $player->canDeclareNonBlockAction() === false) {
+        if ($player->canDeclareNonBlockAction() === false) {
             return [];
         }
+        $pos = $player->requirePosition();   // smí jednat ⇒ je na hřišti
 
         $enemySide = $player->getTeamSide()->opponent();
         $targets = [];
@@ -1291,10 +1271,10 @@ final class RulesEngine
      */
     public function getHypnoticGazeTargets(GameState $state, MatchPlayerDTO $player): array
     {
-        $pos = $player->getPosition();
-        if ($pos === null || $player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::HypnoticGaze) === false) {
+        if ($player->canDeclareNonBlockAction() === false || $player->hasSkill(SkillName::HypnoticGaze) === false) {
             return [];
         }
+        $pos = $player->requirePosition();   // smí jednat ⇒ je na hřišti
 
         $enemySide = $player->getTeamSide()->opponent();
         $targets = [];
@@ -1500,13 +1480,8 @@ final class RulesEngine
             return ['Target must be standing'];
         }
 
-        $playerPos = $player->getPosition();
-        $targetPos = $target->getPosition();
-
-        if ($playerPos === null || $targetPos === null) {
-            return ['Players must be on the pitch'];
-        }
-        if ($playerPos->distanceTo($targetPos) !== 1) {
+        // hráč smí jednat, cíl stojí ⇒ oba na hřišti
+        if ($player->requirePosition()->distanceTo($target->requirePosition()) !== 1) {
             return ['Target must be adjacent'];
         }
 
@@ -1557,10 +1532,7 @@ final class RulesEngine
             return ['Chainsaw cannot be used with Multiple Block'];
         }
 
-        $playerPos = $player->getPosition();
-        if ($playerPos === null) {
-            return ['Player must be on the pitch'];
-        }
+        $playerPos = $player->requirePosition();   // smí blokovat ⇒ je na hřišti
 
         // Validate both targets
         foreach ([$targetId, $targetId2] as $tid) {
@@ -1574,11 +1546,7 @@ final class RulesEngine
             if ($target->getState()->canAct() === false) {
                 return ['Target must be standing'];
             }
-            $targetPos = $target->getPosition();
-            if ($targetPos === null) {
-                return ['Target must be on the pitch'];
-            }
-            if ($playerPos->distanceTo($targetPos) !== 1) {
+            if ($playerPos->distanceTo($target->requirePosition()) !== 1) {   // stojí ⇒ je na hřišti
                 return ['Target must be adjacent to block'];
             }
         }
