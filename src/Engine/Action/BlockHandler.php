@@ -1600,7 +1600,7 @@ final class BlockHandler implements ActionHandlerInterface
         }
         // P198/P352: odražení míče, dav (i v řetězu) až po follow-upu
         [$currentState, $events] = $this->dokoncitOdlozene($currentState, $events);
-        $defender = $currentState->getPlayer($defender->getId()) ?? $defender;
+        $defender = $currentState->requirePlayer($defender->getId());
 
         // Handle defender knockdown
         if ($defenderDown && $defender->getPosition() !== null) {
@@ -1612,7 +1612,7 @@ final class BlockHandler implements ActionHandlerInterface
             // ⭐ NORMALNI BLOK -- tady Mighty Blow PLATI. `rules_bb2016.txt`
             //   r. 8291-8293: "when an opponent is Knocked Down by this
             //   player DURING A BLOCK". Zakaz se tyka jen Stab a Chainsaw.
-            $mightyBlow = $attacker->hasSkill(SkillName::MightyBlow) ? 1 : 0;
+            $mightyBlow = $attacker->hasSkill(SkillName::MightyBlow);
             $hasClaw = $attacker->hasSkill(SkillName::Claw);
             $hasStakes = $attacker->hasSkill(SkillName::Stakes);
             $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
@@ -1628,19 +1628,15 @@ final class BlockHandler implements ActionHandlerInterface
                 $hasClaw,
                 $hasStakes,
                 $hasNurglesRot,
-                (bool) $mightyBlow,
-                regenerace: false,
-                pilingOn: $attackerDown ? null : $this->pilingOnHacek($currentState, $attacker->getId(), $defender->getId(), $noFollowUp, $hasClaw, (bool) $mightyBlow, $piled),
+                $mightyBlow,
+                pilingOn: $attackerDown ? null : $this->pilingOnHacek($currentState, $attacker->getId(), $defender->getId(), $noFollowUp, $hasClaw, $mightyBlow, $piled),
             );
+            // Regenerace (ř. 8406-8411) v `resolve` po konečném zranění (i po přehozu Piling On); lékárník řeší
+            //   ActionResolver po akci (P206). P339: dřív `regenerace: false` + vlastní `resolveRegeneration` -- tatáž
+            //   cesta jako u útočníka (krok 9).
             $defender = $injResult['player'];
             $currentState = $currentState->withPlayer($defender);
             $events = array_merge($events, $injResult['events']);
-
-            // Regeneration (r. 8406-8411); lékárník řeší ActionResolver po akci (P206)
-            $regen = $this->injuryResolver->resolveRegeneration($defender, $this->dice, $hasStakes, $events);
-            $defender = $regen['player'];
-            $currentState = $currentState->withPlayer($defender);
-            $events = $regen['events'];
 
             // Drop ball if carrier
             [$currentState, $events] = $this->ballResolver->handleBallOnPlayerDown($currentState, $defender, $events);
