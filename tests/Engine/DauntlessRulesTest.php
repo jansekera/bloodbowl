@@ -10,6 +10,7 @@ use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
+use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\TestCase;
@@ -57,6 +58,22 @@ final class DauntlessRulesTest extends TestCase
 
         self::assertSame(2, $rany[0]->getData()['diceCount'], 'ř. 8029-8030: rovnost nestačí');
         self::assertFalse($rany[0]->getData()['attackerChooses']);
+    }
+
+    public function testProtiStejneSilnemuSeDauntlessNehazi(): void
+    {
+        // P339 (mutant `<` → `<=`): ř. 8026-8027 „only works when the player attempts to block an opponent who is
+        //   STRONGER than himself“ ⇒ ST3 proti ST3 se nehází. Kostky 3, 6: bez hodu Dauntless padne Pushed (3);
+        //   kdyby se házel, spotřeboval by 3 a rána by byla POW (6, brnění 1+1).
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, strength: 3, skills: [SkillName::Dauntless], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 7, strength: 3, id: 2)
+            ->build();
+
+        $r = $this->blok($state, [3, 6, 1, 1]);
+
+        self::assertSame(PlayerState::STANDING, $r->getNewState()->requirePlayer(2)->getState(), 'Pushed, ne POW');
+        self::assertSame(7, $r->getNewState()->requirePlayer(2)->requirePosition()->getX());
     }
 
     public function testSoucetOJednaVyssiJeUspech(): void

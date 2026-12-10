@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Engine;
 
 use App\DTO\GameState;
+use App\DTO\PendingBlockDTO;
 use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
 use App\Enum\ActionType;
+use App\Enum\BlockDiceFace;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\TestCase;
@@ -303,6 +305,31 @@ final class StandFirmFrenzyPastTest extends TestCase
 
         self::assertSame([7, 8], $this->pole($po, 2), 've druhé ráně drží pole');
         self::assertNull($po->getPendingBlock());
+    }
+
+    /**
+     * P339 (10. 12. 2026): druhá rána Frenzy past nemá — třetí rána nepřijde (ř. 8138-8141: jedna „second block“).
+     * Druhá rána čeká přímo v geometrii pasti (`past()`), kde by AI u PRVNÍ rány Stand Firm odmítla; u druhé ho
+     * použije. Hlídá, že `applyBlockResult` dostane u druhé rány `pastFace` null (dřív příznak `$druhaRanaFrenzy`).
+     */
+    public function testDruhaRanaVGeometriiPastiStandFirmPouzije(): void
+    {
+        $s = $this->past()->build()->withPendingBlock(new PendingBlockDTO(
+            attackerId: 1,
+            defenderId: 2,
+            faces: [BlockDiceFace::PUSHED, BlockDiceFace::PUSHED],
+            attackerChooses: true,
+            isBlitz: false,
+            isFrenzy: true,
+            proAvailable: false,
+            teamRerollAvailable: false,
+        ));
+        $r = new ActionResolver(new FixedDiceRoller(array_fill(0, 12, 3)));
+        $r->setInteractiveBlocks(true);
+        $po = $r->resolve($s, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState();
+
+        self::assertSame([6, 7], $this->pole($po, 2), 've druhé ráně drží pole (Stand Firm)');
+        self::assertNull($po->getPendingBlock(), 'třetí rána není');
     }
 
     // === P339 (9.12.2026): hranice srovnání kostek v pasti (mutanti v `pastNaFrenzy` / `kostkyDruheRany`) ===
