@@ -507,7 +507,7 @@ final class BlockHandler implements ActionHandlerInterface
     ): array {
         $squares = $this->interaktivniTah ? $this->grabSquares($state, $attacker, $defender, $isBlitz) : [];
         $pushes = $squares !== [] && match ($face) {
-            BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW
+            BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN
                 // Grab a Frenzy se vylučují (`maGrab`) ⇒ past na Frenzy tu nevzniká
                 => $this->obranceDrziPole($state, $attacker, $defender, $isBlitz, null) === false,
             default => false,
@@ -1515,7 +1515,6 @@ final class BlockHandler implements ActionHandlerInterface
                 break;
 
             case BlockDiceFace::DEFENDER_DOWN:
-            case BlockDiceFace::POW:
                 $defenderDown = true;
                 $defenderPushed = true;
                 break;
@@ -2283,7 +2282,7 @@ final class BlockHandler implements ActionHandlerInterface
         $defWrestle = $this->obranceSmiWrestle($attacker, $defender, $isBlitz) && ($defBlock === false || $attBlock);
 
         return match ($face) {
-            BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW => 100,
+            BlockDiceFace::DEFENDER_DOWN => 100,
             BlockDiceFace::DEFENDER_STUMBLES => ($defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false) ? 50 : 90,
             BlockDiceFace::PUSHED => 50,
             BlockDiceFace::BOTH_DOWN => match (true) {
@@ -2317,7 +2316,7 @@ final class BlockHandler implements ActionHandlerInterface
                     && $this->obranceSmiWrestle($attacker, $defender, $isBlitz) === false),
             BlockDiceFace::PUSHED => $nevyrazi,
             BlockDiceFace::DEFENDER_STUMBLES => $nevyrazi && $defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false,
-            BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW => false,
+            BlockDiceFace::DEFENDER_DOWN => false,
         };
     }
 

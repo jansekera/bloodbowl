@@ -377,7 +377,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
         // Odtlačení (Pushed, Stumbles, Down) s otázkami kouči: Stand Firm napřed (bez odtlačení není
         //   co volit), pak Grab (P224). Do odpovědí se nic nehodí ani nepohne.
         $odtlaceno = null;
-        if (in_array($face, [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW], true) === true) {
+        if (in_array($face, [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN], true) === true) {
             [$odtlaceno, $kdo] = $this->blockHandler->sOtazkouNaStandFirm($odpovedi, function () use ($state, $bncPlayer, $target, $face, $events, $grabVolba): ?array {
                 if ($grabVolba === null && $this->blockHandler->grabQuestionSquares($state, $bncPlayer, $target, $face, false) !== []) {
                     return null;   // čeká otázka na Grab
@@ -452,7 +452,6 @@ final class BallAndChainHandler implements ActionHandlerInterface
                 break;
 
             case BlockDiceFace::DEFENDER_DOWN:
-            case BlockDiceFace::POW:
                 // Push + knockdown
                 assert($odtlaceno !== null);
                 [$state, $events] = $odtlaceno;
@@ -490,8 +489,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
     private function vyberStranu(array $faces, bool $vlastni, bool $attackerChooses): int
     {
         $poradi = $vlastni
-            ? [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::POW]
-            : [BlockDiceFace::POW, BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::PUSHED, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN];
+            ? [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN]
+            : [BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::PUSHED, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN];
         if ($vlastni === false && $attackerChooses === false) {
             $poradi = array_reverse($poradi);
         }
