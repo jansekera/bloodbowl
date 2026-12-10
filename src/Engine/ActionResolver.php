@@ -72,7 +72,7 @@ final class ActionResolver
         $injuryResolver = new InjuryResolver();
         $this->injuryResolver = $injuryResolver;
         $this->ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc, $this->coach);
-        $kickoffResolver = new KickoffResolver($dice, $this->scatterCalc, $this->ballResolver, $injuryResolver);
+        $kickoffResolver = new KickoffResolver($dice, $this->scatterCalc, $this->ballResolver, $injuryResolver, $this->tzCalc);
         $this->gameFlowResolver = new GameFlowResolver($dice, coach: $this->coach);
         // ⭐ 11.09.2026 (PHP22): Bloodlust potrebuje hod na zraneni a odraz
         //   mice, takze uz to neni bezzavisla trida.

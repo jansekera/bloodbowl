@@ -30,18 +30,17 @@ final class KickOffReturnTest extends TestCase
             ->build();
 
         // Scatter: D8=1(N), D6=0 → lands at same spot (6,7)
-        // Kickoff table: D6+D6 = 3+4 = 7 (Brilliant Coaching), home D6=3, away D6=3 → tie
+        // Kickoff table: D6+D6 = 1+3 = 4 (Perfect Defence, bez účinku)
         // After KOR: player at (6,7), ball at (6,7) → catch: roll 4 → success (AG3, 4+)
         $dice = new FixedDiceRoller([
             1, 1,   // scatter: D8=1, D6=1
-            3, 4,   // kickoff table: 7 (Brilliant Coaching)
-            3, 3,   // cheering rolls (tie)
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
             4,       // catch roll
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
@@ -67,14 +66,13 @@ final class KickOffReturnTest extends TestCase
         // Same dice sequence as above
         $dice = new FixedDiceRoller([
             1, 1,   // scatter
-            3, 4,   // kickoff table: 7
-            3, 3,   // cheering tie
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
             3,       // bounce D8
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
 
@@ -95,14 +93,13 @@ final class KickOffReturnTest extends TestCase
         // Actually let's make ball land exactly at player
         $dice = new FixedDiceRoller([
             5, 1,   // scatter D8=5(S), D6=1 → (6,8)… let's use different target
-            3, 4,   // kickoff table: 7
-            3, 3,   // cheering tie
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
             4,       // catch/bounce
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         // Ball target at (6,7), scatter S by 1 → (6,8) — still in receiving half
         $result = $resolver->resolveKickoff($state, new Position(6, 7));
@@ -123,14 +120,13 @@ final class KickOffReturnTest extends TestCase
 
         $dice = new FixedDiceRoller([
             3, 1,   // scatter D8=3(E), D6=1 → (11,7) in home half
-            3, 4,   // kickoff table: 7 (Brilliant Coaching)
-            3, 3,   // cheering tie
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
             3,       // bounce D8 (ball bounces since no player at (11,7))
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $resolver->resolveKickoff($state, new Position(10, 7));
 
@@ -153,14 +149,13 @@ final class KickOffReturnTest extends TestCase
 
         $dice = new FixedDiceRoller([
             3, 1,   // scatter D8=3(E), D6=1 → (11,7), in home half
-            3, 4,   // kickoff table: 7 (Brilliant Coaching)
-            3, 3,   // cheering tie
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
             4,       // catch roll for player 2 at (11,7) after KOR move
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $resolver->resolveKickoff($state, new Position(10, 7));
 
@@ -183,13 +178,12 @@ final class KickOffReturnTest extends TestCase
         // Scatter to outside receiving half: target (14,7), D8=3(E), D6=2 → (16,7) away half
         $dice = new FixedDiceRoller([
             3, 2,   // scatter → lands in away half → touchback
-            3, 4,   // kickoff table: 7
-            3, 3,   // cheering tie
+            1, 3,   // kickoff table: 4 (Perfect Defence, bez účinku)
         ]);
         $scatterCalc = new ScatterCalculator();
         $tzCalc = new TacklezoneCalculator();
         $ballResolver = new BallResolver($dice, $tzCalc, $scatterCalc);
-        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver());
+        $resolver = new KickoffResolver($dice, $scatterCalc, $ballResolver, new InjuryResolver(), new TacklezoneCalculator());
 
         $result = $resolver->resolveKickoff($state, new Position(14, 7));
 

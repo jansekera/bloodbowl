@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * P339 (mutační testy KickoffResolver 10. 12. 2026): průběh výkopu — Kick (ř. 8205-8213), přijímající strana podle
  * kopající, záznam partie i při touchbacku (ř. 280-282) a Diving Catch přijímajícího z kopající poloviny (ř. 8065-8068).
- * Kostky výkopu: D8 směr, D6 vzdálenost, 2D6 tabulka (3+4 = 7 Changing Weather + 2D6 počasí 3+3).
+ * Kostky výkopu: D8 směr, D6 vzdálenost, 2D6 tabulka (1+3 = 4 Perfect Defence, bez účinku).
  */
 final class VykopPrubehTest extends TestCase
 {
@@ -27,7 +27,7 @@ final class VykopPrubehTest extends TestCase
     {
         $scatter = new ScatterCalculator();
 
-        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
+        return new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
     }
 
     /**
@@ -51,7 +51,7 @@ final class VykopPrubehTest extends TestCase
             ->build();
 
         // D8 3 = východ, D6 6 ⇒ s Kick 3 pole: (6,7) → (9,7), prázdné ⇒ odraz D8 1 (sever) na (9,6)
-        $r = $this->resolver(new FixedDiceRoller([3, 6, 3, 4, 3, 3, 1]))->resolveKickoff($s, new Position(6, 7));
+        $r = $this->resolver(new FixedDiceRoller([3, 6, 1, 3, 1]))->resolveKickoff($s, new Position(6, 7));
 
         $kick = array_values(array_filter($r['events'], static fn(GameEvent $e): bool => $e->getType() === 'kick_skill'));
         self::assertCount(1, $kick);
@@ -70,7 +70,7 @@ final class VykopPrubehTest extends TestCase
             ->withKickingTeam(TeamSide::HOME);
 
         // cíl (14,7), D8 7 = západ, D6 3 ⇒ (11,7) v kopající polovině ⇒ touchback hostům
-        $r = $this->resolver(new FixedDiceRoller([7, 3, 3, 4, 3, 3]))->resolveKickoff($s, new Position(14, 7));
+        $r = $this->resolver(new FixedDiceRoller([7, 3, 1, 3]))->resolveKickoff($s, new Position(14, 7));
 
         self::assertSame(2, $r['state']->getBall()->getCarrierId());
     }
@@ -83,7 +83,7 @@ final class VykopPrubehTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
 
-        $r = $this->resolver(new FixedDiceRoller([3, 5, 3, 4, 3, 3]))->resolveKickoff($s, new Position(10, 7));
+        $r = $this->resolver(new FixedDiceRoller([3, 5, 1, 3]))->resolveKickoff($s, new Position(10, 7));
         $typy = self::typy($r['events']);
 
         self::assertContains('kickoff', $typy);
@@ -99,7 +99,7 @@ final class VykopPrubehTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 18, 7, id: 2)
             ->build();
 
-        $r = $this->resolver(new FixedDiceRoller([3, 1, 3, 4, 3, 3, 3]))->resolveKickoff($s, new Position(11, 7));
+        $r = $this->resolver(new FixedDiceRoller([3, 1, 1, 3, 3]))->resolveKickoff($s, new Position(11, 7));
         $typy = self::typy($r['events']);
 
         self::assertContains('kickoff', $typy);
@@ -120,7 +120,7 @@ final class VykopPrubehTest extends TestCase
             ->build();
 
         // cíl (10,7), D8 3 = východ, D6 2 ⇒ (12,7) v přijímající polovině, vedle hráče 1 na (13,7)
-        $r = $this->resolver(new FixedDiceRoller([3, 2, 3, 4, 3, 3]))->resolveKickoff($s, new Position(10, 7));
+        $r = $this->resolver(new FixedDiceRoller([3, 2, 1, 3]))->resolveKickoff($s, new Position(10, 7));
         $typy = self::typy($r['events']);
 
         self::assertContains('diving_catch', $typy);

@@ -159,8 +159,8 @@ final class AuditZbytkyP182Test extends TestCase
         // 6+6 = Pitch Invasion; hráč 1: 6, hráč 2: 6, hráč 3: 2
         $dice = new FixedDiceRoller([6, 6, 6, 6, 2]);
         $scatter = new ScatterCalculator();
-        $resolver = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver());
-        $po = $resolver->resolveKickoffTable($state, TeamSide::HOME)['state'];
+        $resolver = new KickoffResolver($dice, $scatter, new BallResolver($dice, new TacklezoneCalculator(), $scatter), new InjuryResolver(), new TacklezoneCalculator());
+        $po = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7))['state'];
 
         self::assertSame(PlayerState::STUNNED, $po->requirePlayer(1)->getState(), 'ležící je na hřišti ⇒ hází se i za něj');
         self::assertSame(PlayerState::KO, $po->requirePlayer(2)->getState());

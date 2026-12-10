@@ -209,11 +209,11 @@ final class DivingCatchKoucTest extends TestCase
             ->addPlayer(TeamSide::HOME, 6, 7, agility: 3, id: 1)
             ->addPlayer(TeamSide::AWAY, 13, 7, agility: 3, skills: [SkillName::DivingCatch], id: 2)
             ->build();
-        $dice = new FixedDiceRoller([3, 2, 3, 4, 3, 3, 7]);
+        $dice = new FixedDiceRoller([3, 2, 1, 3, 7]);
         $scatter = new ScatterCalculator();
         $ball = new BallResolver($dice, new TacklezoneCalculator(), $scatter, coach: self::kouc($lide, new ReplayAnswers($odpovedi)));
 
-        return (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver()))->resolveKickoff($s, new Position(10, 7));
+        return (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver(), new TacklezoneCalculator()))->resolveKickoff($s, new Position(10, 7));
     }
 
     public function testVykopKopajicihoClovekaSePtaIKdyzByToBylTouchback(): void
@@ -255,11 +255,11 @@ final class DivingCatchKoucTest extends TestCase
             ->addPlayer(TeamSide::HOME, 7, 8, agility: 3, skills: [SkillName::DivingCatch], id: 1)
             ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
             ->build();
-        $dice = new FixedDiceRoller([3, 1, 3, 4, 3, 3, 4]);
+        $dice = new FixedDiceRoller([3, 1, 1, 3, 4]);
         $scatter = new ScatterCalculator();
         $ball = new BallResolver($dice, new TacklezoneCalculator(), $scatter, coach: self::kouc([TeamSide::HOME], new ReplayAnswers($odpovedi)));
 
-        return (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver()))->resolveKickoff($s, new Position(6, 7));
+        return (new KickoffResolver($dice, $scatter, $ball, new InjuryResolver(), new TacklezoneCalculator()))->resolveKickoff($s, new Position(6, 7));
     }
 
     public function testVykopPrijimajicihoClovekaSePta(): void
