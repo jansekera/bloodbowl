@@ -84,25 +84,11 @@ final class GameOrchestrator
             ];
         }
 
-        // Handle turnover → END_TURN
-        if ($result->isTurnover() === true) {
-            $endTurnResult = $resolver->resolve($newState, ActionType::END_TURN, []);
-            $newState = $endTurnResult->getNewState();
-            $allEvents = array_merge($allEvents, $endTurnResult->getEvents());
-        }
-
-        // Touchdown check
+        // Turnover → konec tahu, touchdown (skóre, ukazatele kol, další výkop) — jedno místo s tahem AI (P355)
+        $po = $resolver->dohratAkci($state, $action, $result);
+        $newState = $po['state'];
+        $allEvents = $po['events'];
         $gameFlow = $resolver->getGameFlowResolver();
-        $scoringTeam = $gameFlow->checkTouchdown($newState);
-        if ($scoringTeam !== null) {
-            $tdResult = $gameFlow->resolveTouchdown($newState, $scoringTeam);
-            $newState = $tdResult['state'];
-            $allEvents = array_merge($allEvents, $tdResult['events']);
-
-            $postResult = $gameFlow->resolvePostTouchdown($newState, $scoringTeam);
-            $newState = $postResult['state'];
-            $allEvents = array_merge($allEvents, $postResult['events']);
-        }
 
         // Half-time
         if ($newState->getPhase() === GamePhase::HALF_TIME) {
@@ -116,9 +102,10 @@ final class GameOrchestrator
         if ($aiTeam !== null && $newState->getActiveTeam() === $aiTeam && $newState->getPhase()->isSetup()
             && $newState->hasPendingReplayQuestion() === false) {
             $newState = $this->aiCoach->setupFormation($newState, $aiTeam);
-            $setupResult = $resolver->resolve($newState, ActionType::END_SETUP, []);
-            $newState = $setupResult->getNewState();
-            $allEvents = array_merge($allEvents, $setupResult->getEvents());
+            // i výkop po rozestavení AI dohrát (touchdown kopajících po Blitz!, P355)
+            $po = $resolver->dohratAkci($newState, ActionType::END_SETUP, $resolver->resolve($newState, ActionType::END_SETUP, []));
+            $newState = $po['state'];
+            $allEvents = array_merge($allEvents, $po['events']);
         }
 
         // AI auto-play for turn — ne, čeká-li kouč-člověk na lékárníka (review 16.10.: např. Throw a Rock

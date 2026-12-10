@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Engine;
 
 use App\DTO\BallState;
+use App\Enum\ActionType;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\DTO\PendingRefereeDTO;
@@ -91,6 +92,35 @@ final class GameFlowResolver
         $events = [GameEvent::touchdown($carrierId ?? 0, $teamState->getName())];
 
         return ['state' => $state, 'events' => $events];
+    }
+
+    /**
+     * Ukazatele kol při touchdownu (P355, 10. 12. 2026; převod C++ `action_resolver.cpp` a `finishKickoff`, review V1
+     * 2. 10.). Dřív PHP neposouval nic.
+     * - Skóruje soupeř týmu na tahu a tah nepřešel turnoverem (nosič zatlačený do zóny): ř. 997-1004 „Scoring in the
+     *   opponent's turn … must move their Turn marker one space along the Turn track“ ⇒ skórující +1.
+     * - Skóruje tým na tahu po turnoveru (míč odskočil spoluhráči v zóně): `END_TURN` už soupeři připsal kolo, které
+     *   nezačne (začne až výkopem) ⇒ soupeř −1.
+     * - Soupeř skóruje po turnoveru: `END_TURN` mu kolo připsal = posunutá značka, nic navíc.
+     * - Výkop (po Blitz! chytí kopající v koncové zóně přijímajících): kopající skóruje mimo své kolo ⇒ +1; přijímajícím
+     *   výkop připsal kolo, které nezačne ⇒ −1.
+     */
+    public function ukazatelPriTouchdownu(GameState $state, TeamSide $skoruje, TeamSide $naTahu, ActionType $akce, bool $poTurnoveru): GameState
+    {
+        $posun = static fn(GameState $s, TeamSide $kdo, int $o): GameState
+            => $s->withTeamState($kdo, $s->getTeamState($kdo)->withTurnNumber($s->getTeamState($kdo)->getTurnNumber() + $o));
+
+        if ($akce === ActionType::END_SETUP) {
+            return $posun($posun($state, $skoruje, 1), $skoruje->opponent(), -1);
+        }
+        if ($skoruje !== $naTahu && $poTurnoveru === false) {
+            return $posun($state, $skoruje, 1);
+        }
+        if ($skoruje === $naTahu && $poTurnoveru === true) {
+            return $posun($state, $skoruje->opponent(), -1);
+        }
+
+        return $state;
     }
 
     /**
