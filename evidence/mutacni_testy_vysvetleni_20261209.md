@@ -170,7 +170,16 @@ Výchozí měření (limit 900 s, 74 min): 988 mutantů, 806 zabito, **182 pře�
 | R7 | přihrávka, podání, hod spoluhráčem (ř. 847-1136): „nese míč“ dvojí podmínkou, cíl hodu jen s jednou souřadnicí, cíle podání / hodu (stojící, Right Stuff, sousední, víc cílů) bez testu; mrtvé kontroly pozic null (4×) a v `blitzLandingSquares` | „nese míč“ = `getCarrierId() === hráč`; `requirePosition`/`requirePlayer` místo mrtvých kontrol; `PrihravkaPodaniHodTest` (ř. 8608-8613) | b + a | 4c51b399 |
 | R8 | `canPlayerMoveAnywhere` (ř. 1289-1301, 22 mutantů): vlastní kopie smyčky a hranic z `Position::getAdjacentPositions`; cíle faulu a Hypnotic Gaze (víc cílů, stav, vzdálenost), cíl bomby, odpověď na Grab (x a y celá), druhý cíl Multiple Block bez testu; mrtvé kontroly pozic (faul, Gaze, MB) | `array_any(getAdjacentPositions …)`, `requirePosition`; `DalsiAkceCileTest` (roh a obklíčení, ležící vstane ř. 670-672, faul na ležícího i omráčeného, Gaze jen na stojícího souseda, Grab jen nabídnuté pole, MB oba cíle ř. 8298-8306) | b + a | 63bba020 |
 | R9 | po kontrolním měření (12 přeživších): chyby validace Hypnotic Gaze a Ball & Chain (č. 4-12), zkolabovaný hráč první v soupisce (`continue` → `break`, č. 3) | `ValidaceAkciTest` (každá chyba Gaze ř. 8178-8190 a B&C ř. 7809-7826), `KonecRozestaveniTest` (zkolabovaný první) | a | 22328a4e |
-| R10 | konstruktor `$tzCalc ?? new …`, `$pathfinder ?? new …` (č. 1/2): bezstavové final třídy, prohozené pořadí nešlo odlišit; `TacklezoneCalculator` navíc `RulesEngine` vůbec nečetl | uživatel 10. 12. „A — ať je nutí vždy předat“: povinný jediný parametr `Pathfinder`, nepoužitý `TacklezoneCalculator` pryč; kontejner předává, testy `PravidlaHry::nove()` (231 míst v 71 souborech) | b | (tento krok) |
+| R10 | konstruktor `$tzCalc ?? new …`, `$pathfinder ?? new …` (č. 1/2): bezstavové final třídy, prohozené pořadí nešlo odlišit; `TacklezoneCalculator` navíc `RulesEngine` vůbec nečetl | uživatel 10. 12. „A — ať je nutí vždy předat“: povinný jediný parametr `Pathfinder`, nepoužitý `TacklezoneCalculator` pryč; kontejner předává, testy `PravidlaHry::nove()` (231 míst v 71 souborech) | b | 66685dc4 |
+
+### 7c. KickoffResolver krok po kroku (od 10. 12. 2026)
+
+Výchozí měření (limit 900 s, 16 min): 367 mutantů, 290 zabito, **77 přeživších**, Covered MSI 79 %
+(`var/infection_kickoff_20261210.log`).
+
+| krok | přeživší (co testy neviděly) | co se udělalo | druh | commit |
+|---|---|---|---|---|
+| K1 | průběh výkopu (ř. 33-133): záložní kopající strana `?? HOME`/`?? AWAY` (nikdy nenastala), Kick 6 = 3, touchback mazal záznam výkopu (3 místa), Diving Catch přijímajícího z kopající poloviny, mrtvá kontrola pozice skokana. **Vada nalezená cestou:** událost Kick nesla hráče 0 — záznam neříkal, kdo kopal | kopající strana povinná (`?? throw`), `kopac()` vrací hráče místo `bool`, `requirePosition`; `VykopPrubehTest` (Kick ř. 8211-8213, přijímající podle kopající, touchback se záznamem ř. 280-282, Diving Catch ř. 8065-8068) | b + a + d | (tento krok) |
 
 ## 8. Ekvivalentní mutanti podrobně
 
