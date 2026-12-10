@@ -255,6 +255,12 @@ cenu delšího běhu. Skutečný počet přeživších může být až 56 + 89; 
 
 **Druhý nález o měřidle:** 38 testů zapisujících do sdílené databáze (MatchOwnershipTest, RosterValidatorTest, PlayerRepositoryTest…) při souběžném běhu kolidují (cizí a unikátní klíče) ⇒ v Infection s více vlákny možná falešná zabití u Service/Repository. **Vyřešeno 9. 12.** (uživatel „2 a“): trait `tests/Support/DatabaseTransaction` — transakce před `setUp`, rollback po `tearDown` (6 tříd: MatchOwnership, TeamService, RosterValidator, Player/Team/CoachRepository). Měření DB testů 7× souběžně × 5 opakování: před 34/35 běhů s chybami (14–32 chyb), po 35/35 zelených; pozitivní kontrola (trait u MatchOwnershipTest vypnut) ⇒ chyby jen v té třídě (257).
 
+**Kontrolní měření po krocích 11-22 (10. 12. 2026, limit 900 s, `var/infection_blockhandler_20261210.log`):** 42 min,
+1055 mutantů, zabito 1008, **přežilo 46 — všichni schválení ekvivalentní** (42 `scoreBlockFace` oddíl 8.1, č. 8 Dauntless
+8.4, č. 5/6 `finally` 8.5, č. 53 Grab v přehrání Juggernaut × Wrestle 8.3/8.6), 1 timeout, **Covered MSI 95 %**
+(91 % → 95 %; mutantů ubylo o 65 se smazaným kódem). Timeout je skutečné odhalení, ne falešné zabití: mutant
+`$squares !== []` → `=== []` (ř. 807) se na Grab ptá pořád dokola a hra neskončí.
+
 ## 10. Co dál
 
 1. Výsledek měření se 180 s → projít skutečné přeživší BlockHandleru stejným postupem (oddíl 4).
