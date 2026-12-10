@@ -281,44 +281,8 @@ final class KickoffResolverTest extends TestCase
         $this->assertStringContains('Get the Ref', $result['events'][0]->getDescription());
     }
 
-    public function testKickoffTableRiotFirstTurnLosesTurn(): void
-    {
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 6, 5, id: 1)
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
-            ->build();
-
-        // 1+2=3 = Riot
-        $dice = new FixedDiceRoller([1, 2]);
-        $resolver = $this->createResolver($dice);
-
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
-
-        // Turn 1 → Turn 2 (lost a turn)
-        self::assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
-        $this->assertStringContains('loses a turn', $result['events'][0]->getDescription());
-    }
-
-    public function testKickoffTableRiotLaterTurnGainsTurn(): void
-    {
-        $homeTeam = \App\DTO\TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3)
-            ->withTurnNumber(3);
-        $state = (new GameStateBuilder())
-            ->withHomeTeam($homeTeam)
-            ->addPlayer(TeamSide::HOME, 6, 5, id: 1)
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 2)
-            ->build();
-
-        // 1+2=3 = Riot
-        $dice = new FixedDiceRoller([1, 2]);
-        $resolver = $this->createResolver($dice);
-
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME);
-
-        // Turn 3 → Turn 2 (gained a turn)
-        self::assertEquals(2, $result['state']->getHomeTeam()->getTurnNumber());
-        $this->assertStringContains('gains a turn', $result['events'][0]->getDescription());
-    }
+    // Riot: OPRAVENO 10. 12. 2026 (P353) — dva testy tady kódovaly vadu (jen přijímající, bez D6). Pravidla ř. 1284-1296
+    //   hlídá `KolaPolocasuTest::testRiotHybeObemaUkazateli` (všechny čtyři případy).
 
     public function testKickoffTablePerfectDefence(): void
     {

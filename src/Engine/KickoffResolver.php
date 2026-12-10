@@ -195,20 +195,21 @@ final class KickoffResolver
      */
     private function resolveRiot(GameState $state, int $roll, TeamSide $receivingTeam): array
     {
-        $teamState = $state->getTeamState($receivingTeam);
-        $currentTurn = $teamState->getTurnNumber();
+        // OPRAVENO 10. 12. 2026 (P353, převod C++ Ž3 z 2. 10.) -- hýbala se jen značka přijímajícího a bez D6.
+        //   Ř. 1284-1296: přijímající na 7. kole ⇒ obě značky zpět; ještě nehrál ⇒ obě vpřed; jinak D6 1-3 vpřed,
+        //   4-6 zpět. Přijímajícímu výkop kolo už připsal (`SetupHandler`) ⇒ jeho značka = začatá kola − 1.
+        $prijimajici = $state->getTeamState($receivingTeam);
+        $kopajici = $state->getTeamState($receivingTeam->opponent());
+        $znacka = $prijimajici->getTurnNumber() - 1;
+        $posun = match (true) {
+            $znacka === 7 => -1,
+            $znacka === 0 => 1,
+            default => $this->dice->rollD6() <= 3 ? 1 : -1,
+        };
+        $effect = $posun === 1 ? 'Fans riot! Both turn markers move forward one space' : 'Fans riot! Both turn markers move back one space';
 
-        // BB rules: If receiving team is about to take first turn, +1 (lose a turn).
-        // Otherwise -1 (gain a turn).
-        if ($currentTurn <= 1) {
-            $newTurn = $currentTurn + 1;
-            $effect = 'Fans riot! Receiving team loses a turn';
-        } else {
-            $newTurn = max(1, $currentTurn - 1);
-            $effect = 'Fans riot! Receiving team gains a turn';
-        }
-
-        $state = $state->withTeamState($receivingTeam, $teamState->withTurnNumber($newTurn));
+        $state = $state->withTeamState($receivingTeam, $prijimajici->withTurnNumber($prijimajici->getTurnNumber() + $posun))
+            ->withTeamState($receivingTeam->opponent(), $kopajici->withTurnNumber(max(0, $kopajici->getTurnNumber() + $posun)));
 
         return [
             'state' => $state,
