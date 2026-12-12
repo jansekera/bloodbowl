@@ -95,7 +95,7 @@ final class ActionResolver
     public function getPassResolver(): PassResolver
     {
         if ($this->passResolver === null) {
-            $this->passResolver = new PassResolver($this->dice, $this->tzCalc, $this->scatterCalc, $this->ballResolver, $this->coach);
+            $this->passResolver = new PassResolver($this->dice, $this->tzCalc, $this->scatterCalc, $this->ballResolver, $this->coach, $this->moveHandler);
         }
         return $this->passResolver;
     }
