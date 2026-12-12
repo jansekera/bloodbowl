@@ -284,29 +284,21 @@ final class BallAndChainHandler implements ActionHandlerInterface
     }
 
     /**
-     * Sraženy nebo vyleteny Ball & Chain: rovnou hod na ZRANENI, bez brneni;
-     * Stunned se pocita jako KO (`rules_bb2016.txt` r. 7848-7850).
+     * Sražený nebo vyletěný Ball & Chain: rovnou hod na ZRANĚNÍ, bez brnění (ř. 7827-7828); Stunned = KO (ř. 7829-7830,
+     * `InjuryResolver` — P276). Dav (ř. 7815-7816 „beaten up by the crowd in the same manner as a player who has been
+     * pushed off the pitch“) je táž tabulka bez modifikátorů; výsledek je u B&C vždy KO nebo zranění ⇒ dřív zvláštní
+     * větev `resolveCrowdSurf` a převod rezerv na KO výsledek nikdy nezměnily (12. 12. 2026, mutační testy). Z davu je
+     * hráč mimo hřiště, i když kouč odloží lékárníka (KO jinak zůstává na poli do jeho rozhodnutí).
      *
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
      */
     private function zranitBnc(GameState $state, MatchPlayerDTO $bnc, array $events, bool $dav): array
     {
-        $vysledek = $dav
-            ? $this->injuryResolver->resolveCrowdSurf($bnc, $this->dice)
-            : $this->injuryResolver->resolveInjuryOnly($bnc->withState(PlayerState::PRONE), $this->dice);
-        $hrac = $vysledek['player'];
-        $events = array_merge($events, $vysledek['events']);
+        $vysledek = $this->injuryResolver->resolveInjuryOnly($bnc->withState(PlayerState::PRONE), $this->dice);
+        $hrac = $dav === true ? $vysledek['player']->withPosition(null) : $vysledek['player'];
 
-        // Stunned = KO řeší InjuryResolver (P276); u davu resolveCrowdSurf z Stunned udělá rezervy -- u B&C taky KO.
-        if ($dav && $hrac->getState() === PlayerState::OFF_PITCH) {
-            $hrac = $hrac->withState(PlayerState::KO)->withPosition(null);
-        }
-        if ($dav === true) {
-            $hrac = $hrac->withPosition(null);
-        }
-
-        return [$state->withPlayer($hrac), $events];
+        return [$state->withPlayer($hrac), array_merge($events, $vysledek['events'])];
     }
 
     /**

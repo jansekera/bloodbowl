@@ -129,6 +129,26 @@ final class BallAndChainTest extends TestCase
         self::assertFalse($result->isTurnover(), 'zraneni davem neni turnover (r. 369-370)');
     }
 
+    /**
+     * Z davu (ř. 7815-7816) je hráč mimo hřiště, i když kouč-člověk odloží lékárníka: KO (4+4 = 8) se jinak nechává na
+     * poli do rozhodnutí (P206 b). Lékárník se nabídne.
+     */
+    public function testDavKoSOdlozenymLekarnikemJeMimoHriste(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 0, 0, movement: 3, id: 1, skills: [SkillName::BallAndChain])
+            ->withBallOffPitch()
+            ->build();
+        $r = new ActionResolver(new FixedDiceRoller([1, 4, 4]));
+        $r->setHumanSides([TeamSide::HOME]);
+
+        $po = $r->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+
+        self::assertSame(PlayerState::KO, $po->requirePlayer(1)->getState());
+        self::assertNull($po->requirePlayer(1)->getPosition());
+        self::assertNotNull($po->getPendingApothecary(), 'fixtura: lékárník odložen na kouče');
+    }
+
     /** Natoceni k nejblizsimu stojicimu souperi (rozhodnuti uzivatele 25.09.). */
     public function testTemplateFacesNearestStandingOpponent(): void
     {
