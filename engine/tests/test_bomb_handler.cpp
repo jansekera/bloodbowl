@@ -536,6 +536,19 @@ TEST(Interception, TieGoesToTheLowerId) {
     EXPECT_EQ(pickInterceptor(gs, gs.getPlayer(1), {11, 5}), 13);
 }
 
+// P339 (12.12.2026, parita s PHP PrihravkaPrubehTest::testPasPravitka): pravítko (5,5)→(10,8) má šířku jednoho pole —
+// střed (8,8) je od čáry ~1,03 pole ⇒ zachycuje, (9,6) ~1,2 pole ⇒ ne (čtverec ×4, dělení dolů, ≤ 4).
+TEST(Interception, RulerCorridorBoundary) {
+    for (const auto& [at, expected] : {std::pair{Position{8, 8}, 13}, std::pair{Position{9, 6}, -1}}) {
+        GameState gs;
+        gs.phase = GamePhase::PLAY;
+        gs.activeTeam = TeamSide::HOME;
+        placePlayer(gs, 1, {5, 5}, TeamSide::HOME);
+        placePlayer(gs, 13, at, TeamSide::AWAY);
+        EXPECT_EQ(pickInterceptor(gs, gs.getPlayer(1), {10, 8}), expected) << at.x << "," << at.y;
+    }
+}
+
 // ───────────── P272 (uživatel 9.11.2026): kouč-člověk volí, kam hodit chycenou bombu ─────────────
 // „player must try to catch and if success throw — na ptaní mi z toho vyplývá — kam hodit po chycení“. Chytání je
 // povinné (ř. 7964-7966), hod dál taky (ř. 7961-7963); volba je jen cíl.
