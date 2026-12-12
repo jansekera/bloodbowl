@@ -367,10 +367,10 @@ final class KickoffResolver
     private function resolveQuickSnap(GameState $state, int $roll, TeamSide $receivingTeam, Position $landing): array
     {
         $lajna = $receivingTeam === TeamSide::HOME ? 12 : 13;
-        $hraci = array_values(array_filter(
+        $hraci = array_filter(
             $state->getPlayersOnPitch($receivingTeam),
             static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->requirePosition()->getX() !== $lajna,
-        ));
+        );
         usort($hraci, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int
             => $a->requirePosition()->distanceTo($landing) <=> $b->requirePosition()->distanceTo($landing));
 
