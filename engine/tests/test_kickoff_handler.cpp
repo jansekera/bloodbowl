@@ -1412,6 +1412,30 @@ TEST(KickoffHandler, P200KickoffEventsCarryScatterAndTable) {
     EXPECT_EQ(table->targetId, static_cast<int>(KickoffEvent::CHEERING));
 }
 
+// P361 (12.12.2026): Kick jen hráč „not … in either wide zone or on the line of scrimmage“ (ř. 8207-8209).
+// Kopáč hostů přesunut na lajnu (x 13) nebo do křídla (y 1) ⇒ rozptyl 4 se nepůlí; mimo obojí ⇒ 2.
+TEST(KickoffHandler, P361KickNotFromLosOrWideZone) {
+    auto kickRoll = [](Position at) {
+        auto gs = makeKickoffState();
+        int kicker = -1;
+        gs.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) { if (p.hasSkill(SkillName::Kick)) kicker = p.id; });
+        if (kicker < 0) throw std::logic_error("fixtura: kopající lidé nemají Kick");
+        if (Player* o = gs.getPlayerAtPosition(at); o && o->id != kicker) o->position = Position{24, 7};
+        gs.getPlayer(kicker).position = at;
+        FixedDiceRoller dice({4, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1});
+        std::vector<GameEvent> ev;
+        resolveKickoff(gs, dice, &ev);
+        for (const auto& e : ev)
+            if (e.type == GameEvent::Type::KICKOFF) return static_cast<int>(e.roll);
+        return -1;
+    };
+    EXPECT_EQ(kickRoll(Position{18, 7}), 2) << "mimo lajnu a křídla: půlí";
+    EXPECT_EQ(kickRoll(Position{13, 7}), 4) << "na lajně ne";
+    EXPECT_EQ(kickRoll(Position{18, 1}), 4) << "v křídle ne";
+    EXPECT_EQ(kickRoll(Position{18, 11}), 4) << "v křídle (y 11) ne";
+    EXPECT_EQ(kickRoll(Position{14, 4}), 2) << "kraj středu, hned za lajnou: půlí";
+}
+
 TEST(KickoffHandler, P201KoRecoveryIsLogged) {
     GameState gs;
     gs.kickingTeam = TeamSide::AWAY;

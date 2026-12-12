@@ -551,7 +551,7 @@ final class KickoffResolver
         $hrac = $kandidati[0] ?? null;
 
         if ($hrac === null) {
-            $stred = new Position($receivingTeam === TeamSide::HOME ? 6 : 19, 7);
+            $stred = new Position($receivingTeam === TeamSide::HOME ? 6 : 19, self::STRED_Y);
             $state = $state->withBall(BallState::onGround($stred));
 
             return $state->getPlayerAtPosition($stred) === null
@@ -652,8 +652,8 @@ final class KickoffResolver
             }
 
             // r. 8207-8210: ani v sirokem pasu, ani na lajne.
-            $pos = $player->getPosition();
-            if ($pos === null || $pos->isInWideZone()) {
+            $pos = $player->requirePosition();
+            if ($pos->isInWideZone() === true) {
                 continue;
             }
             $losX = $side === TeamSide::HOME ? 12 : 13;
@@ -664,20 +664,6 @@ final class KickoffResolver
             return $player;
         }
         return null;
-    }
-
-    /**
-     * Get default kick target position (center of receiving half).
-     */
-    /**
-     * ⛔ PUVODNI NATVRDO ZADANY CIL. Necha se, protoze na nej ukazuji testy,
-     *   ale `chooseKickTarget()` uz vraci totez OD VYPOCTU (viz tam).
-     */
-    public function getDefaultKickTarget(TeamSide $receivingTeam): Position
-    {
-        return $receivingTeam === TeamSide::HOME
-            ? new Position(6, 7)
-            : new Position(19, 7);
     }
 
     /**
@@ -714,6 +700,9 @@ final class KickoffResolver
      */
     private const float RYCHLY_TYM_MA = 6.0;
 
+    /** Prostřední řada hřiště (y 0-14) — cíl výkopu i touchback bez nositele. */
+    private const int STRED_Y = 7;
+
     public function chooseKickTarget(GameState $state, TeamSide $receivingTeam): Position
     {
         $kickingTeam = $receivingTeam->opponent();
@@ -724,13 +713,7 @@ final class KickoffResolver
 
         $xOd = $lo + $rozptyl;
         $xDo = $hi - $rozptyl;
-        $y = intdiv(Position::PITCH_HEIGHT - 1, 2);
-
-        if ($xOd > $xDo) {
-            // Nemuze nastat pri dnesnich rozmerech, ale kdyby se hriste
-            // zmensilo, je lepsi vratit stred nez zaporne pasmo.
-            return $this->getDefaultKickTarget($receivingTeam);
-        }
+        $y = self::STRED_Y;
 
         // Rychlost prijimajiciho tymu rozhoduje hloubku.
         $hraci = $state->getPlayersOnPitch($receivingTeam);
