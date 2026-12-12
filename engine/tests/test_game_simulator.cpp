@@ -1592,3 +1592,29 @@ TEST(GameSimulator, P287VyloucenyZaFaulNejdeNaKonciDriveZnovuPredRozhodciho) {
     EXPECT_EQ(state.getTeamState(TeamSide::HOME).bribes, 1) << "úplatek se nespálil";
     EXPECT_FALSE(state.getTeamState(TeamSide::HOME).headCoachEjected) << "neprotestovalo se";
 }
+
+// P368 (12.12.2026, audit parity 12.12.): s málo hráči se na čáru staví, kolik jde — ř. 318-319 „at least three players
+// on the line of scrimmage“, ř. 257-259 „if you can't field 11 … as many as they have“ ⇒ aspoň min(3, k dispozici). Dřív C++
+// obsadilo napřed nejhlubší sloty formace: kopající se 4 hráči dal 2 hluboko a 2 na čáru. PHP to má správně (R6).
+TEST(GameSimulator, P368FewPlayersStillFillTheLineFirst) {
+    for (TeamSide kicking : {TeamSide::HOME, TeamSide::AWAY}) {
+        for (int n : {2, 3, 4, 5}) {
+            GameState state;
+            setupHalf(state, getHumanRoster(), getHumanRoster());
+            int left = n;
+            state.forEachPlayer(TeamSide::HOME, [&](Player& p) {
+                if (left > 0) { --left; return; }
+                p.setState(PlayerState::INJURED);
+                p.position = {-1, -1};
+            });
+            setupDrive(state, getHumanRoster(), getHumanRoster(), kicking, nullptr);
+            int onLine = 0, onPitch = 0;
+            state.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+                ++onPitch;
+                if (p.position.x == 12) ++onLine;
+            });
+            EXPECT_EQ(onPitch, n) << "kope " << static_cast<int>(kicking) << ", hráčů " << n;
+            EXPECT_GE(onLine, std::min(3, n)) << "kope " << static_cast<int>(kicking) << ", hráčů " << n;   // „at least“
+        }
+    }
+}
