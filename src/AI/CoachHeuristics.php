@@ -8,6 +8,7 @@ use App\DTO\GameState;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
+use App\Engine\ScatterCalculator;
 use App\Engine\StrengthCalculator;
 use App\Engine\TacklezoneCalculator;
 use App\Engine\ThrowTarget;
@@ -112,6 +113,38 @@ final class CoachHeuristics
     public static function pozicNosice(GameState $state, TeamSide $side): ?Position
     {
         return self::nosic($state, $side)?->getPosition();
+    }
+
+    /**
+     * Volný míč pro AI: leží na hřišti, nebo (Blitz!, P358) je ve vzduchu nad polem v přijímající polovině — stoupnout
+     * si pod něj je legální, při dopadu ho hráč chytá (ř. 278-279). Jako C++ `looseBallSquare` (uživatel 2. 10. #3 —
+     * dřív AI míč ve vzduchu neviděla). Dopad mimo přijímající polovinu je touchback, pod ten se nejde.
+     */
+    public static function volnyMic(GameState $state): ?Position
+    {
+        $ball = $state->getBall();
+        if ($ball->isHeld() === false && $ball->isOnPitch() === true) {
+            return $ball->getPosition();
+        }
+        $dopad = $state->getKickoffLanding();
+        $kopajici = $state->getKickingTeam();
+        if ($dopad === null || $kopajici === null) {
+            return null;
+        }
+
+        return (new ScatterCalculator())->isInReceivingHalf($dopad, $kopajici->opponent()) === true ? $dopad : null;
+    }
+
+    /**
+     * Blitz! (P358): hráč už stojí pod míčem ve vzduchu ⇒ zůstane, při dopadu chytá. Jako C++ `keepOnLandingId`
+     * (druhé review S1 2. 10.: „k míči“ ho posílalo na sousední pole a zpátky, pálilo MA i GFI).
+     */
+    public static function stojiPodMicemVeVzduchu(GameState $state, MatchPlayerDTO $hrac): bool
+    {
+        $dopad = $state->getKickoffLanding();
+
+        return $dopad !== null && $dopad->equals(self::volnyMic($state) ?? new Position(-1, -1))
+            && $hrac->getPosition()?->equals($dopad) === true;
     }
 
     /** Drzi tenhle hrac mic? */

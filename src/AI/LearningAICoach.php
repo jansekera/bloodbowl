@@ -671,6 +671,10 @@ final class LearningAICoach implements AICoachInterface
             if ($type === ActionType::SETUP_PLAYER || $type === ActionType::END_SETUP) {
                 continue;
             }
+            // P358: kdo stojí pod míčem ve vzduchu (Blitz!), zůstane — při dopadu chytá (C++ `keepOnLandingId`)
+            if ($playerId !== null && CoachHeuristics::stojiPodMicemVeVzduchu($state, $state->requirePlayer($playerId)) === true) {
+                continue;
+            }
             // ⏸ PHP25: schopnost "nic nedelat" uz v enginu JE, ale kouc ji
             //   zatim NEPOUZIVA -- kdy ji ma volit, je vlastni rozhodnuti
             //   (jinak by se tise vratila vada, kterou PHP13/PHP24 zaviraly).
@@ -965,6 +969,7 @@ final class LearningAICoach implements AICoachInterface
         if ($player === null) {
             return null;
         }
+        $volnyMic = CoachHeuristics::volnyMic($state);
 
         // Quick heuristic scoring without full feature extraction per target
         // Use the endzone direction and ball-related logic
@@ -1011,10 +1016,10 @@ final class LearningAICoach implements AICoachInterface
                 continue;
             }
 
-            // Pick up ball
-            if ($ball->isHeld() === false && $ball->isOnPitch()) {
-                $ballPos = $ball->getPosition();
-                if ($ballPos !== null && $target['x'] === $ballPos->getX() && $target['y'] === $ballPos->getY()) {
+            // Pick up ball (P358: i pod míč ve vzduchu po Blitz!)
+            if ($volnyMic !== null) {
+                $ballPos = $volnyMic;
+                if ($target['x'] === $ballPos->getX() && $target['y'] === $ballPos->getY()) {
                     $score = 5.0 - $riskPenalty;
 
                     // ⭐⭐ NEJVYSSI PRIORITA: mic lezi volne a NIKDO SOUPERUV
