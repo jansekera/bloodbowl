@@ -136,6 +136,10 @@ final class GreedyAICoach implements AICoachInterface
             if ($type === ActionType::SETUP_PLAYER || $type === ActionType::END_SETUP) {
                 continue;
             }
+            // P358: kdo stojí pod míčem ve vzduchu (Blitz!), zůstane — při dopadu chytá (C++ `keepOnLandingId`)
+            if ($playerId !== null && CoachHeuristics::stojiPodMicemVeVzduchu($state, $state->requirePlayer($playerId)) === true) {
+                continue;
+            }
             if ($playerId === null) {
                 continue;
             }
@@ -290,6 +294,7 @@ final class GreedyAICoach implements AICoachInterface
         }
 
         $ball = $state->getBall();
+        $volnyMic = CoachHeuristics::volnyMic($state);
         $isCarrier = CoachHeuristics::jeNosic($state, $playerId);
         $endZoneX = CoachHeuristics::endZoneX($side);
 
@@ -314,10 +319,9 @@ final class GreedyAICoach implements AICoachInterface
                 continue;
             }
 
-            // Pick up ball: move to loose ball position
-            if ($ball->isHeld() === false && $ball->isOnPitch()) {
-                $ballPos = $ball->getPosition();
-                if ($ballPos !== null && $pos->equals($ballPos)) {
+            // Pick up ball: move to loose ball position (P358: i pod míč ve vzduchu po Blitz!)
+            if ($volnyMic !== null) {
+                if ($pos->equals($volnyMic) === true) {
                     // ⛔ RIZIKO PODLE TOHO, KDO HO PODSTUPUJE (12.09.2026) -- tataz
                     //   oprava jako v `LearningAICoach`. Pausal `dodges * 30`
                     //   stal stejne trpaslika s AG 2 (sance 33 %) i elfa s AG 4 (67 %).
