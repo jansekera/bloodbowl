@@ -89,7 +89,7 @@ final class ActionResolver
         $this->hypnoticGazeHandler = new HypnoticGazeHandler($dice, $this->tzCalc);
         $this->ballAndChainHandler = new BallAndChainHandler($dice, $injuryResolver, $this->ballResolver, $this->scatterCalc, $this->blockHandler);
         $this->setupHandler = new SetupHandler($kickoffResolver);
-        $this->endTurnHandler = new EndTurnHandler();
+        $this->endTurnHandler = new EndTurnHandler($kickoffResolver);
     }
 
     public function getPassResolver(): PassResolver
@@ -159,7 +159,9 @@ final class ActionResolver
         if ($skoruje === null) {
             return ['state' => $state, 'events' => $events, 'turnover' => $turnover, 'touchdown' => false];
         }
-        $state = $this->gameFlowResolver->ukazatelPriTouchdownu($state, $skoruje, $pred->getActiveTeam(), $akce, $turnover);
+        // dopad výkopu: hned po rozestavení, nebo po bonusovém kole Blitz! (P358 — míč byl před akcí ve vzduchu)
+        $priVykopu = $akce === ActionType::END_SETUP || $pred->getKickoffLanding() !== null;
+        $state = $this->gameFlowResolver->ukazatelPriTouchdownu($state, $skoruje, $pred->getActiveTeam(), $priVykopu, $turnover);
         $td = $this->gameFlowResolver->resolveTouchdown($state, $skoruje);
         $po = $this->gameFlowResolver->resolvePostTouchdown($td['state'], $skoruje);
 

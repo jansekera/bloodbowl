@@ -367,29 +367,7 @@ final class KickoffResolverTest extends TestCase
     // OPRAVENO 10. 12. 2026 (P357): test(y) tady kódovaly vadu (High Kick hledal míč, který ještě nedopadl; Quick Snap
     //   všechny o pole „dopředu“). Pravidla hlídá `VykopTabulkaTest`.
 
-    public function testKickoffTableBlitzMovesKickingTeam(): void
-    {
-        // Home kicks, away receives. Home is kicking → Home moves forward (+x)
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 12, 7, id: 1) // kicking team
-            ->addPlayer(TeamSide::AWAY, 15, 7, id: 2) // receiving team
-            ->build();
-
-        // 5+5=10 = Blitz (kicking=AWAY)
-        $dice = new FixedDiceRoller([5, 5]);
-        $resolver = $this->createResolver($dice);
-
-        // Home receives, so away is kicking
-        $result = $resolver->resolveKickoffTable($state, TeamSide::HOME, new Position(6, 7));
-
-        // Away (kicking) moves -x (toward home half)
-        $p2 = $result['state']->requirePlayer(2);
-        self::assertEquals(14, $p2->requirePosition()->getX());
-
-        // Home (receiving) doesn't move
-        $p1 = $result['state']->requirePlayer(1);
-        self::assertEquals(12, $p1->requirePosition()->getX());
-    }
+    // OPRAVENO 12. 12. 2026 (P358): test Blitz! kódoval vadu (kopající jen o pole dopředu). Pravidla hlídá `VykopBlitzTest`.
 
     // --- Throw a Rock (review P186) ---
     //

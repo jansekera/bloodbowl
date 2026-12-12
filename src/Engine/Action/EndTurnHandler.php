@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine\Action;
 
+use App\Engine\KickoffResolver;
 use App\DTO\ActionResult;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
@@ -11,6 +12,8 @@ use App\Enum\GamePhase;
 
 final class EndTurnHandler implements ActionHandlerInterface
 {
+    public function __construct(private readonly KickoffResolver $kickoffResolver) {}
+
     /**
      * @param array<string, mixed> $params
      */
@@ -24,6 +27,17 @@ final class EndTurnHandler implements ActionHandlerInterface
         //   nahoru "at the end of their team's next turn, even if a turnover takes place"
         //   -- proto bezpodmínečně tady, na konci kola týmu, který ho právě dohrál.
         $state = $state->turnStunnedFaceUp($state->getActiveTeam());
+
+        // P358: konec bonusového kola Blitz! (ř. 1334-1341) — i turnoverem. Ukazatel se nehýbe (přijímající mají kolo
+        //   z výkopu); míč teprve teď dopadne a začne kolo přijímajících (C++ `resolveKickoffLanding` → `finishKickoff`).
+        $dopad = $state->getKickoffLanding();
+        if ($dopad !== null) {
+            $prijimajici = $state->getActiveTeam()->opponent();
+            $state = $state->withKickoffLanding(null)->withActiveTeam($prijimajici)->resetPlayersForNewTurn($prijimajici);
+            $r = $this->kickoffResolver->dopadVykopu($state, $dopad);
+
+            return ActionResult::success($r['state'], array_merge($events, $r['events']));
+        }
 
         // Switch active team
         $newActiveTeam = $state->getActiveTeam()->opponent();

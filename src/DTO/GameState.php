@@ -63,6 +63,9 @@ final class GameState
         // P312, 24.11.2026: Wrestle a pole Side Step jako volba kouče-člověka (viz PendingWrestleDTO, PendingSideStepDTO).
         private ?PendingWrestleDTO $pendingWrestle = null,
         private ?PendingSideStepDTO $pendingSideStep = null,
+        // P358, 12.12.2026: Blitz! (ř. 1334-1341) — míč je ve vzduchu, kopající hrají bonusové kolo; tady je místo,
+        //   kam míč po kole dopadne (C++ `kickoffBallInAir` + `kickoffLanding`). Jinak null.
+        private ?Position $kickoffLanding = null,
     ) {}
 
     /**
@@ -469,6 +472,18 @@ final class GameState
         return $clone;
     }
 
+    public function getKickoffLanding(): ?Position
+    {
+        return $this->kickoffLanding;
+    }
+
+    public function withKickoffLanding(?Position $landing): self
+    {
+        $clone = clone $this;
+        $clone->kickoffLanding = $landing;
+        return $clone;
+    }
+
     public function getPendingSideStep(): ?PendingSideStepDTO
     {
         return $this->pendingSideStep;
@@ -686,6 +701,7 @@ final class GameState
             'pendingPilingOn' => $this->pendingPilingOn?->toArray($sPrehranim),
             'pendingWrestle' => $this->pendingWrestle?->toArray($sPrehranim),
             'pendingSideStep' => $this->pendingSideStep?->toArray($sPrehranim),
+            'kickoffLanding' => $this->kickoffLanding?->toArray(),
         ];
     }
 
@@ -727,6 +743,9 @@ final class GameState
             pendingPilingOn: isset($data['pendingPilingOn']) ? PendingPilingOnDTO::fromArray(Raw::map($data, 'pendingPilingOn')) : null,
             pendingWrestle: isset($data['pendingWrestle']) ? PendingWrestleDTO::fromArray(Raw::map($data, 'pendingWrestle')) : null,
             pendingSideStep: isset($data['pendingSideStep']) ? PendingSideStepDTO::fromArray(Raw::map($data, 'pendingSideStep')) : null,
+            kickoffLanding: isset($data['kickoffLanding'])
+                ? new Position(Raw::int(Raw::map($data, 'kickoffLanding'), 'x'), Raw::int(Raw::map($data, 'kickoffLanding'), 'y'))
+                : null,
         );
     }
 }
