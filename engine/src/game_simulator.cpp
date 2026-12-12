@@ -273,8 +273,17 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
             return best;
         };
 
+        // P368 (12.12.2026, audit parity): napřed aspoň min(3, k dispozici) na čáru — ř. 318-319 „at least three
+        // players on the line of scrimmage“, ř. 257-259 „as many as they have“. Dřív napřed nejhlubší sloty: kopající se
+        // 4 hráči dal 2 hluboko a 2 na čáru. PHP to má správně (R6). Jen při nedostatku hráčů — s plnou jedenáctkou se
+        // obsadí všechny sloty a pořadí by jen přeházelo, kdo kde stojí.
+        for (int s2 = 0, naCare = 0; nAvail < STARTERS && s2 < STARTERS && naCare < std::min(3, nAvail); ++s2) {
+            if (formation[s2].dx != 0) continue;
+            const int k = bestMan(lineScore);
+            if (k >= 0) { claim(k, s2); ++naCare; }
+        }
         for (int s2 = 0; s2 < STARTERS; ++s2) {   // deepest slots first
-            if (std::abs(static_cast<int>(formation[s2].dx)) != maxDepth) continue;
+            if (slotTaken[s2] || std::abs(static_cast<int>(formation[s2].dx)) != maxDepth) continue;
             int k = bestMan(handlerScore);
             if (k >= 0) claim(k, s2);
         }
