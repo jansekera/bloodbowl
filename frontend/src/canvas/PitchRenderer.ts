@@ -572,6 +572,26 @@ export class PitchRenderer {
         ctx.restore();
     }
 
+    /** P358: místo, kam po bonusovém kole Blitz! dopadne míč (je ve vzduchu) — přerušovaný kruh a stín míče. */
+    drawKickoffLanding(position: Position): void {
+        const { ctx, geometry: g } = this;
+        const { px, py } = g.gridToPixel(position);
+
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(px, py, g.cellSize * 0.4, 0, Math.PI * 2);
+        ctx.strokeStyle = '#DAA520';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(px, py, g.cellSize * 0.12, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(139, 69, 19, 0.45)';
+        ctx.fill();
+        ctx.restore();
+    }
+
     /** Draw ball on a player (carrier) */
     drawBallOnPlayer(position: Position): void {
         const { ctx, geometry: g } = this;

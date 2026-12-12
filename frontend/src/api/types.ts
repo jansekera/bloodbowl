@@ -230,6 +230,8 @@ export interface GameState {
     pendingPilingOn?: PendingPilingOn | null;
     pendingWrestle?: PendingWrestle | null;
     pendingSideStep?: PendingSideStep | null;
+    /** P358: Blitz! — míč je ve vzduchu (kopající hrají bonusové kolo), dopadne sem po jeho konci. Server `GameState::kickoffLanding`. */
+    kickoffLanding?: Position | null;
 }
 
 export interface TeamState {
