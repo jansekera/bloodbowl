@@ -103,13 +103,9 @@ final class BallAndChainHandler implements ActionHandlerInterface
         $ma = $player->getStats()->getMovement();
 
         for ($step = $odKroku; $step < $ma; $step++) {
-            $currentPos = $player->getPosition();
-            if ($currentPos === null) {
-                break; // Player was KO'd off pitch
-            }
+            $currentPos = $player->requirePosition();   // vyřazený (dav, sražený) už nejde dál — viz break níž
 
-            $direction = 0; // hozený jen při novém kroku; po otázce na Grab se pohyb už neopakuje
-            if ($obnoveno !== null) {
+            if ($obnoveno !== null) {   // po otázce kouči se pohyb už neopakuje (kostka padla)
                 $occupant = $state->requirePlayer($obnoveno['target']);
                 $newPos = $occupant->requirePosition();
             } else {
@@ -130,15 +126,13 @@ final class BallAndChainHandler implements ActionHandlerInterface
                     break;
                 }
 
-                // Check for occupant
                 $occupant = $state->getPlayerAtPosition($newPos);
-            }
-            if ($occupant !== null) {
-                if ($obnoveno === null) {
-                    // Auto-block the occupant
-                    $events[] = GameEvent::ballAndChainMove($playerId, (string) $currentPos, (string) $newPos, $direction);
+                $events[] = GameEvent::ballAndChainMove($playerId, (string) $currentPos, (string) $newPos, $direction);
+                if ($occupant !== null) {
                     $events[] = GameEvent::ballAndChainBlock($playerId, $occupant->getId());
                 }
+            }
+            if ($occupant !== null) {
 
                 // B&C zustava na svem poli a blokuje odtud (r. 7840-7842); lezici
                 //   nebo omraceny v ceste se misto bloku odtlaci a hazi na brneni (r. 7843-7845).
@@ -150,15 +144,12 @@ final class BallAndChainHandler implements ActionHandlerInterface
                     }
                     // OPRAVENO 10.11.2026 (P281) — sražený spoluhráč nebyl turnover. B&C blokuje „friend or foe“
                     //   (ř. 7820-7822) a sražený hráč týmu na tahu = turnover (ř. 366-367; vytlačený do davu sražen není).
-                    if ($occupant->getTeamSide() === $player->getTeamSide()) {
-                        foreach (array_slice($events, $predBlokem) as $e) {
-                            if ($e->getType() === GameEventType::PLAYER_FELL->value && ($e->getData()['playerId'] ?? null) === $occupant->getId()) {
-                                $srazenPriBloku = true;
-                            }
-                        }
-                        if ($srazenPriBloku === true) {
-                            break;
-                        }
+                    $srazenPriBloku = $occupant->getTeamSide() === $player->getTeamSide() && array_any(
+                        array_slice($events, $predBlokem),
+                        static fn(GameEvent $e): bool => $e->getType() === GameEventType::PLAYER_FELL->value && $e->getData()['playerId'] === $occupant->getId(),
+                    );
+                    if ($srazenPriBloku === true) {
+                        break;
                     }
                 } else {
                     // OPRAVENO 26.10.2026 (review P226, LOW 2) -- odtlačení ležícího běželo bez otázky:
@@ -201,8 +192,6 @@ final class BallAndChainHandler implements ActionHandlerInterface
                     $state = $state->withPlayer($player);
                 }
             } else {
-                // Move to empty square
-                $events[] = GameEvent::ballAndChainMove($playerId, (string) $currentPos, (string) $newPos, $direction);
                 $player = $player->withPosition($newPos);
                 $state = $state->withPlayer($player);
 
@@ -214,8 +203,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
                     $events = array_merge($events, $bounceResult['events']);
                     $state = $bounceResult['state'];
                     $events[] = GameEvent::turnover('Ball & Chain moved onto the ball (No Hands)');
-                    $state = $state->withPlayer($state->requirePlayer($playerId)->withHasActed(true)->withHasMoved(true));
-                    return ActionResult::turnover($state, $events);
+
+                    return ActionResult::turnover($state, $events);   // příznaky kola vynuluje konec tahu
                 }
             }
         }
@@ -321,12 +310,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
         int $step,
         ?array $obnoveno,
     ): array {
-        $bncPos = $bncPlayer->getPosition();
-        $targetPos = $target->getPosition();
-
-        if ($bncPos === null || $targetPos === null) {
-            return [$state, $events, $bncPlayer];
-        }
+        $bncPos = $bncPlayer->requirePosition();
+        $targetPos = $target->requirePosition();
 
         $odpovedi = [];
         if ($obnoveno !== null) {
@@ -339,16 +324,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
             $attStr = $this->strCalc->calculateEffectiveStrength($state, $bncPlayer, $targetPos);
             $defStr = $this->strCalc->calculateEffectiveStrength($state, $target, $bncPos);
             $info = $this->strCalc->getBlockDiceInfo($attStr, $defStr);
-            $faces = [];
-            for ($i = 0; $i < $info['count']; $i++) {
-                $faces[] = match ($this->dice->rollD6()) {
-                    1 => BlockDiceFace::ATTACKER_DOWN,
-                    2 => BlockDiceFace::BOTH_DOWN,
-                    3, 4 => BlockDiceFace::PUSHED,
-                    5 => BlockDiceFace::DEFENDER_STUMBLES,
-                    default => BlockDiceFace::DEFENDER_DOWN,
-                };
-            }
+            $faces = $this->blockHandler->rollBlockDice($info['count']);
             assert($faces !== []); // getBlockDiceInfo vraci vzdy 1-3 kostky
             // OPRAVENO 20.11.2026 (P320) -- stranu volil engine i za kouče-člověka. B&C blokuje "following normal
             //   blocking rules" (ř. 7819-7822) ⇒ ř. 633-634: volí kouč silnějšího (proti vlastnímu kouč B&C).
@@ -435,11 +411,9 @@ final class BallAndChainHandler implements ActionHandlerInterface
                 $knockdown = $target->hasSkill(SkillName::Dodge) === false || $bncPlayer->hasSkill(SkillName::Tackle);
                 assert($odtlaceno !== null);
                 [$state, $events] = $odtlaceno;
-                if ($knockdown === true) {
-                    $target = $state->getPlayer($target->getId());
-                    if ($target !== null && $target->getPosition() !== null) {
-                        [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
-                    }
+                $target = $state->requirePlayer($target->getId());
+                if ($knockdown === true && $target->getPosition() !== null) {   // z davu už sražen není
+                    [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
                 }
                 break;
 
@@ -447,8 +421,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
                 // Push + knockdown
                 assert($odtlaceno !== null);
                 [$state, $events] = $odtlaceno;
-                $target = $state->getPlayer($target->getId());
-                if ($target !== null && $target->getPosition() !== null) {
+                $target = $state->requirePlayer($target->getId());
+                if ($target->getPosition() !== null) {   // z davu už sražen není
                     [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
                 }
                 break;
@@ -536,10 +510,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
         bool $grabNeplati = false,
         Position|false|null $grabVolba = null,
     ): array {
-        $targetPos = $target->getPosition();
-        if ($pusher->getPosition() === null || $targetPos === null) {
-            return [$state, $events];
-        }
+        $targetPos = $target->requirePosition();
         if ($this->blockHandler->obranceDrziPole($state, $pusher, $target, false, null) === true) {
             return [$state, $this->blockHandler->udalostStandFirm($pusher, $target, $events)];
         }

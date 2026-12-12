@@ -2070,7 +2070,12 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /** @return list<BlockDiceFace> */
-    private function rollBlockDice(int $count): array
+    /**
+     * Hod kostkami bloku (D6 → strana, ř. 621-628) — jedno místo i pro blok Ball & Chain (12. 12. 2026, dřív kopie).
+     *
+     * @return list<BlockDiceFace>
+     */
+    public function rollBlockDice(int $count): array
     {
         $faces = [];
         for ($i = 0; $i < $count; $i++) {
