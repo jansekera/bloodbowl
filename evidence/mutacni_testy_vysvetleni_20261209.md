@@ -198,6 +198,7 @@ První měření (`var/infection_pass_20261212.log`): **355 mutantů, 55 přeži
 | krok | co | commit |
 |---|---|---|
 | P1 | Hod na přihrávku `hodPrihravky` na jednom místě (dřív 3×: první hod, přehoz, Dump-Off); Dump-Off bere Safe Throw ze `safeThrowKeeps` (dřív kopie); `requirePlayer`/`requirePosition` místo mrtvé kontroly; výběr zachycujícího klíčem `[cíl, bez Catch, id]` (dřív složená podmínka); `vzdalenostOdCary4` jen kolmá vzdálenost — větve pro konce úsečky výsledek nikdy nezměnily (výčet všech poloh), totéž v C++ `distSqToSegment4`; `isDifferentRace` jedno porovnání; `getPassRollModifier` soukromý. Testy `PrihravkaPrubehTest` (konec akce po přihrávce i po Animosity, přehoz na hranici cíle, záznam Safe Throw, Hail Mary 2+, hranice pásu pravítka, kdo zachycuje) + C++ `Interception.RulerCorridorBoundary`. Nálezy **P362** (Dump-Off bez zachycení) a **P363** (Pass Block proti pravidlům — otázka). Stejné semínko greedy (6 i 40 her) změnu pásu NEPOZNÁ ani s pokaženým pásem ⇒ jako důkaz neplatí; důkaz = výčet + testy (starý i nový kód zelený, mutant padá). | d7bd08ec |
+| P2 | **P362** Dump-Off (`aafa4f06`). Kontrolní měření (`var/infection_pass_20261212b.log`): **284 mutantů, 13 přeživších (MSI 95 %)**, 8 z nich Pass Block (čeká na přepis P363, uživatel 12.12. „ano“). Výběr zachycujícího: filtr + seřazení klíčem (dřív smyčka s porovnáním — mutant `<=` byl ekvivalentní, id jsou jedinečná); mrtvé kontroly pozice `null`, pole házeče a pole cíle pryč (obě vyřadí podmínka vzdálenosti). Testy: ležící a hráč na cíli nezachytávají, zachycení = turnover i v záznamu. | (tento krok) |
 
 ### 8.1 `scoreBlockFace` — body za stranu kostky (zapsáno: ±1 i logické změny 100-104)
 
@@ -321,3 +322,16 @@ cenu delšího běhu. Skutečný počet přeživších může být až 56 + 89; 
 - kniha úkolů: `evidence/task_queue.md` — **P339** (přeživší zapsaní s důvodem), **P352** (vada nalezená mutantem)
 - zálohy před úpravami: `src/Engine/Action/BlockHandler.php.bak_p339bh*`
 - zobecnění pravidel a kontrol projektu: `evidence/pravidla_a_kontroly_zobecneni_20261209.md`
+
+
+### 8.7 KickoffResolver: los oběti `intdiv(36, n)` → `intdiv(37, n)` (zapsáno, uživatel 12. 12. „zapiš jako přeživší“)
+
+Los oběti hází dvě D6 = číslo 0–35; nad nejvyšší násobek počtu hráčů `n` se hází znovu, aby byl los rovnoměrný.
+Hranice `intdiv(36, n) · n` a `intdiv(37, n) · n` vyjdou pro **1–11 hráčů stejně** (37 není násobek žádného čísla 2–11
+a pro n = 1 je obojí ≥ 36) ⇒ chování se nezmění. Víc než 11 hráčů na hřišti být nemůže (ř. 308-310).
+
+### 8.8 KickoffResolver: shoda polí u Kick-Off Return `<` → `<=` (zapsáno, uživatel 12. 12.)
+
+Pole se vybírá klíčem [vzdálenost k míči, v zóně soupeře]; bližší pole vyhraje vždy. Mutant mění jen volbu mezi poli
+se **stejným klíčem** (stejně daleko od míče, obě mimo zóny / obě v zóně): AI vezme dřív nalezené (méně kroků), mutant
+pozdější. Pravidla volbu nechávají kouči (ř. 8249-8256) a obě pole jsou pro hru rovnocenná ⇒ jen kosmetika volby AI.

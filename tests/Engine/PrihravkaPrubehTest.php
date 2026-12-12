@@ -190,4 +190,35 @@ final class PrihravkaPrubehTest extends TestCase
 
         self::assertSame($kdo, $this->resolver()->najdiZachycujiciho($s, $s->requirePlayer(1), new Position(5, 5), new Position(11, 5))?->getId());
     }
+    /**
+     * Zachycovat smí jen stojící hráč s rukama mimo cílové pole (ř. 1761-1771): ležící (8,5) na pravítku nezachytává;
+     * soupeř stojící NA cílovém poli (11,5) nezachytává — není blíž k házeči než délka přihrávky, míč na něj dopadá. Pozitivní kontrola: stojící (8,5) ano.
+     */
+    public function testLeziciANaCiliNezachycuji(): void
+    {
+        $lezi = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPronePlayer(TeamSide::AWAY, 8, 5, id: 10)->addPlayer(TeamSide::AWAY, 11, 5, id: 11)->withBallCarried(1)->build();
+        $stoji = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 8, 5, id: 10)->addPlayer(TeamSide::AWAY, 11, 5, id: 11)->withBallCarried(1)->build();
+
+        self::assertNull($this->resolver()->najdiZachycujiciho($lezi, $lezi->requirePlayer(1), new Position(5, 5), new Position(11, 5)));
+        self::assertSame(10, $this->resolver()->najdiZachycujiciho($stoji, $stoji->requirePlayer(1), new Position(5, 5), new Position(11, 5))?->getId());
+    }
+
+    /** Povedené zachycení je turnover (ř. 1781-1785) — i v záznamu partie. */
+    public function testZachyceniJeTurnoverIVZaznamu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, id: 1)
+            ->addPlayer(TeamSide::HOME, 11, 5, agility: 3, id: 2)
+            ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 10)
+            ->withBallCarried(1)
+            ->build();
+
+        $r = self::prihraj($s, 11, 5, [6]);
+
+        self::assertTrue($r->isTurnover());
+        self::assertCount(1, self::udalosti($r, 'turnover'));
+        self::assertSame(10, $r->getNewState()->getBall()->getCarrierId());
+    }
 }

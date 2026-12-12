@@ -320,25 +320,19 @@ final class PassResolver
     public function najdiZachycujiciho(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to): ?MatchPlayerDTO
     {
         $delka = $from->distanceTo($to);
-        $nej = null;
-        $nejKlic = null;
-        foreach ($state->getPlayersOnPitch($thrower->getTeamSide()->opponent()) as $p) {
-            $pos = $p->getPosition();
-            if ($pos === null || $p->getState() !== PlayerState::STANDING || $p->hasLostTacklezones()
-                || $p->hasSkill(SkillName::NoHands) || $pos->equals($from) || $pos->equals($to)
-                || $pos->distanceTo($from) >= $delka || $pos->distanceTo($to) >= $delka
-                || self::vzdalenostOdCary4($pos, $from, $to) > 4) {
-                continue;
-            }
-            // nejnižší cíl hodu; shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů
-            //   — parita s C++). Pole se porovnávají po složkách.
-            $klic = [$this->getInterceptionTarget($state, $p), $p->hasSkill(SkillName::Catch) === false, $p->getId()];
-            if ($nejKlic === null || $klic < $nejKlic) {
-                $nej = $p;
-                $nejKlic = $klic;
-            }
-        }
-        return $nej;
+        $kandidati = array_filter(
+            $state->getPlayersOnPitch($thrower->getTeamSide()->opponent()),
+            static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasLostTacklezones() === false
+                && $p->hasSkill(SkillName::NoHands) === false
+                && $p->requirePosition()->distanceTo($from) < $delka && $p->requirePosition()->distanceTo($to) < $delka
+                && self::vzdalenostOdCary4($p->requirePosition(), $from, $to) <= 4,
+        );
+        // nejnižší cíl hodu; shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů
+        //   — parita s C++). Pole se porovnávají po složkách. Pole házeče i cíle vyřadí vzdálenost (není blíž než délka).
+        $klic = fn(MatchPlayerDTO $p): array => [$this->getInterceptionTarget($state, $p), $p->hasSkill(SkillName::Catch) === false, $p->getId()];
+        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($a) <=> $klic($b));
+
+        return $kandidati[0] ?? null;
     }
 
     /**
