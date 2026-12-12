@@ -138,6 +138,34 @@ final class VykopUdalostiTest extends TestCase
         self::assertStringContainsString('Player 1 and Player 2 hit by a rock from the crowd', $r['events'][0]->getDescription());
     }
 
+    /** Zrcadlově: FAME hostů (Fan Favourite) se k jejich hodu přičítá — domácí 4, hosté 3 + 1 ⇒ shoda ⇒ oba. */
+    public function testThrowARockFameHostu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::AWAY, 18, 7, skills: [SkillName::FanFavourite], id: 2)
+            ->build();
+
+        $r = $this->vykop([5, 6, 4, 3, 1, 1, 1, 1, 1, 1, 1, 1])->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7));
+
+        self::assertSame(PlayerState::STUNNED, $r['state']->requirePlayer(1)->getState());
+        self::assertSame(PlayerState::STUNNED, $r['state']->requirePlayer(2)->getState());
+    }
+
+    /** Pitch Invasion (6+6, ř. 1351-1355): záznam uvádí počet omráčených — D6 6, 6, 1 (1 nikdy) ⇒ 2. */
+    public function testPitchInvasionPocetVZaznamu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 9, id: 2)
+            ->addPlayer(TeamSide::AWAY, 18, 7, id: 3)
+            ->build();
+
+        $r = $this->vykop([6, 6, 6, 6, 1])->resolveKickoffTable($s, TeamSide::HOME, new Position(6, 7));
+
+        self::assertSame('Kickoff: Pitch Invasion! (rolled 12) - 2 player(s) stunned by pitch invasion', $r['events'][0]->getDescription());
+    }
+
     /**
      * Los oběti je rovnoměrný: dvě D6 = číslo 0-35, nad nejvyšší násobek počtu hráčů se hází znovu. 11 hráčů ⇒ hranice 33:
      * (6,4) = 33 se zahodí, (1,2) = 1 ⇒ druhý hráč. 6 hráčů ⇒ hranice 36: (6,1) = 30 platí ⇒ 30 mod 6 = první hráč.

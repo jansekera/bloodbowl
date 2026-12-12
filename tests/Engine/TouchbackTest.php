@@ -28,13 +28,13 @@ final class TouchbackTest extends TestCase
      * @param list<int> $kostky
      * @return array{state: GameState, events: list<\App\DTO\GameEvent>}
      */
-    private function touchback(GameState $s, array $kostky = []): array
+    private function touchback(GameState $s, array $kostky = [], TeamSide $prijima = TeamSide::HOME): array
     {
         $dice = new FixedDiceRoller($kostky);
         $scatter = new ScatterCalculator();
         $tz = new TacklezoneCalculator();
 
-        return (new KickoffResolver($dice, $scatter, new BallResolver($dice, $tz, $scatter), new InjuryResolver(), $tz))->resolveTouchback($s, TeamSide::HOME);
+        return (new KickoffResolver($dice, $scatter, new BallResolver($dice, $tz, $scatter), new InjuryResolver(), $tz))->resolveTouchback($s, $prijima);
     }
 
     public function testJenStojiciSRukama(): void
@@ -67,6 +67,9 @@ final class TouchbackTest extends TestCase
         $r = $this->touchback($volno);
         self::assertNull($r['state']->getBall()->getCarrierId());
         self::assertEquals(new Position(6, 7), $r['state']->getBall()->getPosition());
+
+        $hoste = (new GameStateBuilder())->addPronePlayer(TeamSide::AWAY, 20, 3, id: 2)->build();
+        self::assertEquals(new Position(19, 7), $this->touchback($hoste, [], TeamSide::AWAY)['state']->getBall()->getPosition(), 'střed poloviny hostů');
 
         $obsazeno = (new GameStateBuilder())->addPronePlayer(TeamSide::HOME, 6, 7, id: 1)->build();
         $r = $this->touchback($obsazeno, [3]);   // odraz D8 3 = východ
