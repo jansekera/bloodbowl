@@ -27,6 +27,7 @@ final class ReplayAnswers
      * @param list<bool> $pilingOn použít Piling On ano / ne (P310)
      * @param list<bool> $wrestle použít Wrestle ano / ne (P312)
      * @param list<array{x: int, y: int}|null> $sideStep pole Side Step, null = nepoužít (P312)
+     * @param list<array{playerId: int, x: int, y: int}|null> $kickOffReturn kdo a kam Kick-Off Return, null = nepoužít
      */
     public function __construct(
         public readonly array $divingCatch = [],
@@ -38,6 +39,7 @@ final class ReplayAnswers
         public readonly array $pilingOn = [],
         public readonly array $wrestle = [],
         public readonly array $sideStep = [],
+        public readonly array $kickOffReturn = [],
     ) {}
 
     public function withDivingCatch(bool $use): self
@@ -88,6 +90,12 @@ final class ReplayAnswers
         return $this->copy(sideStep: [...$this->sideStep, $square]);
     }
 
+    /** @param array{playerId: int, x: int, y: int}|null $volba */
+    public function withKickOffReturn(?array $volba): self
+    {
+        return $this->copy(kickOffReturn: [...$this->kickOffReturn, $volba]);
+    }
+
     /**
      * P312: odpovědi `$a` před odpověďmi této sady (každý druh zvlášť) — pokračování akce přerušené otázkou
      * Stand Firm / Grab (`Coach::predradit`).
@@ -104,6 +112,7 @@ final class ReplayAnswers
             [...$a->pilingOn, ...$this->pilingOn],
             [...$a->wrestle, ...$this->wrestle],
             [...$a->sideStep, ...$this->sideStep],
+            [...$a->kickOffReturn, ...$this->kickOffReturn],
         );
     }
 
@@ -120,6 +129,7 @@ final class ReplayAnswers
             'pilingOn' => $this->pilingOn,
             'wrestle' => $this->wrestle,
             'sideStep' => $this->sideStep,
+            'kickOffReturn' => $this->kickOffReturn,
         ];
     }
 
@@ -141,6 +151,10 @@ final class ReplayAnswers
             array_values(array_map('boolval', (array) ($data['pilingOn'] ?? []))),
             array_values(array_map('boolval', (array) ($data['wrestle'] ?? []))),
             array_values(array_map(static fn(mixed $p): ?array => $p === null ? null : $pole($p), (array) ($data['sideStep'] ?? []))),
+            array_values(array_map(
+                static fn(mixed $o): ?array => $o === null ? null : ['playerId' => Raw::int((array) $o, 'playerId')] + $pole($o),
+                (array) ($data['kickOffReturn'] ?? []),
+            )),
         );
     }
 
@@ -154,6 +168,7 @@ final class ReplayAnswers
      * @param list<bool>|null $pilingOn
      * @param list<bool>|null $wrestle
      * @param list<array{x: int, y: int}|null>|null $sideStep
+     * @param list<array{playerId: int, x: int, y: int}|null>|null $kickOffReturn
      */
     private function copy(
         ?array $divingCatch = null,
@@ -165,6 +180,7 @@ final class ReplayAnswers
         ?array $pilingOn = null,
         ?array $wrestle = null,
         ?array $sideStep = null,
+        ?array $kickOffReturn = null,
     ): self {
         return new self(
             $divingCatch ?? $this->divingCatch,
@@ -176,6 +192,7 @@ final class ReplayAnswers
             $pilingOn ?? $this->pilingOn,
             $wrestle ?? $this->wrestle,
             $sideStep ?? $this->sideStep,
+            $kickOffReturn ?? $this->kickOffReturn,
         );
     }
 }

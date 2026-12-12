@@ -105,6 +105,27 @@ final class RulesEngine
         if ($action === ActionType::RESOLVE_SIDE_STEP) {
             return ['No pending Side Step question'];
         }
+        // 12.12.2026: Kick-Off Return kouče — jen nabídnutý hráč a pole, nebo nepoužít
+        $kor = $state->getPendingKickOffReturn();
+        if ($kor !== null) {
+            if ($action !== ActionType::RESOLVE_KICK_OFF_RETURN) {
+                return ['Must answer the Kick-Off Return question first'];
+            }
+            if (is_bool($params['use'] ?? null) === false) {
+                return ['use must be a boolean'];
+            }
+            if ($params['use'] === false) {
+                return [];
+            }
+            $playerId = $params['playerId'] ?? null;
+            $x = $params['x'] ?? null;
+            $y = $params['y'] ?? null;
+
+            return is_int($playerId) && is_int($x) && is_int($y) && $kor->isOption($playerId, $x, $y) ? [] : ['Kick-Off Return choice not offered'];
+        }
+        if ($action === ActionType::RESOLVE_KICK_OFF_RETURN) {
+            return ['No pending Kick-Off Return question'];
+        }
         // P310: Piling On — stejně přednostně (přehrání akce po odpovědi).
         if ($state->getPendingPilingOn() !== null) {
             return $this->odpovedAnoNe(ActionType::RESOLVE_PILING_ON, 'Piling On question', $action, $params);
@@ -254,6 +275,9 @@ final class RulesEngine
         }
         if ($state->getPendingSideStep() !== null) {
             return [['type' => ActionType::RESOLVE_SIDE_STEP->value]];
+        }
+        if ($state->getPendingKickOffReturn() !== null) {
+            return [['type' => ActionType::RESOLVE_KICK_OFF_RETURN->value]];
         }
         // P310: Piling On — jen odpověď kouče
         if ($state->getPendingPilingOn() !== null) {

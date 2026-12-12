@@ -25,6 +25,7 @@ import { JuggernautModal } from './ui/JuggernautModal';
 import { PilingOnModal } from './ui/PilingOnModal';
 import { WrestleModal } from './ui/WrestleModal';
 import { SideStepModal } from './ui/SideStepModal';
+import { KickOffReturnModal } from './ui/KickOffReturnModal';
 import { RefereeModal } from './ui/RefereeModal';
 import { answerQuestion } from './ui/answerQuestion';
 import { MovePlanBar, type MovePlanChoice } from './ui/MovePlanBar';
@@ -116,6 +117,7 @@ const juggernautModal = new JuggernautModal(container);
 const pilingOnModal = new PilingOnModal(container);
 const wrestleModal = new WrestleModal(container);
 const sideStepModal = new SideStepModal(container);
+const kickOffReturnModal = new KickOffReturnModal(container);
 const refereeModal = new RefereeModal(container);
 
 // Animation queue
@@ -272,6 +274,10 @@ async function handleActionResult(result: ActionResult): Promise<void> {
     // P312: Wrestle a Side Step — stejně přednostně (i v tahu AI, když blokuje hráče kouče)
     if (result.state.pendingWrestle) {
         showWrestleModal(result.state);
+        return;
+    }
+    if (result.state.pendingKickOffReturn) {
+        showKickOffReturnModal(result.state);
         return;
     }
     if (result.state.pendingSideStep) {
@@ -437,6 +443,15 @@ function showSideStepModal(state: import('./api/types').GameState): void {
     const name = state.players.find(p => p.id === pending.playerId)?.name ?? `#${pending.playerId}`;
     sideStepModal.show(pending, name, run(async (params: Record<string, unknown>) => {
         await answerCoachQuestion('resolve_side_step', params, 'Side Step choice failed', () => { showSideStepModal(state); });
+    }));
+}
+
+function showKickOffReturnModal(state: import('./api/types').GameState): void {
+    const pending = state.pendingKickOffReturn;
+    if (!pending) return;
+    const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
+    kickOffReturnModal.show(pending, nameOf, run(async (params: Record<string, unknown>) => {
+        await answerCoachQuestion('resolve_kick_off_return', params, 'Kick-Off Return choice failed', () => { showKickOffReturnModal(state); });
     }));
 }
 
@@ -1402,6 +1417,8 @@ async function init(): Promise<void> {
             showWrestleModal(state); // P312: i po obnovení stránky
         } else if (state.pendingSideStep) {
             showSideStepModal(state); // P312
+        } else if (state.pendingKickOffReturn) {
+            showKickOffReturnModal(state);
         } else if (state.pendingBombRethrow) {
             enterBombRethrow(state); // P272: i po obnovení stránky
         } else if (state.pendingReferee) {
