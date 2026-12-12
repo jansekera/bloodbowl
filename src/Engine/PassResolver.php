@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine;
 
+use App\Engine\Action\MoveHandler;
 use App\Enum\RollType;
 use App\ValueObject\Raw;
 use App\DTO\ActionResult;
@@ -26,7 +27,16 @@ final class PassResolver
         private readonly BallResolver $ballResolver,
         // P294 review nález 5: kouč-člověk (strany + odpovědi z přehrání) z ActionResolveru; výchozí = nikdo (testy)
         private readonly Coach $coach = new Coach(),
-    ) {}
+        // P363: pohyb Pass Block s úhyby (`MoveHandler::uhyb`); výchozí = vlastní MoveHandler (testy)
+        ?MoveHandler $moveHandler = null,
+    ) {
+        $this->passBlock = new PassBlockResolver(
+            $tzCalc,
+            $moveHandler ?? new MoveHandler($dice, $tzCalc, new Pathfinder($tzCalc), $ballResolver, new InjuryResolver(), $coach),
+        );
+    }
+
+    private readonly PassBlockResolver $passBlock;
 
     /**
      * @param array<string, mixed> $params {playerId, targetX, targetY}
@@ -87,8 +97,8 @@ final class PassResolver
         // After HMP early return, range is guaranteed non-null
         assert($range !== null);
 
-        // Pass Block: opposing players with PassBlock within 3 of thrower or target move toward target
-        $passBlockResult = $this->resolvePassBlock($state, $thrower, $from, $target);
+        // Pass Block (ř. 8338-8360, P363): po změření, před zachycením
+        $passBlockResult = $this->passBlock->resolve($state, $thrower, $from, $target, $this->getInterceptionTarget(...));
         $state = $passBlockResult['state'];
         $passBlockEvents = $passBlockResult['events'];
 
@@ -319,13 +329,9 @@ final class PassResolver
      */
     public function najdiZachycujiciho(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to): ?MatchPlayerDTO
     {
-        $delka = $from->distanceTo($to);
         $kandidati = array_filter(
             $state->getPlayersOnPitch($thrower->getTeamSide()->opponent()),
-            static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasLostTacklezones() === false
-                && $p->hasSkill(SkillName::NoHands) === false
-                && $p->requirePosition()->distanceTo($from) < $delka && $p->requirePosition()->distanceTo($to) < $delka
-                && self::vzdalenostOdCary4($p->requirePosition(), $from, $to) <= 4,
+            static fn(MatchPlayerDTO $p): bool => self::smiZachytit($p, $from, $to),
         );
         // nejnižší cíl hodu; shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů
         //   — parita s C++). Pole se porovnávají po složkách. Pole házeče i cíle vyřadí vzdálenost (není blíž než délka).
@@ -333,6 +339,22 @@ final class PassResolver
         usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($a) <=> $klic($b));
 
         return $kandidati[0] ?? null;
+    }
+
+    /**
+     * Smí hráč zachytit přihrávku z `$from` na `$to` (r. 1761-1771)? Stojí, má zónu i ruce, je blíž k házeči i k cíli,
+     * než je délka přihrávky (tím vypadne i pole házeče a cíle), a přes jeho pole přejde pravítko (střed nejvýš pole od
+     * čáry). Jedno místo pro výběr zachycujícího i pro legální cíl Pass Block („in a position to attempt an
+     * interception“, r. 8347-8348; P363).
+     */
+    public static function smiZachytit(MatchPlayerDTO $p, Position $from, Position $to): bool
+    {
+        $delka = $from->distanceTo($to);
+
+        return $p->getState() === PlayerState::STANDING && $p->hasLostTacklezones() === false
+            && $p->hasSkill(SkillName::NoHands) === false
+            && $p->requirePosition()->distanceTo($from) < $delka && $p->requirePosition()->distanceTo($to) < $delka
+            && self::vzdalenostOdCary4($p->requirePosition(), $from, $to) <= 4;
     }
 
     /**
@@ -543,78 +565,6 @@ final class PassResolver
 
         return [$pos, $pos];
     }
-
-    /**
-     * Pass Block: opposing standing players within 3 Chebyshev of thrower or target
-     * may move up to 3 squares toward the target (no dodge rolls).
-     * @return array{state: GameState, events: list<GameEvent>}
-     */
-    private function resolvePassBlock(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $target): array
-    {
-        $enemySide = $thrower->getTeamSide()->opponent();
-
-        // Find the best PB candidate (closest to target)
-        $bestPlayer = null;
-        $bestDist = PHP_INT_MAX;
-
-        foreach ($state->getPlayers() as $player) {
-            if ($player->getTeamSide() !== $enemySide) {
-                continue;
-            }
-            if ($player->getState() !== PlayerState::STANDING) {
-                continue;
-            }
-            if ($player->hasSkill(SkillName::PassBlock) === false) {
-                continue;
-            }
-            $pos = $player->getPosition();
-            if ($pos === null) {
-                continue;
-            }
-
-            $distToThrower = $pos->distanceTo($from);
-            $distToTarget = $pos->distanceTo($target);
-            if ($distToThrower > 3 && $distToTarget > 3) {
-                continue;
-            }
-
-            if ($distToTarget < $bestDist) {
-                $bestDist = $distToTarget;
-                $bestPlayer = $player;
-            }
-        }
-
-        if ($bestPlayer === null) {
-            return ['state' => $state, 'events' => []];
-        }
-
-        $pos = $bestPlayer->getPosition();
-        assert($pos !== null); // bestPlayer was selected from loop that skips null positions
-        $currentPos = $pos;
-        for ($step = 0; $step < 3; $step++) {
-            $nextPos = $currentPos->stepToward($target);
-            if ($nextPos === null || $nextPos->equals($currentPos)) {
-                break;
-            }
-            if ($nextPos->isOnPitch() === false) {
-                break;
-            }
-            if ($state->getPlayerAtPosition($nextPos) !== null) {
-                break;
-            }
-            $currentPos = $nextPos;
-        }
-
-        if ($currentPos->equals($pos) === true) {
-            return ['state' => $state, 'events' => []];
-        }
-
-        $events = [GameEvent::passBlock($bestPlayer->getId(), (string) $pos, (string) $currentPos)];
-        $state = $state->withPlayer($bestPlayer->withPosition($currentPos));
-
-        return ['state' => $state, 'events' => $events];
-    }
-
 
     private function isDifferentRace(MatchPlayerDTO $a, MatchPlayerDTO $b): bool
     {

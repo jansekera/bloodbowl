@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Engine;
+
+use App\DTO\ActionResult;
+use App\DTO\GameEvent;
+use App\DTO\GameState;
+use App\Engine\ActionResolver;
+use App\Engine\FixedDiceRoller;
+use App\Enum\ActionType;
+use App\Enum\PlayerState;
+use App\Enum\SkillName;
+use App\Enum\TeamSide;
+use App\ValueObject\Position;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * P363 (12. 12. 2026, uživatel „1 ano“): Pass Block podle `rules_bb2016.txt` ř. 8338-8360 — až 3 pole po změření a před
+ * zachycením, jen do LEGÁLNÍHO cíle (pozice k zachycení, prázdné cílové pole, zóna na házeči / chytajícím), se ZÁKONNÝM
+ * pohybem (úhyb ze zón soupeře); hráčů s Pass Block se smí pohnout víc. Dřív jeden hráč přímo k cíli bez úhybů.
+ * Domácí házeč AG 3 na (5,5) hází krátkou přihrávku chytajícímu na (11,5); pravítko vede řadou y 4-6.
+ */
+final class PassBlockPravidlaTest extends TestCase
+{
+    /** @param list<array{int, int, int}> $obrana [x, y, id] hráči hostů s Pass Block */
+    private static function stav(array $obrana, bool $hracVedle = false): GameState
+    {
+        $b = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, id: 1)
+            ->addPlayer(TeamSide::HOME, 11, 5, agility: 3, id: 2)
+            ->withBallCarried(1)
+            ->withActiveTeam(TeamSide::HOME);
+        foreach ($obrana as [$x, $y, $id]) {
+            $b = $b->addPlayer(TeamSide::AWAY, $x, $y, agility: 3, skills: [SkillName::PassBlock], id: $id);
+        }
+        if ($hracVedle === true) {
+            $b = $b->addPlayer(TeamSide::HOME, 9, 9, id: 3);   // domácí vedle hráče hostů na (8,8): jeho zóna
+        }
+
+        return $b->build();
+    }
+
+    /** @param list<int> $kostky */
+    private static function prihraj(GameState $s, array $kostky): ActionResult
+    {
+        return (new ActionResolver(new FixedDiceRoller([...$kostky, ...array_fill(0, 30, 4)])))
+            ->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 11, 'targetY' => 5]);
+    }
+
+    /** @return list<string> */
+    private static function typy(ActionResult $r): array
+    {
+        return array_map(static fn(GameEvent $e): string => $e->getType(), $r->getEvents());
+    }
+
+    /**
+     * Hráč na (8,8) není v legálním cíli; dojde do pole, odkud může zachytit a má zónu na chytajícím (např. (10,6)),
+     * a zachycení zkusí (hod 1 nevyjde). Pak přesná přihrávka (4) a chycení (4).
+     */
+    public function testDojdeDoLegalnihoCileAZkusiZachytit(): void
+    {
+        $r = self::prihraj(self::stav([[8, 8, 10]]), [1, 4, 4]);
+        $kde = $r->getNewState()->requirePlayer(10)->requirePosition();
+
+        self::assertContains('pass_block', self::typy($r));
+        self::assertLessThanOrEqual(3, $kde->distanceTo(new Position(8, 8)));
+        self::assertTrue(\App\Engine\PassResolver::smiZachytit($r->getNewState()->requirePlayer(10), new Position(5, 5), new Position(11, 5)), "z {$kde} smí zachytit");
+        self::assertContains('interception', self::typy($r));
+    }
+
+    /** Hráčů s Pass Block se pohne víc (pravidlo počet neomezuje; dřív jen jeden). */
+    public function testPohneSeKazdyHracSPassBlock(): void
+    {
+        $r = self::prihraj(self::stav([[8, 8, 10], [8, 2, 11]]), [1, 4, 4]);
+
+        self::assertCount(2, array_filter(self::typy($r), static fn(string $t): bool => $t === 'pass_block'));
+    }
+
+    /** Legální cíl 4 pole daleko (řada y 6 z (8,10)) je mimo dosah 3 polí ⇒ hráč se nepohne. */
+    public function testBezLegalnihoCileVDosahuSeNehybe(): void
+    {
+        $r = self::prihraj(self::stav([[8, 10, 10]]), [4, 4]);
+
+        self::assertNotContains('pass_block', self::typy($r));
+        self::assertEquals(new Position(8, 10), $r->getNewState()->requirePlayer(10)->requirePosition());
+    }
+
+    /**
+     * Hráč v zóně domácího (9,9) musí při odchodu uhnout (ř. 8354-8356); hod 1 = srážen na poli, kam uhýbal, brnění 1+1.
+     * V tahu soupeře bez týmového přehozu (ř. 929-933) a pro házeče to turnover není — přihrávka pokračuje.
+     */
+    public function testUhybZeZonyPriNeuspechuPad(): void
+    {
+        $s = self::stav([[8, 8, 10]], hracVedle: true);
+        $prehozy = $s->getAwayTeam()->getRerolls();
+
+        $r = self::prihraj($s, [1, 1, 1, 4, 4]);
+        $po = $r->getNewState();
+
+        self::assertContains('dodge', self::typy($r));
+        self::assertSame(PlayerState::PRONE, $po->requirePlayer(10)->getState());
+        self::assertSame(1, $po->requirePlayer(10)->requirePosition()->distanceTo(new Position(8, 8)), 'leží na poli, kam uhýbal');
+        self::assertSame($prehozy, $po->getAwayTeam()->getRerolls(), 'v tahu soupeře bez týmového přehozu');
+        self::assertFalse($r->isTurnover());
+        self::assertSame(2, $po->getBall()->getCarrierId());
+    }
+
+    /** Pozice k zachycení mimo dosah, zóna na chytajícím ano ⇒ hráč z (14,8) skončí vedle chytajícího (11,5). */
+    public function testZonaNaChytajicim(): void
+    {
+        $r = self::prihraj(self::stav([[14, 8, 10]]), [4, 4]);
+        $kde = $r->getNewState()->requirePlayer(10)->requirePosition();
+
+        self::assertSame(1, $kde->distanceTo(new Position(11, 5)), "na {$kde}");
+        self::assertNotContains('interception', self::typy($r));
+    }
+    /**
+     * Jen pozice k zachycení: dlouhá přihrávka na (13,5), hráč AG 4 z (8,9) dojde do řady y 6 (pravítko), k chytajícímu
+     * ne (4 pole). Pole vedle házeče (6,6) je taky legální (zóna na házeči), ale tam by měl zónu házeče na sobě (horší
+     * zachycení) ⇒ AI volí pole k zachycení mimo házeče. Zachycení AG 4: 5+ (hod 1 nevyjde), přesnost 5+, chycení 4.
+     */
+    public function testPoziceKZachyceni(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, id: 1)
+            ->addPlayer(TeamSide::HOME, 13, 5, agility: 3, id: 2)
+            ->addPlayer(TeamSide::AWAY, 8, 9, agility: 4, skills: [SkillName::PassBlock], id: 10)
+            ->withBallCarried(1)
+            ->withActiveTeam(TeamSide::HOME)
+            ->build();
+
+        $r = (new ActionResolver(new FixedDiceRoller([1, 5, 4, ...array_fill(0, 30, 4)])))
+            ->resolve($s, ActionType::PASS, ['playerId' => 1, 'targetX' => 13, 'targetY' => 5]);
+        $hrac = $r->getNewState()->requirePlayer(10);
+
+        self::assertTrue(\App\Engine\PassResolver::smiZachytit($hrac, new Position(5, 5), new Position(13, 5)), "na {$hrac->requirePosition()}");
+        self::assertGreaterThan(1, $hrac->requirePosition()->distanceTo(new Position(5, 5)), 'ne vedle házeče');
+        self::assertContains('interception', self::typy($r));
+    }
+}
