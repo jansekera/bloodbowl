@@ -193,7 +193,8 @@ První měření (`var/infection_bac_20261212.log`): **250 mutantů, 58 přeživ
 | krok | co | commit |
 |---|---|---|
 | B0 | Vedlejší nález **P365** (Ball & Chain nesmí Diving Tackle, Shadowing, Kick-Off Return, Pass Block — oba enginy). | 52673d6a |
-| B1 | `zranitBnc`: dav i sražení jedním hodem na zranění — u B&C je výsledek vždy KO nebo zranění, takže větev `resolveCrowdSurf` a převod rezerv na KO výsledek nikdy nezměnily (mutanty 35-40); z davu mimo hřiště i s odloženým lékárníkem — test `testDavKoSOdlozenymLekarnikemJeMimoHriste` (poz. kontrola padá). | (tento krok) |
+| B1 | `zranitBnc`: dav i sražení jedním hodem na zranění — u B&C je výsledek vždy KO nebo zranění, takže větev `resolveCrowdSurf` a převod rezerv na KO výsledek nikdy nezměnily (mutanty 35-40); z davu mimo hřiště i s odloženým lékárníkem — test `testDavKoSOdlozenymLekarnikemJeMimoHriste` (poz. kontrola padá). | faa14551 |
+| B2 | Kostky bloku B&C z `BlockHandler::rollBlockDice` (dřív kopie `match` 1-6, mutanty 44-48); mrtvé kontroly `null` pozic pryč (`requirePosition`, mutanty 3, 42, 57); sražený spoluhráč přes `array_any` (5, 6); `$direction` jen ve větvi nového kroku (1); příznaky „hrál“ na cestě turnoveru pryč — konec tahu je vynuluje (10, 11); cíl z davu už sražen není — jedna podmínka (53). Testy: volba strany kostky (vlastní / volí B&C / volí soupeř — rozhodnutí 25. 9., mutanty 54-56), vytlačený do davu bez hodu na brnění. Poz. kontroly padají. ⏳ Natočení šablony (mutanty 12-34) čeká na otázku: volba kouče-člověka? | (tento krok) |
 
 ## 8. Ekvivalentní mutanti podrobně
 

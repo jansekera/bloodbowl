@@ -267,4 +267,50 @@ final class BallAndChainTest extends TestCase
         self::assertTrue($player->hasActed());
         self::assertTrue($player->hasMoved());
     }
+    /**
+     * Volba strany kostky (rozhodnutí uživatele 25. 9.; ř. 633-634 volí silnější): proti VLASTNÍMU bere B&C, co nejméně
+     * ublíží (Pushed před Defender Down); proti soupeři, když volí B&C, nejlepší pro něj; když volí silnější soupeř, nejhorší.
+     *
+     * @return array<string, array{list<\App\Enum\BlockDiceFace>, bool, bool, int}>
+     */
+    public static function volbaStrany(): array
+    {
+        $f = \App\Enum\BlockDiceFace::class;
+
+        return [
+            'vlastní: Pushed před Defender Down' => [[$f::DEFENDER_DOWN, $f::PUSHED], true, true, 1],
+            'soupeř, volí B&C: Defender Down' => [[$f::ATTACKER_DOWN, $f::DEFENDER_DOWN], false, true, 1],
+            'soupeř, volí soupeř: Attacker Down' => [[$f::DEFENDER_DOWN, $f::ATTACKER_DOWN], false, false, 1],
+        ];
+    }
+
+    /** @param list<\App\Enum\BlockDiceFace> $kostky */
+    #[\PHPUnit\Framework\Attributes\DataProvider('volbaStrany')]
+    public function testVolbaStrany(array $kostky, bool $vlastni, bool $volibnc, int $index): void
+    {
+        $r = new \ReflectionMethod(\App\Engine\Action\BallAndChainHandler::class, 'vyberStranu');
+        $h = (new \ReflectionClass(\App\Engine\Action\BallAndChainHandler::class))->newInstanceWithoutConstructor();
+
+        self::assertSame($index, $r->invoke($h, $kostky, $vlastni, $volibnc));
+    }
+
+    /**
+     * Defender Down vytlačí cíl do davu (ř. 651-654): dav ho zbije (hod na zranění), na hřišti už sražen není — žádný
+     * hod na brnění. B&C na (5,1), soupeř na okraji (5,0): natočení k němu, D6 3 rovně; kostka 6; zranění 3+3 = rezervy.
+     */
+    public function testVytlacenyDoDavuUzNeniSrazen(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 1, movement: 1, id: 1, skills: [SkillName::BallAndChain])
+            ->addPlayer(TeamSide::AWAY, 5, 0, id: 2)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([3, 6, 3, 3, 4, 4, 4, 4])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
+
+        self::assertContains('crowd_surf', $types, 'fixtura: vytlačen do davu');
+        self::assertNotContains('armour_roll', $types);
+        self::assertNull($result->getNewState()->requirePlayer(2)->getPosition());
+    }
 }
