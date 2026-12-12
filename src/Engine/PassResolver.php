@@ -33,6 +33,7 @@ final class PassResolver
         $this->passBlock = new PassBlockResolver(
             $tzCalc,
             $moveHandler ?? new MoveHandler($dice, $tzCalc, new Pathfinder($tzCalc), $ballResolver, new InjuryResolver(), $coach),
+            $coach,
         );
     }
 

@@ -64,17 +64,18 @@ final class KickOffReturnKoucTest extends TestCase
     public function testKoucDostaneNabidkuAZatimSeNicNehne(): void
     {
         $q = self::otazka();
-        $otazka = $q->getPendingKickOffReturn();
+        $otazka = $q->getPendingVolba();
 
         self::assertNotNull($otazka);
+        self::assertSame('kick_off_return', $otazka->getDruh());
         self::assertSame([50], array_values(array_unique(array_column($otazka->getOptions(), 'playerId'))), 'jen hráč s Kick-Off Return');
         self::assertContains(['playerId' => 50, 'x' => 5, 'y' => 4], $otazka->getOptions());
         self::assertNotContains(['playerId' => 50, 'x' => 8, 'y' => 7], $otazka->getOptions(), 'nejvýš 3 pole');
         self::assertSame(50, $otazka->getSuggested()['playerId'] ?? null, 'AI doporučí');
         self::assertEquals(new Position(4, 3), $q->requirePlayer(50)->requirePosition());
-        self::assertSame([['type' => 'resolve_kick_off_return']], PravidlaHry::nove()->getAvailableActions($q));
-        self::assertNotSame([], PravidlaHry::nove()->validate($q, ActionType::RESOLVE_KICK_OFF_RETURN, ['use' => true, 'playerId' => 50, 'x' => 9, 'y' => 9]), 'jen nabídnuté');
-        self::assertSame([], PravidlaHry::nove()->validate($q, ActionType::RESOLVE_KICK_OFF_RETURN, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4]));
+        self::assertSame([['type' => 'resolve_volba']], PravidlaHry::nove()->getAvailableActions($q));
+        self::assertNotSame([], PravidlaHry::nove()->validate($q, ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 50, 'x' => 9, 'y' => 9]), 'jen nabídnuté');
+        self::assertSame([], PravidlaHry::nove()->validate($q, ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4]));
         self::assertNotSame([], PravidlaHry::nove()->validate($q, ActionType::END_TURN, []), 'nejdřív odpověď');
     }
 
@@ -82,10 +83,10 @@ final class KickOffReturnKoucTest extends TestCase
     public function testAnoNaZvolenePole(): void
     {
         $po = self::resolver([1, 3, 3, ...array_fill(0, 20, 4)])
-            ->resolve(GameState::fromArray(self::otazka()->toArray()), ActionType::RESOLVE_KICK_OFF_RETURN, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4]);
+            ->resolve(GameState::fromArray(self::otazka()->toArray()), ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4]);
         $s = $po->getNewState();
 
-        self::assertNull($s->getPendingKickOffReturn());
+        self::assertNull($s->getPendingVolba());
         self::assertEquals(new Position(5, 4), $s->requirePlayer(50)->requirePosition());
         self::assertSame(GamePhase::PLAY, $s->getPhase());
         self::assertContains('kick_off_return', self::typy($po->getEvents()));
@@ -95,7 +96,7 @@ final class KickOffReturnKoucTest extends TestCase
     public function testNeNikdoSeNepohne(): void
     {
         $po = self::resolver([1, 3, 3, ...array_fill(0, 20, 4)])
-            ->resolve(self::otazka(), ActionType::RESOLVE_KICK_OFF_RETURN, ['use' => false]);
+            ->resolve(self::otazka(), ActionType::RESOLVE_VOLBA, ['use' => false]);
 
         self::assertEquals(new Position(4, 3), $po->getNewState()->requirePlayer(50)->requirePosition());
         self::assertNotContains('kick_off_return', self::typy($po->getEvents()));
@@ -107,7 +108,7 @@ final class KickOffReturnKoucTest extends TestCase
     {
         $q = self::otazka();
 
-        self::assertEquals($q->getPendingKickOffReturn()?->toArray(), GameState::fromArray($q->toArray())->getPendingKickOffReturn()?->toArray());
+        self::assertEquals($q->getPendingVolba()?->toArray(), GameState::fromArray($q->toArray())->getPendingVolba()?->toArray());
     }
 
     /** AI přijímajících se neptá: rozhodne sama (pozitivní kontrola k otázce). */
@@ -116,7 +117,7 @@ final class KickOffReturnKoucTest extends TestCase
         $r = new ActionResolver(new FixedDiceRoller([3, 1, 1, 3, 3, ...array_fill(0, 20, 4)]));
         $s = $r->resolve(self::rozestaveno(), ActionType::END_SETUP, [])->getNewState();
 
-        self::assertNull($s->getPendingKickOffReturn());
+        self::assertNull($s->getPendingVolba());
         self::assertNotEquals(new Position(4, 3), $s->requirePlayer(50)->requirePosition());
     }
     /**
@@ -127,13 +128,13 @@ final class KickOffReturnKoucTest extends TestCase
     {
         $q = self::resolver([3, 1])->resolve(self::rozestaveno(true), ActionType::END_SETUP, [])->getNewState();
         $dc = self::resolver([1, 3, 3, ...array_fill(0, 20, 4)])
-            ->resolve(GameState::fromArray($q->toArray()), ActionType::RESOLVE_KICK_OFF_RETURN, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4])
+            ->resolve(GameState::fromArray($q->toArray()), ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 50, 'x' => 5, 'y' => 4])
             ->getNewState();
         self::assertNotNull($dc->getPendingDivingCatch(), 'fixtura: druhá otázka');
 
         $po = self::resolver(array_fill(0, 20, 4))->resolve(GameState::fromArray($dc->toArray()), ActionType::RESOLVE_DIVING_CATCH, ['use' => false])->getNewState();
 
-        self::assertNull($po->getPendingKickOffReturn());
+        self::assertNull($po->getPendingVolba());
         self::assertEquals(new Position(5, 4), $po->requirePlayer(50)->requirePosition());
     }
 

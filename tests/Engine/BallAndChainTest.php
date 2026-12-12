@@ -10,6 +10,7 @@ use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\ValueObject\Position;
 use PHPUnit\Framework\TestCase;
 
 final class BallAndChainTest extends TestCase
@@ -142,7 +143,9 @@ final class BallAndChainTest extends TestCase
         $r = new ActionResolver(new FixedDiceRoller([1, 4, 4]));
         $r->setHumanSides([TeamSide::HOME]);
 
-        $po = $r->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        // kouč natočí šablonu k pravé koncové zóně (+x): D6 1 = (1,-1) mimo hřiště
+        $q = $r->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $po = $r->resolve($q, ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 1, 'dx' => 1, 'dy' => 0])->getNewState();
 
         self::assertSame(PlayerState::KO, $po->requirePlayer(1)->getState());
         self::assertNull($po->requirePlayer(1)->getPosition());
@@ -312,5 +315,32 @@ final class BallAndChainTest extends TestCase
         self::assertContains('crowd_surf', $types, 'fixtura: vytlačen do davu');
         self::assertNotContains('armour_roll', $types);
         self::assertNull($result->getNewState()->requirePlayer(2)->getPosition());
+    }
+    /**
+     * Natočení šablony volí kouč (ř. 7810-7812 „place the throw-in template … facing up or down the pitch or towards either
+     * sideline“; uživatel 12. 12. „1 ano“): čtyři směry, doporučení AI, „nepoužít“ nejde. Zvolený směr platí: B&C na
+     * (5,7) natočený k horní postranní čáře, D6 3 = rovně ⇒ (5,6) (AI by šla k soupeři na +x).
+     */
+    public function testNatoceniVoliKouc(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, movement: 1, id: 1, skills: [SkillName::BallAndChain])
+            ->addPlayer(TeamSide::AWAY, 9, 7, id: 2)
+            ->withBallOffPitch()
+            ->build();
+        $r = new ActionResolver(new FixedDiceRoller([3]));
+        $r->setHumanSides([TeamSide::HOME]);
+
+        $q = $r->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $otazka = $q->getPendingVolba();
+
+        self::assertNotNull($otazka);
+        self::assertSame('bnc_smer', $otazka->getDruh());
+        self::assertCount(4, $otazka->getOptions());
+        self::assertSame(['playerId' => 1, 'dx' => 1, 'dy' => 0], $otazka->getSuggested(), 'AI k soupeři');
+        self::assertNotSame([], PravidlaHry::nove()->validate($q, ActionType::RESOLVE_VOLBA, ['use' => false]), 'natočit se musí');
+
+        $po = $r->resolve($q, ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 1, 'dx' => 0, 'dy' => -1])->getNewState();
+        self::assertEquals(new Position(5, 6), $po->requirePlayer(1)->requirePosition());
     }
 }

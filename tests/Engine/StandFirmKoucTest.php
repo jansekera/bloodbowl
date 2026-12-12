@@ -72,10 +72,13 @@ final class StandFirmKoucTest extends TestCase
         return $this->resolver([3, 3, 3, 3, 3, 3], $lide)->resolve($hod->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0] + $navic);
     }
 
-    /** @param array<string, mixed> $params */
-    private function odpovez(GameState $s, array $params): ActionResult
+    /**
+     * @param array<string, mixed> $params
+     * @param list<TeamSide> $lide
+     */
+    private function odpovez(GameState $s, array $params, array $lide = [TeamSide::HOME, TeamSide::AWAY]): ActionResult
     {
-        return $this->resolver(array_fill(0, 12, 3))->resolve($s, ActionType::RESOLVE_STAND_FIRM, $params);
+        return $this->resolver(array_fill(0, 12, 3), $lide)->resolve($s, ActionType::RESOLVE_STAND_FIRM, $params);
     }
 
     /** @return array{0: int, 1: int} */
@@ -422,7 +425,7 @@ final class StandFirmKoucTest extends TestCase
 
     public function testBallAndChainSeKouceZeptaANeOdtlaciAFollowUp(): void
     {
-        $q = $this->resolver(array_fill(0, 20, 3))->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $q = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
         $otazka = $q->getPendingStandFirm();
         self::assertNotNull($otazka, 'B&C blokuje hráče kouče-člověka se Stand Firm ⇒ otázka');
         self::assertSame('bnc', $otazka->getKind());
@@ -430,7 +433,7 @@ final class StandFirmKoucTest extends TestCase
         self::assertSame([6, 7], $this->pole($q, 2));
         self::assertFalse($q->requirePlayer(1)->hasActed());
 
-        $s = $this->odpovez($q, ['use' => false])->getNewState();
+        $s = $this->odpovez($q, ['use' => false], [TeamSide::AWAY])->getNewState();
         self::assertNull($s->getPendingStandFirm());
         self::assertSame(7, $this->pole($s, 2)[0], 'odtlačen');
         self::assertSame([6, 7], $this->pole($s, 1), 'povinný follow-up B&C');
@@ -441,8 +444,8 @@ final class StandFirmKoucTest extends TestCase
     {
         // FAQ 05/2020: hráč se Stand Firm se nenechá odtlačit ⇒ B&C zůstane na svém poli a krok ho
         // to stálo (pohyb 1 ⇒ akce skončila)
-        $q = $this->resolver(array_fill(0, 20, 3))->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
-        $s = $this->odpovez($q, ['use' => true])->getNewState();
+        $q = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $s = $this->odpovez($q, ['use' => true], [TeamSide::AWAY])->getNewState();
 
         self::assertNull($s->getPendingStandFirm());
         self::assertSame([6, 7], $this->pole($s, 2));
@@ -452,7 +455,7 @@ final class StandFirmKoucTest extends TestCase
 
     public function testBallAndChainAIObranceSeNepta(): void
     {
-        $s = $this->resolver(array_fill(0, 20, 3), [TeamSide::HOME])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $s = $this->resolver(array_fill(0, 20, 3), [])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
 
         self::assertNull($s->getPendingStandFirm());
         self::assertSame([6, 7], $this->pole($s, 2), 'AI Stand Firm použije');
@@ -470,7 +473,7 @@ final class StandFirmKoucTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 8, skills: [SkillName::StandFirm], id: 5)
             ->withBallOffPitch()
             ->build();
-        $r = $this->resolver(array_fill(0, 20, 3))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $r = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
 
         self::assertNull($r->getPendingStandFirm());
         self::assertNotSame([5, 7], $this->pole($r, 1), 'vlastní hráč odtlačen, B&C následoval');
@@ -705,7 +708,7 @@ final class StandFirmKoucTest extends TestCase
      */
     public function testBallAndChainNaLezicihoSeHraceVRetezuZepta(): void
     {
-        $q = $this->resolver(array_fill(0, 20, 3))->resolve($this->bncNaLeziciho(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $q = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($this->bncNaLeziciho(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
         $otazka = $q->getPendingStandFirm();
         self::assertNotNull($otazka, 'řetěz do hráče se Stand Firm ⇒ otázka');
         self::assertContains($otazka->getPlayerId(), [3, 4, 5]);
@@ -719,7 +722,7 @@ final class StandFirmKoucTest extends TestCase
         // ne ⇒ hráč v řetězu odtlačen tam, kam říkala otázka, ležící na jeho pole, B&C následuje
         $kdo = $otazka->getPlayerId();
         $puvodni = $this->pole($q, $kdo);
-        $ne = $this->odpovez($q, ['use' => false])->getNewState();
+        $ne = $this->odpovez($q, ['use' => false], [TeamSide::AWAY])->getNewState();
         self::assertNull($ne->getPendingStandFirm());
         self::assertNotNull($otazka->getPushTo());
         self::assertSame([$otazka->getPushTo()->getX(), $otazka->getPushTo()->getY()], $this->pole($ne, $kdo));
@@ -730,7 +733,7 @@ final class StandFirmKoucTest extends TestCase
         // ano u všech ⇒ nikdo se nehne ("neither player moves")
         $s = $q;
         while ($s->getPendingStandFirm() !== null) {
-            $s = $this->odpovez($s, ['use' => true])->getNewState();
+            $s = $this->odpovez($s, ['use' => true], [TeamSide::AWAY])->getNewState();
         }
         self::assertSame([6, 7], $this->pole($s, 2));
         foreach ([3 => [7, 6], 4 => [7, 7], 5 => [7, 8]] as $id => $pole) {
@@ -741,7 +744,7 @@ final class StandFirmKoucTest extends TestCase
 
     public function testBallAndChainNaLezicihoAIVRetezuSeNeptaADrzi(): void
     {
-        $s = $this->resolver(array_fill(0, 20, 3), [TeamSide::HOME])->resolve($this->bncNaLeziciho(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $s = $this->resolver(array_fill(0, 20, 3), [])->resolve($this->bncNaLeziciho(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
 
         self::assertNull($s->getPendingStandFirm());
         self::assertSame([6, 7], $this->pole($s, 2));
@@ -759,16 +762,16 @@ final class StandFirmKoucTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::StandFirm], id: 2)
             ->withBallOffPitch()
             ->build();
-        $q = $this->resolver(array_fill(0, 40, 3))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $q = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
         self::assertSame(0, $q->getPendingStandFirm()?->getStep());
 
-        $ano = $this->resolver(array_fill(0, 40, 3))->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => true]);
+        $ano = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => true]);
         self::assertSame(1, $ano->getNewState()->getPendingStandFirm()?->getStep(), 'krok 1 znovu do téhož hráče');
         self::assertSame([5, 7], $this->pole($ano->getNewState(), 1));
         self::assertSame([6, 7], $this->pole($ano->getNewState(), 2));
         self::assertSame([], array_filter($ano->getEvents(), static fn($e) => $e->getType() === 'ball_and_chain_move' && $e->getData()['from'] !== '(5,7)'));
 
-        $ne = $this->resolver(array_fill(0, 40, 3))->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => false]);
+        $ne = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => false]);
         $po = $ne->getNewState();
         self::assertSame(2, $po->getPendingStandFirm()?->getStep());
         self::assertSame([7, 6], $this->pole($po, 2));
@@ -796,6 +799,10 @@ final class StandFirmKoucTest extends TestCase
 
         $r = $this->resolver(array_fill(0, 20, 3), [TeamSide::HOME]);
         $bnc = $r->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // 12. 12. 2026: kouč-člověk napřed natočí šablonu (vezme doporučení AI)
+        $smer = $bnc->getNewState()->getPendingVolba();
+        self::assertNotNull($smer);
+        $bnc = $r->resolve($bnc->getNewState(), ActionType::RESOLVE_VOLBA, ['use' => true] + ($smer->getSuggested() ?? []));
         // P320: silnější B&C kouče-člověka volí kostku sám (ř. 633-634, 7819-7822) — napřed odpověď
         self::assertNotNull($bnc->getNewState()->getPendingBlockDie());
         $bnc = $r->resolve($bnc->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
