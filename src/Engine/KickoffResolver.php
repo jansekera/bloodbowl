@@ -85,6 +85,26 @@ final class KickoffResolver
         $landingPos = $kickoffTableResult['landing'];
         $events = array_merge($events, $kickoffTableResult['events']);
 
+        // P358: Blitz! — míč ve vzduchu, kopající hrají bonusové kolo; dopadne až po něm (`dopadVykopu` z konce kola)
+        if ($state->getKickoffLanding() !== null) {
+            return ['state' => $state, 'events' => $events];
+        }
+        $dopad = $this->dopadVykopu($state, $landingPos);
+
+        return ['state' => $dopad['state'], 'events' => array_merge($events, $dopad['events'])];
+    }
+
+    /**
+     * Dopad výkopu (ř. 274-283): touchback, Diving Catch, chytání nebo odraz. Hned po tabulce, nebo po bonusovém kole
+     * Blitz! (P358, volá `EndTurnHandler`).
+     *
+     * @return array{state: GameState, events: list<GameEvent>}
+     */
+    public function dopadVykopu(GameState $state, Position $landingPos): array
+    {
+        $receivingTeam = ($state->getKickingTeam() ?? throw new \LogicException('Kick-off without a kicking team'))->opponent();
+        $events = [];
+
         // Check if ball landed in receiving half
         if ($landingPos->isOnPitch() === false || $this->scatterCalc->isInReceivingHalf($landingPos, $receivingTeam) === false) {
             // Touchback
@@ -170,7 +190,7 @@ final class KickoffResolver
             KickoffEvent::BrilliantCoaching => $this->resolveBrilliantCoaching($state, $roll),
             KickoffEvent::ChangingWeather => $this->resolveChangingWeather($state, $roll),
             KickoffEvent::QuickSnap => $this->resolveQuickSnap($state, $roll, $receivingTeam, $landing),
-            KickoffEvent::Blitz => $this->resolveBlitz($state, $roll, $kickingTeam),
+            KickoffEvent::Blitz => $this->resolveBlitz($state, $roll, $kickingTeam, $landing),
             KickoffEvent::ThrowARock => $this->resolveThrowARock($state, $roll, $kickingTeam),
             KickoffEvent::PitchInvasion => $this->resolvePitchInvasion($state, $roll, $kickingTeam),
         };
@@ -399,32 +419,32 @@ final class KickoffResolver
     }
 
     /**
-     * Blitz! (10): Kicking team gets a free turn before receiving team.
-     * Simplified: each kicking team player moves 1 square forward.
+     * Blitz! (10), ř. 1334-1341: „The kicking team receives a free 'bonus' turn: however, players that are in an
+     * enemy tackle zone at the beginning of this free turn may not perform an Action. The kicking team may use team
+     * re-rolls during a Blitz. If any player suffers a turnover then the bonus turn ends immediately.“ Míč je ve vzduchu a dopadne
+     * po bonusovém kole (`EndTurnHandler` → `dopadVykopu`); ukazatel kol se nehýbe. OPRAVENO 12. 12. 2026 (P358,
+     * převod C++ Ž1 z 2. 10.) — dřív se kopající jen šoupli o pole dopředu.
+     *
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    private function resolveBlitz(GameState $state, int $roll, TeamSide $kickingTeam): array
+    private function resolveBlitz(GameState $state, int $roll, TeamSide $kickingTeam, Position $landing): array
     {
-        $dx = $kickingTeam === TeamSide::HOME ? 1 : -1;
-        $movedCount = 0;
-
+        $state = $state->withKickoffLanding($landing)
+            ->withBall(BallState::offPitch())
+            ->withActiveTeam($kickingTeam)
+            ->withTeamState($kickingTeam, $state->getTeamState($kickingTeam)->resetForBonusTurn())
+            ->resetPlayersForNewTurn($kickingTeam);
+        $vZone = 0;
         foreach ($state->getPlayersOnPitch($kickingTeam) as $player) {
-            $pos = $player->getPosition();
-            if ($pos === null || $player->getState() !== PlayerState::STANDING) {
-                continue;
-            }
-
-            $newPos = new Position($pos->getX() + $dx, $pos->getY());
-
-            if ($newPos->isOnPitch() && $state->getPlayerAtPosition($newPos) === null) {
-                $state = $state->withPlayer($player->withPosition($newPos));
-                $movedCount++;
+            if ($this->vZone($state, $player->requirePosition(), $kickingTeam) === true) {
+                $state = $state->withPlayer($player->withHasActed(true));
+                $vZone++;
             }
         }
 
         return [
             'state' => $state,
-            'events' => [GameEvent::kickoffTableEvent($roll, 'Blitz!', "Kicking team surges forward! {$movedCount} players moved")],
+            'events' => [GameEvent::kickoffTableEvent($roll, 'Blitz!', "Kicking team gets a free bonus turn ({$vZone} player(s) in enemy tackle zones may not act)")],
         ];
     }
 

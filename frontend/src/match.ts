@@ -219,6 +219,9 @@ function renderFrame(): void {
             renderer.drawBallOnPlayer(carrier.position);
         }
     }
+    if (state.kickoffLanding) {
+        renderer.drawKickoffLanding(state.kickoffLanding);
+    }
     // Draw selected-target indicator for multiple block first target
     if (sel.firstTargetId !== null) {
         const firstTarget = state.players.find(p => p.id === sel.firstTargetId);

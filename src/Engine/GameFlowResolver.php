@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Engine;
 
 use App\DTO\BallState;
-use App\Enum\ActionType;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\DTO\PendingRefereeDTO;
@@ -102,15 +101,15 @@ final class GameFlowResolver
      * - Skóruje tým na tahu po turnoveru (míč odskočil spoluhráči v zóně): `END_TURN` už soupeři připsal kolo, které
      *   nezačne (začne až výkopem) ⇒ soupeř −1.
      * - Soupeř skóruje po turnoveru: `END_TURN` mu kolo připsal = posunutá značka, nic navíc.
-     * - Výkop (po Blitz! chytí kopající v koncové zóně přijímajících): kopající skóruje mimo své kolo ⇒ +1; přijímajícím
-     *   výkop připsal kolo, které nezačne ⇒ −1.
+     * - Dopad výkopu (`$priVykopu`: po Blitz! chytí kopající v koncové zóně přijímajících, i když bonusové kolo skončilo
+     *   turnoverem): kopající skóruje mimo své kolo ⇒ +1; přijímajícím výkop připsal kolo, které nezačne ⇒ −1.
      */
-    public function ukazatelPriTouchdownu(GameState $state, TeamSide $skoruje, TeamSide $naTahu, ActionType $akce, bool $poTurnoveru): GameState
+    public function ukazatelPriTouchdownu(GameState $state, TeamSide $skoruje, TeamSide $naTahu, bool $priVykopu, bool $poTurnoveru): GameState
     {
         $posun = static fn(GameState $s, TeamSide $kdo, int $o): GameState
             => $s->withTeamState($kdo, $s->getTeamState($kdo)->withTurnNumber($s->getTeamState($kdo)->getTurnNumber() + $o));
 
-        if ($akce === ActionType::END_SETUP) {
+        if ($priVykopu === true) {
             return $posun($posun($state, $skoruje, 1), $skoruje->opponent(), -1);
         }
         if ($skoruje !== $naTahu && $poTurnoveru === false) {

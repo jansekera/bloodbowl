@@ -172,9 +172,11 @@ final class SetupHandler implements ActionHandlerInterface
         $kickTarget = $this->kickoffResolver->chooseKickTarget($state, $receivingTeam);
         $kickoffResult = $this->kickoffResolver->resolveKickoff($state, $kickTarget);
 
-        $newState = $kickoffResult['state']
-            ->withPhase(GamePhase::PLAY)
-            ->withActiveTeam($receivingTeam);
+        // P358: po Blitz! je na tahu kopající (bonusové kolo, míč ve vzduchu) — `resolveBlitz` ho už nastavil
+        $newState = $kickoffResult['state']->withPhase(GamePhase::PLAY);
+        if ($newState->getKickoffLanding() === null) {
+            $newState = $newState->withActiveTeam($receivingTeam);
+        }
 
         return ActionResult::success($newState, $kickoffResult['events']);
     }

@@ -242,13 +242,20 @@ final class TeamStateDTO
 
     public function resetForNewTurn(): self
     {
+        $clone = $this->resetForBonusTurn();
+        $clone->turnNumber++;
+        return $clone;
+    }
+
+    /** Příznaky kola (přehoz, blitz, přihrávka …) bez posunu ukazatele — bonusové kolo Blitz! (ř. 1334-1341, P358). */
+    public function resetForBonusTurn(): self
+    {
         $clone = clone $this;
         $clone->rerollUsedThisTurn = false;
         $clone->blitzUsedThisTurn = false;
         $clone->passUsedThisTurn = false;
         $clone->handOffUsedThisTurn = false;
         $clone->foulUsedThisTurn = false;
-        $clone->turnNumber++;
         return $clone;
     }
 

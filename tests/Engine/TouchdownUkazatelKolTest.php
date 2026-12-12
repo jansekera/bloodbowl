@@ -28,23 +28,24 @@ final class TouchdownUkazatelKolTest extends TestCase
         return $s->withHomeTeam($s->getHomeTeam()->withTurnNumber($domaci))->withAwayTeam($s->getAwayTeam()->withTurnNumber($hoste));
     }
 
-    /** @return array<string, array{TeamSide, TeamSide, ActionType, bool, array{int, int}}> skóruje, na tahu, akce, po turnoveru, ukazatele po */
+    /** @return array<string, array{TeamSide, TeamSide, bool, bool, array{int, int}}> skóruje, na tahu, při výkopu, po turnoveru, ukazatele po */
     public static function pripady(): array
     {
         return [
-            've svém kole: nic' => [TeamSide::HOME, TeamSide::HOME, ActionType::MOVE, false, [3, 2]],
-            'v kole soupeře: skórující +1' => [TeamSide::AWAY, TeamSide::HOME, ActionType::BLOCK, false, [3, 3]],
-            've svém kole po turnoveru: soupeř −1' => [TeamSide::HOME, TeamSide::HOME, ActionType::MOVE, true, [3, 1]],
-            'soupeř po turnoveru: nic (kolo mu připsal konec tahu)' => [TeamSide::AWAY, TeamSide::HOME, ActionType::MOVE, true, [3, 2]],
-            'při výkopu: kopající +1, přijímající −1' => [TeamSide::AWAY, TeamSide::HOME, ActionType::END_SETUP, false, [2, 3]],
+            've svém kole: nic' => [TeamSide::HOME, TeamSide::HOME, false, false, [3, 2]],
+            'v kole soupeře: skórující +1' => [TeamSide::AWAY, TeamSide::HOME, false, false, [3, 3]],
+            've svém kole po turnoveru: soupeř −1' => [TeamSide::HOME, TeamSide::HOME, false, true, [3, 1]],
+            'soupeř po turnoveru: nic (kolo mu připsal konec tahu)' => [TeamSide::AWAY, TeamSide::HOME, false, true, [3, 2]],
+            'při výkopu: kopající +1, přijímající −1' => [TeamSide::AWAY, TeamSide::HOME, true, false, [2, 3]],
+            'dopad po Blitz! turnoverem: kopající +1, přijímající −1' => [TeamSide::AWAY, TeamSide::AWAY, true, true, [2, 3]],
         ];
     }
 
     /** @param array{int, int} $po */
     #[DataProvider('pripady')]
-    public function testUkazatelePriTouchdownu(TeamSide $skoruje, TeamSide $naTahu, ActionType $akce, bool $poTurnoveru, array $po): void
+    public function testUkazatelePriTouchdownu(TeamSide $skoruje, TeamSide $naTahu, bool $priVykopu, bool $poTurnoveru, array $po): void
     {
-        $s = (new GameFlowResolver(new FixedDiceRoller([])))->ukazatelPriTouchdownu(self::stav(3, 2), $skoruje, $naTahu, $akce, $poTurnoveru);
+        $s = (new GameFlowResolver(new FixedDiceRoller([])))->ukazatelPriTouchdownu(self::stav(3, 2), $skoruje, $naTahu, $priVykopu, $poTurnoveru);
 
         self::assertSame($po, [$s->getHomeTeam()->getTurnNumber(), $s->getAwayTeam()->getTurnNumber()]);
     }
