@@ -139,4 +139,36 @@ final class PassBlockPravidlaTest extends TestCase
         self::assertGreaterThan(1, $hrac->requirePosition()->distanceTo(new Position(5, 5)), 'ne vedle házeče');
         self::assertContains('interception', self::typy($r));
     }
+    /**
+     * Proti Dump-Off (ř. 8356-8360): obránce hostů s míčem a Dump-Off na (11,7) hodí rychlou přihrávku na (13,7) před
+     * blokem domácího z (10,7). Domácí s Pass Block (AG 4, Dodge) na (12,10) stojí v zóně hosta (13,11); úhyb nevyjde ani
+     * s Dodge (1, 1) ⇒ srážen ve VLASTNÍM tahu ⇒ turnover, až se dohraje přihrávka i blok. Blokující se nehýbe.
+     */
+    public function testProtiDumpOffPadVeSvemTahuJeTurnover(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 10, 7, strength: 4, skills: [SkillName::PassBlock], id: 1)
+            ->addPlayer(TeamSide::HOME, 12, 10, agility: 4, skills: [SkillName::PassBlock, SkillName::Dodge], id: 2)
+            ->addPlayer(TeamSide::AWAY, 11, 7, skills: [SkillName::DumpOff], id: 10)
+            ->addPlayer(TeamSide::AWAY, 13, 7, id: 11)
+            ->addPlayer(TeamSide::AWAY, 13, 11, id: 12)
+            ->withBallCarried(10)
+            ->withActiveTeam(TeamSide::HOME)
+            ->build();
+        // úhyb 1, Dodge 1 · brnění 1+1 · přesnost 6 · chycení 6 · kostky bloku 3, 3 (Pushed) · další
+        $r = new ActionResolver(new FixedDiceRoller([1, 1, 1, 1, 6, 6, 3, 3, ...array_fill(0, 30, 4)]));
+        $blok = $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 10, 'followUp' => false]);
+        $typy = array_map(static fn(GameEvent $e): string => $e->getType(), $blok->getEvents());
+
+        self::assertContains('dump_off', $typy);
+        self::assertContains('dodge', $typy, 'fixtura: hráč 2 uhýbal (záznam pass_block jen po dokončeném pohybu)');
+        self::assertSame(PlayerState::PRONE, $blok->getNewState()->requirePlayer(2)->getState());
+        self::assertNotContains('pass_block', $typy, 'blokující se Pass Block nehýbe (po pádu hráče 2 už nikdo)');
+
+        $po = $r->dohratAkci($s, ActionType::BLOCK, $blok);
+
+        self::assertTrue($po['turnover']);
+        self::assertSame(TeamSide::AWAY, $po['state']->getActiveTeam());
+        self::assertFalse($po['state']->isTurnoverPoAkci());
+    }
 }
