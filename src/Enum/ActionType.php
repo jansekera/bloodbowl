@@ -44,11 +44,12 @@ enum ActionType: string
     case RESOLVE_PILING_ON = 'resolve_piling_on'; // P310: Piling On — za týmový přehoz přehodit brnění / zranění a lehnout si?
     case RESOLVE_WRESTLE = 'resolve_wrestle'; // P312: Both Down — použije hráč kouče Wrestle?
     case RESOLVE_SIDE_STEP = 'resolve_side_step'; // P312: odtlačený hráč kouče se Side Step — kam (nebo běžně)?
+    case RESOLVE_KICK_OFF_RETURN = 'resolve_kick_off_return'; // 12.12.2026: Kick-Off Return kouče přijímajících — kdo a kam?
 
     public function requiresPlayer(): bool
     {
         return match ($this) {
-            self::END_TURN, self::END_SETUP, self::CHOOSE_BLOCK_DIE, self::REROLL_BLOCK, self::AUTO_SETUP, self::RESOLVE_REROLL, self::RESOLVE_APOTHECARY, self::RESOLVE_GRAB, self::RESOLVE_STAND_FIRM, self::RESOLVE_DIVING_CATCH, self::RESOLVE_BOMB_RETHROW, self::RESOLVE_REFEREE, self::RESOLVE_BLOCK_DIE, self::RESOLVE_JUGGERNAUT, self::RESOLVE_PILING_ON, self::RESOLVE_WRESTLE, self::RESOLVE_SIDE_STEP => false,
+            self::END_TURN, self::END_SETUP, self::CHOOSE_BLOCK_DIE, self::REROLL_BLOCK, self::AUTO_SETUP, self::RESOLVE_REROLL, self::RESOLVE_APOTHECARY, self::RESOLVE_GRAB, self::RESOLVE_STAND_FIRM, self::RESOLVE_DIVING_CATCH, self::RESOLVE_BOMB_RETHROW, self::RESOLVE_REFEREE, self::RESOLVE_BLOCK_DIE, self::RESOLVE_JUGGERNAUT, self::RESOLVE_PILING_ON, self::RESOLVE_WRESTLE, self::RESOLVE_SIDE_STEP, self::RESOLVE_KICK_OFF_RETURN => false,
             default => true,
         };
     }
