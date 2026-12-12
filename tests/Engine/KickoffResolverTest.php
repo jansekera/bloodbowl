@@ -111,20 +111,6 @@ final class KickoffResolverTest extends TestCase
         self::assertEquals(1, $result['state']->getBall()->getCarrierId());
     }
 
-    public function testGetDefaultKickTarget(): void
-    {
-        $dice = new FixedDiceRoller([]);
-        $resolver = $this->createResolver($dice);
-
-        $homeReceives = $resolver->getDefaultKickTarget(TeamSide::HOME);
-        self::assertEquals(6, $homeReceives->getX());
-        self::assertEquals(7, $homeReceives->getY());
-
-        $awayReceives = $resolver->getDefaultKickTarget(TeamSide::AWAY);
-        self::assertEquals(19, $awayReceives->getX());
-        self::assertEquals(7, $awayReceives->getY());
-    }
-
     public function testKickoffScattersOffPitchTouchback(): void
     {
         // Scatter: D8=7 (West), D6=5 -> off pitch

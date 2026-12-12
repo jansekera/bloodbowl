@@ -361,10 +361,14 @@ bool resolveKickoffEvent(GameState& state, KickoffEvent event, TeamSide receivin
 namespace {
 
 // Kick, ř. 8205-8213: hráč nastavený mimo lajnu a křídla smí rozptyl výkopu půlit (dolů).
+// OPRAVENO 12.12.2026 (P361, nalezeno při mutačních testech PHP) — podmínku „may not be set up in either
+// wide zone or on the line of scrimmage“ (ř. 8207-8209) komentář uváděl, kód ji nekontroloval: Kick
+// platil i z lajny a z křídla. PHP to mělo správně.
 bool hasKickPlayer(const GameState& state, TeamSide kickingTeam) {
     bool found = false;
     state.forEachOnPitch(kickingTeam, [&](const Player& p) {
-        if (p.state == PlayerState::STANDING && p.hasSkill(SkillName::Kick))
+        if (p.state == PlayerState::STANDING && p.hasSkill(SkillName::Kick) && !p.position.isInWideZone() &&
+            p.position.x != losXOf(kickingTeam))
             found = true;
     });
     return found;
