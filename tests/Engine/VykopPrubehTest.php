@@ -126,5 +126,15 @@ final class VykopPrubehTest extends TestCase
         self::assertContains('diving_catch', $typy);
         self::assertContains('touchback', $typy);
         self::assertContains('kickoff', $typy, 'touchback nesmaže záznam výkopu');
+        self::assertSame(3, $r['state']->getBall()->getCarrierId(), 'touchback: míč dostane přijímající ve své polovině (3), stav po touchbacku se vrací');
+    }
+
+    /** Výkop bez kopající strany nedává smysl — chyba programu, ne tichý výchozí tým. */
+    public function testVykopBezKopajiciStranyJeChyba(): void
+    {
+        $s = (new GameStateBuilder())->addPlayer(TeamSide::HOME, 3, 3, id: 1)->build()->withKickingTeam(null);
+
+        $this->expectException(\LogicException::class);
+        $this->resolver(new FixedDiceRoller([3, 2, 1, 3]))->resolveKickoff($s, new Position(6, 7));
     }
 }
