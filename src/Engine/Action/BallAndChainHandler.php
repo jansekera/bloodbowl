@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Engine\Action;
 
+use App\Engine\Coach;
 use App\DTO\ActionResult;
 use App\ValueObject\Raw;
 use App\DTO\BallState;
@@ -33,6 +34,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
         private readonly BallResolver $ballResolver,
         private readonly ScatterCalculator $scatterCalc,
         private readonly BlockHandler $blockHandler,
+        // 12.12.2026 (uživatel „1 ano“): natočení šablony volí kouč-člověk (ř. 7810-7812)
+        private readonly Coach $coach = new Coach(),
     ) {
         $this->strCalc = new StrengthCalculator();
     }
@@ -111,7 +114,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
             } else {
                 // Sablona vhazovani natocena podle volby kouce + D6 (`rules_bb2016.txt`
                 //   r. 7829-7833); volba viz `zvolNatoceni`.
-                $smer = $this->zvolNatoceni($state, $player, $currentPos);
+                $smer = $this->natoceni($state, $player, $currentPos);
                 $direction = $this->dice->rollD6();
                 [$dx, $dy] = $this->scatterCalc->templateOffset($smer, $direction);
                 $newPos = new Position($currentPos->getX() + $dx, $currentPos->getY() + $dy);
@@ -223,6 +226,30 @@ final class BallAndChainHandler implements ActionHandlerInterface
     }
 
     /**
+     * Natočení šablony pro další krok: „place the throw-in template over the player facing up or down the pitch or
+     * towards either sideline“ (ř. 7810-7812) — volba kouče. Kouče-člověka se ptá (uživatel 12. 12. 2026 „1 ano“; dřív
+     * volila AI i za něj), AI volbu doporučí; „nepoužít“ není (natočit se musí).
+     *
+     * @return array{int, int}
+     */
+    private function natoceni(GameState $state, MatchPlayerDTO $bnc, Position $odkud): array
+    {
+        $ai = $this->zvolNatoceni($state, $bnc, $odkud);
+        if ($this->coach->decides($bnc->getTeamSide()) === false) {
+            return $ai;
+        }
+        $id = $bnc->getId();
+        $nabidka = array_map(static fn(array $s): array => ['playerId' => $id, 'dx' => $s[0], 'dy' => $s[1]], self::SMERY);
+        $volba = $this->coach->volba('bnc_smer', $nabidka, ['playerId' => $id, 'dx' => $ai[0], 'dy' => $ai[1]], false, $state)
+            ?? throw new \LogicException('Ball & Chain template direction cannot be declined');
+
+        return [$volba['dx'], $volba['dy']];
+    }
+
+    /** Natočení šablony: dolů / nahoru po hřišti (x), k jedné / druhé postranní čáře (y). */
+    private const array SMERY = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    /**
      * Natoceni sablony pro dalsi krok -- rozhodnuti uzivatele 25.09.: k nejblizsimu
      * stojicimu SOUPERI a vyhnout se VSEM NASIM (i lezicim). Kazde natoceni ma tri
      * mozna pole (po 1/3); skore = stojici soupere - 2 x nasi - dav.
@@ -239,7 +266,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
 
         $nejlepsi = [1, 0];
         $nejlepsiSkore = null;
-        foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as $smer) {
+        foreach (self::SMERY as $smer) {
             $skore = 0.0;
             foreach ([1, 3, 5] as $d6) {
                 [$dx, $dy] = $this->scatterCalc->templateOffset($smer, $d6);

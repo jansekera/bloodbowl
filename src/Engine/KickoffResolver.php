@@ -624,7 +624,7 @@ final class KickoffResolver
                     $nabidka[] = ['playerId' => $h->getId(), 'x' => $q->getX(), 'y' => $q->getY()];
                 }
             }
-            $volba = $this->coach->kickOffReturn($nabidka, $doporuceni, $state);
+            $volba = $this->coach->volba('kick_off_return', $nabidka, $doporuceni, true, $state);
         }
         if ($volba === null) {
             return ['state' => $state, 'events' => []];

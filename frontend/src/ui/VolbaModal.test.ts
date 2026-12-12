@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { KickOffReturnModal } from './KickOffReturnModal';
+import { VolbaModal } from './VolbaModal';
 
 /** Kick-Off Return kouče (12. 12. 2026; `rules_bb2016.txt` ř. 8249-8256 „may use“): hráč a pole, nebo nepoužít. */
 type Handler = () => void;
@@ -32,12 +32,14 @@ function mockElement() {
 }
 
 const pending = {
+    druh: 'kick_off_return' as const,
     options: [{ playerId: 50, x: 5, y: 4 }, { playerId: 50, x: 6, y: 6 }, { playerId: 51, x: 2, y: 2 }],
     suggested: { playerId: 50, x: 6, y: 6 },
+    canDecline: true,
 };
 const nameOf = (id: number) => (id === 50 ? 'Gutter Runner' : 'Thrower');
 
-describe('KickOffReturnModal', () => {
+describe('VolbaModal', () => {
     let modalEl: ReturnType<typeof mockElement>;
 
     beforeEach(() => {
@@ -47,7 +49,7 @@ describe('KickOffReturnModal', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it('offers every player and square plus "do not use" and marks the suggestion', () => {
-        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, vi.fn());
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, vi.fn());
         expect(modalEl.buttonCount()).toBe(4);
         expect(modalEl.innerHTML).toContain('Gutter Runner to (5, 4)');
         expect(modalEl.innerHTML).toContain('Gutter Runner to (6, 6) (suggested)');
@@ -58,16 +60,32 @@ describe('KickOffReturnModal', () => {
 
     it('sends the chosen player and square', () => {
         const onChoice = vi.fn();
-        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, onChoice);
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, onChoice);
         modalEl.click(2);
         expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 51, x: 2, y: 2 });
     });
 
     it('sends use=false for "do not use"', () => {
         const onChoice = vi.fn();
-        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show({ ...pending, suggested: null }, nameOf, onChoice);
+        new VolbaModal(mockElement() as unknown as HTMLElement).show({ ...pending, suggested: null }, nameOf, onChoice);
         expect(modalEl.innerHTML).not.toContain('(suggested)');
         modalEl.click(3);
         expect(onChoice).toHaveBeenCalledWith({ use: false });
+    });
+
+    it('Ball & Chain: four template directions, no "do not use"', () => {
+        const onChoice = vi.fn();
+        const smer = {
+            druh: 'bnc_smer' as const,
+            options: [{ playerId: 7, dx: 1, dy: 0 }, { playerId: 7, dx: -1, dy: 0 }, { playerId: 7, dx: 0, dy: 1 }, { playerId: 7, dx: 0, dy: -1 }],
+            suggested: { playerId: 7, dx: 0, dy: 1 },
+            canDecline: false,
+        };
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(smer, nameOf, onChoice);
+        expect(modalEl.buttonCount()).toBe(4);
+        expect(modalEl.innerHTML).toContain('Template facing the bottom sideline (suggested)');
+        expect(modalEl.innerHTML).not.toContain('Do not use');
+        modalEl.click(1);
+        expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 7, dx: -1, dy: 0 });
     });
 });

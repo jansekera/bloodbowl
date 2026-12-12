@@ -37,6 +37,8 @@ final class PassBlockResolver
     public function __construct(
         private readonly TacklezoneCalculator $tzCalc,
         private readonly MoveHandler $moveHandler,
+        // 12.12.2026 (uživatel „2 ano“): hráče kouče-člověka se ptá, kam (nebo nepoužít) — „is allowed to move“
+        private readonly Coach $coach = new Coach(),
     ) {}
 
     /**
@@ -60,7 +62,7 @@ final class PassBlockResolver
             if ($hrac->getState() !== PlayerState::STANDING) {
                 continue;
             }
-            $cesta = $this->nejlepsiCesta($state, $hrac, $from, $to, $cilZachyceni);
+            $cesta = $this->zvolCestu($state, $hrac, $from, $to, $cilZachyceni);
             if ($cesta === null) {
                 continue;
             }
@@ -103,17 +105,48 @@ final class PassBlockResolver
     }
 
     /**
-     * Nejlepší cesta AI do legálního cíle (nejvýš 3 kroky, volná pole na hřišti), nebo null = nehýbat se. Úhyb, když
-     * krok začíná v zóně soupeře; hodnota cíle se násobí šancí všech úhybů a pád stojí `PAD`.
+     * Kam hráč půjde: kouče-člověka se zeptá (nabídka legálních cílů, doporučení AI, „nepoužít“), jinak volí AI. Cesta do
+     * cíle je vždy ta nejbezpečnější (nejvyšší šance úhybů, při shodě méně kroků). Null = nehýbat se.
      *
      * @param \Closure(GameState, MatchPlayerDTO): int $cilZachyceni
      * @return list<Position>|null
      */
-    private function nejlepsiCesta(GameState $state, MatchPlayerDTO $hrac, Position $from, Position $to, \Closure $cilZachyceni): ?array
+    private function zvolCestu(GameState $state, MatchPlayerDTO $hrac, Position $from, Position $to, \Closure $cilZachyceni): ?array
+    {
+        $cile = $this->legalniCile($state, $hrac, $from, $to, $cilZachyceni);
+        if ($cile === []) {
+            return null;
+        }
+        $ai = null;
+        $nejHodnota = max(0.0, $this->hodnota($state, $hrac, $hrac->requirePosition(), $from, $to, $cilZachyceni));
+        foreach ($cile as $klic => $c) {
+            $ocekavana = $c['hodnota'] * $c['sance'] - self::PAD * (1 - $c['sance']);
+            if ($ocekavana > $nejHodnota) {
+                $ai = $klic;
+                $nejHodnota = $ocekavana;
+            }
+        }
+        if ($this->coach->decides($hrac->getTeamSide()) === false) {
+            return $ai === null ? null : $cile[$ai]['cesta'];
+        }
+        $nabidka = array_values(array_map(static fn(array $c): array => ['playerId' => $hrac->getId(), 'x' => $c['pole']->getX(), 'y' => $c['pole']->getY()], $cile));
+        $doporuceni = $ai === null ? null : ['playerId' => $hrac->getId(), 'x' => $cile[$ai]['pole']->getX(), 'y' => $cile[$ai]['pole']->getY()];
+        $volba = $this->coach->volba('pass_block', $nabidka, $doporuceni, true, $state);
+
+        return $volba === null ? null : $cile[(string) new Position($volba['x'], $volba['y'])]['cesta'];
+    }
+
+    /**
+     * Legální cíle (ř. 8347-8350) do 3 kroků po volných polích na hřišti, každý s nejbezpečnější cestou: úhyb, když krok
+     * začíná v zóně soupeře; šance = součin šancí úhybů.
+     *
+     * @param \Closure(GameState, MatchPlayerDTO): int $cilZachyceni
+     * @return array<string, array{pole: Position, cesta: list<Position>, sance: float, hodnota: float}>
+     */
+    private function legalniCile(GameState $state, MatchPlayerDTO $hrac, Position $from, Position $to, \Closure $cilZachyceni): array
     {
         $start = $hrac->requirePosition();
-        $nej = null;
-        $nejHodnota = max(0.0, $this->hodnota($state, $hrac, $start, $from, $to, $cilZachyceni));
+        $cile = [];
         $fronta = [[$start, [], 1.0]];
         for ($krok = 0; $krok < 3; $krok++) {
             $dalsi = [];
@@ -127,17 +160,15 @@ final class PassBlockResolver
                     $nova = [...$cesta, $q];
                     $dalsi[] = [$q, $nova, $s];
                     $h = $this->hodnota($state, $hrac, $q, $from, $to, $cilZachyceni);
-                    $ocekavana = $h * $s - self::PAD * (1 - $s);
-                    if ($h > 0 && $ocekavana > $nejHodnota) {
-                        $nej = $nova;
-                        $nejHodnota = $ocekavana;
+                    if ($h > 0 && (isset($cile[(string) $q]) === false || $s > $cile[(string) $q]['sance'])) {
+                        $cile[(string) $q] = ['pole' => $q, 'cesta' => $nova, 'sance' => $s, 'hodnota' => $h];
                     }
                 }
             }
             $fronta = $dalsi;
         }
 
-        return $nej;
+        return $cile;
     }
 
     /** Šance úhybu `$z` → `$q`; s Dodge (ještě nepoužitým) jako dva pokusy — AI odhad, Tackle nezohledňuje. */

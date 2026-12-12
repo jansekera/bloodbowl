@@ -87,7 +87,7 @@ final class ActionResolver
         $this->bombThrowHandler = new BombThrowHandler($dice, $this->tzCalc, $this->scatterCalc, $injuryResolver, $this->ballResolver, coach: $this->coach);
         // P294 krok 3: jeden kouč-člověk pro všechny otázky uprostřed akce
         $this->hypnoticGazeHandler = new HypnoticGazeHandler($dice, $this->tzCalc);
-        $this->ballAndChainHandler = new BallAndChainHandler($dice, $injuryResolver, $this->ballResolver, $this->scatterCalc, $this->blockHandler);
+        $this->ballAndChainHandler = new BallAndChainHandler($dice, $injuryResolver, $this->ballResolver, $this->scatterCalc, $this->blockHandler, $this->coach);
         $this->setupHandler = new SetupHandler($kickoffResolver);
         $this->endTurnHandler = new EndTurnHandler($kickoffResolver);
     }
@@ -273,14 +273,12 @@ final class ActionResolver
 
             return $this->resolveSPrehranim($state->withPendingSideStep(null), $r->withAnswers($r->answers->withSideStep($pole)));
         }
-        if ($action === ActionType::RESOLVE_KICK_OFF_RETURN) {
-            $pending = $state->getPendingKickOffReturn() ?? throw new \InvalidArgumentException('No pending Kick-Off Return question');
+        if ($action === ActionType::RESOLVE_VOLBA) {
+            $pending = $state->getPendingVolba() ?? throw new \InvalidArgumentException('No pending choice question');
             $r = $pending->getReplay();
-            $volba = ($params['use'] ?? false) === true
-                ? ['playerId' => Raw::int($params, 'playerId'), 'x' => Raw::int($params, 'x'), 'y' => Raw::int($params, 'y')]
-                : null;
+            $volba = ($params['use'] ?? false) === true ? $pending->volbaZParametru($params) : null;
 
-            return $this->resolveSPrehranim($state->withPendingKickOffReturn(null), $r->withAnswers($r->answers->withKickOffReturn($volba)));
+            return $this->resolveSPrehranim($state->withPendingVolba(null), $r->withAnswers($r->answers->withVolba($volba)));
         }
         // P310: Piling On (ř. 8361-8371 "may use") — stejné přehrání jako u Diving Catch.
         if ($action === ActionType::RESOLVE_PILING_ON) {
@@ -644,7 +642,7 @@ final class ActionResolver
             ActionType::RESOLVE_STAND_FIRM => $this->resolveStandFirm($state, $params),
             // odpovědi na otázky kouče se přehrávají v `resolve()` (P294)
             ActionType::RESOLVE_REROLL, ActionType::RESOLVE_DIVING_CATCH, ActionType::RESOLVE_BOMB_RETHROW,
-            ActionType::RESOLVE_REFEREE, ActionType::RESOLVE_BLOCK_DIE, ActionType::RESOLVE_JUGGERNAUT, ActionType::RESOLVE_PILING_ON, ActionType::RESOLVE_WRESTLE, ActionType::RESOLVE_SIDE_STEP, ActionType::RESOLVE_KICK_OFF_RETURN => throw new \LogicException("{$action->value} se vyřizuje v resolve()"),
+            ActionType::RESOLVE_REFEREE, ActionType::RESOLVE_BLOCK_DIE, ActionType::RESOLVE_JUGGERNAUT, ActionType::RESOLVE_PILING_ON, ActionType::RESOLVE_WRESTLE, ActionType::RESOLVE_SIDE_STEP, ActionType::RESOLVE_VOLBA => throw new \LogicException("{$action->value} se vyřizuje v resolve()"),
         };
 
         // Prepend pre-action events (e.g. Bloodlust bite)

@@ -200,10 +200,15 @@ export interface PendingSideStep {
     suggested: { x: number; y: number };
 }
 
-/** Kick-Off Return kouče přijímajících (12. 12. 2026): možnosti hráč + pole, doporučení AI (null = AI by nepoužila). */
-export interface PendingKickOffReturn {
-    options: { playerId: number; x: number; y: number }[];
-    suggested: { playerId: number; x: number; y: number } | null;
+/**
+ * Volba kouče z nabídky (12. 12. 2026, server `PendingVolbaDTO`): `kick_off_return` a `pass_block` = {playerId, x, y},
+ * `bnc_smer` = {playerId, dx, dy}. `suggested` = volba AI (null = AI by nepoužila); `canDecline` = smí „nepoužít“.
+ */
+export interface PendingVolba {
+    druh: 'kick_off_return' | 'pass_block' | 'bnc_smer';
+    options: Record<string, number>[];
+    suggested: Record<string, number> | null;
+    canDecline: boolean;
 }
 
 /** Full game state sent from the server */
@@ -238,7 +243,7 @@ export interface GameState {
     pendingSideStep?: PendingSideStep | null;
     /** P358: Blitz! — míč je ve vzduchu (kopající hrají bonusové kolo), dopadne sem po jeho konci. Server `GameState::kickoffLanding`. */
     kickoffLanding?: Position | null;
-    pendingKickOffReturn?: PendingKickOffReturn | null;
+    pendingVolba?: PendingVolba | null;
 }
 
 export interface TeamState {
