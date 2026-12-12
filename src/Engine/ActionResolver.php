@@ -149,6 +149,14 @@ final class ActionResolver
         $state = $vysledek->getNewState();
         $events = $vysledek->getEvents();
         $turnover = $vysledek->isTurnover();
+        // P363: hráč s Pass Block srážen ve vlastním tahu (proti Dump-Off) — tah končí po dohrání akce (ř. 8357-8360)
+        if ($state->isTurnoverPoAkci() === true) {
+            $state = $state->withTurnoverPoAkci(false);
+            if ($turnover === false) {
+                $turnover = true;
+                $events[] = GameEvent::turnover('Pass Block player knocked down');
+            }
+        }
         if ($turnover === true) {
             $konec = $this->resolve($state, ActionType::END_TURN, []);
             $state = $konec->getNewState();
