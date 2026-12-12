@@ -402,7 +402,7 @@ std::vector<int> kickoffReturnCandidates(const GameState& state, TeamSide receiv
     const int losX = losXOf(receiving);
     std::vector<std::pair<int, int>> cand;   // (vzdálenost, id) v pořadí hřiště
     state.forEachOnPitch(receiving, [&](const Player& p) {
-        if (p.state != PlayerState::STANDING || !p.hasSkill(SkillName::KickOffReturn)) return;
+        if (p.state != PlayerState::STANDING || !p.canUseSkill(SkillName::KickOffReturn)) return;
         if (p.position.x == losX) return;                                   // na lajně ne
         if (countTacklezones(state, p.position, receiving) > 0) return;     // v soupeřově zóně ne
         if (kickoffReturnSquares(state, p.id, ballPos).empty()) return;     // nemá kam

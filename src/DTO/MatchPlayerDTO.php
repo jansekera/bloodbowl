@@ -271,6 +271,22 @@ final class MatchPlayerDTO
         return in_array($skillName, $this->skills, true);
     }
 
+    /**
+     * Smí hráč dovednost POUŽÍT? P365 (12. 12. 2026): `rules_bb2016.txt` ř. 7832-7834 „A Ball & Chain player may never
+     * use the Diving Tackle, Frenzy, Kick-Off Return, Leap, Pass Block or Shadowing skills“ — dřív se nekontrolovalo
+     * (Frenzy a Leap se ho netýkají: hraje jen akci Ball & Chain). Jedno místo pro všechna použití.
+     */
+    public function smiPouzit(SkillName $skillName): bool
+    {
+        return $this->hasSkill($skillName)
+            && ($this->hasSkill(SkillName::BallAndChain) === false || in_array($skillName, self::ZAKAZANE_S_BALL_AND_CHAIN, true) === false);
+    }
+
+    /** @var list<SkillName> ř. 7832-7834 */
+    private const array ZAKAZANE_S_BALL_AND_CHAIN = [
+        SkillName::DivingTackle, SkillName::Frenzy, SkillName::KickOffReturn, SkillName::Leap, SkillName::PassBlock, SkillName::Shadowing,
+    ];
+
     public function canAct(): bool
     {
         return $this->state->canAct() && $this->hasActed === false;

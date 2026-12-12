@@ -80,7 +80,7 @@ void checkShadowing(GameState& state, int playerId, Position from,
         Player* opp = state.getPlayerAtPosition(pos);
         if (!opp || opp->teamSide == mover.teamSide) continue;
         if (!canAct(opp->state) || opp->lostTacklezones) continue;
-        if (!opp->hasSkill(SkillName::Shadowing)) continue;
+        if (!opp->canUseSkill(SkillName::Shadowing)) continue;
 
         // TA9 (24.08.2026) -- BB2016 l. 8458-8464: "The opposing player rolls
         // 2D6 ADDING THEIR OWN player's movement allowance and SUBTRACTING the

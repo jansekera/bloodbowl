@@ -202,7 +202,7 @@ bool resolvePassBlock(GameState& state, const Player& passer, Position target, D
     const Position from = passer.position;
     std::vector<int> ids;
     state.forEachOnPitch(opponent(passer.teamSide), [&](const Player& p) {
-        if (p.hasSkill(SkillName::PassBlock) && p.id != blockerId) ids.push_back(p.id);
+        if (p.canUseSkill(SkillName::PassBlock) && p.id != blockerId) ids.push_back(p.id);
     });
     std::sort(ids.begin(), ids.end());
     for (int id : ids) {
