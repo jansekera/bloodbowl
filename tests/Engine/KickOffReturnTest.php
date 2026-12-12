@@ -130,11 +130,12 @@ final class KickOffReturnTest extends TestCase
 
         $result = $resolver->resolveKickoff($state, new Position(10, 7));
 
-        // Player moved from (1,7) toward (11,7), max 3 steps → (4,7)
+        // Player moved from (1,7) toward (11,7), max 3 steps (ř. 8252) → x 4; y je volba AI (všechna pole x 4 jsou
+        //   k míči stejně daleko — vzdálenost na hřišti je „šachovnicová“)
         $player = $result['state']->requirePlayer(1);
         self::assertNotNull($player->getPosition());
         self::assertEquals(4, $player->requirePosition()->getX());
-        self::assertEquals(7, $player->requirePosition()->getY());
+        self::assertSame(3, $player->requirePosition()->distanceTo(new Position(1, 7)));
     }
 
     public function testKickOffReturnClosestPlayerMoves(): void
