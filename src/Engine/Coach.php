@@ -40,8 +40,8 @@ final class Coach
     private array $wrestle = [];
     /** @var list<array{x: int, y: int}|null> */
     private array $sideStep = [];
-    /** @var list<array{playerId: int, x: int, y: int}|null> */
-    private array $kickOffReturn = [];
+    /** @var list<array<string, int>|null> */
+    private array $volby = [];
     /**
      * P312: odpovědi, které akce už spotřebovala (i předřazené) — nese je čekající otázka Stand Firm / Grab
      * (`ActionResolver::resolveSPrehranim`), aby se po jejím zodpovězení na ně kouče neptal znovu (dřív pole
@@ -79,7 +79,7 @@ final class Coach
         $this->pilingOn = $answers->pilingOn;
         $this->wrestle = $answers->wrestle;
         $this->sideStep = $answers->sideStep;
-        $this->kickOffReturn = $answers->kickOffReturn;
+        $this->volby = $answers->volby;
         $this->pouzite = new ReplayAnswers();
     }
 
@@ -97,7 +97,7 @@ final class Coach
     /** Odpovědi, které ještě čekají ve frontách (bez spotřebovaných). */
     private function zbyva(): ReplayAnswers
     {
-        return new ReplayAnswers($this->divingCatch, $this->bombTargets, $this->referee, $this->rerolls, $this->blockDice, $this->juggernaut, $this->pilingOn, $this->wrestle, $this->sideStep, $this->kickOffReturn);
+        return new ReplayAnswers($this->divingCatch, $this->bombTargets, $this->referee, $this->rerolls, $this->blockDice, $this->juggernaut, $this->pilingOn, $this->wrestle, $this->sideStep, $this->volby);
     }
 
     /** P312: odpovědi spotřebované akcí do teď (viz `$pouzite`). */
@@ -108,7 +108,7 @@ final class Coach
 
     public function end(): void
     {
-        $this->divingCatch = $this->bombTargets = $this->referee = $this->rerolls = $this->blockDice = $this->juggernaut = $this->pilingOn = $this->wrestle = $this->sideStep = $this->kickOffReturn = [];
+        $this->divingCatch = $this->bombTargets = $this->referee = $this->rerolls = $this->blockDice = $this->juggernaut = $this->pilingOn = $this->wrestle = $this->sideStep = $this->volby = [];
         $this->pouzite = new ReplayAnswers();
     }
 
@@ -189,22 +189,22 @@ final class Coach
     }
 
     /**
-     * Kick-Off Return (ř. 8249-8256 „may use“): kdo a kam, nebo null = nepoužít. Ptá se jen kouče-člověka přijímajících
-     * (volající kontroluje `decides`). Odpověď mimo nabídku je chyba.
+     * Volba z nabídky (PendingVolbaDTO: Kick-Off Return, Pass Block, natočení Ball & Chain), nebo null = nepoužít. Ptá se
+     * jen kouče-člověka (volající kontroluje `decides`). Odpověď mimo nabídku je chyba.
      *
-     * @param list<array{playerId: int, x: int, y: int}> $options
-     * @param array{playerId: int, x: int, y: int}|null $suggested volba AI
-     * @return array{playerId: int, x: int, y: int}|null
+     * @param list<array<string, int>> $options
+     * @param array<string, int>|null $suggested volba AI
+     * @return array<string, int>|null
      */
-    public function kickOffReturn(array $options, ?array $suggested, GameState $stav): ?array
+    public function volba(string $druh, array $options, ?array $suggested, bool $smiOdmitnout, GameState $stav): ?array
     {
-        if ($this->kickOffReturn === []) {
-            throw (new KickOffReturnQuestion($options, $suggested))->naStavu($stav);
+        if ($this->volby === []) {
+            throw (new VolbaQuestion($druh, $options, $suggested, $smiOdmitnout))->naStavu($stav);
         }
-        $a = array_shift($this->kickOffReturn);
-        $this->pouzite = $this->pouzite->withKickOffReturn($a);
-        if ($a !== null && in_array($a, $options, true) === false) {
-            throw new \InvalidArgumentException("Kick-Off Return choice not offered");
+        $a = array_shift($this->volby);
+        $this->pouzite = $this->pouzite->withVolba($a);
+        if (($a === null && $smiOdmitnout === false) || ($a !== null && in_array($a, $options, true) === false)) {
+            throw new \InvalidArgumentException("Choice ({$druh}) not offered");
         }
 
         return $a;

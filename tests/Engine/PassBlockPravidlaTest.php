@@ -171,4 +171,33 @@ final class PassBlockPravidlaTest extends TestCase
         self::assertSame(TeamSide::AWAY, $po['state']->getActiveTeam());
         self::assertFalse($po['state']->isTurnoverPoAkci());
     }
+    /**
+     * Hráč kouče-člověka (hosté): „is allowed to move“ ⇒ otázka — nabídka legálních cílů, doporučení AI; do odpovědi se
+     * nikdo nehne. Odpověď (8,6) (pozice k zachycení, ne volba AI) ⇒ jde tam; „ne“ ⇒ stojí. Uživatel 12. 12. „2 ano“.
+     */
+    public function testKoucVoliCilNeboNepouzije(): void
+    {
+        $r = new ActionResolver(new FixedDiceRoller([]));
+        $r->setHumanSides([TeamSide::AWAY]);
+        $q = $r->resolve(self::stav([[8, 8, 10]]), ActionType::PASS, ['playerId' => 1, 'targetX' => 11, 'targetY' => 5])->getNewState();
+        $otazka = $q->getPendingVolba();
+
+        self::assertNotNull($otazka);
+        self::assertSame('pass_block', $otazka->getDruh());
+        self::assertContains(['playerId' => 10, 'x' => 8, 'y' => 6], $otazka->getOptions());
+        self::assertNotContains(['playerId' => 10, 'x' => 8, 'y' => 7], $otazka->getOptions(), 'jen legální cíle');
+        self::assertSame(10, $otazka->getSuggested()['playerId'] ?? null);
+        self::assertEquals(new Position(8, 8), $q->requirePlayer(10)->requirePosition());
+
+        self::assertEquals(new Position(8, 6), self::odpovedVolby($q, ['use' => true, 'playerId' => 10, 'x' => 8, 'y' => 6])->requirePlayer(10)->requirePosition());
+        self::assertEquals(new Position(8, 8), self::odpovedVolby($q, ['use' => false])->requirePlayer(10)->requirePosition());
+    }
+    /** @param array<string, mixed> $p */
+    private static function odpovedVolby(GameState $q, array $p): GameState
+    {
+        $r = new ActionResolver(new FixedDiceRoller([1, ...array_fill(0, 30, 4)]));
+        $r->setHumanSides([TeamSide::AWAY]);
+
+        return $r->resolve(GameState::fromArray($q->toArray()), ActionType::RESOLVE_VOLBA, $p)->getNewState();
+    }
 }

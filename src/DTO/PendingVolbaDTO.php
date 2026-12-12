@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DTO;
+
+use App\ValueObject\Raw;
+
+/**
+ * Volba kouče-člověka z nabídky, nebo „nepoužít“ (12. 12. 2026 — jedna otázka pro víc dovedností místo kopie na každou):
+ * - `kick_off_return` (uživatel 12. 12. „2 ano“ u P364; ř. 8249-8256 „may use“): možnost {playerId, x, y};
+ * - `pass_block` (uživatel 12. 12. „2 ano“; ř. 8338-8360 „is allowed to move“): {playerId, x, y} pro jednoho hráče;
+ * - `bnc_smer` (uživatel 12. 12. „1 ano“; ř. 7810-7812 „place the throw-in template … facing up or down the pitch or
+ *   towards either sideline“): {playerId, dx, dy}, „nepoužít“ se nenabízí (natočit se musí).
+ * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
+ */
+final class PendingVolbaDTO
+{
+    /**
+     * @param list<array<string, int>> $options
+     * @param array<string, int>|null $suggested
+     */
+    public function __construct(
+        private readonly string $druh,
+        private readonly array $options,
+        private readonly ?array $suggested,
+        private readonly bool $smiOdmitnout,
+        private readonly ReplayContext $replay,
+    ) {}
+
+    public function getDruh(): string
+    {
+        return $this->druh;
+    }
+
+    /** @return list<array<string, int>> */
+    public function getOptions(): array
+    {
+        return $this->options;
+    }
+
+    /** @return array<string, int>|null */
+    public function getSuggested(): ?array
+    {
+        return $this->suggested;
+    }
+
+    public function smiOdmitnout(): bool
+    {
+        return $this->smiOdmitnout;
+    }
+
+    public function getReplay(): ReplayContext
+    {
+        return $this->replay;
+    }
+
+    /**
+     * Odpověď z parametrů akce (klíče první možnosti), nebo null, když v nabídce není.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, int>|null
+     */
+    public function volbaZParametru(array $params): ?array
+    {
+        $volba = [];
+        foreach (array_keys($this->options[0] ?? []) as $klic) {
+            if (is_int($params[$klic] ?? null) === false) {
+                return null;
+            }
+            $volba[$klic] = $params[$klic];
+        }
+
+        return in_array($volba, $this->options, true) ? $volba : null;
+    }
+
+    /**
+     * @param bool $sPrehranim false = pro klienta (P306 E1: přehrání potřebuje jen server)
+     * @return array<string, mixed>
+     */
+    public function toArray(bool $sPrehranim = true): array
+    {
+        return [
+            'druh' => $this->druh,
+            'options' => $this->options,
+            'suggested' => $this->suggested,
+            'canDecline' => $this->smiOdmitnout,
+        ] + ($sPrehranim ? ['replay' => $this->replay->toArray()] : []);
+    }
+
+    /**
+     * Možnost z uložených dat (klíče → celá čísla) — i pro odpovědi v `ReplayAnswers`.
+     *
+     * @return array<string, int>
+     */
+    public static function volbaZPole(mixed $o): array
+    {
+        $pole = Raw::toMap($o, 'volba');
+        $volba = [];
+        foreach (array_keys($pole) as $klic) {
+            $volba[$klic] = Raw::int($pole, $klic);
+        }
+
+        return $volba;
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            Raw::string($data, 'druh'),
+            array_values(array_map(self::volbaZPole(...), Raw::arr($data, 'options'))),
+            isset($data['suggested']) ? self::volbaZPole($data['suggested']) : null,
+            ($data['canDecline'] ?? true) === true,
+            ReplayContext::fromArray(Raw::map($data, 'replay')),
+        );
+    }
+}
