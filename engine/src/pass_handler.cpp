@@ -2,6 +2,7 @@
 #include "bb/pass_handler.h"
 #include "bb/ball_handler.h"
 #include "bb/helpers.h"
+#include "bb/move_handler.h"
 #include <algorithm>
 #include <cmath>
 
@@ -56,20 +57,21 @@ int interceptionTarget(const GameState& state, const Player& p) {
     return agilityRollTarget(p.stats.agility, mod);
 }
 
+bool canInterceptAt(const Player& p, Position at, Position from, Position to) {
+    const int throwLen = from.distanceTo(to);
+    return canAct(p.state) && !p.lostTacklezones && !p.hasSkill(SkillName::NoHands)   // stojí, má zónu i ruce
+        // Closer to each end than the ends are to each other (CRP) — tím vypadne i pole házeče a cíle.
+        && at.distanceTo(from) < throwLen && at.distanceTo(to) < throwLen
+        // Ruler overlaps the square: centre within ~1 square of the line.
+        && distSqToSegment4(at, from, to) <= 4;
+}
+
 int pickInterceptor(const GameState& state, const Player& passer, Position target) {
     TeamSide enemySide = opponent(passer.teamSide);
     const Player* interceptor = nullptr;
     int bestTarget = 99;
-    int throwLen = passer.position.distanceTo(target);
     state.forEachOnPitch(enemySide, [&](const Player& p) {
-        if (!canAct(p.state) || p.lostTacklezones) return;   // must have a TZ
-        if (p.hasSkill(SkillName::NoHands)) return;
-        if (p.position == passer.position || p.position == target) return;
-        // Closer to each end than the ends are to each other (CRP).
-        if (p.position.distanceTo(passer.position) >= throwLen) return;
-        if (p.position.distanceTo(target) >= throwLen) return;
-        // Ruler overlaps the square: centre within ~1 square of the line.
-        if (distSqToSegment4(p.position, passer.position, target) > 4) return;
+        if (!canInterceptAt(p, p.position, passer.position, target)) return;
         const int t = interceptionTarget(state, p);
         // shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí procházení — parita s PHP)
         const bool catchBetter = interceptor && p.hasSkill(SkillName::Catch) && !interceptor->hasSkill(SkillName::Catch);
@@ -137,6 +139,87 @@ bool rollInterception(GameState& state, const Player& passer, int interceptorId,
 // NEROZPTYLUJE a hned se vhazuje z posledního pole na hřišti (l. 866-869).
 // Hozený míč došel do klidu: turnover není jen tehdy, když ho drží hráč týmu, který házel
 // (ř. 881-889).
+// P363 (12.12.2026, převod PHP PassBlockResolver; uživatel „1 ano“). Pass Block, ř. 8338-8360: hráč soupeře házeče
+// smí „move up to three squares … after the range has been measured, but before any interception attempts“, jen do
+// LEGÁLNÍHO cíle (pozice k zachycení, prázdné cílové pole, zóna na házeči / chytajícím), úhyb ze zón; každý hráč s Pass
+// Block jednou. Dřív C++ Pass Block neměl vůbec. Volba AI jako PHP: hodnota cíle × šance úhybů, jen když je lepší než
+// zůstat. Pád ve vlastním tahu (Dump-Off — C++ ho zatím nemá, P311) by byl turnover; vrací true.
+namespace {
+constexpr double PB_INTERCEPT = 10.0, PB_TZ_CATCHER = 3.0, PB_TZ_THROWER = 2.0, PB_TARGET = 1.0, PB_FALL = 5.0;
+
+double passBlockValue(const GameState& state, const Player& p, Position q, Position from, Position to) {
+    double v = 0.0;
+    if (canInterceptAt(p, q, from, to)) {
+        GameState s = state;
+        s.getPlayer(p.id).position = q;
+        v = std::max(v, PB_INTERCEPT * (7 - interceptionTarget(s, s.getPlayer(p.id))) / 6.0);
+    }
+    if (q == to) v = std::max(v, PB_TARGET);
+    if (!p.lostTacklezones) {
+        if (q.distanceTo(from) == 1) v = std::max(v, PB_TZ_THROWER);
+        const Player* catcher = state.getPlayerAtPosition(to);
+        if (catcher && catcher->teamSide != p.teamSide && q.distanceTo(to) == 1) v = std::max(v, PB_TZ_CATCHER);
+    }
+    return v;
+}
+
+double passBlockDodgeChance(const GameState& state, const Player& p, Position z, Position q) {
+    Player at = p;
+    at.position = z;
+    const double c = (7 - calculateDodgeTarget(state, at, q, z)) / 6.0;
+    return p.hasSkill(SkillName::Dodge) && !p.dodgeRerollUsedThisTurn ? 1 - (1 - c) * (1 - c) : c;
+}
+
+std::vector<Position> passBlockPath(const GameState& state, const Player& p, Position from, Position to) {
+    struct Node { Position at; std::vector<Position> path; double chance; };
+    std::vector<Position> best;
+    double bestValue = std::max(0.0, passBlockValue(state, p, p.position, from, to));
+    std::vector<Node> frontier{{p.position, {}, 1.0}};
+    for (int step = 0; step < 3; ++step) {
+        std::vector<Node> next;
+        for (const Node& n : frontier) {
+            const bool dodge = countTacklezones(state, n.at, p.teamSide) > 0;
+            for (const Position& q : n.at.getAdjacent()) {
+                if (!q.isOnPitch() || q == p.position || state.getPlayerAtPosition(q) != nullptr ||
+                    std::find(n.path.begin(), n.path.end(), q) != n.path.end()) continue;
+                const double c = dodge ? n.chance * passBlockDodgeChance(state, p, n.at, q) : n.chance;
+                std::vector<Position> path = n.path;
+                path.push_back(q);
+                const double v = passBlockValue(state, p, q, from, to);
+                const double expected = v * c - PB_FALL * (1 - c);
+                if (v > 0 && expected > bestValue) { best = path; bestValue = expected; }
+                next.push_back({q, std::move(path), c});
+            }
+        }
+        frontier = std::move(next);
+    }
+    return best;
+}
+} // namespace
+
+bool resolvePassBlock(GameState& state, const Player& passer, Position target, DiceRollerBase& dice,
+                      std::vector<GameEvent>* events, int blockerId) {
+    const Position from = passer.position;
+    std::vector<int> ids;
+    state.forEachOnPitch(opponent(passer.teamSide), [&](const Player& p) {
+        if (p.hasSkill(SkillName::PassBlock) && p.id != blockerId) ids.push_back(p.id);
+    });
+    std::sort(ids.begin(), ids.end());
+    for (int id : ids) {
+        const Player& p = state.getPlayer(id);
+        if (p.state != PlayerState::STANDING) continue;
+        for (const Position& q : passBlockPath(state, p, from, target)) {
+            const FreeStepResult r = resolveFreeStep(state, id, q, dice, events);
+            if (r == FREE_STEP_HELD) break;
+            if (r == FREE_STEP_FELL) {
+                if (state.getPlayer(id).teamSide == state.activeTeam) return true;   // ř. 8357-8359
+                break;
+            }
+        }
+    }
+    return false;
+}
+
 static ActionResult thrownBallTurnover(const GameState& state, TeamSide throwingSide) {
     const bool ours = state.ball.isHeld && state.ball.carrierId > 0 &&
                       state.getPlayer(state.ball.carrierId).teamSide == throwingSide;
@@ -211,6 +294,9 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     }
 
     // Normal pass
+
+    // Pass Block (P363): po změření, před zachycením (ř. 8343-8344)
+    resolvePassBlock(state, passer, target, dice, events, -1);
 
     // Check interception
     int interceptorId = checkInterception(state, passerId, target, dice, events);

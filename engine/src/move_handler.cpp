@@ -108,6 +108,33 @@ void checkShadowing(GameState& state, int playerId, Position from,
 
 } // anonymous namespace
 
+FreeStepResult resolveFreeStep(GameState& state, int playerId, Position to, DiceRollerBase& dice,
+                               std::vector<GameEvent>* events) {
+    Player& player = state.getPlayer(playerId);
+    const Position from = player.position;
+    const bool needsDodge = countTacklezones(state, from, player.teamSide) > 0;
+    if (needsDodge) {
+        if (checkTentacles(state, playerId, from, dice, events)) return FREE_STEP_HELD;
+        const int target = calculateDodgeTarget(state, player, to, from);
+        spendBreakTackleOnDodge(player);
+        const bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
+        // týmový přehoz jen tým na tahu (ř. 929-933) — hlídá `teamRerollAllowed` v attemptRoll
+        if (!attemptRollLogged(state, playerId, dice, target, SkillName::Dodge, tackleNegates,
+                               true, events, GameEvent::Type::DODGE, from, to)) {
+            player.position = to;
+            player.setState(PlayerState::PRONE);
+            InjuryContext ctx;
+            resolveArmourAndInjury(state, playerId, dice, ctx, events);
+            handleBallOnPlayerDown(state, playerId, dice, events);
+            return FREE_STEP_FELL;
+        }
+    }
+    player.position = to;
+    emitEvent(events, {GameEvent::Type::PLAYER_MOVE, playerId, -1, from, to, 0, true});
+    if (needsDodge) checkShadowing(state, playerId, from, dice, events);
+    return FREE_STEP_OK;
+}
+
 ActionResult resolveMoveStep(GameState& state, int playerId, Position to,
                              DiceRollerBase& dice, std::vector<GameEvent>* events) {
     Player& player = state.getPlayer(playerId);

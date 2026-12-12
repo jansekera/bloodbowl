@@ -885,3 +885,68 @@ TEST(PassHandler, P275StuntyFumblesOnTwoAtShortRange) {
     // fumble ⇒ odraz od HÁZEČE (D8 3 = východ) na (6,7); nepřesná by rozptýlila od cíle (10,7)
     EXPECT_EQ(gs.ball.position, (Position{6, 7}));
 }
+
+// ───────────── P363 (12.12.2026): Pass Block podle pravidel (ř. 8338-8360), převod PHP PassBlockPravidlaTest ─────────────
+// Až 3 pole po změření a před zachycením, jen do legálního cíle (pozice k zachycení, prázdné cílové pole, zóna na házeči /
+// chytajícím), úhyb ze zón; každý hráč s Pass Block. Dřív C++ Pass Block neměl. Házeč (5,5), chytající (11,5).
+namespace {
+GameState passBlockSetup(std::vector<std::pair<int, Position>> blockers) {
+    auto gs = makePassSetup();
+    placePlayer(gs, 1, {5, 5}, TeamSide::HOME);
+    placePlayer(gs, 2, {11, 5}, TeamSide::HOME);
+    gs.ball = BallState::carried({5, 5}, 1);
+    for (const auto& [id, at] : blockers) {
+        placePlayer(gs, id, at, TeamSide::AWAY);
+        gs.getPlayer(id).skills.add(SkillName::PassBlock);
+    }
+    return gs;
+}
+}  // namespace
+
+TEST(PassBlock, MovesToLegalDestinationAndTriesToIntercept) {
+    auto gs = passBlockSetup({{12, {8, 8}}});
+    FixedDiceRoller dice({1, 4, 4, 4, 4, 4, 4});   // zachycení 1 (nevyjde), přesnost 4, chycení 4
+    std::vector<GameEvent> ev;
+    resolvePass(gs, 1, {11, 5}, dice, &ev);
+    const Player& p = gs.getPlayer(12);
+    EXPECT_NE(p.position, (Position{8, 8}));
+    EXPECT_LE(p.position.distanceTo({8, 8}), 3);
+    EXPECT_TRUE(canInterceptAt(p, p.position, {5, 5}, {11, 5}));
+    EXPECT_EQ(pickInterceptor(gs, gs.getPlayer(1), {11, 5}), 12) << "zachytávat zkoušel on";
+}
+
+TEST(PassBlock, EveryPassBlockPlayerMayMove) {
+    auto gs = passBlockSetup({{12, {8, 8}}, {13, {8, 2}}});
+    FixedDiceRoller dice({1, 4, 4, 4, 4, 4, 4});
+    resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_NE(gs.getPlayer(12).position, (Position{8, 8}));
+    EXPECT_NE(gs.getPlayer(13).position, (Position{8, 2}));
+}
+
+TEST(PassBlock, NoLegalDestinationWithinThreeSquares) {
+    auto gs = passBlockSetup({{12, {8, 10}}});
+    FixedDiceRoller dice({4, 4, 4, 4});
+    resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position, (Position{8, 10}));
+}
+
+// Úhyb ze zóny domácího (9,9): hod 1 ⇒ srážen na poli úhybu, brnění 1+1; v tahu soupeře bez týmového přehozu.
+TEST(PassBlock, DodgeOutOfTackleZoneFallsWithoutTeamReroll) {
+    auto gs = passBlockSetup({{12, {8, 8}}});
+    placePlayer(gs, 3, {9, 9}, TeamSide::HOME);
+    gs.awayTeam.rerolls = 3;
+    FixedDiceRoller dice({1, 1, 1, 4, 4, 4, 4});
+    auto result = resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE);
+    EXPECT_EQ(gs.getPlayer(12).position.distanceTo({8, 8}), 1);
+    EXPECT_EQ(gs.awayTeam.rerolls, 3);
+    EXPECT_FALSE(result.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 2);
+}
+
+TEST(PassBlock, TackleZoneOnCatcherWhenNoInterceptionSquareInReach) {
+    auto gs = passBlockSetup({{12, {14, 8}}});
+    FixedDiceRoller dice({4, 4, 4, 4});
+    resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position.distanceTo({11, 5}), 1);
+}
