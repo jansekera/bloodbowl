@@ -40,6 +40,8 @@ final class Coach
     private array $wrestle = [];
     /** @var list<array{x: int, y: int}|null> */
     private array $sideStep = [];
+    /** @var list<array{playerId: int, x: int, y: int}|null> */
+    private array $kickOffReturn = [];
     /**
      * P312: odpovědi, které akce už spotřebovala (i předřazené) — nese je čekající otázka Stand Firm / Grab
      * (`ActionResolver::resolveSPrehranim`), aby se po jejím zodpovězení na ně kouče neptal znovu (dřív pole
@@ -77,6 +79,7 @@ final class Coach
         $this->pilingOn = $answers->pilingOn;
         $this->wrestle = $answers->wrestle;
         $this->sideStep = $answers->sideStep;
+        $this->kickOffReturn = $answers->kickOffReturn;
         $this->pouzite = new ReplayAnswers();
     }
 
@@ -94,7 +97,7 @@ final class Coach
     /** Odpovědi, které ještě čekají ve frontách (bez spotřebovaných). */
     private function zbyva(): ReplayAnswers
     {
-        return new ReplayAnswers($this->divingCatch, $this->bombTargets, $this->referee, $this->rerolls, $this->blockDice, $this->juggernaut, $this->pilingOn, $this->wrestle, $this->sideStep);
+        return new ReplayAnswers($this->divingCatch, $this->bombTargets, $this->referee, $this->rerolls, $this->blockDice, $this->juggernaut, $this->pilingOn, $this->wrestle, $this->sideStep, $this->kickOffReturn);
     }
 
     /** P312: odpovědi spotřebované akcí do teď (viz `$pouzite`). */
@@ -105,7 +108,7 @@ final class Coach
 
     public function end(): void
     {
-        $this->divingCatch = $this->bombTargets = $this->referee = $this->rerolls = $this->blockDice = $this->juggernaut = $this->pilingOn = $this->wrestle = $this->sideStep = [];
+        $this->divingCatch = $this->bombTargets = $this->referee = $this->rerolls = $this->blockDice = $this->juggernaut = $this->pilingOn = $this->wrestle = $this->sideStep = $this->kickOffReturn = [];
         $this->pouzite = new ReplayAnswers();
     }
 
@@ -183,6 +186,28 @@ final class Coach
         }
 
         throw new \InvalidArgumentException("Side Step square ({$a['x']}, {$a['y']}) not offered");
+    }
+
+    /**
+     * Kick-Off Return (ř. 8249-8256 „may use“): kdo a kam, nebo null = nepoužít. Ptá se jen kouče-člověka přijímajících
+     * (volající kontroluje `decides`). Odpověď mimo nabídku je chyba.
+     *
+     * @param list<array{playerId: int, x: int, y: int}> $options
+     * @param array{playerId: int, x: int, y: int}|null $suggested volba AI
+     * @return array{playerId: int, x: int, y: int}|null
+     */
+    public function kickOffReturn(array $options, ?array $suggested, GameState $stav): ?array
+    {
+        if ($this->kickOffReturn === []) {
+            throw (new KickOffReturnQuestion($options, $suggested))->naStavu($stav);
+        }
+        $a = array_shift($this->kickOffReturn);
+        $this->pouzite = $this->pouzite->withKickOffReturn($a);
+        if ($a !== null && in_array($a, $options, true) === false) {
+            throw new \InvalidArgumentException("Kick-Off Return choice not offered");
+        }
+
+        return $a;
     }
 
     /** Skočí hráč pro míč? (ř. 8065 "can attempt") */

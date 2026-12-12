@@ -66,6 +66,8 @@ final class GameState
         // P358, 12.12.2026: Blitz! (ř. 1334-1341) — míč je ve vzduchu, kopající hrají bonusové kolo; tady je místo,
         //   kam míč po kole dopadne (C++ `kickoffBallInAir` + `kickoffLanding`). Jinak null.
         private ?Position $kickoffLanding = null,
+        // 12.12.2026 (uživatel „2 ano“): Kick-Off Return jako otázka kouči přijímajících (viz PendingKickOffReturnDTO).
+        private ?PendingKickOffReturnDTO $pendingKickOffReturn = null,
     ) {}
 
     /**
@@ -472,6 +474,18 @@ final class GameState
         return $clone;
     }
 
+    public function getPendingKickOffReturn(): ?PendingKickOffReturnDTO
+    {
+        return $this->pendingKickOffReturn;
+    }
+
+    public function withPendingKickOffReturn(?PendingKickOffReturnDTO $pending): self
+    {
+        $clone = clone $this;
+        $clone->pendingKickOffReturn = $pending;
+        return $clone;
+    }
+
     public function getKickoffLanding(): ?Position
     {
         return $this->kickoffLanding;
@@ -520,6 +534,7 @@ final class GameState
             || $this->pendingJuggernaut !== null   // P309
             || $this->pendingPilingOn !== null     // P310
             || $this->pendingWrestle !== null || $this->pendingSideStep !== null   // P312
+            || $this->pendingKickOffReturn !== null   // 12.12.2026: Kick-Off Return kouče
             || $this->pendingReroll !== null;   // P292/P294: přehoz hodu (i v tahu soupeře), vždy přehráním
     }
 
@@ -702,6 +717,7 @@ final class GameState
             'pendingWrestle' => $this->pendingWrestle?->toArray($sPrehranim),
             'pendingSideStep' => $this->pendingSideStep?->toArray($sPrehranim),
             'kickoffLanding' => $this->kickoffLanding?->toArray(),
+            'pendingKickOffReturn' => $this->pendingKickOffReturn?->toArray($sPrehranim),
         ];
     }
 
@@ -746,6 +762,7 @@ final class GameState
             kickoffLanding: isset($data['kickoffLanding'])
                 ? new Position(Raw::int(Raw::map($data, 'kickoffLanding'), 'x'), Raw::int(Raw::map($data, 'kickoffLanding'), 'y'))
                 : null,
+            pendingKickOffReturn: isset($data['pendingKickOffReturn']) ? PendingKickOffReturnDTO::fromArray(Raw::map($data, 'pendingKickOffReturn')) : null,
         );
     }
 }

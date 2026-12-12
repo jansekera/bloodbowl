@@ -1,0 +1,73 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { KickOffReturnModal } from './KickOffReturnModal';
+
+/** Kick-Off Return kouče (12. 12. 2026; `rules_bb2016.txt` ř. 8249-8256 „may use“): hráč a pole, nebo nepoužít. */
+type Handler = () => void;
+
+function mockElement() {
+    let html = '';
+    const handlers: Handler[] = [];
+    const el = {
+        className: '',
+        style: { display: '' },
+        textContent: '',
+        get innerHTML() { return html || el.textContent; },
+        set innerHTML(v: string) {
+            html = v;
+            handlers.length = 0;
+        },
+        appendChild: vi.fn(),
+        querySelectorAll(selector: string) {
+            if (selector !== '.reroll-modal__btn') return [];
+            return [...html.matchAll(/<button class="reroll-modal__btn[^"]*"([^>]*)>/g)].map(m => {
+                const dataset: Record<string, string> = {};
+                for (const a of m[1].matchAll(/data-(\w+)="([^"]*)"/g)) dataset[a[1]] = a[2];
+                return { dataset, addEventListener: (_e: string, h: Handler) => handlers.push(h) };
+            });
+        },
+        click(index: number) { handlers[index]?.(); },
+        buttonCount() { return handlers.length; },
+    };
+    return el;
+}
+
+const pending = {
+    options: [{ playerId: 50, x: 5, y: 4 }, { playerId: 50, x: 6, y: 6 }, { playerId: 51, x: 2, y: 2 }],
+    suggested: { playerId: 50, x: 6, y: 6 },
+};
+const nameOf = (id: number) => (id === 50 ? 'Gutter Runner' : 'Thrower');
+
+describe('KickOffReturnModal', () => {
+    let modalEl: ReturnType<typeof mockElement>;
+
+    beforeEach(() => {
+        modalEl = mockElement();
+        vi.stubGlobal('document', { createElement: () => modalEl });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('offers every player and square plus "do not use" and marks the suggestion', () => {
+        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, vi.fn());
+        expect(modalEl.buttonCount()).toBe(4);
+        expect(modalEl.innerHTML).toContain('Gutter Runner to (5, 4)');
+        expect(modalEl.innerHTML).toContain('Gutter Runner to (6, 6) (suggested)');
+        expect(modalEl.innerHTML).toContain('Thrower to (2, 2)');
+        expect(modalEl.innerHTML).not.toContain('(5, 4) (suggested)');
+        expect(modalEl.innerHTML).toContain('Do not use');
+    });
+
+    it('sends the chosen player and square', () => {
+        const onChoice = vi.fn();
+        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show(pending, nameOf, onChoice);
+        modalEl.click(2);
+        expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 51, x: 2, y: 2 });
+    });
+
+    it('sends use=false for "do not use"', () => {
+        const onChoice = vi.fn();
+        new KickOffReturnModal(mockElement() as unknown as HTMLElement).show({ ...pending, suggested: null }, nameOf, onChoice);
+        expect(modalEl.innerHTML).not.toContain('(suggested)');
+        modalEl.click(3);
+        expect(onChoice).toHaveBeenCalledWith({ use: false });
+    });
+});

@@ -23,6 +23,7 @@ final class KickoffResolver
         private readonly BallResolver $ballResolver,
         private readonly InjuryResolver $injuryResolver,
         private readonly TacklezoneCalculator $tzCalc,   // High Kick: hráč mimo zóny soupeře (P357)
+        private readonly Coach $coach = new Coach(),     // Kick-Off Return: otázka kouči přijímajících (12. 12. 2026)
     ) {}
 
     /**
@@ -587,50 +588,70 @@ final class KickoffResolver
     /**
      * Kick-Off Return (ř. 8249-8256, P359 převod C++ P122): hráč přijímajících, který NENÍ na lajně ani v soupeřově tackle
      * zóně, se posune až o 3 pole; jen jeden hráč za výkop; nesmí přejít do soupeřovy poloviny; do zóny soupeře vstoupit
-     * smí, dál z ní ne. AI (i za člověka — otázka kouči zatím není, C++ se ptá): nejbližší kandidát na nejlepší pole, jen
-     * když je lepší než stát. Dřív: až po tabulce, bez kontroly lajny a zón, jen přímý krok k míči.
+     * smí, dál z ní ne. Kouče-člověka se ptá kdo a kam (uživatel 12. 12. 2026 „2 ano“, jako C++ P200 z 14. 10. —
+     * „MAY use“); AI: nejbližší kandidát na nejlepší pole, jen když je lepší než stát (to se kouči i doporučí).
      * @return array{state: GameState, events: list<GameEvent>}
      */
     private function resolveKickOffReturn(GameState $state, Position $ballPos, TeamSide $receivingTeam): array
     {
         $lajna = self::lajna($receivingTeam);
-        $kandidati = array_filter(
-            $state->getPlayersOnPitch($receivingTeam),
-            fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasSkill(SkillName::KickOffReturn)
-                && $p->requirePosition()->getX() !== $lajna && $this->vZone($state, $p->requirePosition(), $receivingTeam) === false
-                && $this->kickOffReturnPole($state, $p, $ballPos) !== null,
-        );
-        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int
-            => $a->requirePosition()->distanceTo($ballPos) <=> $b->requirePosition()->distanceTo($ballPos));
-        $hrac = $kandidati[0] ?? null;
-        if ($hrac === null) {
+        $kandidati = [];
+        foreach ($state->getPlayersOnPitch($receivingTeam) as $p) {
+            if ($p->getState() !== PlayerState::STANDING || $p->hasSkill(SkillName::KickOffReturn) === false
+                || $p->requirePosition()->getX() === $lajna || $this->vZone($state, $p->requirePosition(), $receivingTeam) === true) {
+                continue;
+            }
+            $pole = $this->kickOffReturnPole($state, $p, $ballPos);
+            if ($pole !== []) {
+                $kandidati[] = ['hrac' => $p, 'pole' => $pole];
+            }
+        }
+        if ($kandidati === []) {
+            return ['state' => $state, 'events' => []];
+        }
+        usort($kandidati, static fn(array $a, array $b): int
+            => $a['hrac']->requirePosition()->distanceTo($ballPos) <=> $b['hrac']->requirePosition()->distanceTo($ballPos));
+
+        $nej = $kandidati[0];
+        $doporuceni = $this->korKlic($state, $nej['pole'][0], $ballPos, $receivingTeam) < $this->korKlic($state, $nej['hrac']->requirePosition(), $ballPos, $receivingTeam)
+            ? ['playerId' => $nej['hrac']->getId(), 'x' => $nej['pole'][0]->getX(), 'y' => $nej['pole'][0]->getY()]
+            : null;
+        $volba = $doporuceni;
+        if ($this->coach->decides($receivingTeam) === true) {
+            $nabidka = [];
+            foreach ($kandidati as ['hrac' => $h, 'pole' => $pole]) {
+                foreach ($pole as $q) {
+                    $nabidka[] = ['playerId' => $h->getId(), 'x' => $q->getX(), 'y' => $q->getY()];
+                }
+            }
+            $volba = $this->coach->kickOffReturn($nabidka, $doporuceni, $state);
+        }
+        if ($volba === null) {
             return ['state' => $state, 'events' => []];
         }
 
-        $odkud = $hrac->requirePosition();
-        $kam = $this->kickOffReturnPole($state, $hrac, $ballPos) ?? throw new \LogicException('kandidát má pole');
-        if ($this->korKlic($state, $kam, $ballPos, $receivingTeam) >= $this->korKlic($state, $odkud, $ballPos, $receivingTeam)) {
-            return ['state' => $state, 'events' => []];
-        }
+        $hrac = $state->requirePlayer($volba['playerId']);
+        $kam = new Position($volba['x'], $volba['y']);
 
         return [
             'state' => $state->withPlayer($hrac->withPosition($kam)),
-            'events' => [GameEvent::kickOffReturn($hrac->getId(), (string) $odkud, (string) $kam)],
+            'events' => [GameEvent::kickOffReturn($hrac->getId(), (string) $hrac->requirePosition(), (string) $kam)],
         ];
     }
 
     /**
-     * Nejlepší pole, kam hráč Kick-Off Returnem dojde (do šířky, nejvýš 3 kroky): volné, na hřišti, ve vlastní polovině
+     * Pole, kam hráč Kick-Off Returnem dojde (do šířky, nejvýš 3 kroky): volná, na hřišti, ve vlastní polovině
      * (ř. 8255-8256); do zóny soupeře vstoupit smí, dál z ní ne. Výchozí pole v zóně není (kandidáti), obsazené je jím
-     * samým. Nejlepší = blíž míči, pak mimo zóny; při shodě méně kroků (dřív nalezené). Jako C++ `kickoffReturnSquares`
-     * (C++ vrací celý seznam pro otázku kouči — PHP se kouče neptá, stačí nejlepší).
+     * samým. Seřazená: blíž míči, pak mimo zóny; při shodě méně kroků (dřív nalezené). Jako C++ `kickoffReturnSquares`.
+     *
+     * @return list<Position>
      */
-    private function kickOffReturnPole(GameState $state, MatchPlayerDTO $hrac, Position $ballPos): ?Position
+    private function kickOffReturnPole(GameState $state, MatchPlayerDTO $hrac, Position $ballPos): array
     {
         $strana = $hrac->getTeamSide();
         $videno = [];
         $okraj = [$hrac->requirePosition()];
-        $nejlepsi = null;
+        $nalezeno = [];
         for ($krok = 0; $krok < 3; $krok++) {
             $dalsi = [];
             foreach ($okraj as $pole) {
@@ -644,15 +665,14 @@ final class KickoffResolver
                     }
                     $videno[] = (string) $q;
                     $dalsi[] = $q;
-                    if ($nejlepsi === null || $this->korKlic($state, $q, $ballPos, $strana) < $this->korKlic($state, $nejlepsi, $ballPos, $strana)) {
-                        $nejlepsi = $q;
-                    }
+                    $nalezeno[] = $q;
                 }
             }
             $okraj = $dalsi;
         }
+        usort($nalezeno, fn(Position $a, Position $b): int => $this->korKlic($state, $a, $ballPos, $strana) <=> $this->korKlic($state, $b, $ballPos, $strana));
 
-        return $nejlepsi;
+        return $nalezeno;
     }
 
     /** @return array{int, bool} vzdálenost k míči, pak v zóně soupeře (porovnání po složkách: blíž, pak mimo zónu) */

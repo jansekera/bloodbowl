@@ -1,0 +1,1 @@
+function f(e,r){let n=0;for(const o of e){const t=o.dataset.confirm;t!==void 0&&(o.addEventListener("submit",i=>{r(t)||i.preventDefault()}),n++)}return n}f(document.querySelectorAll("form[data-confirm]"),e=>window.confirm(e));

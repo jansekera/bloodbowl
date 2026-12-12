@@ -72,7 +72,7 @@ final class ActionResolver
         $injuryResolver = new InjuryResolver();
         $this->injuryResolver = $injuryResolver;
         $this->ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc, $this->coach);
-        $kickoffResolver = new KickoffResolver($dice, $this->scatterCalc, $this->ballResolver, $injuryResolver, $this->tzCalc);
+        $kickoffResolver = new KickoffResolver($dice, $this->scatterCalc, $this->ballResolver, $injuryResolver, $this->tzCalc, $this->coach);
         $this->gameFlowResolver = new GameFlowResolver($dice, coach: $this->coach);
         // ⭐ 11.09.2026 (PHP22): Bloodlust potrebuje hod na zraneni a odraz
         //   mice, takze uz to neni bezzavisla trida.
@@ -264,6 +264,15 @@ final class ActionResolver
             $pole = ($params['use'] ?? false) === true ? ['x' => Raw::int($params, 'x'), 'y' => Raw::int($params, 'y')] : null;
 
             return $this->resolveSPrehranim($state->withPendingSideStep(null), $r->withAnswers($r->answers->withSideStep($pole)));
+        }
+        if ($action === ActionType::RESOLVE_KICK_OFF_RETURN) {
+            $pending = $state->getPendingKickOffReturn() ?? throw new \InvalidArgumentException('No pending Kick-Off Return question');
+            $r = $pending->getReplay();
+            $volba = ($params['use'] ?? false) === true
+                ? ['playerId' => Raw::int($params, 'playerId'), 'x' => Raw::int($params, 'x'), 'y' => Raw::int($params, 'y')]
+                : null;
+
+            return $this->resolveSPrehranim($state->withPendingKickOffReturn(null), $r->withAnswers($r->answers->withKickOffReturn($volba)));
         }
         // P310: Piling On (ř. 8361-8371 "may use") — stejné přehrání jako u Diving Catch.
         if ($action === ActionType::RESOLVE_PILING_ON) {
@@ -627,7 +636,7 @@ final class ActionResolver
             ActionType::RESOLVE_STAND_FIRM => $this->resolveStandFirm($state, $params),
             // odpovědi na otázky kouče se přehrávají v `resolve()` (P294)
             ActionType::RESOLVE_REROLL, ActionType::RESOLVE_DIVING_CATCH, ActionType::RESOLVE_BOMB_RETHROW,
-            ActionType::RESOLVE_REFEREE, ActionType::RESOLVE_BLOCK_DIE, ActionType::RESOLVE_JUGGERNAUT, ActionType::RESOLVE_PILING_ON, ActionType::RESOLVE_WRESTLE, ActionType::RESOLVE_SIDE_STEP => throw new \LogicException("{$action->value} se vyřizuje v resolve()"),
+            ActionType::RESOLVE_REFEREE, ActionType::RESOLVE_BLOCK_DIE, ActionType::RESOLVE_JUGGERNAUT, ActionType::RESOLVE_PILING_ON, ActionType::RESOLVE_WRESTLE, ActionType::RESOLVE_SIDE_STEP, ActionType::RESOLVE_KICK_OFF_RETURN => throw new \LogicException("{$action->value} se vyřizuje v resolve()"),
         };
 
         // Prepend pre-action events (e.g. Bloodlust bite)
