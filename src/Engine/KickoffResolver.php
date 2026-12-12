@@ -64,6 +64,14 @@ final class KickoffResolver
 
         $events[] = GameEvent::kickoff((string) $kickTarget, (string) $landingPos);
 
+        // Kick-Off Return PŘED tabulkou (P359, převod C++ P122 z 1. 10.): ř. 8249-8256 „after the ball has been scattered
+        //   but before rolling on the Kick-Off table … may not be used for a touchback kick-off“. Dřív až po tabulce.
+        if ($this->scatterCalc->isInReceivingHalf($landingPos, $receivingTeam) === true) {
+            $korResult = $this->resolveKickOffReturn($state, $landingPos, $receivingTeam);
+            $state = $korResult['state'];
+            $events = array_merge($events, $korResult['events']);
+        }
+
         // ⛔⛔ ODSTRANENO 24.09.2026 (balik G, 4/4): Sweltering Heat se resil TADY,
         //   tedy pri VYKOPU, a delal neco jineho nez pravidlo. Spravne patri na
         //   KONEC DRIVU -- `GameFlowResolver::hodyNaSwelteringHeat`.
@@ -87,11 +95,6 @@ final class KickoffResolver
 
         // Ball landed on pitch in receiving half
         $state = $state->withBall(BallState::onGround($landingPos));
-
-        // Kick-Off Return: one receiving player with KickOffReturn moves up to 3 squares toward ball
-        $korResult = $this->resolveKickOffReturn($state, $landingPos, $receivingTeam);
-        $state = $korResult['state'];
-        $events = array_merge($events, $korResult['events']);
 
         // DOPLNĚNO 20. 10. 2026 (P223): Diving Catch i u výkopu (ř. 8065-8066). Hráč chytá "as if it had
         //   landed in his own square" (ř. 8068) -- stojí-li v kopající polovině (kopající hráč na
@@ -580,70 +583,82 @@ final class KickoffResolver
     }
 
     /**
-     * Kick-Off Return: closest standing receiving player with KickOffReturn
-     * moves up to 3 squares toward the ball (free move, no dodge/GFI).
+     * Kick-Off Return (ř. 8249-8256, P359 převod C++ P122): hráč přijímajících, který NENÍ na lajně ani v soupeřově tackle
+     * zóně, se posune až o 3 pole; jen jeden hráč za výkop; nesmí přejít do soupeřovy poloviny; do zóny soupeře vstoupit
+     * smí, dál z ní ne. AI (i za člověka — otázka kouči zatím není, C++ se ptá): nejbližší kandidát na nejlepší pole, jen
+     * když je lepší než stát. Dřív: až po tabulce, bez kontroly lajny a zón, jen přímý krok k míči.
      * @return array{state: GameState, events: list<GameEvent>}
      */
     private function resolveKickOffReturn(GameState $state, Position $ballPos, TeamSide $receivingTeam): array
     {
-        $bestPlayer = null;
-        $bestDist = PHP_INT_MAX;
-
-        foreach ($state->getPlayersOnPitch($receivingTeam) as $player) {
-            if ($player->getState() !== PlayerState::STANDING) {
-                continue;
-            }
-            if ($player->hasSkill(SkillName::KickOffReturn) === false) {
-                continue;
-            }
-            $pos = $player->getPosition();
-            if ($pos === null) {
-                continue;
-            }
-            $dist = $pos->distanceTo($ballPos);
-            if ($dist < $bestDist) {
-                $bestDist = $dist;
-                $bestPlayer = $player;
-            }
-        }
-
-        if ($bestPlayer === null) {
+        $lajna = $receivingTeam === TeamSide::HOME ? 12 : 13;
+        $kandidati = array_filter(
+            $state->getPlayersOnPitch($receivingTeam),
+            fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasSkill(SkillName::KickOffReturn)
+                && $p->requirePosition()->getX() !== $lajna && $this->vZone($state, $p->requirePosition(), $receivingTeam) === false
+                && $this->kickOffReturnPole($state, $p, $ballPos) !== [],
+        );
+        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int
+            => $a->requirePosition()->distanceTo($ballPos) <=> $b->requirePosition()->distanceTo($ballPos));
+        $hrac = $kandidati[0] ?? null;
+        if ($hrac === null) {
             return ['state' => $state, 'events' => []];
         }
 
-        $pos = $bestPlayer->getPosition();
-        if ($pos === null || $pos->equals($ballPos)) {
+        $odkud = $hrac->requirePosition();
+        $kam = $this->kickOffReturnPole($state, $hrac, $ballPos)[0];
+        $klic = fn(Position $q): int => $q->distanceTo($ballPos) * 2 + ($this->vZone($state, $q, $receivingTeam) ? 1 : 0);
+        if ($klic($kam) >= $klic($odkud)) {
             return ['state' => $state, 'events' => []];
         }
 
-        $events = [];
-        $currentPos = $pos;
-
-        for ($step = 0; $step < 3; $step++) {
-            $nextPos = $currentPos->stepToward($ballPos);
-            if ($nextPos === null || $nextPos->equals($currentPos)) {
-                break;
-            }
-            if ($nextPos->isOnPitch() === false) {
-                break;
-            }
-            if ($state->getPlayerAtPosition($nextPos) !== null) {
-                break;
-            }
-            $currentPos = $nextPos;
-            if ($currentPos->equals($ballPos) === true) {
-                break;
-            }
-        }
-
-        if ($currentPos->equals($pos) === false) {
-            $events[] = GameEvent::kickOffReturn($bestPlayer->getId(), (string) $pos, (string) $currentPos);
-            $state = $state->withPlayer($bestPlayer->withPosition($currentPos));
-        }
-
-        return ['state' => $state, 'events' => $events];
+        return [
+            'state' => $state->withPlayer($hrac->withPosition($kam)),
+            'events' => [GameEvent::kickOffReturn($hrac->getId(), (string) $odkud, (string) $kam)],
+        ];
     }
 
+    /**
+     * Pole, kam hráč Kick-Off Returnem dojde (do šířky, nejvýš 3 kroky): volná, na hřišti, ve vlastní polovině; ze zóny
+     * soupeře se dál nejde. Seřazená: blíž míči, pak mimo zóny; při shodě méně kroků. Jako C++ `kickoffReturnSquares`.
+     *
+     * @return list<Position>
+     */
+    private function kickOffReturnPole(GameState $state, MatchPlayerDTO $hrac, Position $ballPos): array
+    {
+        $strana = $hrac->getTeamSide();
+        $odkud = $hrac->requirePosition();
+        $videno = [(string) $odkud => true];
+        $okraj = [$odkud];
+        $nalezeno = [];
+        for ($krok = 0; $krok < 3; $krok++) {
+            $dalsi = [];
+            foreach ($okraj as $pole) {
+                if ($pole->equals($odkud) === false && $this->vZone($state, $pole, $strana)) {
+                    continue;
+                }
+                foreach ($pole->getAdjacentPositions() as $q) {
+                    if (isset($videno[(string) $q]) || $this->scatterCalc->isInReceivingHalf($q, $strana) === false
+                        || $state->getPlayerAtPosition($q) !== null) {
+                        continue;
+                    }
+                    $videno[(string) $q] = true;
+                    $dalsi[] = $q;
+                    $nalezeno[] = $q;
+                }
+            }
+            $okraj = $dalsi;
+        }
+        $klic = fn(Position $q): int => $q->distanceTo($ballPos) * 2 + ($this->vZone($state, $q, $strana) ? 1 : 0);
+        usort($nalezeno, static fn(Position $a, Position $b): int => $klic($a) <=> $klic($b));
+
+        return $nalezeno;
+    }
+
+    private function vZone(GameState $state, Position $pole, TeamSide $strana): bool
+    {
+        return $this->tzCalc->countTacklezones($state, $pole, $strana) > 0;
+    }
 
     /** Hráč, který smí použít Kick (ř. 8205-8210): stojí na hřišti, ne v křídle ani na lajně; null = nikdo. */
     private function kopac(GameState $state, TeamSide $side): ?MatchPlayerDTO
