@@ -532,54 +532,37 @@ final class KickoffResolver
     }
 
     /**
-     * Sweltering Heat: KO a random standing player from each team.
-     * @return array{state: GameState, events: list<GameEvent>}
-     */
-    /**
-     * Handle touchback: ball given to any receiving team player on pitch.
-     * Picks the player closest to center of own half.
+     * Touchback, ř. 280-282: „the receiving coach is awarded a 'touchback' and must give the ball to any player in his
+     * team“. OPRAVENO 12. 12. 2026 (P360, převod C++ review #9 z 2. 10.) -- míč dostal hráč nejblíž středu poloviny
+     * z VŠECH na hřišti, i ležící, omráčený nebo No Hands, který míč nést nesmí (ř. 8318-8320). Teď stojící s rukama;
+     * volba (AI i za člověka, jako C++): přednostně Sure Hands, pak nejhlubší od lajny kopajících. Nikdo takový ⇒ míč
+     * na zem doprostřed přijímající poloviny, leží-li tam hráč, odrazí se (ř. 857-858).
      * @return array{state: GameState, events: list<GameEvent>}
      */
     public function resolveTouchback(GameState $state, TeamSide $receivingTeam): array
     {
-        $players = $state->getPlayersOnPitch($receivingTeam);
+        $lajnaKopajicich = $receivingTeam === TeamSide::HOME ? 13 : 12;
+        $kandidati = array_filter(
+            $state->getPlayersOnPitch($receivingTeam),
+            static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasSkill(SkillName::NoHands) === false,
+        );
+        $klic = static fn(MatchPlayerDTO $p): array => [$p->hasSkill(SkillName::SureHands), abs($p->requirePosition()->getX() - $lajnaKopajicich)];
+        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($b) <=> $klic($a));
+        $hrac = $kandidati[0] ?? null;
 
-        if ($players === []) {
-            // No players on pitch - ball stays off
-            return ['state' => $state->withBall(BallState::offPitch()), 'events' => []];
+        if ($hrac === null) {
+            $stred = new Position($receivingTeam === TeamSide::HOME ? 6 : 19, 7);
+            $state = $state->withBall(BallState::onGround($stred));
+
+            return $state->getPlayerAtPosition($stred) === null
+                ? ['state' => $state, 'events' => []]
+                : $this->ballResolver->resolveBounce($state, $stred);
         }
 
-        // Find player closest to center of their half
-        $centerX = $receivingTeam === TeamSide::HOME ? 6 : 19;
-        $centerY = 7;
-        $centerPos = new Position($centerX, $centerY);
-
-        $bestPlayer = null;
-        $bestDist = PHP_INT_MAX;
-
-        foreach ($players as $player) {
-            $pos = $player->getPosition();
-            if ($pos === null) {
-                continue;
-            }
-            $dist = $pos->distanceTo($centerPos);
-            if ($dist < $bestDist) {
-                $bestDist = $dist;
-                $bestPlayer = $player;
-            }
-        }
-
-        if ($bestPlayer === null || $bestPlayer->getPosition() === null) {
-            return ['state' => $state->withBall(BallState::offPitch()), 'events' => []];
-        }
-
-        $pos = $bestPlayer->getPosition();
-        $teamName = $state->getTeamState($receivingTeam)->getName();
-        $events = [GameEvent::touchback($bestPlayer->getId(), $teamName)];
-
-        $state = $state->withBall(BallState::carried($pos, $bestPlayer->getId()));
-
-        return ['state' => $state, 'events' => $events];
+        return [
+            'state' => $state->withBall(BallState::carried($hrac->requirePosition(), $hrac->getId())),
+            'events' => [GameEvent::touchback($hrac->getId(), $state->getTeamState($receivingTeam)->getName())],
+        ];
     }
 
     /**
