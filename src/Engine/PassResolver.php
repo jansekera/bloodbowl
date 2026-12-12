@@ -38,12 +38,8 @@ final class PassResolver
         $targetY = Raw::int($params, 'targetY');
         $target = new Position($targetX, $targetY);
 
-        $thrower = $state->getPlayer($playerId);
-        if ($thrower === null || $thrower->getPosition() === null) {
-            throw new \InvalidArgumentException('Thrower not found or not on pitch');
-        }
-
-        $from = $thrower->getPosition();
+        $thrower = $state->requirePlayer($playerId);
+        $from = $thrower->requirePosition();
 
         // Animosity check: if passer has Animosity and receiver has different raceName
         $animosityEvents = [];
@@ -109,15 +105,8 @@ final class PassResolver
         // Accuracy roll with reroll support
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
         $passModifier = $this->getPassRollModifier($state, $thrower, $range);
-        $roll = $this->dice->rollD6();
-        // OPRAVENO 7.11.2026 (P261, review dávky) — „přesná“ se počítala bez upraveného fumble (`$roll !== 1`);
-        //   hod, který je fumble až po modifikátorech (r. 1742-1744), byl zároveň „přesná“ a přehoz se přeskočil.
-        $fumble = $this->jeFumble($roll, $passModifier);
-        $accurate = $fumble === false && $roll >= $accuracyTarget;
-
         $events = array_merge($animosityEvents, $passBlockEvents, $interceptResult['events']);
-        $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
-        $events[] = GameEvent::passAttempt($playerId, (string) $from, (string) $target, $range->value, $accuracyTarget, $roll, $resultStr);
+        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
 
         // Reroll if not accurate
         // OPRAVENO 6.11.2026 (P252, review P247) — přehazoval se i fumble, který Safe Throw podrží (r. 8440-8443);
@@ -129,11 +118,7 @@ final class PassResolver
             $state = $res['state'];
             $thrower = $res['thrower'];
             if ($res['rerolled'] === true) {
-                $roll = $this->dice->rollD6();
-                $fumble = $this->jeFumble($roll, $passModifier);
-                $accurate = $fumble === false && $roll >= $accuracyTarget;
-                $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
-                $events[] = GameEvent::passAttempt($playerId, (string) $from, (string) $target, $range->value, $accuracyTarget, $roll, $resultStr);
+                ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
             }
         }
 
@@ -182,9 +167,6 @@ final class PassResolver
     }
 
     /**
-     * Calculate accuracy target: 7 - AG + range_modifier + TZ, clamped 2-6.
-     */
-    /**
      * P256 (review dávky 7.11.2026): modifikátory hodu pro bombu a hod spoluhráčem z pásma pravítka — Strong Arm
      * posune pásmo (r. 8522-8524), zbytek jako přihrávka (getPassRollModifier: zóny/NoS, DP, Very Sunny, Accurate).
      * Bomba „using the rules for throwing the ball“ (r. 7952-7958), TTM „exactly the same … except subtract 1“
@@ -211,7 +193,7 @@ final class PassResolver
      *   r. 1740-1745: "if the D6 roll for a pass is 1 or less before OR AFTER
      *   MODIFICATION". Na to je potreba modifikator samotny.
      */
-    public function getPassRollModifier(GameState $state, MatchPlayerDTO $thrower, PassRange $range): int
+    private function getPassRollModifier(GameState $state, MatchPlayerDTO $thrower, PassRange $range): int
     {
         $pos = $thrower->getPosition();
         $tz = 0;
@@ -258,6 +240,23 @@ final class PassResolver
         }
 
         return $modifier;
+    }
+
+    /**
+     * Hod na přihrávku a jeho záznam — jedno místo pro první hod, přehoz i Dump-Off (dřív třikrát). OPRAVENO 7.11.2026
+     * (P261) — „přesná“ se počítala bez upraveného fumble; fumble i po modifikátorech (r. 1740-1745) není přesná.
+     *
+     * @param list<GameEvent> $events
+     * @return array{roll: int, fumble: bool, accurate: bool}
+     */
+    private function hodPrihravky(MatchPlayerDTO $thrower, Position $from, Position $target, PassRange $range, int $cil, int $modifikator, array &$events): array
+    {
+        $roll = $this->dice->rollD6();
+        $fumble = $this->jeFumble($roll, $modifikator);
+        $accurate = $fumble === false && $roll >= $cil;
+        $events[] = GameEvent::passAttempt($thrower->getId(), (string) $from, (string) $target, $range->value, $cil, $roll, $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate'));
+
+        return ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate];
     }
 
     /** Safe Throw (r. 8440-8443): fumble jinak než přirozenou 1 hráč podrží — jedno místo pro přehoz i výsledek. */
@@ -326,7 +325,7 @@ final class PassResolver
     {
         $delka = $from->distanceTo($to);
         $nej = null;
-        $nejCil = PHP_INT_MAX;
+        $nejKlic = null;
         foreach ($state->getPlayersOnPitch($thrower->getTeamSide()->opponent()) as $p) {
             $pos = $p->getPosition();
             if ($pos === null || $p->getState() !== PlayerState::STANDING || $p->hasLostTacklezones()
@@ -335,13 +334,12 @@ final class PassResolver
                 || self::vzdalenostOdCary4($pos, $from, $to) > 4) {
                 continue;
             }
-            $cil = $this->getInterceptionTarget($state, $p);
-            // shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů — parita s C++)
-            $catchLepsi = $nej !== null && $p->hasSkill(SkillName::Catch) && $nej->hasSkill(SkillName::Catch) === false;
-            $stejnyCatch = $nej !== null && $p->hasSkill(SkillName::Catch) === $nej->hasSkill(SkillName::Catch);
-            if ($cil < $nejCil || ($cil === $nejCil && ($catchLepsi || ($stejnyCatch && $p->getId() < $nej->getId())))) {
+            // nejnižší cíl hodu; shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů
+            //   — parita s C++). Pole se porovnávají po složkách.
+            $klic = [$this->getInterceptionTarget($state, $p), $p->hasSkill(SkillName::Catch) === false, $p->getId()];
+            if ($nejKlic === null || $klic < $nejKlic) {
                 $nej = $p;
-                $nejCil = $cil;
+                $nejKlic = $klic;
             }
         }
         return $nej;
@@ -376,24 +374,19 @@ final class PassResolver
         return $success;
     }
 
-    /** Čtverec vzdálenosti středu pole od úsečky a→b, ×4 (celá čísla); jako C++ distSqToSegment4. */
+    /**
+     * Čtverec vzdálenosti středu pole od přímky a→b, ×4 (celá čísla, dělení dolů); jako C++ distSqToSegment4.
+     * Jen kolmá vzdálenost: volající bere jen pole blíž k OBĚMA koncům, než je délka přihrávky — kde průmět padne mimo
+     * úsečku, je pole od přímky i od obou konců dál než 1 a vypadne tak jako tak (ověřeno výčtem všech poloh na hřišti
+     * 12. 12. 2026; dřív zvláštní větve pro konce úsečky, které výsledek nikdy nezměnily).
+     */
     private static function vzdalenostOdCary4(Position $p, Position $a, Position $b): int
     {
-        $apx = 2 * ($p->getX() - $a->getX());
-        $apy = 2 * ($p->getY() - $a->getY());
-        $abx = 2 * ($b->getX() - $a->getX());
-        $aby = 2 * ($b->getY() - $a->getY());
-        $denom = $abx * $abx + $aby * $aby;
-        $t = $apx * $abx + $apy * $aby;
-        if ($denom === 0 || $t <= 0) {
-            return $apx * $apx + $apy * $apy;
-        }
-        if ($t >= $denom) {
-            $bpx = $apx - $abx;
-            $bpy = $apy - $aby;
-            return $bpx * $bpx + $bpy * $bpy;
-        }
-        return intdiv(($apx * $apx + $apy * $apy) * $denom - $t * $t, $denom);
+        $abx = $b->getX() - $a->getX();
+        $aby = $b->getY() - $a->getY();
+        $krizeni = ($p->getX() - $a->getX()) * $aby - ($p->getY() - $a->getY()) * $abx;
+
+        return intdiv(4 * $krizeni * $krizeni, $abx * $abx + $aby * $aby);
     }
 
     /**
@@ -487,15 +480,10 @@ final class PassResolver
 
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
         $passModifier = $this->getPassRollModifier($state, $thrower, $range);
-        $roll = $this->dice->rollD6();
-        $fumble = $this->jeFumble($roll, $passModifier);
-        $accurate = $fumble === false && $roll >= $accuracyTarget;
-
-        $resultStr = $fumble ? 'fumble' : ($accurate ? 'accurate' : 'inaccurate');
-        $events[] = GameEvent::passAttempt($thrower->getId(), (string) $from, (string) $target, $range->value, $accuracyTarget, $roll, $resultStr);
+        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
 
         // Safe Throw plati i pro dump-off -- je to prihravka (r. 8440-8443).
-        if ($fumble && $roll !== 1 && $thrower->hasSkill(SkillName::SafeThrow)) {
+        if ($this->safeThrowKeeps($thrower, $roll, $fumble) === true) {
             $events[] = GameEvent::safeThrow($thrower->getId(), $roll, true);
             return ['state' => $state, 'events' => $events];
         }
@@ -641,13 +629,8 @@ final class PassResolver
 
     private function isDifferentRace(MatchPlayerDTO $a, MatchPlayerDTO $b): bool
     {
-        $raceA = $a->getRaceName();
-        $raceB = $b->getRaceName();
-        // Both null = same race (default), one null and one set = different
-        if ($raceA === null && $raceB === null) {
-            return false;
-        }
-        return $raceA !== $raceB;
+        // obě bez rasy = táž (výchozí), jen jedna = různá
+        return $a->getRaceName() !== $b->getRaceName();
     }
 
     /** ⭐ 11.09.2026: telo presunuto na `GameState::isBallHeldBy` -- mel to

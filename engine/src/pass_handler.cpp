@@ -9,23 +9,14 @@ namespace bb {
 
 namespace {
 
-// Squared distance from a square centre to the segment thrower->target,
-// scaled by 4 so it stays in integers (half-square precision is enough).
+// Čtverec vzdálenosti středu pole od přímky a→b, ×4 (celá čísla, dělení dolů). Jen kolmá vzdálenost: volající bere
+// jen pole blíž k OBĚMA koncům, než je délka přihrávky — kde průmět padne mimo úsečku, je pole od přímky i od konců
+// dál než 1 a vypadne tak jako tak (ověřeno výčtem všech poloh 12.12.2026; dřív větve pro konce, výsledek neměnily).
+// Totéž PHP PassResolver::vzdalenostOdCary4.
 static int distSqToSegment4(Position p, Position a, Position b) {
-    int apx = 2 * (p.x - a.x), apy = 2 * (p.y - a.y);
-    int abx = 2 * (b.x - a.x), aby = 2 * (b.y - a.y);
-    int denom = abx * abx + aby * aby;
-    if (denom == 0) return apx * apx + apy * apy;
-    int t = apx * abx + apy * aby;          // projection numerator
-    if (t <= 0) return apx * apx + apy * apy;
-    if (t >= denom) {
-        int bpx = apx - abx, bpy = apy - aby;
-        return bpx * bpx + bpy * bpy;
-    }
-    // Perpendicular component, kept exact: |ap|^2 - t^2/denom, times denom.
-    long long num = static_cast<long long>(apx * apx + apy * apy) * denom
-                    - static_cast<long long>(t) * t;
-    return static_cast<int>(num / denom);
+    const int abx = b.x - a.x, aby = b.y - a.y;
+    const int cross = (p.x - a.x) * aby - (p.y - a.y) * abx;
+    return 4 * cross * cross / (abx * abx + aby * aby);
 }
 
 // Check for interception. The RANGE RULER HAS WIDTH (rules parity,
