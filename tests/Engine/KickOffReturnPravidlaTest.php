@@ -106,4 +106,75 @@ final class KickOffReturnPravidlaTest extends TestCase
 
         self::assertCount(1, array_filter($typy, static fn(string $t): bool => $t === 'kick_off_return'));
     }
+    /**
+     * Volba pole (AI, jako C++): blíž míči má přednost před „mimo zónu“ — (12,7) u míče v zóně hráče hostů na (13,7)
+     * před (11,7) o pole dál bez zóny, i když (11,7) najde prohledávání dřív (o krok méně).
+     */
+    public function testBlizMiciPredMimoZonu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 9, 7, skills: [SkillName::KickOffReturn], id: 1)
+            ->addPlayer(TeamSide::AWAY, 13, 7, id: 2)
+            ->build();
+
+        // cíl (10,7), D8 3 = východ, D6 2 ⇒ dopad (12,7) · tabulka 1+3 · odraz D8 3
+        $po = $this->vykop($s, new Position(10, 7), [3, 2, 1, 3, 3, 3, 3])['state'];
+
+        self::assertEquals(new Position(12, 7), $po->requirePlayer(1)->requirePosition());
+    }
+
+    /** Žádné pole lepší než to, kde stojí (stejně daleko, mimo zóny) ⇒ hráč zůstane (C++ „jen když je lepší než stát“). */
+    public function testStejneDobrePoleNeniDuvodKPohybu(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 9, 7, skills: [SkillName::KickOffReturn], id: 1)
+            ->addPronePlayer(TeamSide::HOME, 10, 7, id: 3)   // pole dopadu obsazené ⇒ nic blíž než 1
+            ->addPlayer(TeamSide::AWAY, 20, 7, id: 2)
+            ->build();
+
+        $r = $this->vykop($s, new Position(8, 7), [3, 2, 1, 3, 3, 3, 3, 3]);
+
+        self::assertEquals(new Position(9, 7), $r['state']->requirePlayer(1)->requirePosition());
+        self::assertNotContains('kick_off_return', self::typy($r['events']));
+    }
+
+    /**
+     * Jen volná pole ve vlastní polovině (ř. 8255-8256 „does not allow the player to cross into the opponent's half“):
+     * pole u míče (12,6) obsazují ležící spoluhráči, volné pole o 1 od míče je jen za půlicí čarou (13,5) ⇒ hráč zůstane
+     * na své straně, nejblíž 2 pole od míče.
+     */
+    public function testJenVolnaPoleVeVlastniPolovine(): void
+    {
+        $b = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 11, 4, skills: [SkillName::KickOffReturn], id: 1)
+            ->addPlayer(TeamSide::AWAY, 20, 7, id: 2);
+        foreach ([[12, 6], [12, 5], [12, 7], [11, 5], [11, 6], [11, 7]] as $i => [$x, $y]) {
+            $b = $b->addPronePlayer(TeamSide::HOME, $x, $y, id: 10 + $i);
+        }
+
+        // cíl (10,6), D8 3, D6 2 ⇒ dopad (12,6) na ležícího · tabulka 1+3 · odraz
+        $po = $this->vykop($b->build(), new Position(10, 6), [3, 2, 1, 3, 3, 3, 3, 3])['state'];
+        $kde = $po->requirePlayer(1)->requirePosition();
+
+        self::assertLessThanOrEqual(12, $kde->getX(), 'nepřešel do soupeřovy poloviny');
+        self::assertSame(2, $kde->distanceTo(new Position(12, 6)));
+    }
+    /**
+     * Do zóny soupeře vstoupit smí, dál z ní ne (jako C++ `kickoffReturnSquares`): ležící spoluhráči zavřou cestu kolem,
+     * jediná cesta k míči (11,7) vede zónou hráče hostů na (13,9) — hráč skončí v zóně na (12,9), dál nejde.
+     */
+    public function testZeZonySoupereDalNejde(): void
+    {
+        $b = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 11, 10, skills: [SkillName::KickOffReturn], id: 1)
+            ->addPlayer(TeamSide::AWAY, 13, 9, id: 2);
+        foreach ([[11, 9], [10, 9], [10, 10], [10, 11]] as $i => [$x, $y]) {
+            $b = $b->addPronePlayer(TeamSide::HOME, $x, $y, id: 10 + $i);
+        }
+
+        // cíl (10,7), D8 3, D6 1 ⇒ dopad (11,7) · tabulka 1+3 · odraz
+        $po = $this->vykop($b->build(), new Position(10, 7), [3, 1, 1, 3, 3, 3, 3, 3])['state'];
+
+        self::assertEquals(new Position(12, 9), $po->requirePlayer(1)->requirePosition());
+    }
 }
