@@ -204,115 +204,20 @@ final class MoveHandler implements ActionHandlerInterface
                 continue; // skip normal dodge/GFI for this step
             }
 
-            // Tentacles check before dodge
-            // ⛔ P85 (30.09.2026), vzor C++ f17802d1 (`rules_bb2016.txt` r. 8588-8595):
-            //   "The opposing player rolls 2D6 adding their own player's ST and
-            //   subtracting the Tentacles player's ST ... 5 or less = held firm"
-            //   a "only ONE of the opposing players may attempt to grab him".
-            //   PHP hazel D6 proti D6 a zkousel to KAZDY chapadlar zvlast.
-            //   Z vic chapadlaru zkousi ten nejsilnejsi (nejlepsi sance pro soupere).
-            if ($step->requiresDodge() && $from !== null && $this->chapadlaDrzi($currentState, $currentPlayer, $from, $events)) {
-                // Movement ends, NOT a turnover
-                return ActionResult::success($currentState->withPlayer($currentPlayer->withHasMoved(true)), $events);
-            }
-
-            // Dodge roll
-            if ($step->requiresDodge() === true) {
-                // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break
-                //   Tackle je 1x za kolo, takze cil uhybu uz nelze brat
-                //   predpocitany z cesty -- ta se pocita pred prvnim krokem,
-                //   kdy je skill jeste k dispozici. Pocita se znovu ze
-                //   SOUCASNEHO stavu hrace.
-                $breakTackleTed = $this->tzCalc->breakTackleAvailable($currentPlayer);
-                $target = $from !== null
-                    ? $this->tzCalc->calculateDodgeTarget($currentState, $currentPlayer, $to, $from)
-                    : $step->getDodgeTarget();
-
-                if ($breakTackleTed === true) {
-                    $currentPlayer = $currentPlayer->withBreakTackleUsedThisTurn(true);
-                    $currentState = $currentState->withPlayer($currentPlayer);
+            // Úhyb ze zóny (Tentacles, hod, přehozy, Diving Tackle, Shadowing) — jedno místo i pro Pass Block (P363)
+            if ($step->requiresDodge() === true && $from !== null) {
+                $uhyb = $this->uhyb($currentState, $currentPlayer, $from, $to, $events, true);
+                if ($uhyb === 'drzi') {
+                    // Movement ends, NOT a turnover
+                    return ActionResult::success($currentState->withPlayer($currentPlayer->withHasMoved(true)), $events);
                 }
-
-                $roll = $this->dice->rollD6();
-                $success = $roll >= $target;
-                $events[] = GameEvent::dodgeAttempt($playerId, $target, $roll, $success);
-
-                if ($success === false) {
-                    // Try Dodge skill reroll (negated by adjacent enemy with Tackle)
-                    // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 960-962, 8089-8090):
-                    //   "the player may only re-roll one failed Dodge roll per turn".
-                    //   Do ted slo Dodgem zachranit kazdy uhyb v tahu.
-                    $skillRerollUsed = false;
-                    if ($currentPlayer->hasSkill(SkillName::Dodge) && $currentPlayer->isDodgeUsedThisTurn() === false) {
-                        $tackleNegatesDodge = false;
-                        if ($from !== null) {
-                            foreach ($this->tzCalc->getMarkingPlayers($currentState, $from, $currentPlayer->getTeamSide()) as $marker) {
-                                if ($marker->hasSkill(SkillName::Tackle) === true) {
-                                    $tackleNegatesDodge = true;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if ($tackleNegatesDodge === false) {
-                            $skillRerollUsed = true;
-                            $currentPlayer = $currentPlayer->withDodgeUsedThisTurn(true);
-                            $currentState = $currentState->withPlayer($currentPlayer);
-                            $roll = $this->dice->rollD6();
-                            $success = $roll >= $target;
-                            $events[] = GameEvent::rerollUsed($playerId, 'Dodge');
-                            $events[] = GameEvent::dodgeAttempt($playerId, $target, $roll, $success);
-                        }
-                    }
-
-                    // P294 krok 5b: Pro → týmový přehoz (Loner) jedním žebříčkem; kouče-člověka se zeptá přehráním
-                    //   (dřív dialog uprostřed akce a vlastní kopie žebříčku). ⛔ 18.09.2026: r. 926 — po Dodge přehozu
-                    //   už ani Pro, ani týmový (jedna kostka nejvýš jednou).
-                    if ($success === false && $skillRerollUsed === false) {
-                        $success = $this->prehoz(
-                            $currentState,
-                            $currentPlayer,
-                            RollType::DODGE,
-                            $target,
-                            $roll,
-                            $to,
-                            $events,
-                            static fn(int $r, bool $ok) => GameEvent::dodgeAttempt($playerId, $target, $r, $ok),
-                        );
-                    }
-                }
-
-                if ($success === false) {
-                    // Failed dodge - player falls, turnover
+                if ($uhyb === 'padl') {
                     $events[] = GameEvent::playerFell($playerId);
                     $events[] = GameEvent::turnover('Failed dodge');
-
                     // Pada na poli, KAM uhybal (r. 497-498) -- viz `knockDownAt`.
                     [$currentState, $events] = $this->knockDownAt($currentState, $currentPlayer, $to, $events);
 
-                    return ActionResult::turnover(
-                        $currentState,
-                        $events,
-                    );
-                }
-
-                // Diving Tackle: after successful dodge, DT player goes prone
-                if ($from !== null) {
-                    foreach ($this->tzCalc->getMarkingPlayers($currentState, $from, $currentPlayer->getTeamSide()) as $marker) {
-                        if ($marker->hasSkill(SkillName::DivingTackle) === false) {
-                            continue;
-                        }
-                        $dtPlayer = $marker->withState(PlayerState::PRONE);
-                        $currentState = $currentState->withPlayer($dtPlayer);
-                        $events[] = GameEvent::divingTackle($marker->getId());
-                        [$currentState, $events] = $this->ballResolver->handleBallOnPlayerDown($currentState, $dtPlayer, $events);
-                        break;
-                    }
-                }
-
-                // Shadowing: opponent with Shadowing may follow after successful dodge
-                if ($from !== null) {
-                    $currentState = $this->stin($currentState, $currentPlayer, $from, $events);
+                    return ActionResult::turnover($currentState, $events);
                 }
             }
 
@@ -358,6 +263,99 @@ final class MoveHandler implements ActionHandlerInterface
         }
 
         return ActionResult::success($this->ukoncitKrok($currentState, $currentPlayer, $partial), $events);
+    }
+
+    /**
+     * Úhyb ze soupeřových zón při kroku `$from` → `$to` (ř. 489-500): Tentacles (ř. 8586-8595 — „drzi“: pohyb končí na
+     * `$from`, bez turnoveru), hod s modifikátory, Dodge (1× za kolo, ne proti Tackle), Pro / týmový přehoz, Diving
+     * Tackle a Shadowing po úspěchu. „padl“ = hráč je srážen na `$to` — pád (`knockDownAt`) a turnover řeší volající.
+     * Vyčleněno 12. 12. 2026 z `resolve` pro Pass Block (P363, ř. 8354-8356 „does have to dodge“).
+     *
+     * @param list<GameEvent> $events
+     * @param bool $tymovyPrehoz smí týmový přehoz — jen ve vlastním tahu (ř. 929-933)
+     * @return 'ok'|'drzi'|'padl'
+     */
+    public function uhyb(GameState &$state, MatchPlayerDTO &$hrac, Position $from, Position $to, array &$events, bool $tymovyPrehoz): string
+    {
+        $hracId = $hrac->getId();
+        // Tentacles před úhybem. ⛔ P85 (30.09.2026), vzor C++ f17802d1 (`rules_bb2016.txt` r. 8588-8595): "The
+        //   opposing player rolls 2D6 adding their own player's ST and subtracting the Tentacles player's ST ... 5 or
+        //   less = held firm" a "only ONE of the opposing players may attempt to grab him" — zkouší nejsilnější.
+        if ($this->chapadlaDrzi($state, $hrac, $from, $events) === true) {
+            return 'drzi';
+        }
+
+        // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break Tackle je 1x za kolo, takze cil uhybu se
+        //   pocita ze SOUCASNEHO stavu hrace, ne predpocitany z cesty.
+        $breakTackleTed = $this->tzCalc->breakTackleAvailable($hrac);
+        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from);
+        if ($breakTackleTed === true) {
+            $hrac = $hrac->withBreakTackleUsedThisTurn(true);
+            $state = $state->withPlayer($hrac);
+        }
+
+        $roll = $this->dice->rollD6();
+        $success = $roll >= $target;
+        $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
+
+        if ($success === false) {
+            // Dodge přehoz — ne proti Tackle. ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 960-962, 8089-8090): "the
+            //   player may only re-roll one failed Dodge roll per turn".
+            $skillRerollUsed = false;
+            if ($hrac->hasSkill(SkillName::Dodge) && $hrac->isDodgeUsedThisTurn() === false) {
+                $tackleNegatesDodge = false;
+                foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
+                    if ($marker->hasSkill(SkillName::Tackle) === true) {
+                        $tackleNegatesDodge = true;
+                        break;
+                    }
+                }
+                if ($tackleNegatesDodge === false) {
+                    $skillRerollUsed = true;
+                    $hrac = $hrac->withDodgeUsedThisTurn(true);
+                    $state = $state->withPlayer($hrac);
+                    $roll = $this->dice->rollD6();
+                    $success = $roll >= $target;
+                    $events[] = GameEvent::rerollUsed($hracId, 'Dodge');
+                    $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
+                }
+            }
+
+            // P294 krok 5b: Pro → týmový přehoz (Loner) jedním žebříčkem; kouče-člověka se zeptá přehráním. ⛔ 18.09.2026:
+            //   r. 926 — po Dodge přehozu už ani Pro, ani týmový (jedna kostka nejvýš jednou).
+            if ($success === false && $skillRerollUsed === false) {
+                $success = $this->prehoz(
+                    $state,
+                    $hrac,
+                    RollType::DODGE,
+                    $target,
+                    $roll,
+                    $to,
+                    $events,
+                    static fn(int $r, bool $ok) => GameEvent::dodgeAttempt($hracId, $target, $r, $ok),
+                    $tymovyPrehoz,
+                );
+            }
+        }
+        if ($success === false) {
+            return 'padl';
+        }
+
+        // Diving Tackle: po úspěšném úhybu si soupeř lehne
+        foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
+            if ($marker->hasSkill(SkillName::DivingTackle) === false) {
+                continue;
+            }
+            $dtPlayer = $marker->withState(PlayerState::PRONE);
+            $state = $state->withPlayer($dtPlayer);
+            $events[] = GameEvent::divingTackle($marker->getId());
+            [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $dtPlayer, $events);
+            break;
+        }
+        // Shadowing: soupeř může po úspěšném úhybu následovat
+        $state = $this->stin($state, $hrac, $from, $events);
+
+        return 'ok';
     }
 
     /**
@@ -521,8 +519,9 @@ final class MoveHandler implements ActionHandlerInterface
         Position $kam,
         array &$events,
         callable $udalost,
+        bool $tymovyPrehoz = true,
     ): bool {
-        $res = ThrowReroll::prehoditNaCil($this->dice, $state, $hrac, true, $events, $this->coach, $druh, $hod, $cil, $kam, $udalost);
+        $res = ThrowReroll::prehoditNaCil($this->dice, $state, $hrac, $tymovyPrehoz, $events, $this->coach, $druh, $hod, $cil, $kam, $udalost);
         $state = $res['state'];
         $hrac = $res['thrower'];
 
