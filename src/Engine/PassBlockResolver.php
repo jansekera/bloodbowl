@@ -40,15 +40,19 @@ final class PassBlockResolver
     ) {}
 
     /**
+     * „Players with Pass Block may use this skill against a Dump Off pass. If a player performing a Pass Block in their
+     * own turn is Knocked Down then this is a turnover, no other players may perform Pass Block moves“ (ř. 8356-8359) ⇒
+     * `srazenVeSvemTahu`. Blokující útočník (`$blokujici`, Dump-Off) se nehýbe — blok musí dokončit (ř. 8099-8100).
+     *
      * @param \Closure(GameState, MatchPlayerDTO): int $cilZachyceni cíl hodu na zachycení (2-6)
-     * @return array{state: GameState, events: list<GameEvent>}
+     * @return array{state: GameState, events: list<GameEvent>, srazenVeSvemTahu: bool}
      */
-    public function resolve(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to, \Closure $cilZachyceni): array
+    public function resolve(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to, \Closure $cilZachyceni, ?int $blokujici): array
     {
         $events = [];
         $hraci = array_filter(
             $state->getPlayersOnPitch($thrower->getTeamSide()->opponent()),
-            static fn(MatchPlayerDTO $p): bool => $p->hasSkill(SkillName::PassBlock),
+            static fn(MatchPlayerDTO $p): bool => $p->hasSkill(SkillName::PassBlock) && $p->getId() !== $blokujici,
         );
         usort($hraci, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $a->getId() <=> $b->getId());
         foreach ($hraci as $puvodni) {
@@ -57,12 +61,16 @@ final class PassBlockResolver
                 continue;
             }
             $cesta = $this->nejlepsiCesta($state, $hrac, $from, $to, $cilZachyceni);
-            if ($cesta !== null) {
-                $state = $this->provest($state, $hrac, $cesta, $events);
+            if ($cesta === null) {
+                continue;
+            }
+            $state = $this->provest($state, $hrac, $cesta, $events);
+            if ($hrac->getTeamSide() === $state->getActiveTeam() && $state->requirePlayer($hrac->getId())->getState() !== PlayerState::STANDING) {
+                return ['state' => $state, 'events' => $events, 'srazenVeSvemTahu' => true];
             }
         }
 
-        return ['state' => $state, 'events' => $events];
+        return ['state' => $state, 'events' => $events, 'srazenVeSvemTahu' => false];
     }
 
     /**
@@ -115,7 +123,7 @@ final class PassBlockResolver
                     if ($q->equals($start) === true || in_array((string) $q, array_map(strval(...), $cesta), true) === true || $state->getPlayerAtPosition($q) !== null) {
                         continue;
                     }
-                    $s = $uhyb ? $sance * (7 - $this->tzCalc->calculateDodgeTarget($state, $hrac->withPosition($pole), $q, $pole)) / 6 : $sance;
+                    $s = $uhyb ? $sance * $this->sanceUhybu($state, $hrac, $pole, $q) : $sance;
                     $nova = [...$cesta, $q];
                     $dalsi[] = [$q, $nova, $s];
                     $h = $this->hodnota($state, $hrac, $q, $from, $to, $cilZachyceni);
@@ -130,6 +138,14 @@ final class PassBlockResolver
         }
 
         return $nej;
+    }
+
+    /** Šance úhybu `$z` → `$q`; s Dodge (ještě nepoužitým) jako dva pokusy — AI odhad, Tackle nezohledňuje. */
+    private function sanceUhybu(GameState $state, MatchPlayerDTO $hrac, Position $z, Position $q): float
+    {
+        $p = (7 - $this->tzCalc->calculateDodgeTarget($state, $hrac->withPosition($z), $q, $z)) / 6;
+
+        return $hrac->hasSkill(SkillName::Dodge) && $hrac->isDodgeUsedThisTurn() === false ? 1 - (1 - $p) ** 2 : $p;
     }
 
     /**

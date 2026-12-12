@@ -68,6 +68,9 @@ final class GameState
         private ?Position $kickoffLanding = null,
         // 12.12.2026 (uživatel „2 ano“): Kick-Off Return jako otázka kouči přijímajících (viz PendingKickOffReturnDTO).
         private ?PendingKickOffReturnDTO $pendingKickOffReturn = null,
+        // P363: hráč s Pass Block srážen ve vlastním tahu (proti Dump-Off) — turnover, „your turn ends as soon as the
+        //   results of the pass and the block are resolved“ (ř. 8357-8360); vyřídí `ActionResolver::dohratAkci`.
+        private bool $turnoverPoAkci = false,
     ) {}
 
     /**
@@ -486,6 +489,18 @@ final class GameState
         return $clone;
     }
 
+    public function isTurnoverPoAkci(): bool
+    {
+        return $this->turnoverPoAkci;
+    }
+
+    public function withTurnoverPoAkci(bool $turnover): self
+    {
+        $clone = clone $this;
+        $clone->turnoverPoAkci = $turnover;
+        return $clone;
+    }
+
     public function getKickoffLanding(): ?Position
     {
         return $this->kickoffLanding;
@@ -718,6 +733,7 @@ final class GameState
             'pendingSideStep' => $this->pendingSideStep?->toArray($sPrehranim),
             'kickoffLanding' => $this->kickoffLanding?->toArray(),
             'pendingKickOffReturn' => $this->pendingKickOffReturn?->toArray($sPrehranim),
+            'turnoverPoAkci' => $this->turnoverPoAkci,
         ];
     }
 
@@ -763,6 +779,7 @@ final class GameState
                 ? new Position(Raw::int(Raw::map($data, 'kickoffLanding'), 'x'), Raw::int(Raw::map($data, 'kickoffLanding'), 'y'))
                 : null,
             pendingKickOffReturn: isset($data['pendingKickOffReturn']) ? PendingKickOffReturnDTO::fromArray(Raw::map($data, 'pendingKickOffReturn')) : null,
+            turnoverPoAkci: ($data['turnoverPoAkci'] ?? false) === true,
         );
     }
 }

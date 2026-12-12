@@ -670,7 +670,7 @@ final class BlockHandler implements ActionHandlerInterface
             $attacker = $state->requirePlayer($attackerId);
         }
 
-        [$state, $events] = $this->dumpOff($state, $defender, $events);
+        [$state, $events] = $this->dumpOff($state, $defender, $attackerId, $events);
         $attacker = $state->requirePlayer($attackerId);
         $defender = $state->requirePlayer($targetId);
 
@@ -1148,7 +1148,7 @@ final class BlockHandler implements ActionHandlerInterface
             return $this->multipleBlockOdtlaceni($state, $attacker, $defender, $events, $obnoveno['face'], $obnoveno['odpovedi'], $targets, $index);
         }
 
-        [$state, $events] = $this->dumpOff($state, $defender, $events);
+        [$state, $events] = $this->dumpOff($state, $defender, $attacker->getId(), $events);
         $attacker = $state->requirePlayer($attacker->getId());
         $defender = $state->requirePlayer($defender->getId());
 
@@ -2026,7 +2026,7 @@ final class BlockHandler implements ActionHandlerInterface
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
      */
-    private function dumpOff(GameState $state, MatchPlayerDTO $defender, array $events): array
+    private function dumpOff(GameState $state, MatchPlayerDTO $defender, int $utocnikId, array $events): array
     {
         if ($defender->hasSkill(SkillName::DumpOff) === false || $state->getBall()->getCarrierId() !== $defender->getId()) {
             return [$state, $events];
@@ -2035,7 +2035,7 @@ final class BlockHandler implements ActionHandlerInterface
         if ($cil === null) {
             return [$state, $events];
         }
-        $r = $this->passResolver->resolveDumpOff($state, $defender, $cil);
+        $r = $this->passResolver->resolveDumpOff($state, $defender, $cil, $utocnikId);
 
         return [$r['state'], array_merge($events, $r['events'])];
     }

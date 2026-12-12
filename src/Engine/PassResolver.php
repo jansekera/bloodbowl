@@ -98,7 +98,7 @@ final class PassResolver
         assert($range !== null);
 
         // Pass Block (ř. 8338-8360, P363): po změření, před zachycením
-        $passBlockResult = $this->passBlock->resolve($state, $thrower, $from, $target, $this->getInterceptionTarget(...));
+        $passBlockResult = $this->passBlock->resolve($state, $thrower, $from, $target, $this->getInterceptionTarget(...), null);
         $state = $passBlockResult['state'];
         $passBlockEvents = $passBlockResult['events'];
 
@@ -467,13 +467,9 @@ final class PassResolver
      * Resolve Dump-Off: quick pass before block (no rerolls, just accuracy + catch).
      * @return array{state: GameState, events: list<GameEvent>}
      */
-    public function resolveDumpOff(GameState $state, MatchPlayerDTO $thrower, Position $target): array
+    public function resolveDumpOff(GameState $state, MatchPlayerDTO $thrower, Position $target, int $blokujici): array
     {
-        $from = $thrower->getPosition();
-        if ($from === null) {
-            return ['state' => $state, 'events' => []];
-        }
-
+        $from = $thrower->requirePosition();
         $events = [GameEvent::dumpOff($thrower->getId())];
 
         // OPRAVENO 12. 12. 2026 (P362) — Dump-Off je rychlá přihrávka (ř. 8094 „make a Quick Pass“), dřív šel na
@@ -483,6 +479,11 @@ final class PassResolver
         if ($range !== PassRange::QUICK_PASS) {
             return ['state' => $state, 'events' => $events];
         }
+        // P363: „Players with Pass Block may use this skill against a Dump Off pass“ (ř. 8356-8357); hráč blokujícího
+        //   týmu srážen ve vlastním tahu ⇒ turnover, až se dohraje přihrávka i blok (`GameState::turnoverPoAkci`)
+        $pb = $this->passBlock->resolve($state, $thrower, $from, $target, $this->getInterceptionTarget(...), $blokujici);
+        $state = $pb['srazenVeSvemTahu'] === true ? $pb['state']->withTurnoverPoAkci(true) : $pb['state'];
+        $events = array_merge($events, $pb['events']);
         $zachyceni = $this->checkInterceptions($state, $from, $target, $thrower);
         $events = array_merge($events, $zachyceni['events']);
         if ($zachyceni['intercepted'] === true) {
