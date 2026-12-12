@@ -113,6 +113,14 @@ struct Player {
     bool playedThisDrive = false;
 
     bool hasSkill(SkillName s) const { return skills.has(s); }
+    // Smí dovednost POUŽÍT? P365 (12.12.2026): ř. 7832-7834 „A Ball & Chain player may never use the Diving Tackle,
+    // Frenzy, Kick-Off Return, Leap, Pass Block or Shadowing skills“ — dřív se nekontrolovalo. PHP `smiPouzit`.
+    bool canUseSkill(SkillName s) const {
+        if (!hasSkill(s)) return false;
+        if (!hasSkill(SkillName::BallAndChain)) return true;
+        return s != SkillName::DivingTackle && s != SkillName::Frenzy && s != SkillName::KickOffReturn &&
+               s != SkillName::Leap && s != SkillName::PassBlock && s != SkillName::Shadowing;
+    }
 
     // P68 (30.09.2026), vzor PHP `MatchPlayerDTO::withState`: kazda zmena
     // stavu jde tudy. Zakorenení konci, "when he is Knocked Down or Placed

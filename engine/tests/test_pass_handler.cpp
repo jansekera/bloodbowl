@@ -950,3 +950,34 @@ TEST(PassBlock, TackleZoneOnCatcherWhenNoInterceptionSquareInReach) {
     resolvePass(gs, 1, {11, 5}, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(12).position.distanceTo({11, 5}), 1);
 }
+
+// P365 (12.12.2026): ř. 7832-7834 „A Ball & Chain player may never use the Diving Tackle, Frenzy, Kick-Off Return,
+// Leap, Pass Block or Shadowing skills“ — dřív nikde. Jedno místo Player::canUseSkill; tady jeho použití.
+TEST(BallAndChainBannedSkills, CanUseSkill) {
+    auto gs = makePassSetup();
+    Player& p = gs.getPlayer(12);
+    p.skills.add(SkillName::PassBlock);
+    p.skills.add(SkillName::Block);
+    EXPECT_TRUE(p.canUseSkill(SkillName::PassBlock));
+    p.skills.add(SkillName::BallAndChain);
+    EXPECT_FALSE(p.canUseSkill(SkillName::PassBlock));
+    EXPECT_TRUE(p.canUseSkill(SkillName::Block));
+}
+
+TEST(BallAndChainBannedSkills, NoPassBlock) {
+    auto gs = passBlockSetup({{12, {8, 8}}});
+    gs.getPlayer(12).skills.add(SkillName::BallAndChain);
+    FixedDiceRoller dice({4, 4, 4, 4, 4, 4});
+    resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position, (Position{8, 8}));
+}
+
+TEST(BallAndChainBannedSkills, NoDivingTackleOnDodgeTarget) {
+    auto gs = makePassSetup();
+    placePlayer(gs, 1, {5, 5}, TeamSide::HOME);
+    placePlayer(gs, 12, {6, 5}, TeamSide::AWAY);
+    gs.getPlayer(12).skills.add(SkillName::DivingTackle);
+    const int withDt = calculateDodgeTarget(gs, gs.getPlayer(1), {4, 5}, {5, 5});
+    gs.getPlayer(12).skills.add(SkillName::BallAndChain);
+    EXPECT_EQ(calculateDodgeTarget(gs, gs.getPlayer(1), {4, 5}, {5, 5}), withDt - 2);
+}

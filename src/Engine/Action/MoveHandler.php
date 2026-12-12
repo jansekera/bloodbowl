@@ -343,7 +343,7 @@ final class MoveHandler implements ActionHandlerInterface
 
         // Diving Tackle: po úspěšném úhybu si soupeř lehne
         foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if ($marker->hasSkill(SkillName::DivingTackle) === false) {
+            if ($marker->smiPouzit(SkillName::DivingTackle) === false) {
                 continue;
             }
             $dtPlayer = $marker->withState(PlayerState::PRONE);
@@ -403,7 +403,7 @@ final class MoveHandler implements ActionHandlerInterface
     private function stin(GameState $state, MatchPlayerDTO $hrac, Position $from, array &$events): GameState
     {
         foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if ($marker->hasSkill(SkillName::Shadowing) === false) {
+            if ($marker->smiPouzit(SkillName::Shadowing) === false) {
                 continue;
             }
             $shadowRoll = $this->dice->rollD6() + $this->dice->rollD6();

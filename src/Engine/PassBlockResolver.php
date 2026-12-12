@@ -52,7 +52,7 @@ final class PassBlockResolver
         $events = [];
         $hraci = array_filter(
             $state->getPlayersOnPitch($thrower->getTeamSide()->opponent()),
-            static fn(MatchPlayerDTO $p): bool => $p->hasSkill(SkillName::PassBlock) && $p->getId() !== $blokujici,
+            static fn(MatchPlayerDTO $p): bool => $p->smiPouzit(SkillName::PassBlock) && $p->getId() !== $blokujici,
         );
         usort($hraci, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $a->getId() <=> $b->getId());
         foreach ($hraci as $puvodni) {
