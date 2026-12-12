@@ -186,6 +186,15 @@ Výchozí měření (limit 900 s, 16 min): 367 mutantů, 290 zabito, **77 přež
 | K4 | Kick-Off Return podle pravidel (**P359**: před tabulkou, mimo lajnu a zóny, do šířky ≤ 3); touchback jen stojícímu s rukama (**P360**); kdo smí Kick (`KopacACilVykopuTest`: křídla, lajna, ležící, první nezpůsobilý a druhý ano, práh rychlého týmu 6,0); mrtvá větev `xOd > xDo` a `getDefaultKickTarget` (+ jeho test) pryč; střed hřiště `STRED_Y` jedno místo; mrtvá kontrola `null` pozice kopáče pryč. Vedlejší nález **P361** (C++ Kick z lajny a křídla). | 57c8ed30, 0988a7c6, 006b7ddb |
 | K5 | Kontrolní měření po K1–K4 (`var/infection_kickoff_20261212.log`): **432 mutantů, 43 přeživších (MSI 90 %, dřív 79 %)**. Lajna `lajna()` na jednom místě (dřív 4× `? 12 : 13`); klíč volby pole Kick-Off Return `[vzdálenost, v zóně]` místo `2·d + zóna` (totéž pořadí bez aritmetiky) na jednom místě; pole Kick-Off Return vrací jen nejlepší (PHP se kouče neptá); zbytečné `array_values` (High Kick) a výchozí pole v `videno` pryč; zastaralá věta „FAME engine nevede“ u Throw a Rock pryč. Testy: blíž míči před mimo zónu, stejně dobré pole ⇒ stojí, jen volná pole ve vlastní polovině, ze zóny dál ne, touchback hostů (19,7), FAME hostů u kamene, počet v záznamu Pitch Invasion. Kandidát ekvivalent: shoda klíče ⇒ dřív nalezené pole (`<` × `<=`), jen kosmetika volby AI. Blitz! (6 mutantů) čeká na P358, #56 na schválení. | 5f0cfaa6 |
 
+### 7e. BallAndChainHandler (12. 12. 2026)
+
+První měření (`var/infection_bac_20261212.log`): **250 mutantů, 58 přeživších (MSI 77 %)**.
+
+| krok | co | commit |
+|---|---|---|
+| B0 | Vedlejší nález **P365** (Ball & Chain nesmí Diving Tackle, Shadowing, Kick-Off Return, Pass Block — oba enginy). | 52673d6a |
+| B1 | `zranitBnc`: dav i sražení jedním hodem na zranění — u B&C je výsledek vždy KO nebo zranění, takže větev `resolveCrowdSurf` a převod rezerv na KO výsledek nikdy nezměnily (mutanty 35-40); z davu mimo hřiště i s odloženým lékárníkem — test `testDavKoSOdlozenymLekarnikemJeMimoHriste` (poz. kontrola padá). | (tento krok) |
+
 ## 8. Ekvivalentní mutanti podrobně
 
 Ekvivalentní mutant se zapisuje do knihy (`evidence/task_queue.md`, řádek P339) s důvodem — jinak se za rok
