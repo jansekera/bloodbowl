@@ -172,7 +172,7 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
         const Player* opp = state.getPlayerAtPosition(apos);
         if (opp && opp->teamSide != player.teamSide &&
             exertsTacklezone(opp->state) && !opp->lostTacklezones &&
-            opp->hasSkill(SkillName::DivingTackle)) {
+            opp->canUseSkill(SkillName::DivingTackle)) {
             mod -= 2;
             break; // only one DivingTackle applies
         }

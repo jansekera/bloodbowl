@@ -597,7 +597,7 @@ final class KickoffResolver
         $lajna = self::lajna($receivingTeam);
         $kandidati = [];
         foreach ($state->getPlayersOnPitch($receivingTeam) as $p) {
-            if ($p->getState() !== PlayerState::STANDING || $p->hasSkill(SkillName::KickOffReturn) === false
+            if ($p->getState() !== PlayerState::STANDING || $p->smiPouzit(SkillName::KickOffReturn) === false
                 || $p->requirePosition()->getX() === $lajna || $this->vZone($state, $p->requirePosition(), $receivingTeam) === true) {
                 continue;
             }

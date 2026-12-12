@@ -149,7 +149,7 @@ final class TacklezoneCalculator
 
             // Diving Tackle: +2 from one adjacent enemy at source with the skill
             foreach ($markers as $enemy) {
-                if ($enemy->hasSkill(SkillName::DivingTackle) === true) {
+                if ($enemy->smiPouzit(SkillName::DivingTackle) === true) {
                     $mod -= 2;
                     break; // only one DT per dodge
                 }
