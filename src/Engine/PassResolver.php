@@ -92,14 +92,10 @@ final class PassResolver
         $state = $passBlockResult['state'];
         $passBlockEvents = $passBlockResult['events'];
 
-        // Check interceptions along the pass path
         $interceptResult = $this->checkInterceptions($state, $from, $target, $thrower);
         if ($interceptResult['intercepted'] === true) {
-            // Prepend pass block events to interception result
-            $interceptedResult = $interceptResult['result'];
-            assert($interceptedResult !== null);
-            $interceptEvents = array_merge($animosityEvents, $passBlockEvents, $interceptedResult->getEvents());
-            return ActionResult::turnover($interceptedResult->getNewState(), $interceptEvents);
+            $interceptEvents = array_merge($animosityEvents, $passBlockEvents, $interceptResult['events'], [GameEvent::turnover('Pass intercepted')]);
+            return ActionResult::turnover($interceptResult['state'], $interceptEvents);
         }
 
         // Accuracy roll with reroll support
@@ -391,32 +387,24 @@ final class PassResolver
 
     /**
      * Zachycení přihrávky: kandidát z najdiZachycujiciho (pás pravítka, jen jeden s nejvyšší šancí), hod
-     * hodZachyceni; úspěch = míč u zachycujícího a turnover (r. 1761-1785).
+     * hodZachyceni; úspěch = míč u zachycujícího (r. 1761-1785). Turnover přidá volající — u Dump-Off žádný není.
      *
-     * @return array{intercepted: bool, result: ?ActionResult, events: list<GameEvent>}
+     * @return array{intercepted: bool, state: GameState, events: list<GameEvent>}
      */
     private function checkInterceptions(GameState $state, Position $from, Position $to, MatchPlayerDTO $thrower): array
     {
         // OPRAVENO 9.11.2026 (P271) — výběr a hod jsou v najdiZachycujiciho / hodZachyceni (sdílí je bomba, P264).
         $player = $this->najdiZachycujiciho($state, $thrower, $from, $to);
-        if ($player !== null) {
-            $pathPos = $player->getPosition();
-            assert($pathPos !== null);
-            $events = [];
-            $success = $this->hodZachyceni($state, $thrower, $player, $events);
-
-            if ($success === true) {
-                // Intercepted! Ball caught by enemy
-                $state = $state->withBall(BallState::carried($pathPos, $player->getId()));
-                $events[] = GameEvent::turnover('Pass intercepted');
-                return ['intercepted' => true, 'result' => ActionResult::turnover($state, $events), 'events' => $events];
-            }
-
-            // Only one interception attempt per pass — pass continues with events
-            return ['intercepted' => false, 'result' => null, 'events' => $events];
+        if ($player === null) {
+            return ['intercepted' => false, 'state' => $state, 'events' => []];
+        }
+        $events = [];
+        if ($this->hodZachyceni($state, $thrower, $player, $events) === false) {
+            // jen jeden pokus za přihrávku — přihrávka pokračuje
+            return ['intercepted' => false, 'state' => $state, 'events' => $events];
         }
 
-        return ['intercepted' => false, 'result' => null, 'events' => []];
+        return ['intercepted' => true, 'state' => $state->withBall(BallState::carried($player->requirePosition(), $player->getId())), 'events' => $events];
     }
 
     /**
@@ -472,10 +460,17 @@ final class PassResolver
 
         $events = [GameEvent::dumpOff($thrower->getId())];
 
+        // OPRAVENO 12. 12. 2026 (P362) — Dump-Off je rychlá přihrávka (ř. 8094 „make a Quick Pass“), dřív šel na
+        //   jakoukoli vzdálenost pravítka; a „the normal throwing rules apply“ (ř. 8097-8098) ⇒ i zachycení
+        //   (ř. 1761-1785), dřív se nezkoušelo. Turnover nebývá („neither team's turn ends“).
         $range = PassRange::fromOffset($target->getX() - $from->getX(), $target->getY() - $from->getY());
-        if ($range === null) {
-            // Out of range — dump-off fails
+        if ($range !== PassRange::QUICK_PASS) {
             return ['state' => $state, 'events' => $events];
+        }
+        $zachyceni = $this->checkInterceptions($state, $from, $target, $thrower);
+        $events = array_merge($events, $zachyceni['events']);
+        if ($zachyceni['intercepted'] === true) {
+            return ['state' => $zachyceni['state'], 'events' => $events];
         }
 
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
