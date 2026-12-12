@@ -263,20 +263,15 @@ final class KickoffResolver
             ];
         }
 
-        $bestPlayer = null;
-        $bestScore = -1;
-        foreach ($state->getPlayersOnPitch($receivingTeam) as $player) {
-            if ($player->getState() !== PlayerState::STANDING || $player->hasSkill(SkillName::NoHands)
-                || $this->tzCalc->countTacklezones($state, $player->requirePosition(), $receivingTeam) > 0) {
-                continue;
-            }
-            $score = ($player->hasSkill(SkillName::Catch) ? 1000 : 0) + $player->getStats()->getAgility() * 100
-                + (99 - $player->requirePosition()->distanceTo($landing));
-            if ($score > $bestScore) {
-                $bestScore = $score;
-                $bestPlayer = $player;
-            }
-        }
+        $kandidati = array_values(array_filter(
+            $state->getPlayersOnPitch($receivingTeam),
+            fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasSkill(SkillName::NoHands) === false
+                && $this->tzCalc->countTacklezones($state, $p->requirePosition(), $receivingTeam) === 0,
+        ));
+        // nejlepší chytač: Catch, pak AG, pak blíž (P357 K2: dřív skóre Catch×1000 + AG×100 + 99−vzdálenost = totéž pořadí)
+        $klic = static fn(MatchPlayerDTO $p): array => [$p->hasSkill(SkillName::Catch), $p->getStats()->getAgility(), -$p->requirePosition()->distanceTo($landing)];
+        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($b) <=> $klic($a));
+        $bestPlayer = $kandidati[0] ?? null;
 
         if ($bestPlayer === null) {
             return [
