@@ -2069,9 +2069,10 @@ final class BlockHandler implements ActionHandlerInterface
         return $best;
     }
 
-    /** @return list<BlockDiceFace> */
     /**
-     * Hod kostkami bloku (D6 → strana, ř. 621-628) — jedno místo i pro blok Ball & Chain (12. 12. 2026, dřív kopie).
+     * Hod kostkami bloku (počet podle síly ř. 628-632; převod D6 → strana kostky text pravidel nemá — kostky bloku mají
+     * strany 1× útočník dole, 1× oba dole, 2× odtlačení, 1× obránce klopýtne, 1× obránce dole) — jedno místo i pro blok
+     * Ball & Chain (12. 12. 2026, dřív kopie).
      *
      * @return list<BlockDiceFace>
      */

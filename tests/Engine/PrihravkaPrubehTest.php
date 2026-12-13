@@ -134,7 +134,7 @@ final class PrihravkaPrubehTest extends TestCase
         $dice = new FixedDiceRoller([]);
         $tz = new TacklezoneCalculator();
 
-        return new PassResolver($dice, $tz, new ScatterCalculator(), new BallResolver($dice, $tz, new ScatterCalculator()));
+        return PravidlaHry::prihravky($dice);
     }
 
     /**

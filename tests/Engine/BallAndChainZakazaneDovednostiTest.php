@@ -99,4 +99,18 @@ final class BallAndChainZakazaneDovednostiTest extends TestCase
 
         self::assertEquals(new Position(7, 7), $po['state']->requirePlayer(1)->requirePosition());
     }
+    /** Review 12. 12. 2026 (M2): zakořeněný Shadowing nepoužije (ř. 8578-8579 „move out of his current square“). */
+    public function testZakorenenyNenasleduje(): void
+    {
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::Shadowing], id: 2)
+            ->withBallOffPitch()
+            ->build();
+        $s = $s->withPlayer($s->requirePlayer(2)->withRooted(true));
+
+        $r = (new ActionResolver(new FixedDiceRoller([4, 3, 4])))->resolve($s, ActionType::MOVE, ['playerId' => 1, 'x' => 5, 'y' => 4]);
+
+        self::assertEquals(new Position(6, 5), $r->getNewState()->requirePlayer(2)->requirePosition());
+    }
 }

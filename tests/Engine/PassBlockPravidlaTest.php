@@ -192,6 +192,22 @@ final class PassBlockPravidlaTest extends TestCase
         self::assertEquals(new Position(8, 6), self::odpovedVolby($q, ['use' => true, 'playerId' => 10, 'x' => 8, 'y' => 6])->requirePlayer(10)->requirePosition());
         self::assertEquals(new Position(8, 8), self::odpovedVolby($q, ['use' => false])->requirePlayer(10)->requirePosition());
     }
+    /**
+     * Review 12. 12. 2026 (M2): zakořeněný (ř. 8578-8579) ani hráč po Bone Head / Hypnotic Gaze bez zón („may not …
+     * voluntarily move“, ř. 7984-7986, 8186-8187) Pass Block nepoužije — z (8,8) by jinak šel do legálního cíle.
+     */
+    public function testZakorenenyABezZonSeNehnou(): void
+    {
+        foreach (['zakořeněný' => static fn(\App\DTO\MatchPlayerDTO $p) => $p->withRooted(true), 'bez zón' => static fn(\App\DTO\MatchPlayerDTO $p) => $p->withLostTacklezones(true)] as $co => $uprava) {
+            $s = self::stav([[8, 8, 10]]);
+            $s = $s->withPlayer($uprava($s->requirePlayer(10)));
+
+            $r = self::prihraj($s, [4, 4]);
+
+            self::assertEquals(new Position(8, 8), $r->getNewState()->requirePlayer(10)->requirePosition(), $co);
+        }
+    }
+
     /** @param array<string, mixed> $p */
     private static function odpovedVolby(GameState $q, array $p): GameState
     {

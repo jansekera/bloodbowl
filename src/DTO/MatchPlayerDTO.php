@@ -279,12 +279,25 @@ final class MatchPlayerDTO
     public function smiPouzit(SkillName $skillName): bool
     {
         return $this->hasSkill($skillName)
-            && ($this->hasSkill(SkillName::BallAndChain) === false || in_array($skillName, self::ZAKAZANE_S_BALL_AND_CHAIN, true) === false);
+            && ($this->hasSkill(SkillName::BallAndChain) === false || in_array($skillName, self::ZAKAZANE_S_BALL_AND_CHAIN, true) === false)
+            && (($this->isRooted() === false && $this->hasLostTacklezones() === false) || in_array($skillName, self::POHYB_NEBO_LEHNUTI, true) === false);
     }
 
     /** @var list<SkillName> ř. 7832-7834 */
     private const array ZAKAZANE_S_BALL_AND_CHAIN = [
         SkillName::DivingTackle, SkillName::Frenzy, SkillName::KickOffReturn, SkillName::Leap, SkillName::PassBlock, SkillName::Shadowing,
+    ];
+
+    /**
+     * Review 12. 12. 2026 (M2): dovednosti, kterými se hráč dobrovolně pohne z pole nebo si lehne. Zakořeněný „may not …
+     * use any skill that would allow him to move out of his current square or be Placed Prone“ (ř. 8578-8579); po Bone
+     * Head / Really Stupid a Hypnotic Gaze „may not … voluntarily move“ (ř. 7984-7986, 8186-8187) — dřív Pass Block,
+     * Shadowing i Diving Tackle takového hráče brali.
+     *
+     * @var list<SkillName>
+     */
+    private const array POHYB_NEBO_LEHNUTI = [
+        SkillName::DivingTackle, SkillName::KickOffReturn, SkillName::Leap, SkillName::PassBlock, SkillName::Shadowing,
     ];
 
     public function canAct(): bool

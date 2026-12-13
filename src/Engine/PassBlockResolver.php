@@ -126,12 +126,9 @@ final class PassBlockResolver
                 $nejHodnota = $ocekavana;
             }
         }
-        if ($this->coach->decides($hrac->getTeamSide()) === false) {
-            return $ai === null ? null : $cile[$ai]['cesta'];
-        }
         $nabidka = array_values(array_map(static fn(array $c): array => ['playerId' => $hrac->getId(), 'x' => $c['pole']->getX(), 'y' => $c['pole']->getY()], $cile));
         $doporuceni = $ai === null ? null : ['playerId' => $hrac->getId(), 'x' => $cile[$ai]['pole']->getX(), 'y' => $cile[$ai]['pole']->getY()];
-        $volba = $this->coach->volba('pass_block', $nabidka, $doporuceni, true, $state);
+        $volba = $this->coach->volba($hrac->getTeamSide(), 'pass_block', $nabidka, $doporuceni, true, $state);
 
         return $volba === null ? null : $cile[(string) new Position($volba['x'], $volba['y'])]['cesta'];
     }

@@ -477,6 +477,17 @@ final class GameState
         return $clone;
     }
 
+    /**
+     * Přehrání čekající otázky kouči (akce, hody, odpovědi a stav před akcí), nebo null. Review 12. 12. 2026 (M1): po
+     * odpovědi rozhoduje o ukazatelích kol původní akce a stav před ní, ne snímek otázky.
+     */
+    public function cekajiciPrehrani(): ?ReplayContext
+    {
+        return ($this->pendingDivingCatch ?? $this->pendingBombRethrow ?? $this->pendingReferee ?? $this->pendingBlockDie
+            ?? $this->pendingJuggernaut ?? $this->pendingPilingOn ?? $this->pendingWrestle ?? $this->pendingSideStep
+            ?? $this->pendingVolba ?? $this->pendingReroll)?->getReplay();
+    }
+
     public function getPendingVolba(): ?PendingVolbaDTO
     {
         return $this->pendingVolba;
