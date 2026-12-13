@@ -268,11 +268,14 @@ final class LearningAICoach implements AICoachInterface
             new \App\Engine\ScatterCalculator(),
         );
         // ⭐ PHP37: jen kvuli `getAccuracyTarget()` -- kostkou se tady nehazi.
+        $tz = new \App\Engine\TacklezoneCalculator();
+        $kostky = new \App\Engine\RandomDiceRoller();
         $this->passResolver = new \App\Engine\PassResolver(
-            new \App\Engine\RandomDiceRoller(),
-            new \App\Engine\TacklezoneCalculator(),
+            $kostky,
+            $tz,
             new \App\Engine\ScatterCalculator(),
             $this->ballResolver,
+            new \App\Engine\Action\MoveHandler($kostky, $tz, new \App\Engine\Pathfinder($tz), $this->ballResolver, new \App\Engine\InjuryResolver()),
         );
 
         if ($weightsFile !== null && file_exists($weightsFile)) {
@@ -1046,7 +1049,11 @@ final class LearningAICoach implements AICoachInterface
                     //       zvednuti se odecitaly jako dve nezavisle pokuty,
                     //       prestoze turnover nastane, kdyz selze KTERAKOLI
                     //       z nich: 60 % x 60 % = 36 %, tedy 64 % turnover.
-                    $sanceZvednuti = $this->pickupChance($state, $player, $ballPos);
+                    // Review 12. 12. 2026 (L3): pod míčem ve vzduchu (Blitz!) se při dopadu CHYTÁ (ř. 278-279, přehoz Catch),
+                    //   ne zvedá (+1, Sure Hands)
+                    $sanceZvednuti = $state->getKickoffLanding() !== null
+                        ? $this->catchChance($state, $player->withPosition($ballPos))
+                        : $this->pickupChance($state, $player, $ballPos);
                     $sanceCestyKMici = max(0, min(100, Raw::intOr($target, 'successChance', 100))) / 100;
                     $sanceCelkem = $sanceCestyKMici * $sanceZvednuti;
 

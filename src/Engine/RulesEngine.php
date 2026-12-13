@@ -1131,7 +1131,7 @@ final class RulesEngine
         }
 
         // Check LOS
-        $losX = $side === TeamSide::HOME ? 12 : 13;
+        $losX = $side->lajna();
         $losCount = 0;
         foreach ($playersOnPitch as $player) {
             $pos = $player->getPosition();

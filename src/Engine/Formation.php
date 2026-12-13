@@ -58,7 +58,7 @@ final class Formation
     public static function basic(TeamSide $side): array
     {
         $home = $side === TeamSide::HOME;
-        $los = $home ? 12 : 13;
+        $los = $side->lajna();
         $mid = $home ? 8 : 17;
         $back = $home ? 4 : 21;
 

@@ -83,8 +83,8 @@ final class ActionResolver
         $this->blitzHandler = new BlitzHandler($this->moveHandler, $this->blockHandler, $pathfinder);
         $this->foulHandler = new FoulHandler($dice, $injuryResolver, $this->ballResolver, coach: $this->coach);
         $this->handOffHandler = new HandOffHandler($this->ballResolver, $dice);
-        $this->ttmHandler = new ThrowTeamMateHandler($dice, $this->tzCalc, $this->scatterCalc, $injuryResolver, $this->ballResolver, coach: $this->coach);
-        $this->bombThrowHandler = new BombThrowHandler($dice, $this->tzCalc, $this->scatterCalc, $injuryResolver, $this->ballResolver, coach: $this->coach);
+        $this->ttmHandler = new ThrowTeamMateHandler($dice, $this->tzCalc, $this->scatterCalc, $injuryResolver, $this->ballResolver, $this->getPassResolver(), coach: $this->coach);
+        $this->bombThrowHandler = new BombThrowHandler($dice, $this->scatterCalc, $injuryResolver, $this->ballResolver, $this->getPassResolver(), coach: $this->coach);
         // P294 krok 3: jeden kouč-člověk pro všechny otázky uprostřed akce
         $this->hypnoticGazeHandler = new HypnoticGazeHandler($dice, $this->tzCalc);
         $this->ballAndChainHandler = new BallAndChainHandler($dice, $injuryResolver, $this->ballResolver, $this->scatterCalc, $this->blockHandler, $this->coach);
@@ -95,7 +95,7 @@ final class ActionResolver
     public function getPassResolver(): PassResolver
     {
         if ($this->passResolver === null) {
-            $this->passResolver = new PassResolver($this->dice, $this->tzCalc, $this->scatterCalc, $this->ballResolver, $this->coach, $this->moveHandler);
+            $this->passResolver = new PassResolver($this->dice, $this->tzCalc, $this->scatterCalc, $this->ballResolver, $this->moveHandler, $this->coach);
         }
         return $this->passResolver;
     }
@@ -146,6 +146,13 @@ final class ActionResolver
      */
     public function dohratAkci(GameState $pred, ActionType $akce, ActionResult $vysledek): array
     {
+        // Review 12. 12. 2026 (M1): odpověď kouči přehrála původní akci (`ReplayContext`) — kdo byl na tahu a zda šlo
+        //   o dopad výkopu (Blitz! má v `base` místo dopadu, snímek otázky už ne) se čte z ní, ne ze snímku otázky.
+        $prehrani = $pred->cekajiciPrehrani();
+        if ($prehrani?->base !== null) {
+            $akce = $prehrani->action;
+            $pred = $prehrani->base;
+        }
         $state = $vysledek->getNewState();
         $events = $vysledek->getEvents();
         $turnover = $vysledek->isTurnover();
@@ -276,7 +283,9 @@ final class ActionResolver
         if ($action === ActionType::RESOLVE_VOLBA) {
             $pending = $state->getPendingVolba() ?? throw new \InvalidArgumentException('No pending choice question');
             $r = $pending->getReplay();
-            $volba = ($params['use'] ?? false) === true ? $pending->volbaZParametru($params) : null;
+            $volba = ($params['use'] ?? false) === true
+                ? $pending->volbaZParametru($params) ?? throw new \InvalidArgumentException('Choice not offered')
+                : ($pending->smiOdmitnout() ? null : throw new \InvalidArgumentException('This choice cannot be declined'));
 
             return $this->resolveSPrehranim($state->withPendingVolba(null), $r->withAnswers($r->answers->withVolba($volba)));
         }

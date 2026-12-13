@@ -212,16 +212,7 @@ final class PassResolverTest extends TestCase
 
         $player = $state->requirePlayer(1);
 
-        $resolver = new \App\Engine\PassResolver(
-            new FixedDiceRoller([]),
-            new \App\Engine\TacklezoneCalculator(),
-            new \App\Engine\ScatterCalculator(),
-            new \App\Engine\BallResolver(
-                new FixedDiceRoller([]),
-                new \App\Engine\TacklezoneCalculator(),
-                new \App\Engine\ScatterCalculator(),
-            ),
-        );
+        $resolver = PravidlaHry::prihravky(new FixedDiceRoller([]));
 
         // AG3, no TZ, quick pass (+1): 7 - 3 - 1 = 3
         self::assertEquals(3, $resolver->getAccuracyTarget($state, $player, \App\Enum\PassRange::QUICK_PASS));

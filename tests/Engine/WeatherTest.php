@@ -92,7 +92,7 @@ final class WeatherTest extends TestCase
     {
         $dice = new FixedDiceRoller([]);
         $ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc);
-        $passResolver = new PassResolver($dice, $this->tzCalc, $this->scatterCalc, $ballResolver);
+        $passResolver = PravidlaHry::prihravky($dice, $ballResolver);
 
         $state = (new GameStateBuilder())
             ->withWeather(Weather::NICE)
@@ -111,7 +111,7 @@ final class WeatherTest extends TestCase
     {
         $dice = new FixedDiceRoller([]);
         $ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc);
-        $passResolver = new PassResolver($dice, $this->tzCalc, $this->scatterCalc, $ballResolver);
+        $passResolver = PravidlaHry::prihravky($dice, $ballResolver);
 
         $state = (new GameStateBuilder())
             ->withWeather(Weather::VERY_SUNNY)
@@ -134,7 +134,7 @@ final class WeatherTest extends TestCase
     {
         $dice = new FixedDiceRoller([]);
         $ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc);
-        $passResolver = new PassResolver($dice, $this->tzCalc, $this->scatterCalc, $ballResolver);
+        $passResolver = PravidlaHry::prihravky($dice, $ballResolver);
 
         $state = (new GameStateBuilder())
             ->withWeather(Weather::POURING_RAIN)
@@ -153,7 +153,7 @@ final class WeatherTest extends TestCase
     {
         $dice = new FixedDiceRoller([]);
         $ballResolver = new BallResolver($dice, $this->tzCalc, $this->scatterCalc);
-        $passResolver = new PassResolver($dice, $this->tzCalc, $this->scatterCalc, $ballResolver);
+        $passResolver = PravidlaHry::prihravky($dice, $ballResolver);
 
         $state = (new GameStateBuilder())
             ->withWeather(Weather::BLIZZARD)

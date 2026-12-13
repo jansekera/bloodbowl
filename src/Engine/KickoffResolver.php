@@ -390,7 +390,7 @@ final class KickoffResolver
      */
     private function resolveQuickSnap(GameState $state, int $roll, TeamSide $receivingTeam, Position $landing): array
     {
-        $lajna = self::lajna($receivingTeam);
+        $lajna = $receivingTeam->lajna();
         $hraci = array_filter(
             $state->getPlayersOnPitch($receivingTeam),
             static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->requirePosition()->getX() !== $lajna,
@@ -561,7 +561,7 @@ final class KickoffResolver
      */
     public function resolveTouchback(GameState $state, TeamSide $receivingTeam): array
     {
-        $lajnaKopajicich = self::lajna($receivingTeam->opponent());
+        $lajnaKopajicich = $receivingTeam->opponent()->lajna();
         $kandidati = array_filter(
             $state->getPlayersOnPitch($receivingTeam),
             static fn(MatchPlayerDTO $p): bool => $p->getState() === PlayerState::STANDING && $p->hasSkill(SkillName::NoHands) === false,
@@ -594,7 +594,7 @@ final class KickoffResolver
      */
     private function resolveKickOffReturn(GameState $state, Position $ballPos, TeamSide $receivingTeam): array
     {
-        $lajna = self::lajna($receivingTeam);
+        $lajna = $receivingTeam->lajna();
         $kandidati = [];
         foreach ($state->getPlayersOnPitch($receivingTeam) as $p) {
             if ($p->getState() !== PlayerState::STANDING || $p->smiPouzit(SkillName::KickOffReturn) === false
@@ -616,16 +616,13 @@ final class KickoffResolver
         $doporuceni = $this->korKlic($state, $nej['pole'][0], $ballPos, $receivingTeam) < $this->korKlic($state, $nej['hrac']->requirePosition(), $ballPos, $receivingTeam)
             ? ['playerId' => $nej['hrac']->getId(), 'x' => $nej['pole'][0]->getX(), 'y' => $nej['pole'][0]->getY()]
             : null;
-        $volba = $doporuceni;
-        if ($this->coach->decides($receivingTeam) === true) {
-            $nabidka = [];
-            foreach ($kandidati as ['hrac' => $h, 'pole' => $pole]) {
-                foreach ($pole as $q) {
-                    $nabidka[] = ['playerId' => $h->getId(), 'x' => $q->getX(), 'y' => $q->getY()];
-                }
+        $nabidka = [];
+        foreach ($kandidati as ['hrac' => $h, 'pole' => $pole]) {
+            foreach ($pole as $q) {
+                $nabidka[] = ['playerId' => $h->getId(), 'x' => $q->getX(), 'y' => $q->getY()];
             }
-            $volba = $this->coach->volba('kick_off_return', $nabidka, $doporuceni, true, $state);
         }
+        $volba = $this->coach->volba($receivingTeam, 'kick_off_return', $nabidka, $doporuceni, true, $state);
         if ($volba === null) {
             return ['state' => $state, 'events' => []];
         }
@@ -681,12 +678,6 @@ final class KickoffResolver
         return [$q->distanceTo($ballPos), $this->vZone($state, $q, $strana)];
     }
 
-    /** Lajna (line of scrimmage) strany: poslední sloupec její poloviny, ř. 257-259. */
-    private static function lajna(TeamSide $strana): int
-    {
-        return $strana === TeamSide::HOME ? 12 : 13;
-    }
-
     private function vZone(GameState $state, Position $pole, TeamSide $strana): bool
     {
         return $this->tzCalc->countTacklezones($state, $pole, $strana) > 0;
@@ -705,7 +696,7 @@ final class KickoffResolver
             if ($pos->isInWideZone() === true) {
                 continue;
             }
-            if ($pos->getX() === self::lajna($side)) {
+            if ($pos->getX() === $side->lajna()) {
                 continue;
             }
 

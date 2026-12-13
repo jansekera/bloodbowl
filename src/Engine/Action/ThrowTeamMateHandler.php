@@ -27,21 +27,18 @@ use App\Engine\TacklezoneCalculator;
 
 final class ThrowTeamMateHandler implements ActionHandlerInterface
 {
-    private readonly \App\Engine\PassResolver $passResolver;
-
     public function __construct(
         private readonly DiceRollerInterface $dice,
         private readonly TacklezoneCalculator $tzCalc,
         private readonly ScatterCalculator $scatterCalc,
         private readonly InjuryResolver $injuryResolver,
         private readonly BallResolver $ballResolver,
+        // P256: hod se počítá „exactly the same as … passing a ball“ (r. 8605-8607) — modifikátory z přihrávky; sdílený
+        //   `PassResolver` z ActionResolveru (review 12. 12. 2026, L6: dřív si stavěl vlastní)
+        private readonly \App\Engine\PassResolver $passResolver,
         // P294 review nález 5: kouč-člověk (strany + odpovědi z přehrání) z ActionResolveru; výchozí = nikdo (testy)
         private readonly Coach $coach = new Coach(),
-    ) {
-        // P256: hod se počítá „exactly the same as … passing a ball“ (r. 8605-8607) — modifikátory z přihrávky
-        //   (jako BombThrowHandler).
-        $this->passResolver = new \App\Engine\PassResolver($dice, $tzCalc, $scatterCalc, $ballResolver);
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $params {playerId, targetId, targetX, targetY}

@@ -117,7 +117,7 @@ final class SetupHandler implements ActionHandlerInterface
 
         // Check line of scrimmage - need at least 3 (or all available if < 3)
         $losCount = 0;
-        $losX = $side === TeamSide::HOME ? 12 : 13;
+        $losX = $side->lajna();
         foreach ($playersOnPitch as $player) {
             $pos = $player->getPosition();
             if ($pos !== null && $pos->getX() === $losX) {
@@ -215,7 +215,7 @@ final class SetupHandler implements ActionHandlerInterface
     private function getFormationPositions(TeamSide $side, string $formation): array
     {
         $isHome = $side === TeamSide::HOME;
-        $losX = $isHome ? 12 : 13;
+        $losX = $side->lajna();
         $mid = $isHome ? 8 : 17;
         $back = $isHome ? 4 : 21;
         $deep = $isHome ? 2 : 23;

@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * P355 (10. 12. 2026): tah AI po turnoveru ukončil tah a touchdown nekontroloval — míč, který po pádu nosiče
- * odskočil spoluhráči do koncové zóny, se nezapočítal (ř. 997-1004: „at any point“). Teď tah AI dohrává akci
+ * odskočil spoluhráči do koncové zóny, se nezapočítal (ř. 1053-1055: „at the end of any of your players' Actions“). Teď tah AI dohrává akci
  * stejnou cestou jako hra člověka (`ActionResolver::dohratAkci`).
  */
 final class TahAiTouchdownPoTurnoveruTest extends TestCase
