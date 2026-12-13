@@ -642,7 +642,7 @@ final class ActionResolver
             ActionType::STAND_PAT => $this->resolveStandPat($state, $params),
             ActionType::END_TURN => $this->endTurnHandler->resolve($state, $params),
             ActionType::SETUP_PLAYER => $this->setupHandler->resolve($state, $params),
-            ActionType::END_SETUP => $this->setupHandler->resolveEndSetup($state),
+            ActionType::END_SETUP => $this->setupHandler->resolveEndSetup($state, $this->coach->decides($state->getActiveTeam()->opponent())),
             ActionType::AUTO_SETUP => $this->setupHandler->resolveAutoSetup($state, $params),
             ActionType::CHOOSE_BLOCK_DIE => $this->blockHandler->resolveBlockChoice($state, $params),
             ActionType::REROLL_BLOCK => $this->blockHandler->resolveBlockReroll($state, $params),

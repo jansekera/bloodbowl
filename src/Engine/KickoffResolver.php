@@ -438,7 +438,9 @@ final class KickoffResolver
         $vZone = 0;
         foreach ($state->getPlayersOnPitch($kickingTeam) as $player) {
             if ($this->vZone($state, $player->requirePosition(), $kickingTeam) === true) {
-                $state = $state->withPlayer($player->withHasActed(true));
+                // OPRAVENO 13. 12. 2026 (review L7) — dřív jen `hasActed`; pohyb hlídá `hasMoved` (`canMove`), takže
+                //   hráč v zóně směl jít. „may not perform an Action“ (ř. 1336-1338) zakazuje i pohyb.
+                $state = $state->withPlayer($player->withHasActed(true)->withHasMoved(true));
                 $vZone++;
             }
         }

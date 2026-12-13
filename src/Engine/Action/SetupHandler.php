@@ -81,7 +81,7 @@ final class SetupHandler implements ActionHandlerInterface
         return ActionResult::success($newState, []);
     }
 
-    public function resolveEndSetup(GameState $state): ActionResult
+    public function resolveEndSetup(GameState $state, bool $souperSeRozestaviSam): ActionResult
     {
         $side = $state->getActiveTeam();
         $playersOnPitch = $state->getPlayersOnPitch($side);
@@ -132,10 +132,14 @@ final class SetupHandler implements ActionHandlerInterface
             );
         }
 
-        // Auto-setup opponent if they have no players on pitch yet
+        // Soupeř se ještě nerozestavil: kouč-člověk se rozestaví sám (ř. 314: napřed kopající, pak přijímající),
+        //   za AI a v simulacích ho rozestaví šablona. OPRAVENO 13. 12. 2026 (review M4) — dřív šablona vždy, takže
+        //   kouč-člověk, který se rozestavoval druhý (po touchdownu AI, o poločase, druhý kouč), se nerozestavil vůbec.
         $opponent = $side->opponent();
         $opponentOnPitch = $state->getPlayersOnPitch($opponent);
-
+        if ($opponentOnPitch === [] && $souperSeRozestaviSam === true) {
+            return ActionResult::success($state->withActiveTeam($opponent), []);
+        }
         if (count($opponentOnPitch) < 11) {
             $state = $this->autoSetupTeam($state, $opponent);
         }
@@ -159,6 +163,9 @@ final class SetupHandler implements ActionHandlerInterface
 
         // Both teams set up - proceed to kickoff
         $kickingTeam = $state->getKickingTeam() ?? TeamSide::AWAY;
+        if ($state->getUvodniKopajici() === null) {   // první výkop zápasu (ř. 1015-1017, review M4)
+            $state = $state->withUvodniKopajici($kickingTeam);
+        }
         $receivingTeam = $kickingTeam->opponent();
 
         // P353 (10. 12. 2026): výkopem začíná kolo přijímajícího — posune si ukazatel (ř. 406-409) a vynuluje příznaky

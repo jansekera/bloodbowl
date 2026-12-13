@@ -183,7 +183,8 @@ final class MatchService
         $gameState = $gameState->withWeather(Weather::fromRoll($weatherRoll));
 
         if ($vsAi === true) {
-            $gameState = $gameState->withAiTeam(TeamSide::AWAY);
+            // kopající AI se rozestavuje první (ř. 314) — hned, ať je na tahu kouč-člověk (review M4, 13. 12. 2026)
+            $gameState = $this->orchestrator->zacatekZapasu($gameState->withAiTeam(TeamSide::AWAY))['state'];
         }
 
         // Save initial state
