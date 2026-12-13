@@ -114,12 +114,7 @@ final class NewSkillsTest extends TestCase
             ->withBallCarried(1)
             ->build();
 
-        $passResolver = new PassResolver(
-            new FixedDiceRoller([]),
-            new TacklezoneCalculator(),
-            new ScatterCalculator(),
-            new BallResolver(new FixedDiceRoller([]), new TacklezoneCalculator(), new ScatterCalculator()),
-        );
+        $passResolver = PravidlaHry::prihravky(new FixedDiceRoller([]));
 
         $range = \App\Enum\PassRange::QUICK_PASS; // modifier +1
         $target = $passResolver->getAccuracyTarget($state, $state->requirePlayer(1), $range);

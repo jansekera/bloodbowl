@@ -33,7 +33,7 @@ final class PassSkillNotDoubleCountedTest extends TestCase
         $dice = new RandomDiceRoller();
         $tz = new TacklezoneCalculator();
 
-        return new PassResolver($dice, $tz, new ScatterCalculator(), new BallResolver($dice, $tz, new ScatterCalculator()));
+        return PravidlaHry::prihravky($dice);
     }
 
     /** @param list<SkillName> $skills */

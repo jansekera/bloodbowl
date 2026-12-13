@@ -31,7 +31,7 @@ final class DumpOffPravidlaTest extends TestCase
     {
         $dice = new FixedDiceRoller($kostky);
         $tz = new TacklezoneCalculator();
-        $r = new PassResolver($dice, $tz, new ScatterCalculator(), new BallResolver($dice, $tz, new ScatterCalculator()));
+        $r = PravidlaHry::prihravky($dice);
 
         return $r->resolveDumpOff($s, $s->requirePlayer(1), $kam, 11);
     }

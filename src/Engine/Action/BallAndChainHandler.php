@@ -235,12 +235,9 @@ final class BallAndChainHandler implements ActionHandlerInterface
     private function natoceni(GameState $state, MatchPlayerDTO $bnc, Position $odkud): array
     {
         $ai = $this->zvolNatoceni($state, $bnc, $odkud);
-        if ($this->coach->decides($bnc->getTeamSide()) === false) {
-            return $ai;
-        }
         $id = $bnc->getId();
         $nabidka = array_map(static fn(array $s): array => ['playerId' => $id, 'dx' => $s[0], 'dy' => $s[1]], self::SMERY);
-        $volba = $this->coach->volba('bnc_smer', $nabidka, ['playerId' => $id, 'dx' => $ai[0], 'dy' => $ai[1]], false, $state)
+        $volba = $this->coach->volba($bnc->getTeamSide(), 'bnc_smer', $nabidka, ['playerId' => $id, 'dx' => $ai[0], 'dy' => $ai[1]], false, $state)
             ?? throw new \LogicException('Ball & Chain template direction cannot be declined');
 
         return [$volba['dx'], $volba['dy']];

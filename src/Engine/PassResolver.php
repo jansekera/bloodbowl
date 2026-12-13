@@ -25,16 +25,13 @@ final class PassResolver
         private readonly TacklezoneCalculator $tzCalc,
         private readonly ScatterCalculator $scatterCalc,
         private readonly BallResolver $ballResolver,
+        // P363: pohyb Pass Block s úhyby (`MoveHandler::uhyb`). Povinný (review 12. 12. 2026, L6): dřív záložní vlastní
+        //   MoveHandler s holým InjuryResolverem bez háčků lékárníka.
+        MoveHandler $moveHandler,
         // P294 review nález 5: kouč-člověk (strany + odpovědi z přehrání) z ActionResolveru; výchozí = nikdo (testy)
         private readonly Coach $coach = new Coach(),
-        // P363: pohyb Pass Block s úhyby (`MoveHandler::uhyb`); výchozí = vlastní MoveHandler (testy)
-        ?MoveHandler $moveHandler = null,
     ) {
-        $this->passBlock = new PassBlockResolver(
-            $tzCalc,
-            $moveHandler ?? new MoveHandler($dice, $tzCalc, new Pathfinder($tzCalc), $ballResolver, new InjuryResolver(), $coach),
-            $coach,
-        );
+        $this->passBlock = new PassBlockResolver($tzCalc, $moveHandler, $coach);
     }
 
     private readonly PassBlockResolver $passBlock;

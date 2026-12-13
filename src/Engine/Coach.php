@@ -190,24 +190,24 @@ final class Coach
 
     /**
      * Volba z nabídky (PendingVolbaDTO: Kick-Off Return, Pass Block, natočení Ball & Chain), nebo null = nepoužít. Ptá se
-     * jen kouče-člověka (volající kontroluje `decides`). Odpověď mimo nabídku je chyba.
+     * jen kouče-člověka strany `$strana`; za AI vrátí doporučení.
      *
      * @param list<array<string, int>> $options
      * @param array<string, int>|null $suggested volba AI
      * @return array<string, int>|null
      */
-    public function volba(string $druh, array $options, ?array $suggested, bool $smiOdmitnout, GameState $stav): ?array
+    public function volba(TeamSide $strana, string $druh, array $options, ?array $suggested, bool $smiOdmitnout, GameState $stav): ?array
     {
+        if ($this->decides($strana) === false) {
+            return $suggested;   // AI volí sama (review 12. 12. 2026, L5: jako ostatní otázky, dřív kontroloval volající)
+        }
         if ($this->volby === []) {
             throw (new VolbaQuestion($druh, $options, $suggested, $smiOdmitnout))->naStavu($stav);
         }
         $a = array_shift($this->volby);
         $this->pouzite = $this->pouzite->withVolba($a);
-        if (($a === null && $smiOdmitnout === false) || ($a !== null && in_array($a, $options, true) === false)) {
-            throw new \InvalidArgumentException("Choice ({$druh}) not offered");
-        }
 
-        return $a;
+        return $a;   // nabídku kontroluje vstup odpovědi (`RulesEngine` / `ActionResolver`, `PendingVolbaDTO::volbaZParametru`)
     }
 
     /** Skočí hráč pro míč? (ř. 8065 "can attempt") */

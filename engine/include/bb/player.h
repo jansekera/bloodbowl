@@ -115,11 +115,14 @@ struct Player {
     bool hasSkill(SkillName s) const { return skills.has(s); }
     // Smí dovednost POUŽÍT? P365 (12.12.2026): ř. 7832-7834 „A Ball & Chain player may never use the Diving Tackle,
     // Frenzy, Kick-Off Return, Leap, Pass Block or Shadowing skills“ — dřív se nekontrolovalo. PHP `smiPouzit`.
+    // Review 12.12.2026 (M2): zakořeněný (ř. 8578-8579 „move out of his current square or be Placed Prone“) a po Bone
+    // Head / Hypnotic Gaze („may not … voluntarily move“, ř. 7984-7986, 8186-8187) nepoužije pohybové dovednosti.
     bool canUseSkill(SkillName s) const {
         if (!hasSkill(s)) return false;
-        if (!hasSkill(SkillName::BallAndChain)) return true;
-        return s != SkillName::DivingTackle && s != SkillName::Frenzy && s != SkillName::KickOffReturn &&
-               s != SkillName::Leap && s != SkillName::PassBlock && s != SkillName::Shadowing;
+        const bool moveOrProne = s == SkillName::DivingTackle || s == SkillName::KickOffReturn || s == SkillName::Leap ||
+                                 s == SkillName::PassBlock || s == SkillName::Shadowing;
+        if (moveOrProne && (rooted || lostTacklezones)) return false;
+        return !hasSkill(SkillName::BallAndChain) || (!moveOrProne && s != SkillName::Frenzy);
     }
 
     // P68 (30.09.2026), vzor PHP `MatchPlayerDTO::withState`: kazda zmena

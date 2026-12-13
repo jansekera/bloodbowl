@@ -981,3 +981,16 @@ TEST(BallAndChainBannedSkills, NoDivingTackleOnDodgeTarget) {
     gs.getPlayer(12).skills.add(SkillName::BallAndChain);
     EXPECT_EQ(calculateDodgeTarget(gs, gs.getPlayer(1), {4, 5}, {5, 5}), withDt - 2);
 }
+
+// Review 12.12.2026 (M2): zakořeněný (ř. 8578-8579) ani hráč po Bone Head / Hypnotic Gaze bez zón (ř. 7984-7986,
+// 8186-8187) Pass Block nepoužije — z (8,8) by jinak šel do legálního cíle.
+TEST(PassBlock, RootedOrNoTackleZonesDoesNotMove) {
+    for (int variant = 0; variant < 2; ++variant) {
+        auto gs = passBlockSetup({{12, {8, 8}}});
+        if (variant == 0) gs.getPlayer(12).rooted = true;
+        else gs.getPlayer(12).lostTacklezones = true;
+        FixedDiceRoller dice({4, 4, 4, 4});
+        resolvePass(gs, 1, {11, 5}, dice, nullptr);
+        EXPECT_EQ(gs.getPlayer(12).position, (Position{8, 8})) << (variant == 0 ? "zakořeněný" : "bez zón");
+    }
+}

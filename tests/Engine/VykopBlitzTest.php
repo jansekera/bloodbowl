@@ -172,4 +172,24 @@ final class VykopBlitzTest extends TestCase
         self::assertNull($po->getKickoffLanding());
         self::assertTrue($po->getBall()->isOnPitch());
     }
+    /**
+     * Review 12. 12. 2026 (M1): touchdown z dopadu po otázce kouči. Kopající kouč-člověk má hráče s Diving Catch na (0,6)
+     * v koncové zóně přijímajících vedle místa dopadu (0,7); po konci bonusového kola se ho engine zeptá, kouč skočí, hráč chytí
+     * ⇒ touchdown kopajících mimo jejich kolo: kopající +1, přijímajícím kolo nezačne −1 (jako bez otázky).
+     */
+    public function testTouchdownPoDopaduSOtazkouKouci(): void
+    {
+        $s = self::bonusoveKolo([[0, 6, 10]]);   // v koncové zóně vedle místa dopadu; chytá na svém poli (ř. 8068)
+        $s = $s->withPlayer($s->requirePlayer(10)->withSkills([\App\Enum\SkillName::DivingCatch]));
+        $r = new ActionResolver(new FixedDiceRoller(array_fill(0, 60, 6)));
+        $r->setHumanSides([TeamSide::AWAY]);
+        $q = $r->resolve($s, ActionType::END_TURN, []);
+        self::assertNotNull($q->getNewState()->getPendingDivingCatch(), 'fixtura: otázka na Diving Catch');
+
+        $odpoved = $r->resolve($q->getNewState(), ActionType::RESOLVE_DIVING_CATCH, ['use' => true]);
+        $po = $r->dohratAkci($q->getNewState(), ActionType::RESOLVE_DIVING_CATCH, $odpoved);
+
+        self::assertTrue($po['touchdown']);
+        self::assertSame([0, 1], [$po['state']->getHomeTeam()->getTurnNumber(), $po['state']->getAwayTeam()->getTurnNumber()]);
+    }
 }

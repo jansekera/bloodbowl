@@ -28,22 +28,17 @@ use App\Engine\ThrowTarget;
 
 final class BombThrowHandler implements ActionHandlerInterface
 {
-    private readonly PassResolver $passResolver;
-
-
     public function __construct(
         private readonly DiceRollerInterface $dice,
-        TacklezoneCalculator $tzCalc,
         private readonly ScatterCalculator $scatterCalc,
         private readonly InjuryResolver $injuryResolver,
         private readonly BallResolver $ballResolver,
+        // Bomba se hází "using the rules for throwing the ball" (r. Bombardier) — přesnost, modifikátory a fumble bere
+        //   z přihrávky; sdílený `PassResolver` z ActionResolveru (review 12. 12. 2026, L6: dřív si stavěl vlastní)
+        private readonly PassResolver $passResolver,
         // P294 review nález 5: kouč-člověk (strany + odpovědi z přehrání) z ActionResolveru; výchozí = nikdo (testy)
         private readonly Coach $coach = new Coach(),
-    ) {
-        // Bomba se hazi "using the rules for throwing the ball" (r. Bombardier) --
-        //   presnost, modifikatory a fumble bereme z prihravky.
-        $this->passResolver = new PassResolver($dice, $tzCalc, $scatterCalc, $ballResolver, $this->coach);
-    }
+    ) {}
 
 
     /**
