@@ -28,7 +28,7 @@ final class GameStateTest extends TestCase
         self::assertSame(1, $state->getMatchId());
         self::assertSame(1, $state->getHalf());
         self::assertSame(GamePhase::SETUP, $state->getPhase());
-        self::assertSame(TeamSide::HOME, $state->getActiveTeam());
+        self::assertSame(TeamSide::AWAY, $state->getActiveTeam(), 'přijímají domácí ⇒ první se rozestavuje kopající (ř. 314)');
     }
 
     public function testWitherMethods(): void

@@ -41,15 +41,71 @@ final class VykopBlitzTest extends TestCase
      * @param list<int> $dalsi kostky po výkopu
      * @return array{GameState, ActionResolver}
      */
-    private static function blitz(array $dalsi = []): array
+    private static function blitz(array $dalsi = [], bool $kopajiciPrehozPouzil = false): array
     {
         $r = new ActionResolver(new FixedDiceRoller([3, 1, 4, 6, ...$dalsi, ...array_fill(0, 200, 4)]));
         // rozestavení končí přijímající (kopající se rozestavuje první, ř. 303-307): domácí na tahu, END_SETUP rozestaví
         //   i hosty a kope — po Blitz! musí být na tahu kopající
         $s = self::priprava()->withActiveTeam(TeamSide::HOME)->withKickingTeam(TeamSide::AWAY);
         $s = $r->resolve($s, ActionType::AUTO_SETUP, [])->getNewState();
+        if ($kopajiciPrehozPouzil === true) {   // přehoz použitý v jejich posledním kole (např. tahu s touchdownem)
+            $s = $s->withAwayTeam($s->getAwayTeam()->withRerollUsed());
+        }
 
         return [$r->resolve($s, ActionType::END_SETUP, [])->getNewState(), $r];
+    }
+
+    /** První stojící hráč kopajících podle zón soupeře na začátku bonusového kola. */
+    private static function hracKopajicich(GameState $s, bool $vZone): \App\DTO\MatchPlayerDTO
+    {
+        $tz = new \App\Engine\TacklezoneCalculator();
+        foreach ($s->getPlayersOnPitch(TeamSide::AWAY) as $p) {
+            if ($p->getState() === PlayerState::STANDING && ($tz->countTacklezones($s, $p->requirePosition(), TeamSide::AWAY) > 0) === $vZone) {
+                return $p;
+            }
+        }
+        self::fail('fixtura: chybí hráč ' . ($vZone ? 'v zóně' : 'mimo zónu'));
+    }
+
+    /**
+     * Review 12. 12. 2026 (L7): zákaz ř. 1336-1338 „may not perform an Action“ hlídá validace akce — hráč v zóně soupeře
+     * nesmí ani pohyb, ani blok; hráč mimo zónu týž pohyb smí (pozitivní kontrola).
+     */
+    public function testHracVZoneSoupereNesmiAkci(): void
+    {
+        [$s] = self::blitz();
+        $pravidla = PravidlaHry::nove();
+        $vZone = self::hracKopajicich($s, true);
+        $volny = self::hracKopajicich($s, false);
+        $soused = static fn(\App\DTO\MatchPlayerDTO $p): array => ['playerId' => $p->getId(), 'x' => $p->requirePosition()->getX() + 1, 'y' => $p->requirePosition()->getY()];
+        $souper = array_values(array_filter(
+            $s->getPlayersOnPitch(TeamSide::HOME),
+            static fn($h): bool => $h->requirePosition()->distanceTo($vZone->requirePosition()) === 1,
+        ))[0];
+
+        self::assertNotSame([], $pravidla->validate($s, ActionType::MOVE, $soused($vZone)), 'pohyb v zóně');
+        self::assertNotSame([], $pravidla->validate($s, ActionType::BLOCK, ['playerId' => $vZone->getId(), 'targetId' => $souper->getId()]), 'blok v zóně');
+        self::assertSame([], $pravidla->validate($s, ActionType::MOVE, $soused($volny)), 'mimo zónu smí');
+    }
+
+    /**
+     * Review 12. 12. 2026 (L7): ř. 1339 „The kicking team may use team re-rolls during a Blitz“ — i když přehoz použili
+     * ve svém posledním kole. Hráč mimo zónu bez zbylého pohybu jde o pole (GFI): 1 = pád, týmový přehoz 4 ⇒ stojí.
+     */
+    public function testVBonusovemKoleSmiTymovyPrehoz(): void
+    {
+        [$s, $r] = self::blitz([1, 4], kopajiciPrehozPouzil: true);
+        $hrac = self::hracKopajicich($s, false)->withMovementRemaining(0);
+        $s = $s->withPlayer($hrac);
+        $prehozu = $s->getAwayTeam()->getRerolls();
+        self::assertGreaterThan(0, $prehozu, 'fixtura: přehoz k dispozici');
+        $cil = ['playerId' => $hrac->getId(), 'x' => $hrac->requirePosition()->getX() + 1, 'y' => $hrac->requirePosition()->getY()];
+
+        $tah = $r->resolve($s, ActionType::MOVE, $cil);
+
+        self::assertFalse($tah->isTurnover(), 'GFI přehozen');
+        self::assertSame($prehozu - 1, $tah->getNewState()->getAwayTeam()->getRerolls());
+        self::assertEquals(new Position($cil['x'], $cil['y']), $tah->getNewState()->requirePlayer($hrac->getId())->requirePosition());
     }
 
     public function testBonusoveKoloKopajicichMicVeVzduchu(): void
