@@ -218,6 +218,7 @@ final class GameStateBuilder
             ball: $this->ball,
             kickingTeam: TeamSide::AWAY,
             weather: $this->weather,
+            uvodniKopajici: TeamSide::AWAY,   // rozehraný zápas: úvodní výkop kopali hosté (jako `kickingTeam`)
         );
     }
 }

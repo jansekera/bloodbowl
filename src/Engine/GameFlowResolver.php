@@ -159,16 +159,10 @@ final class GameFlowResolver
         $state = $this->hodyNaNavratKo($state, $swEvents);
 
         // Reset for new kickoff - scoring team kicks
-        $state = $this->resetPlayersForSetup($state);
-        $state = $state
-            ->withPhase(GamePhase::SETUP)
-            ->withBall(BallState::offPitch());
-
         // OPRAVENO 10. 12. 2026 (P354) -- komentář tu sliboval „the scoring team kicks off“, ale kopající se neměnil:
         //   po touchdownu kopal pořád tým z hodu mincí a skórující dostal míč znovu. Ř. 1014-1015: „When play is
-        //   restarted after a touchdown, the scoring team is always the one to kick off.“ Ř. 314: „The kicking team
-        //   always sets up first“ ⇒ na tahu je kopající.
-        $state = $state->withKickingTeam($scoringTeam)->withActiveTeam($scoringTeam);
+        //   restarted after a touchdown, the scoring team is always the one to kick off.“
+        $state = $this->resetPlayersForSetup($state)->zacatekRozestaveni($scoringTeam);
 
         return ['state' => $state, 'events' => $swEvents];
     }
@@ -262,18 +256,12 @@ final class GameFlowResolver
         $state = $this->resetPlayersForSetup($state);
 
         // Advance to second half
-        $state = $state
-            ->withPhase(GamePhase::SETUP)
-            ->withHalf(2)
-            ->withBall(BallState::offPitch());
+        $state = $state->withHalf(2);
 
-        // In second half, the kicking team from first half now receives
-        $firstHalfKicker = $state->getKickingTeam();
-        if ($firstHalfKicker !== null) {
-            $state = $state
-                ->withKickingTeam($firstHalfKicker->opponent())
-                ->withActiveTeam($firstHalfKicker); // first half kicker now receives = sets up first
-        }
+        // Ve druhém poločase kope ten, kdo nekopal úvodní výkop zápasu (ř. 1015-1017), a rozestavuje se první (ř. 314).
+        //   OPRAVENO 13. 12. 2026 (review M4) — dřív se rozestavoval napřed přijímající a kopající se odvozoval
+        //   z `kickingTeam`, který od P354 po touchdownu patří poslednímu skórujícímu (C++ `openingKickingTeam`).
+        $state = $state->zacatekRozestaveni(($state->getUvodniKopajici() ?? throw new \LogicException('Poločas bez úvodního výkopu'))->opponent());
 
         // Reset turn counters for both teams — P353: 0 začatých kol (dřív 1 ⇒ kopající jen 7 kol, ř. 1034)
         $homeTeam = $state->getHomeTeam()->withTurnNumber(0);

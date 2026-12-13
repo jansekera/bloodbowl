@@ -71,6 +71,9 @@ final class GameState
         // P363: hráč s Pass Block srážen ve vlastním tahu (proti Dump-Off) — turnover, „your turn ends as soon as the
         //   results of the pass and the block are resolved“ (ř. 8357-8360); vyřídí `ActionResolver::dohratAkci`.
         private bool $turnoverPoAkci = false,
+        // Review M4 (13. 12. 2026): kdo kopal úvodní výkop zápasu — ve druhém poločase kope druhý tým (ř. 1015-1017).
+        //   Zapíše ho první výkop (`SetupHandler::resolveEndSetup`); `kickingTeam` se po touchdownu mění (P354).
+        private ?TeamSide $uvodniKopajici = null,
     ) {}
 
     /**
@@ -83,7 +86,7 @@ final class GameState
         array $players,
         TeamSide $receivingTeam,
     ): self {
-        return new self(
+        return (new self(
             matchId: $matchId,
             half: 1,
             phase: GamePhase::SETUP,
@@ -93,7 +96,17 @@ final class GameState
             players: $players,
             ball: BallState::offPitch(),
             kickingTeam: $receivingTeam->opponent(),
-        );
+        ))->zacatekRozestaveni($receivingTeam->opponent());
+    }
+
+    /**
+     * Začátek rozestavení před výkopem (začátek zápasu, poločas, touchdown) — jediné místo, které určuje, kdo se
+     * rozestavuje první. Ř. 314: „The kicking team always sets up first.“ OPRAVENO 13. 12. 2026 (review M4) — na
+     * začátku zápasu a o poločase se dřív rozestavoval napřed přijímající, po touchdownu kopající.
+     */
+    public function zacatekRozestaveni(TeamSide $kopajici): self
+    {
+        return $this->withPhase(GamePhase::SETUP)->withBall(BallState::offPitch())->withKickingTeam($kopajici)->withActiveTeam($kopajici);
     }
 
     public function getMatchId(): int
@@ -512,6 +525,18 @@ final class GameState
         return $clone;
     }
 
+    public function getUvodniKopajici(): ?TeamSide
+    {
+        return $this->uvodniKopajici;
+    }
+
+    public function withUvodniKopajici(TeamSide $kopajici): self
+    {
+        $clone = clone $this;
+        $clone->uvodniKopajici = $kopajici;
+        return $clone;
+    }
+
     public function getKickoffLanding(): ?Position
     {
         return $this->kickoffLanding;
@@ -745,6 +770,7 @@ final class GameState
             'kickoffLanding' => $this->kickoffLanding?->toArray(),
             'pendingVolba' => $this->pendingVolba?->toArray($sPrehranim),
             'turnoverPoAkci' => $this->turnoverPoAkci,
+            'uvodniKopajici' => $this->uvodniKopajici?->value,
         ];
     }
 
@@ -791,6 +817,7 @@ final class GameState
                 : null,
             pendingVolba: isset($data['pendingVolba']) ? PendingVolbaDTO::fromArray(Raw::map($data, 'pendingVolba')) : null,
             turnoverPoAkci: ($data['turnoverPoAkci'] ?? false) === true,
+            uvodniKopajici: isset($data['uvodniKopajici']) ? TeamSide::from(Raw::string($data, 'uvodniKopajici')) : null,
         );
     }
 }
