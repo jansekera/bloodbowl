@@ -559,6 +559,9 @@ final class KickoffResolver
      * z VŠECH na hřišti, i ležící, omráčený nebo No Hands, který míč nést nesmí (ř. 8318-8320). Teď stojící s rukama;
      * volba (AI i za člověka, jako C++): přednostně Sure Hands, pak nejhlubší od lajny kopajících. Nikdo takový ⇒ míč
      * na zem doprostřed přijímající poloviny, leží-li tam hráč, odrazí se (ř. 857-858).
+     * OPRAVENO 14. 12. 2026 (review 12. 12. M3, uživatel „1 ano“): komu míč dát, volí kouč přijímajících („the receiving
+     * coach … must give the ball to any player“) — kouče-člověka se ptá (`touchback`, volba AI doporučená, „nedat“ nejde);
+     * jediný kandidát ⇒ bez otázky.
      * @return array{state: GameState, events: list<GameEvent>}
      */
     public function resolveTouchback(GameState $state, TeamSide $receivingTeam): array
@@ -571,6 +574,11 @@ final class KickoffResolver
         $klic = static fn(MatchPlayerDTO $p): array => [$p->hasSkill(SkillName::SureHands), abs($p->requirePosition()->getX() - $lajnaKopajicich)];
         usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($b) <=> $klic($a));
         $hrac = $kandidati[0] ?? null;
+        if (count($kandidati) > 1) {
+            $nabidka = array_map(static fn(MatchPlayerDTO $p): array => ['playerId' => $p->getId()], $kandidati);
+            $volba = $this->coach->volba($receivingTeam, 'touchback', $nabidka, $nabidka[0], false, $state);
+            $hrac = $state->requirePlayer(($volba ?? $nabidka[0])['playerId']);
+        }
 
         if ($hrac === null) {
             $stred = new Position($receivingTeam === TeamSide::HOME ? 6 : 19, self::STRED_Y);
