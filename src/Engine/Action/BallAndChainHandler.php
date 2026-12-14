@@ -19,6 +19,9 @@ use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\ValueObject\Position;
 use App\Engine\BallResolver;
+use App\Engine\GfiRoll;
+use App\Engine\Pathfinder;
+use App\Enum\RollType;
 use App\Engine\DiceRollerInterface;
 use App\Engine\InjuryResolver;
 use App\Engine\ScatterCalculator;
@@ -105,8 +108,22 @@ final class BallAndChainHandler implements ActionHandlerInterface
         $srazenPriBloku = false;
         $ma = $player->getStats()->getMovement();
 
-        for ($step = $odKroku; $step < $ma; $step++) {
+        // OPRAVENO 14. 12. 2026 (P366a, uživatel „2 a ano“): po krocích MA smí B&C GFI (ř. 7817-7819 „You may then GFI
+        //   using the same process if you wish“) — dřív jen MA kroků. Kroky `$ma` a dál jsou GFI (`gfiKrok`).
+        for ($step = $odKroku; $step < $ma + Pathfinder::maxGfi($player); $step++) {
             $currentPos = $player->requirePosition();   // vyřazený (dav, sražený) už nejde dál — viz break níž
+
+            if ($obnoveno === null && $step >= $ma) {
+                $gfi = $this->gfiKrok($state, $player, $events);
+                if ($gfi === 'ne') {
+                    break;
+                }
+                if ($gfi === 'padl') {
+                    $events[] = GameEvent::turnover('Ball & Chain failed to Go For It');
+
+                    return ActionResult::turnover($state, $events);
+                }
+            }
 
             if ($obnoveno !== null) {   // po otázce kouči se pohyb už neopakuje (kostka padla)
                 $occupant = $state->requirePlayer($obnoveno['target']);
@@ -243,6 +260,37 @@ final class BallAndChainHandler implements ActionHandlerInterface
         return [$volba['dx'], $volba['dy']];
     }
 
+    /**
+     * GFI B&C (P366a): volba kouče (otázka `bnc_gfi`, smí odmítnout). AI jde, jen když nejlepší natočení míří na
+     * stojícího soupeře (`natoceniSkore` ≥ 0,5) a žádný spoluhráč už nemůže jednat — pád je zranění B&C a turnover,
+     * který by ostatním vzal tah. Hod GFI (Sure Feet, Pro, týmový
+     * přehoz — `GfiRoll`) PŘED krokem šablonou: B&C nejde na pole, které si vybírá kostka, ale „jde dál“, a pád
+     * (ř. 7826-7828 „Knocked Down or Placed Prone roll immediately for injury“) je na poli, kde stojí.
+     *
+     * @param list<GameEvent> $events
+     * @return 'ok'|'ne'|'padl'
+     */
+    private function gfiKrok(GameState &$state, MatchPlayerDTO &$bnc, array &$events): string
+    {
+        $id = $bnc->getId();
+        $nikdoNeceka = array_all(
+            $state->getPlayersOnPitch($bnc->getTeamSide()),
+            static fn(MatchPlayerDTO $p): bool => $p->getId() === $id || $p->hasActed() || $p->getState()->canAct() === false,
+        );
+        $ai = $nikdoNeceka && $this->natoceniSkore($state, $bnc, $bnc->requirePosition())[1] >= 0.5 ? ['playerId' => $id] : null;
+        if ($this->coach->volba($bnc->getTeamSide(), 'bnc_gfi', [['playerId' => $id]], $ai, true, $state) === null) {
+            return 'ne';
+        }
+        if (GfiRoll::hodit($this->dice, $this->coach, $state, $bnc, RollType::GFI, $bnc->requirePosition(), $events) === true) {
+            return 'ok';
+        }
+        $events[] = GameEvent::playerFell($id);
+        [$state, $events] = $this->zranitBnc($state, $bnc, $events, false);
+        $bnc = $state->requirePlayer($id);
+
+        return 'padl';
+    }
+
     /** Natočení šablony: dolů / nahoru po hřišti (x), k jedné / druhé postranní čáře (y). */
     private const array SMERY = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -255,6 +303,16 @@ final class BallAndChainHandler implements ActionHandlerInterface
      * @return array{int, int}
      */
     private function zvolNatoceni(GameState $state, MatchPlayerDTO $bnc, Position $odkud): array
+    {
+        return $this->natoceniSkore($state, $bnc, $odkud)[0];
+    }
+
+    /**
+     * Nejlepší natočení a jeho skóre (stojící soupeři − 2 × naši − dav na třech polích; shoda: blízkost k soupeři).
+     *
+     * @return array{0: array{int, int}, 1: float}
+     */
+    private function natoceniSkore(GameState $state, MatchPlayerDTO $bnc, Position $odkud): array
     {
         $souperi = array_values(array_filter(
             $state->getPlayersOnPitch($bnc->getTeamSide()->opponent()),
@@ -293,7 +351,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
             }
         }
 
-        return $nejlepsi;
+        return [$nejlepsi, $nejlepsiSkore];
     }
 
     /**

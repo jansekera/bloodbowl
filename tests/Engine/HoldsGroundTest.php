@@ -173,8 +173,9 @@ final class HoldsGroundTest extends TestCase
             ->build();
         $s = $s->withPlayer($s->requirePlayer(2)->withRooted(true));
 
-        // D6 3 => rovne na (6,7); 1 kostka: 3 = Pushed
-        $r = (new ActionResolver(new FixedDiceRoller([3, 3])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // D6 3 => rovne na (6,7); 1 kostka: 3 = Pushed. P366a: sám na hřišti, strom stojí ve směru ⇒ AI jde dvakrát GFI
+        //   (hod 2) a znovu na strom — pokaždé drží.
+        $r = (new ActionResolver(new FixedDiceRoller([3, 3, 2, 3, 3, 2, 3, 3])))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $strom = $r->getNewState()->requirePlayer(2)->requirePosition();
         $bnc = $r->getNewState()->requirePlayer(1)->requirePosition();

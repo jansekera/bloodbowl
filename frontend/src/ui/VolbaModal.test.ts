@@ -101,6 +101,17 @@ describe('VolbaModal', () => {
         expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 50 });
     });
 
+    it('Ball & Chain GFI: go or stop', () => {
+        const onChoice = vi.fn();
+        const gfi = { druh: 'bnc_gfi' as const, options: [{ playerId: 51 }], suggested: null, canDecline: true };
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(gfi, nameOf, onChoice);
+        expect(modalEl.buttonCount()).toBe(2);
+        expect(modalEl.innerHTML).toContain('Thrower: Go For It');
+        expect(modalEl.innerHTML).not.toContain('(suggested)');
+        modalEl.click(0);
+        expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 51 });
+    });
+
     it('Diving Tackle: the player by name plus "do not use"', () => {
         const onChoice = vi.fn();
         const dt = { druh: 'diving_tackle' as const, options: [{ playerId: 50 }], suggested: { playerId: 50 }, canDecline: true };

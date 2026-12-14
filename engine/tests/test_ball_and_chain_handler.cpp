@@ -6,6 +6,7 @@
 #include "bb/coach_choice.h"
 #include "bb/game_simulator.h"
 #include "bb/roster.h"
+#include <algorithm>
 #include <vector>
 
 using namespace bb;
@@ -325,7 +326,8 @@ TEST(BallAndChainHandler, GrabIsNotUsedAgainstATeammate) {
 TEST(BallAndChainHandler, LiveGameDoesNotAskAboutGrabAgainstATeammate) {
     auto gs = fanaticBlocksTeammateFixture();
     FixedDiceRoller dice(std::vector<int>(30, 3));
-    CoachChoiceScope scope(TeamSide::HOME, {});
+    // P366a (14.12.): po krocích MA otázka na GFI (USE_BNC_GFI) — odpověď 0 = konec pohybu (vědomě doplněno).
+    CoachChoiceScope scope(TeamSide::HOME, {0});
     // Recenze 30.10. C/4: dřív `catch` přijal JAKOUKOLI jinou otázku a nic dál nekontroloval. Teď kouč
     // nedostane žádnou otázku a B&C musí dojít ke spoluhráči a odtlačit ho jako bez kouče. Přibude-li
     // jiná otázka (třeba natočení), test spadne a odpověď se do scope doplní vědomě.
@@ -419,4 +421,84 @@ TEST(BallAndChainHandler, P284MightyBlowCountsOnABallAndChainBlock) {
     for (const auto& e : ev)
         if (e.type == GameEvent::Type::ARMOR_BREAK && e.playerId == 12) broken = e.success;
     EXPECT_TRUE(broken);
+}
+
+// ============================================================================
+// P366a (14.12.2026, uživatel „2 a ano“): GFI Ball & Chain — ř. 7817-7819 „Repeat this process for each and every
+// square of normal movement the player has. You may then GFI using the same process if you wish“. Dřív jen MA kroků.
+// AI jde, jen když nejlepší natočení míří na stojícího soupeře a žádný spoluhráč už nemůže jednat; kouče se ptá
+// (USE_BNC_GFI). Hod GFI před krokem, pád na poli B&C = zranění a turnover. PHP: BallAndChainGfiTest.
+// B&C (5,7) MA 1, ST 3; soupeř (7,7). Šablona 3 = rovně; kostka bloku 3 = Pushed.
+// ============================================================================
+
+namespace {
+GameState gfiFixture(bool teammateWaiting = false, int8_t opponentX = 7) {
+    auto gs = bncState();
+    makeBnC(gs, 1, {5, 7}, 1, 3);
+    placePlayer(gs, 12, {opponentX, 7}, TeamSide::AWAY);
+    if (teammateWaiting) placePlayer(gs, 3, {1, 1}, TeamSide::HOME);
+    return gs;
+}
+
+int gfiCount(const std::vector<GameEvent>& ev) {
+    return static_cast<int>(std::count_if(ev.begin(), ev.end(),
+                                          [](const GameEvent& e) { return e.type == GameEvent::Type::GFI; }));
+}
+}  // namespace
+
+TEST(BallAndChainGfi, AiGoesForItAtAnOpponentTwice) {
+    auto gs = gfiFixture();
+    FixedDiceRoller dice({3, 2, 3, 3, 2, 3, 3});   // krok; GFI 2, rovně, Pushed; GFI 2, rovně, Pushed
+    std::vector<GameEvent> ev;
+    auto r = resolveBallAndChain(gs, 1, dice, &ev);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gfiCount(ev), 2);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{8, 7}));
+}
+
+TEST(BallAndChainGfi, AiStaysWhenATeammateCanStillAct) {
+    auto gs = gfiFixture(true);
+    FixedDiceRoller dice({3});
+    std::vector<GameEvent> ev;
+    resolveBallAndChain(gs, 1, dice, &ev);
+    EXPECT_EQ(gfiCount(ev), 0);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{6, 7}));
+}
+
+TEST(BallAndChainGfi, AiStaysWithoutATarget) {
+    auto gs = gfiFixture(false, 20);
+    FixedDiceRoller dice({3});
+    std::vector<GameEvent> ev;
+    resolveBallAndChain(gs, 1, dice, &ev);
+    EXPECT_EQ(gfiCount(ev), 0);
+}
+
+TEST(BallAndChainGfi, FailedGfiIsAnInjuryRollAndATurnover) {
+    auto gs = gfiFixture();
+    FixedDiceRoller dice({3, 1, 1, 1, 1, 1});   // krok; GFI 1 (bez přehozů), zranění
+    auto r = resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_TRUE(r.turnover);
+    EXPECT_NE(gs.getPlayer(1).state, PlayerState::STANDING);
+}
+
+TEST(BallAndChainGfi, CoachIsAskedAndMayStop) {
+    {
+        auto gs = gfiFixture(true);   // AI by nešla — kouče se ptá stejně
+        FixedDiceRoller dice({3});
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        try {
+            resolveBallAndChain(gs, 1, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::USE_BNC_GFI);
+            EXPECT_EQ(q.playerId, 1);
+        }
+    }
+    auto gs = gfiFixture();
+    FixedDiceRoller dice({3});
+    CoachChoiceScope scope(TeamSide::HOME, {0});
+    std::vector<GameEvent> ev;
+    resolveBallAndChain(gs, 1, dice, &ev);
+    EXPECT_EQ(gfiCount(ev), 0);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{6, 7}));
 }

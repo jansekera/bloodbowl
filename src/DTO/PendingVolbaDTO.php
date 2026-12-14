@@ -15,7 +15,9 @@ use App\ValueObject\Raw;
  * - `touchback` (review 12. 12. M3, uživatel 14. 12. „1 ano“; ř. 280-282 „the receiving coach … must give the ball to any
  *   player“): {playerId}, „nepoužít“ se nenabízí;
  * - `diving_tackle` (review 12. 12. L8, uživatel 14. 12. „3 přidej dotaz taky“; ř. 8072-8085 „MAY use … after an opposing
- *   player attempts to dodge“): {playerId} skokana — jen v hodu, který skok obrátí.
+ *   player attempts to dodge“): {playerId} skokana — jen v hodu, který skok obrátí;
+ * - `bnc_gfi` (P366a, uživatel 14. 12. „2 a ano“; ř. 7817-7819 „You may then GFI using the same process if you wish“):
+ *   {playerId} Ball & Chain po krocích MA, „ne“ = pohyb končí.
  * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
  */
 final class PendingVolbaDTO

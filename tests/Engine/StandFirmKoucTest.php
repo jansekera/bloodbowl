@@ -413,12 +413,16 @@ final class StandFirmKoucTest extends TestCase
 
     // === Ball & Chain (uživatel 21.10. „1 ano“): blok "following normal blocking rules" (ř. 7829-7831) ===
 
-    /** B&C HOME (5,7), pohyb 1, síla 7 ⇒ šablona rovně na (6,7) (kostka 3), 3 kostky Pushed. */
+    /**
+     * B&C HOME (5,7), pohyb 1, síla 7 ⇒ šablona rovně na (6,7) (kostka 3), 3 kostky Pushed. Spoluhráč na (1,1), který
+     * ještě nejednal ⇒ AI riziko GFI (turnover) nepodstoupí (P366a) a krok je jediný.
+     */
     private function bnc(): GameState
     {
         return (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 7, movement: 1, strength: 7, skills: [SkillName::BallAndChain, SkillName::NoHands], id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 1, 1, id: 9)
             ->withBallOffPitch()
             ->build();
     }
@@ -696,6 +700,7 @@ final class StandFirmKoucTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 7, 6, skills: [SkillName::StandFirm], id: 3)
             ->addPlayer(TeamSide::AWAY, 7, 7, skills: [SkillName::StandFirm], id: 4)
             ->addPlayer(TeamSide::AWAY, 7, 8, skills: [SkillName::StandFirm], id: 5)
+            ->addPlayer(TeamSide::HOME, 1, 1, id: 9)   // nejednal ⇒ AI bez GFI (P366a)
             ->withBallOffPitch()
             ->build();
 
