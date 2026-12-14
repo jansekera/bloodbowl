@@ -54,11 +54,23 @@ final class KickoffResolver
         //       EITHER WIDE ZONE OR ON THE LINE OF SCRIMMAGE." Puvodne stacilo
         //       byt kdekoli na hristi a stat.
         // OPRAVENO 10. 12. 2026 (P339) -- událost nesla hráče 0 místo kopajícího (záznam neříkal, kdo kopal).
+        // OPRAVENO 14. 12. 2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Kick je volba („you MAY choose to
+        //   halve“, ř. 8211-8213) — dřív se půlilo vždy. Kouč kopajících volí po hodu rozptylu, kdy zná obě místa dopadu
+        //   (`kick`: pul 1 = půlit, 0 = celý rozptyl); AI půlí (cíl výkopu s tím počítá). C++ `USE_KICK`.
         $kopac = $this->kopac($state, $kickingTeamSide);
         if ($kopac !== null) {
-            $originalD6 = $d6;
-            $d6 = intdiv($d6, 2);
-            $events[] = GameEvent::kickSkill($kopac->getId(), $originalD6, $d6);
+            $pul = $this->scatterCalc->scatterWithDistance($kickTarget, $d8, intdiv($d6, 2));
+            $cely = $this->scatterCalc->scatterWithDistance($kickTarget, $d8, $d6);
+            $nabidka = [
+                ['playerId' => $kopac->getId(), 'pul' => 1, 'x' => $pul->getX(), 'y' => $pul->getY()],
+                ['playerId' => $kopac->getId(), 'pul' => 0, 'x' => $cely->getX(), 'y' => $cely->getY()],
+            ];
+            $volba = $this->coach->volba($kickingTeamSide, 'kick', $nabidka, $nabidka[0], false, $state);
+            if (($volba ?? $nabidka[0])['pul'] === 1) {
+                $originalD6 = $d6;
+                $d6 = intdiv($d6, 2);
+                $events[] = GameEvent::kickSkill($kopac->getId(), $originalD6, $d6);
+            }
         }
 
         $landingPos = $this->scatterCalc->scatterWithDistance($kickTarget, $d8, $d6);

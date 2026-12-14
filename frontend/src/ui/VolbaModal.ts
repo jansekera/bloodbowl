@@ -16,13 +16,19 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     touchback: 'Touchback — give the ball to one of your players',
     diving_tackle: 'Diving Tackle — the dodge fails with −2; your player goes prone in the square the dodger left',
     bnc_gfi: 'Ball & Chain — Go For It? (2+; on a fail he falls: injury roll and turnover)',
+    shadowing: 'Shadowing succeeded — move into the square the opponent left?',
+    shadowing_kdo: 'Shadowing — which player tries to follow (only one may)?',
+    dodge_blok: 'Defender Stumbles — use Dodge (only pushed, not knocked down)?',
+    break_tackle: 'Break Tackle — use Strength instead of Agility for this dodge (once per turn)?',
+    kick: 'Kick — halve the kick-off scatter?',
 };
 
 /** Popisek možnosti: směr šablony, jen hráč (touchback), nebo hráč a pole. */
 function popisek(druh: PendingVolba['druh'], o: Record<string, number>, nameOf: (id: number) => string): string {
     if (druh === 'bnc_smer') return SMERY[`${o.dx},${o.dy}`] ?? `(${o.dx}, ${o.dy})`;
     if (druh === 'bnc_gfi') return `${nameOf(o.playerId)}: Go For It`;
-    if (druh === 'touchback' || druh === 'diving_tackle') return nameOf(o.playerId);
+    if (druh === 'kick') return `${o.pul === 1 ? 'Halve the scatter' : 'Full scatter'}: ball lands on (${o.x}, ${o.y})`;
+    if (druh === 'touchback' || druh === 'diving_tackle' || druh === 'shadowing' || druh === 'shadowing_kdo' || druh === 'dodge_blok' || druh === 'break_tackle') return nameOf(o.playerId);
     return `${nameOf(o.playerId)} to (${o.x}, ${o.y})`;
 }
 

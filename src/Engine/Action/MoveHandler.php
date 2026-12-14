@@ -287,14 +287,18 @@ final class MoveHandler implements ActionHandlerInterface
 
         // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break Tackle je 1x za kolo, takze cil uhybu se
         //   pocita ze SOUCASNEHO stavu hrace, ne predpocitany z cesty.
-        $breakTackleTed = $this->tzCalc->breakTackleAvailable($hrac);
+        // OPRAVENO 14. 12. 2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Break Tackle je volba (ř. 7987-7991
+        //   „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy. Kouč-člověk
+        //   otázkou před hodem (`break_tackle`; šetřit na těžší úhyb), AI použije (doporučení). C++ `USE_BREAK_TACKLE`.
+        $breakTackleTed = $this->tzCalc->breakTackleAvailable($hrac)
+            && $this->coach->volba($hrac->getTeamSide(), 'break_tackle', [['playerId' => $hracId]], ['playerId' => $hracId], true, $state) !== null;
         // OPRAVENO 14. 12. 2026 (review 12. 12. L8, uživatel „3 přidej dotaz taky“) — Diving Tackle bral −2 vždy a skokan
         //   si lehl jen po úspěchu, na svém poli. Ř. 8072-8085: „MAY use this skill AFTER an opposing player attempts to
         //   dodge“, „Placed Prone in the square VACATED by the dodging player“ (oba výsledky), „may be used on a re-rolled
         //   dodge if not declared for use on the first Dodge roll“ ⇒ hod napřed proti cíli bez skoku, pak volba
         //   (`skok`); vyhlášený skok platí i pro přehoz.
-        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false);
-        $seSkokem = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from);
+        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false, $breakTackleTed);
+        $seSkokem = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, true, $breakTackleTed);
         if ($breakTackleTed === true) {
             $hrac = $hrac->withBreakTackleUsedThisTurn(true);
             $state = $state->withPlayer($hrac);
@@ -453,21 +457,39 @@ final class MoveHandler implements ActionHandlerInterface
      */
     private function stin(GameState $state, MatchPlayerDTO $hrac, Position $from, array &$events): GameState
     {
-        foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if ($marker->smiPouzit(SkillName::Shadowing) === false) {
-                continue;
-            }
-            $shadowRoll = $this->dice->rollD6() + $this->dice->rollD6();
-            $followed = ($shadowRoll + $hrac->getStats()->getMovement() - $marker->getStats()->getMovement()) <= 7;
-            $events[] = GameEvent::shadowing($marker->getId(), $hrac->getId(), $shadowRoll, $followed);
-            // OPRAVENO 14. 12. 2026 (s Diving Tackle): v opuštěném poli může ležet skokan ⇒ stín na něj nevstoupí (C++ týž
-            //   test); úhybající sám tu ve stavu ještě stojí (přesune ho volající)
-            $vPoli = $state->getPlayerAtPosition($from);
-            if ($followed === true && ($vPoli === null || $vPoli->getId() === $hrac->getId())) {
-                $state = $state->withPlayer($marker->withPosition($from));
-            }
-            break; // jen jeden pokus
+        // OPRAVENO 14. 12. 2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Shadowing je volba (ř. 8455-8469
+        //   „MAY use this skill“, „MAY move into the square vacated“, „only one of the opposing players may attempt“) —
+        //   dřív zkoušel první nalezený a vždy vstoupil. Kouč stínujících volí, kdo zkusí (jen když jich je víc; AI
+        //   nejvyšší MA = nejlepší šance), a po úspěšném hodu, zda vstoupí (AI ano). C++ `checkShadowing` totéž.
+        $kandidati = array_values(array_filter(
+            $this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()),
+            static fn(MatchPlayerDTO $p): bool => $p->smiPouzit(SkillName::Shadowing),
+        ));
+        if ($kandidati === []) {
+            return $state;
         }
+        usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $b->getStats()->getMovement() <=> $a->getStats()->getMovement());
+        $strana = $hrac->getTeamSide()->opponent();
+        $marker = $kandidati[0];
+        if (count($kandidati) > 1) {
+            $nabidka = array_map(static fn(MatchPlayerDTO $p): array => ['playerId' => $p->getId()], $kandidati);
+            $volba = $this->coach->volba($strana, 'shadowing_kdo', $nabidka, $nabidka[0], true, $state);
+            if ($volba === null) {
+                return $state;
+            }
+            $marker = $state->requirePlayer($volba['playerId']);
+        }
+        $shadowRoll = $this->dice->rollD6() + $this->dice->rollD6();
+        $followed = ($shadowRoll + $hrac->getStats()->getMovement() - $marker->getStats()->getMovement()) <= 7;
+        $events[] = GameEvent::shadowing($marker->getId(), $hrac->getId(), $shadowRoll, $followed);
+        // OPRAVENO 14. 12. 2026 (s Diving Tackle): v opuštěném poli může ležet skokan ⇒ stín na něj nevstoupí (C++ týž
+        //   test); úhybající sám tu ve stavu ještě stojí (přesune ho volající)
+        $vPoli = $state->getPlayerAtPosition($from);
+        if ($followed === true && ($vPoli === null || $vPoli->getId() === $hrac->getId())
+            && $this->coach->volba($strana, 'shadowing', [['playerId' => $marker->getId()]], ['playerId' => $marker->getId()], true, $state) !== null) {
+            $state = $state->withPlayer($marker->withPosition($from));
+        }
+
         return $state;
     }
 

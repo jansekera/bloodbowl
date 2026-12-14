@@ -1564,7 +1564,18 @@ final class BlockHandler implements ActionHandlerInterface
 
             case BlockDiceFace::DEFENDER_STUMBLES:
                 $defenderPushed = true;
-                if ($defender->hasSkill(SkillName::Dodge) === false || $attacker->hasSkill(SkillName::Tackle)) {
+                // OPRAVENO 14. 12. 2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“, parita s C++ `USE_DODGE`):
+                //   Dodge proti Defender Stumbles je volba obránce (ř. 8090-8092 „the Dodge skill, IF USED, affects the
+                //   results rolled on the Block dice“) — dřív vždy. Kouč-člověk otázkou (`dodge_blok`), AI použije.
+                $smiDodge = $defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false;
+                if ($smiDodge === false || $this->coach->volba(
+                    $defender->getTeamSide(),
+                    'dodge_blok',
+                    [['playerId' => $defender->getId()]],
+                    ['playerId' => $defender->getId()],
+                    true,
+                    $state,
+                ) === null) {
                     $defenderDown = true;
                 }
                 break;

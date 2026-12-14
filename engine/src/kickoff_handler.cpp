@@ -485,13 +485,21 @@ void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEven
     // Scatter: D6 for distance, D8 for direction
     const int distRoll = dice.rollD6();
     int dist = distRoll;
+    const int dirRoll = dice.rollD8();
+    const Position scatter = scatterDirection(dirRoll);
     // Kick skill, BB2016 l. 8211-8213: "you may choose to halve the number of
     // squares that the ball scatters on kick-off, ROUNDING ANY FRACTIONS DOWN
     // (i.e., 1 = 0, 2-3 = 1, 4-5 = 2, 6 = 3)". Do 24.08.2026 se zaokrouhlovalo
     // NAHORU, takze u tri hodu ze sesti (1, 3, 5) mic uletel o pole dal, nez ma.
-    if (hasKickPlayer(state, state.kickingTeam)) dist = dist / 2;
-    const int dirRoll = dice.rollD8();
-    const Position scatter = scatterDirection(dirRoll);
+    // OPRAVENO 14.12.2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): „may choose“ — dřív vždy. Kouč
+    // kopajících volí po hodu rozptylu (USE_KICK, zná obě místa dopadu); AI půlí. PHP `KickoffResolver` totéž.
+    if (hasKickPlayer(state, state.kickingTeam)) {
+        const auto at = [&](int d) { return kickX * 100 + scatter.x * d * 100 + kickY + scatter.y * d; };
+        const bool halve = !coachDecides(state.kickingTeam) ||
+                           askCoach(CoachQuestion::USE_KICK, -1, at(distRoll), distRoll, at(distRoll / 2), 3) ==
+                               CoachAnswer::TEAM;
+        if (halve) dist = distRoll / 2;
+    }
     // P123 (OPRAVENO 02.10.): žádný `clamp` — míč mimo hřiště je touchback (landBall), ne okraj.
     Position landing{static_cast<int8_t>(kickX + scatter.x * dist), static_cast<int8_t>(kickY + scatter.y * dist)};
     // Míč letí: na zem přijde až při dopadu (ř. 1242-1248).

@@ -549,7 +549,7 @@ PYBIND11_MODULE(bb_engine, m) {
                                           "APOTHECARY_PICK", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER",
                                           "USE_GRAB", "USE_DIVING_CATCH", "BOMB_REROLL", "BOMB_RETHROW_TARGET",
                                           "REFEREE_CALL", "USE_JUGGERNAUT", "USE_PILING_ON", "USE_DIVING_TACKLE",
-                                          "USE_BNC_GFI"};
+                                          "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK"};
             const size_t k = static_cast<size_t>(q.question);
             d["question"] = k < sizeof(names) / sizeof(names[0]) ? names[k] : "?";
             d["player"] = q.playerId;

@@ -101,6 +101,28 @@ describe('VolbaModal', () => {
         expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 50 });
     });
 
+    it('Shadowing: the player by name plus "do not use"', () => {
+        const onChoice = vi.fn();
+        const st = { druh: 'shadowing' as const, options: [{ playerId: 50 }], suggested: { playerId: 50 }, canDecline: true };
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(st, nameOf, onChoice);
+        expect(modalEl.buttonCount()).toBe(2);
+        expect(modalEl.innerHTML).toContain('Shadowing');
+        expect(modalEl.innerHTML).toContain('Gutter Runner (suggested)');
+        modalEl.click(1);
+        expect(onChoice).toHaveBeenCalledWith({ use: false });
+    });
+
+    it('Kick: halve or full scatter, with both landing squares', () => {
+        const onChoice = vi.fn();
+        const k = { druh: 'kick' as const, options: [{ playerId: 7, pul: 1, x: 9, y: 7 }, { playerId: 7, pul: 0, x: 12, y: 7 }], suggested: { playerId: 7, pul: 1, x: 9, y: 7 }, canDecline: false };
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(k, nameOf, onChoice);
+        expect(modalEl.buttonCount()).toBe(2);
+        expect(modalEl.innerHTML).toContain('Halve the scatter: ball lands on (9, 7) (suggested)');
+        expect(modalEl.innerHTML).toContain('Full scatter: ball lands on (12, 7)');
+        modalEl.click(1);
+        expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 7, pul: 0, x: 12, y: 7 });
+    });
+
     it('Ball & Chain GFI: go or stop', () => {
         const onChoice = vi.fn();
         const gfi = { druh: 'bnc_gfi' as const, options: [{ playerId: 51 }], suggested: null, canDecline: true };
