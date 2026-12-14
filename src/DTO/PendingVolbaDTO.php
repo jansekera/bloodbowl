@@ -13,7 +13,9 @@ use App\ValueObject\Raw;
  * - `bnc_smer` (uživatel 12. 12. „1 ano“; ř. 7810-7812 „place the throw-in template … facing up or down the pitch or
  *   towards either sideline“): {playerId, dx, dy}, „nepoužít“ se nenabízí (natočit se musí);
  * - `touchback` (review 12. 12. M3, uživatel 14. 12. „1 ano“; ř. 280-282 „the receiving coach … must give the ball to any
- *   player“): {playerId}, „nepoužít“ se nenabízí.
+ *   player“): {playerId}, „nepoužít“ se nenabízí;
+ * - `diving_tackle` (review 12. 12. L8, uživatel 14. 12. „3 přidej dotaz taky“; ř. 8072-8085 „MAY use … after an opposing
+ *   player attempts to dodge“): {playerId} skokana — jen v hodu, který skok obrátí.
  * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
  */
 final class PendingVolbaDTO
