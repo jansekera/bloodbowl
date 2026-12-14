@@ -91,7 +91,11 @@ enum class CoachQuestion : int {
     USE_BREAK_TACKLE = 26,
     // 14.12.2026: Kick (ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“) — po hodu
     // rozptylu. roll = D6, target = dopad s půlením x*100+y, otherId = dopad bez půlení x*100+y. 1 = půlit, 0 = celý.
-    USE_KICK = 27
+    USE_KICK = 27,
+    // 14.12.2026 (P375): Dump-Off (ř. 8093-8095 „allows the player to make a Quick Pass“) — komu nosič před blokem hodí.
+    // playerId = nosič, otherId = útočník, roll = počet kandidátů (dumpOffCandidates), target = doporučení AI (0 = nic,
+    // i = i-tý). Odpověď 0 = nehodit, i = i-tý kandidát.
+    DUMP_OFF_TARGET = 28
 };
 
 namespace CoachAnswer {

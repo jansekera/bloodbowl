@@ -222,14 +222,14 @@ final class DivingCatchTest extends TestCase
         // s Diving Catch na (8,7); ten chytá 6. Pak blok 3 = odstrčení.
         // Stará mechanika: z (8,6) odskok D8 6 = JZ na (7,7), míč zůstane ležet.
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3)
             ->addPlayer(TeamSide::AWAY, 8, 7, agility: 3, skills: [SkillName::DivingCatch], id: 4)
             ->withBallCarried(2)
             ->build();
 
-        $result = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 6, 3])))
+        $result = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 6, 3, 3])))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         self::assertContains('diving_catch', $this->eventTypes($result));
@@ -249,13 +249,15 @@ final class DivingCatchTest extends TestCase
     private function accurateDumpOffTo8x5(array $catcherSkills, int $catchRoll): ActionResult
     {
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            // P375: ST 7 = 3 kostky — blok riskantnější než Dump-Off ⇒ AI hází (při 2 kostkách by bez Diving Catch
+            //   vyšlo riziko přihrávky 0,75 = riziko bloku 0,75 a AI by nehodila)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 7, id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 2, skills: $catcherSkills, id: 3)
             ->withBallCarried(2)
             ->build();
 
-        return (new ActionResolver(new FixedDiceRoller([4, $catchRoll, 3, 3])))
+        return (new ActionResolver(new FixedDiceRoller([4, $catchRoll, 3, 3, 3, 3])))
             ->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
     }
 
