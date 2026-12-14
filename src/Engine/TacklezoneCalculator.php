@@ -104,13 +104,29 @@ final class TacklezoneCalculator
     }
 
     /**
+     * Soupeři, kteří smí Diving Tackle na úhyb ze `$source` (ř. 8072-8074 „after an opposing player attempts to dodge out
+     * of any of his tackle zones“): mají zónu na opouštěném poli a skill smí použít (Ball & Chain ne, P365).
+     *
+     * @return list<MatchPlayerDTO>
+     */
+    public function skokani(GameState $state, MatchPlayerDTO $uhybajici, Position $source): array
+    {
+        return array_values(array_filter(
+            $this->getMarkingPlayers($state, $source, $uhybajici->getTeamSide()),
+            static fn(MatchPlayerDTO $p): bool => $p->smiPouzit(SkillName::DivingTackle),
+        ));
+    }
+
+    /**
      * Calculate dodge target number (2+ to 6+).
      * Formula: 7 - agility + modifiers (tackle zones at destination - 1)
      * Minimum 2+, maximum 6+.
      *
      * @param Position|null $source Source position (for Prehensile Tail calculation)
+     * @param bool $sDivingTackle false = cíl bez Diving Tackle (hod se s ním porovná napřed, `MoveHandler::uhyb`); true
+     *   = s ním — ocenění AI: optimálně použitý skok (jen když obrátí úspěch) dává tutéž šanci jako −2 vždy
      */
-    public function calculateDodgeTarget(GameState $state, MatchPlayerDTO $player, Position $destination, ?Position $source = null): int
+    public function calculateDodgeTarget(GameState $state, MatchPlayerDTO $player, Position $destination, ?Position $source = null, bool $sDivingTackle = true): int
     {
         // ⛔ OPRAVA 21.09.2026: `rules_bb2016.txt` r. 7988-7991 -- "The player
         //   **may** use his Strength instead of his Agility when making a Dodge
@@ -147,12 +163,9 @@ final class TacklezoneCalculator
                 }
             }
 
-            // Diving Tackle: +2 from one adjacent enemy at source with the skill
-            foreach ($markers as $enemy) {
-                if ($enemy->smiPouzit(SkillName::DivingTackle) === true) {
-                    $mod -= 2;
-                    break; // only one DT per dodge
-                }
+            // Diving Tackle −2, jen jeden skokan (ř. 8076-8081)
+            if ($sDivingTackle === true && $this->skokani($state, $player, $source) !== []) {
+                $mod -= 2;
             }
         }
 

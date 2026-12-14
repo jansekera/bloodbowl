@@ -57,8 +57,22 @@ int agilityRollTarget(int agility, int modifier);
 int gfiTarget(Weather weather);
 
 // Agility roll targets (clamped to 2-6)
+// `withDivingTackle` = −2 za skokana (ř. 8076-8078): ocenění AI ano (skok použitý, jen když obrátí úspěch, dává tutéž
+// šanci jako −2 vždy); hod úhybu se porovná napřed s cílem bez skoku (`DivingTackleDecl`).
 int calculateDodgeTarget(const GameState& state, const Player& player,
-                         Position dest, Position source);
+                         Position dest, Position source, bool withDivingTackle = true);
+
+// Diving Tackle po hodu úhybu (OPRAVENO 14. 12. 2026, review 12. 12. L8; ř. 8072-8085: „MAY use this skill AFTER an
+// opposing player attempts to dodge“, „may be used on a re-rolled dodge if not declared for use on the first Dodge
+// roll“; dřív −2 vždy a skokan si nelehl). `tacklers` = soupeři, kteří smí skočit (zóna na opouštěném poli);
+// `attemptRoll` po každém hodu úhybu: projde-li bez skoku a se skokem (`withDt`) ne, skočí první kandidát (AI) nebo
+// koho kouč potvrdí (USE_DIVING_TACKLE) ⇒ `tacklerId`, cíl dál `withDt` (i přehoz). Lehnutí řeší volající.
+struct DivingTackleDecl {
+    int withDt;
+    std::vector<int> tacklers;
+    int tacklerId = -1;
+};
+std::vector<int> divingTacklers(const GameState& state, const Player& dodger, Position source);
 // Rusi nektery ze souperu, kteri drzi tacklezonu nad polem `from`, dovednosti
 // Tackle reroll z dovednosti Dodge?
 // Tackle, BB2016 r. 8566-8571: "Opposing players who are standing in any of this
@@ -246,13 +260,14 @@ bool coachAskReroll(GameState& state, Player& player, DiceRollerBase& dice,
 bool attemptRoll(GameState& state, int playerId, DiceRollerBase& dice,
                  int target, SkillName skillReroll,
                  bool skillNegatedByOpponent, bool canUseTeamReroll,
-                 std::vector<GameEvent>* events, int* rolled = nullptr);
+                 std::vector<GameEvent>* events, int* rolled = nullptr, DivingTackleDecl* dt = nullptr);
 
 // P208 (10), 14.10.2026: attemptRoll + událost hodu na jednom místě (`roll` = cíl, `success`,
 // `die1` = kostka, která platí -- P145). Dřív stejné tři řádky na sedmi místech a každé si
 // muselo pamatovat předat `rolled`, jinak výpis tiskl hod bez kostky.
 bool attemptRollLogged(GameState& state, int playerId, DiceRollerBase& dice, int target,
                        SkillName skillReroll, bool skillNegatedByOpponent, bool canUseTeamReroll,
-                       std::vector<GameEvent>* events, GameEvent::Type type, Position from, Position to);
+                       std::vector<GameEvent>* events, GameEvent::Type type, Position from, Position to,
+                       DivingTackleDecl* dt = nullptr);
 
 } // namespace bb

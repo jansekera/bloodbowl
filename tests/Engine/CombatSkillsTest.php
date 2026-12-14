@@ -606,59 +606,19 @@ final class CombatSkillsTest extends TestCase
         self::assertTrue($result->isTurnover());
     }
 
-    public function testDivingTacklePlayerGoesProne(): void
-    {
-        // DT player goes prone after SUCCESSFUL dodge
-        // AG4 dodger: base 3+, +2 DT = 5+. Roll 5 = OK
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, agility: 4, id: 1)
-            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::DivingTackle], id: 2)
-            ->withBallOffPitch()
-            ->build();
-
-        $dice = new FixedDiceRoller([5]); // dodge=5 success
-        $resolver = new ActionResolver($dice);
-        $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
-
-        self::assertFalse($result->isTurnover());
-        self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
-        // DT player is now prone
-        self::assertSame(PlayerState::PRONE, $result->getNewState()->requirePlayer(2)->getState());
-
-        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        self::assertContains('diving_tackle', $types);
-    }
-
-    public function testDivingTackleWithBallBounce(): void
-    {
-        // DT player has ball → goes prone → ball bounces
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, agility: 4, id: 1)
-            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::DivingTackle], id: 2)
-            ->withBallCarried(2)
-            ->build();
-
-        $dice = new FixedDiceRoller([6, 3]); // dodge=6 success, bounce D8
-        $resolver = new ActionResolver($dice);
-        $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
-
-        self::assertFalse($result->isTurnover());
-        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        self::assertContains('diving_tackle', $types);
-        self::assertContains('ball_bounce', $types);
-    }
+    // testDivingTacklePlayerGoesProne a testDivingTackleWithBallBounce ODSTRANĚNY 14. 12. 2026 (review L8): kódovaly
+    //   vadu — skokan si lehl po KAŽDÉM úspěšném úhybu (i když −2 nic neměnilo), na svém poli. Pravidla ř. 8072-8085 a
+    //   náhrada: `DivingTacklePravidlaTest` (volba po hodu, lehnutí do opuštěného pole, míč skokana).
 
     public function testDivingTacklePlusDodgeSkill(): void
     {
-        // DT+2, Dodge-1 = net +1. AG3: base 4++1=5+. Dodge reroll available.
-        // Roll 4 = fail, Dodge reroll: 5 = success
+        // AG3: cíl 3+, se skokem 5+. Hod 4 ⇒ AI skočí (obrátí úspěch), přehoz Dodge 5 projde i se skokem.
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, skills: [SkillName::Dodge], id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::DivingTackle], id: 2)
             ->withBallOffPitch()
             ->build();
 
-        // Target: 7-3+0-1(dodge)+2(DT)=5+. Roll 4 fail, Dodge reroll: 5 success
         $dice = new FixedDiceRoller([4, 5]); // dodge=4 fail, reroll=5 success
         $resolver = new ActionResolver($dice);
         $result = $resolver->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);

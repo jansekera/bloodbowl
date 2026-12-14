@@ -202,10 +202,10 @@ export interface PendingSideStep {
 
 /**
  * Volba kouče z nabídky (12. 12. 2026, server `PendingVolbaDTO`): `kick_off_return` a `pass_block` = {playerId, x, y},
- * `bnc_smer` = {playerId, dx, dy}, `touchback` = {playerId} (14. 12.). `suggested` = volba AI (null = AI by nepoužila); `canDecline` = smí „nepoužít“.
+ * `bnc_smer` = {playerId, dx, dy}, `touchback` a `diving_tackle` = {playerId} (14. 12.). `suggested` = volba AI (null = AI by nepoužila); `canDecline` = smí „nepoužít“.
  */
 export interface PendingVolba {
-    druh: 'kick_off_return' | 'pass_block' | 'bnc_smer' | 'touchback';
+    druh: 'kick_off_return' | 'pass_block' | 'bnc_smer' | 'touchback' | 'diving_tackle';
     options: Record<string, number>[];
     suggested: Record<string, number> | null;
     canDecline: boolean;

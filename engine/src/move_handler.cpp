@@ -106,6 +106,40 @@ void checkShadowing(GameState& state, int playerId, Position from,
     }
 }
 
+// Diving Tackle (ř. 8074-8075, 8083-8085): skokan „is Placed Prone in the square vacated by the dodging player“ —
+// po vyhodnocení úhybu (úspěch i pád), před zbrojí úhybajícího, sám bez zbroje. Úhybající už je na cílovém poli;
+// nesl-li skokan míč, odrazí se.
+void divingTacklerGoesProne(GameState& state, int dodgerId, int tacklerId, Position from, Position to,
+                            DiceRollerBase& dice, std::vector<GameEvent>* events) {
+    Player& dodger = state.getPlayer(dodgerId);
+    dodger.position = to;
+    if (state.ball.isHeld && state.ball.carrierId == dodgerId) state.ball.position = to;
+    Player& tackler = state.getPlayer(tacklerId);
+    tackler.position = from;
+    tackler.setState(PlayerState::PRONE);
+    emitEvent(events, {GameEvent::Type::SKILL_USED, tacklerId, dodgerId, from, from,
+                      static_cast<int>(SkillName::DivingTackle), true});
+    handleBallOnPlayerDown(state, tacklerId, dice, events);
+}
+
+// Hod úhybu s Diving Tackle (`DivingTackleDecl`): cíl bez skoku, skok po hodu; lehnutí skokana.
+bool dodgeRoll(GameState& state, int playerId, Position from, Position to, DiceRollerBase& dice,
+               std::vector<GameEvent>* events) {
+    Player& player = state.getPlayer(playerId);
+    const int target = calculateDodgeTarget(state, player, to, from, /*withDivingTackle=*/false);
+    DivingTackleDecl dt{calculateDodgeTarget(state, player, to, from), divingTacklers(state, player, from)};
+    // P77: Break Tackle "may only be used once per turn" -- tenhle uhyb ho spotrebuje, pokud v nem Sila opravdu
+    // nahradila Obratnost.
+    spendBreakTackleOnDodge(player);
+    // Tackle rusi Dodge reroll -- JEDNA definice v `helpers.cpp`, sdilena s ocenovaci vrstvou (M6/B3(a), 09.09.2026).
+    const bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
+    // týmový přehoz jen tým na tahu (ř. 929-933) — hlídá `teamRerollAllowed` v attemptRoll
+    const bool ok = attemptRollLogged(state, playerId, dice, target, SkillName::Dodge, tackleNegates, true, events,
+                                      GameEvent::Type::DODGE, from, to, dt.tacklers.empty() ? nullptr : &dt);
+    if (dt.tacklerId >= 0) divingTacklerGoesProne(state, playerId, dt.tacklerId, from, to, dice, events);
+    return ok;
+}
+
 } // anonymous namespace
 
 FreeStepResult resolveFreeStep(GameState& state, int playerId, Position to, DiceRollerBase& dice,
@@ -115,12 +149,7 @@ FreeStepResult resolveFreeStep(GameState& state, int playerId, Position to, Dice
     const bool needsDodge = countTacklezones(state, from, player.teamSide) > 0;
     if (needsDodge) {
         if (checkTentacles(state, playerId, from, dice, events)) return FREE_STEP_HELD;
-        const int target = calculateDodgeTarget(state, player, to, from);
-        spendBreakTackleOnDodge(player);
-        const bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
-        // týmový přehoz jen tým na tahu (ř. 929-933) — hlídá `teamRerollAllowed` v attemptRoll
-        if (!attemptRollLogged(state, playerId, dice, target, SkillName::Dodge, tackleNegates,
-                               true, events, GameEvent::Type::DODGE, from, to)) {
+        if (!dodgeRoll(state, playerId, from, to, dice, events)) {
             player.position = to;
             player.setState(PlayerState::PRONE);
             InjuryContext ctx;
@@ -180,20 +209,7 @@ ActionResult resolveMoveStep(GameState& state, int playerId, Position to,
 
     // Perform dodge roll if needed
     if (needsDodge) {
-        int target = calculateDodgeTarget(state, player, to, from);
-        // P77: Break Tackle "may only be used once per turn" -- tenhle uhyb ho
-        // spotrebuje, pokud v nem Sila opravdu nahradila Obratnost.
-        spendBreakTackleOnDodge(player);
-
-        // Check if Tackle negates Dodge reroll -- JEDNA definice v `helpers.cpp`,
-        // sdilena s ocenovaci vrstvou (M6/B3(a), 09.09.2026), aby cena dodge
-        // nemohla utect od pravidla, ktere se tady opravdu resolvuje.
-        bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
-
-        bool dodgeOk = attemptRollLogged(state, playerId, dice, target, SkillName::Dodge, tackleNegates,
-                                         true, events, GameEvent::Type::DODGE, from, to);
-
-        if (!dodgeOk) {
+        if (!dodgeRoll(state, playerId, from, to, dice, events)) {
             // Failed dodge: player falls at destination
             ++g_toDodge;
             player.position = to;
