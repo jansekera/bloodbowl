@@ -14,6 +14,13 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
 ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
                             DiceRollerBase& dice, std::vector<GameEvent>* events);
 
+// Dump-Off (ř. 8093-8103; P375 14.12.2026, dřív v C++ chyběl — P311): rychlá přihrávka nosiče, na kterého soupeř hlásí
+// blok, „neither team's turn ends as a result of the throw“. Vrací true = hráč týmu na tahu sražen Pass Blockem
+// (turnover až po bloku). Stojící spoluhráči v dosahu rychlé přihrávky (ř. 8094) = `dumpOffCandidates`.
+bool resolveDumpOff(GameState& state, int throwerId, Position target, int blockerId, DiceRollerBase& dice,
+                    std::vector<GameEvent>* events);
+std::vector<int> dumpOffCandidates(const GameState& state, const Player& carrier);
+
 // Zachycení hodu (ř. 1761-1785) — sdílí přihrávka a bomba (P264, 9.11.2026).
 // Cíl hodu na zachycení pro hráče `p` (7 − AG + 2 a modifikátory, ořez 2..6).
 int interceptionTarget(const GameState& state, const Player& p);

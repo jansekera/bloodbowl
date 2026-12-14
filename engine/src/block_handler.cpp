@@ -8,6 +8,7 @@
 #include "bb/piling_on.h"
 #include "bb/ball_handler.h"
 #include "bb/macro_actions.h"   // M1/N10: noteBlitzContinuationEvent()
+#include "bb/pass_handler.h"    // P375: Dump-Off
 #include <algorithm>
 
 namespace bb {
@@ -1180,10 +1181,71 @@ static void noteKnockdownOnStoodUp(const Player& def) {
     if (def.stoodUpNextToEnemy) ++g_knockedOnStoodUp;
 }
 
+static ActionResult resolveBlockCore(GameState& state, const BlockParams& params,
+                                     DiceRollerBase& dice, std::vector<GameEvent>* events,
+                                     bool frenzySecondBlock, bool noFollowUp,
+                                     bool frenzyDisabled);
+
+// Dump-Off AI (P375; uživatel 20.11.: „Dump-Off se používá, když … následný pass je méně rizikový“): spoluhráč s nejvyšší
+// šancí přesné přihrávky × chycení, ale jen když je riziko neúspěchu přihrávky menší než šance, že blok nosiče srazí
+// nebo mu vezme míč (Defender Down, Stumbles bez Dodge / proti Tackle, Both Down bez Block, Pushed se Strip Ball).
+// -1 = nehodit. PHP `BlockHandler::dumpOffAi`.
+static int dumpOffAiChoice(const GameState& state, const Player& carrier, const Player& att,
+                           const std::vector<int>& candidates, bool hornsBonus) {
+    const int attST = att.stats.strength + (hornsBonus && att.hasSkill(SkillName::Horns) ? 1 : 0);
+    const BlockDiceInfo dice = blockDiceFor(state, att, carrier, attST, carrier.stats.strength);
+    const int downFaces = 1 + ((!carrier.hasSkill(SkillName::Dodge) || att.hasSkill(SkillName::Tackle)) ? 1 : 0) +
+                          (carrier.hasSkill(SkillName::Block) ? 0 : 1) +
+                          ((att.hasSkill(SkillName::StripBall) && !carrier.hasSkill(SkillName::SureHands)) ? 2 : 0);
+    const double q = downFaces / 6.0;
+    const double lose = dice.attackerChooses ? 1.0 - std::pow(1.0 - q, dice.count) : std::pow(q, dice.count);
+    const double acc =
+        (7 - agilityRollTarget(carrier.stats.agility, throwRollMods(state, carrier, PassRange::QUICK_PASS))) / 6.0;
+    int best = -1;
+    double bestChance = -1.0;
+    for (int id : candidates) {
+        // přesná přihrávka: chytání +1 (ř. 891); Diving Catch na cílovém poli +1
+        const double c = acc * (7 - calculateCatchTarget(state, state.getPlayer(id), 1, true)) / 6.0;
+        if (c > bestChance) { bestChance = c; best = id; }
+    }
+    return 1.0 - bestChance < lose ? best : -1;
+}
+
+// P375 (14.12.2026): Dump-Off před blokem („Work out the Dump-Off pass before the opponent makes his block“, ř. 8096),
+// ne na druhý blok Frenzy (ř. 8101-8102) ani na blok Ball & Chain (blok se nehlásí). Kouč nosiče volí komu / nic
+// (DUMP_OFF_TARGET), AI `dumpOffAiChoice`. Turnover z Pass Blocku (hráč týmu na tahu sražen) až po bloku.
 ActionResult resolveBlock(GameState& state, const BlockParams& params,
                           DiceRollerBase& dice, std::vector<GameEvent>* events,
                           bool frenzySecondBlock, bool noFollowUp,
                           bool frenzyDisabled) {
+    bool dumpOffTurnover = false;
+    const Player& def = state.getPlayer(params.targetId);
+    if (!frenzySecondBlock && !params.ballAndChain && def.hasSkill(SkillName::DumpOff) && state.ball.isHeld &&
+        state.ball.carrierId == def.id) {
+        const std::vector<int> cands = dumpOffCandidates(state, def);
+        if (!cands.empty()) {
+            const int ai = dumpOffAiChoice(state, def, state.getPlayer(params.attackerId), cands, params.hornsBonus);
+            int choice = ai;
+            if (coachDecides(def.teamSide)) {
+                const int suggested = ai < 0 ? 0 : static_cast<int>(std::find(cands.begin(), cands.end(), ai) - cands.begin()) + 1;
+                const int a = askCoach(CoachQuestion::DUMP_OFF_TARGET, def.id, params.attackerId,
+                                       static_cast<int>(cands.size()), suggested, (1 << (cands.size() + 1)) - 1);
+                choice = a == 0 ? -1 : cands[static_cast<size_t>(a - 1)];
+            }
+            if (choice >= 0)
+                dumpOffTurnover = resolveDumpOff(state, def.id, state.getPlayer(choice).position, params.attackerId,
+                                                 dice, events);
+        }
+    }
+    ActionResult r = resolveBlockCore(state, params, dice, events, frenzySecondBlock, noFollowUp, frenzyDisabled);
+    if (dumpOffTurnover && !r.turnover) r = ActionResult::turnovr();
+    return r;
+}
+
+static ActionResult resolveBlockCore(GameState& state, const BlockParams& params,
+                                     DiceRollerBase& dice, std::vector<GameEvent>* events,
+                                     bool frenzySecondBlock, bool noFollowUp,
+                                     bool frenzyDisabled) {
     Player& att = state.getPlayer(params.attackerId);
     Player& def = state.getPlayer(params.targetId);
     Position defOldPos = def.position;
