@@ -126,7 +126,7 @@ final class TacklezoneCalculator
      * @param bool $sDivingTackle false = cíl bez Diving Tackle (hod se s ním porovná napřed, `MoveHandler::uhyb`); true
      *   = s ním — ocenění AI: optimálně použitý skok (jen když obrátí úspěch) dává tutéž šanci jako −2 vždy
      */
-    public function calculateDodgeTarget(GameState $state, MatchPlayerDTO $player, Position $destination, ?Position $source = null, bool $sDivingTackle = true): int
+    public function calculateDodgeTarget(GameState $state, MatchPlayerDTO $player, Position $destination, ?Position $source = null, bool $sDivingTackle = true, bool $sBreakTackle = true): int
     {
         // ⛔ OPRAVA 21.09.2026: `rules_bb2016.txt` r. 7988-7991 -- "The player
         //   **may** use his Strength instead of his Agility when making a Dodge
@@ -136,7 +136,8 @@ final class TacklezoneCalculator
         //   ⭐ "May" + doktrina "vol nejlepsi vysledek" ⇒ sila se pouzije jen
         //   tehdy, kdyz je VYSSI nez obratnost.
         $agility = $player->getStats()->getAgility();
-        if ($this->breakTackleAvailable($player) === true) {
+        // `$sBreakTackle` false = kouč Break Tackle na tenhle úhyb nepoužil (`MoveHandler::uhyb`, 14. 12. 2026)
+        if ($sBreakTackle && $this->breakTackleAvailable($player) === true) {
             $agility = $player->getStats()->getStrength();
         }
 

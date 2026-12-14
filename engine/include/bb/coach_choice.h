@@ -78,7 +78,20 @@ enum class CoachQuestion : int {
     USE_DIVING_TACKLE = 22,
     // P366a (14.12.2026, uživatel „2 a ano“): Ball & Chain po krocích MA — jít GFI? (ř. 7817-7819 „You may then GFI …
     // if you wish“). playerId = B&C. 1 = jít, 0 = konec pohybu.
-    USE_BNC_GFI = 23
+    USE_BNC_GFI = 23,
+    // 14.12.2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Shadowing (ř. 8455-8469). Víc stínujících ⇒
+    // „only one … may attempt“: otázka na každého (seřazeni podle MA), dokud jeden nezkusí — playerId = stínující,
+    // otherId = utíkající, 1 = zkusit, 0 = ne. Jediný stínující zkouší bez otázky (pokus nic nestojí).
+    SHADOWING_ATTEMPT = 24,
+    // Po úspěšném hodu („may move into the square vacated“): playerId = stínující, otherId = utíkající, target = pole
+    // x*100+y; 1 = vstoupit, 0 = zůstat.
+    USE_SHADOWING = 25,
+    // 14.12.2026: Break Tackle (ř. 7987-7991 „may use his Strength instead of his Agility … once per turn“) — před hodem
+    // úhybu, jen když ST > AG a v tomhle kole nepoužit. playerId = úhybající, roll = ST, target = AG. 1 = použít, 0 = šetřit.
+    USE_BREAK_TACKLE = 26,
+    // 14.12.2026: Kick (ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“) — po hodu
+    // rozptylu. roll = D6, target = dopad s půlením x*100+y, otherId = dopad bez půlení x*100+y. 1 = půlit, 0 = celý.
+    USE_KICK = 27
 };
 
 namespace CoachAnswer {
