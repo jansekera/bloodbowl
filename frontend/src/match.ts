@@ -489,7 +489,7 @@ function showGrabModal(state: import('./api/types').GameState): void {
     const pending = state.pendingGrab;
     if (!pending) return;
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
-    const dieFace = pending.face ?? state.pendingBlock?.faces[pending.faceIndex] ?? '?';
+    const dieFace = state.pendingBlock?.faces[pending.faceIndex] ?? '?';   // P366b: i blok Ball & Chain je čekající blok
     grabModal.show(pending, nameOf(pending.attackerId), nameOf(pending.defenderId), dieFace, run(async (params: Record<string, unknown>) => {
         await answerCoachQuestion('resolve_grab', params, 'Grab choice failed', () => { showGrabModal(state); });
     }));

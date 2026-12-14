@@ -99,6 +99,15 @@ BlockDiceFace autoChooseBlockDie(const BlockDiceFace* faces, int count,
                                  bool attackerChooses,
                                  const Player& att, const Player& def, bool isBlitz,
                                  const GameState* st) {
+    // P366b: blok Ball & Chain na spoluhráče — kouč obou volí, co nejméně ublíží (rozhodnutí uživatele 25.09.;
+    //   dřív v `ball_and_chain_handler.cpp` chooseFace). Běžný blok na spoluhráče nejde.
+    if (def.teamSide == att.teamSide) {
+        static const BlockDiceFace mildest[] = {BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES,
+            BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN};
+        for (BlockDiceFace f : mildest)
+            for (int i = 0; i < count; ++i)
+                if (faces[i] == f) return f;
+    }
     bool attBlock = att.hasSkill(SkillName::Block);
     bool defBlock = def.hasSkill(SkillName::Block);
     bool defDodge = def.hasSkill(SkillName::Dodge);
@@ -1149,6 +1158,21 @@ long takeHitOnStoodUpInSearch() { long v = g_hitOnStoodUp; g_hitOnStoodUp = 0; r
 long takeHitOnStoodUpByBlitzInSearch() { long v = g_hitOnStoodUpByBlitz; g_hitOnStoodUpByBlitz = 0; return v; }
 long takeKnockedOnStoodUpInSearch() { long v = g_knockedOnStoodUp; g_knockedOnStoodUp = 0; return v; }
 
+// Brnění a zranění sraženého obránce: Mighty Blow, Claw, Stakes jen proti SOUPEŘI (Mighty Blow ř. 8293-8295 „when an
+// opponent is Knocked Down by this player during a block“; Claw, Stakes týž tvar) — spoluhráč jde jen z bloku Ball &
+// Chain (P366b, dřív `knockDownTarget` s `mightyBlow` jen proti soupeři, P284). One flag, not two modifiers:
+// resolveArmourAndInjury decides which roll it lands on, because CRP spends Mighty Blow on one of them.
+// `stakes`: beze změny proti dřívějšku (Both Down ho nečetl, odtlačení ano) — ⚠️ Stakes ř. 8504-8508 platí jen na
+// útok Stab (kniha P374), tady se jen nepřenáší dál.
+static InjuryContext knockdownContext(const Player& att, const Player& def, bool stakes) {
+    InjuryContext ctx;
+    if (def.teamSide == att.teamSide) return ctx;
+    ctx.mightyBlow = att.hasSkill(SkillName::MightyBlow);
+    ctx.hasClaw = att.hasSkill(SkillName::Claw);
+    ctx.hasStakes = stakes && att.hasSkill(SkillName::Stakes);
+    return ctx;
+}
+
 // Tri emitovaci mista srazeni obrance (r. ~547, ~794, ~968) volaji TOHLE, aby
 // pravidlo nebylo opsane trikrat -- dve kopie tehoz pravidla znamenaji, ze
 // jedna z nich zestarne (poucení z `endBlockActivation`, 25.08.).
@@ -1207,8 +1231,8 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
         }
     }
 
-    // 1. FoulAppearance check
-    if (def.hasSkill(SkillName::FoulAppearance)) {
+    // 1. FoulAppearance check (blok Ball & Chain ho ignoruje, ř. 7821-7822)
+    if (!params.ballAndChain && def.hasSkill(SkillName::FoulAppearance)) {
         int faRoll = dice.rollD6();
         if (faRoll == 1) {
             // Ř. 8131-8133: „too revolted to make the block and IT is wasted“ — propadá BLOK, ne akce
@@ -1380,7 +1404,9 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
     };
     if (!coachAttacker && onOppCarrier && !shouldRerollBlock(state, chosen, att, def, params.isBlitz) && wantsReroll(chosen))
         noteP249Extra(1);
-    if (!coachAttacker && wantsReroll(chosen)) {
+    // P366b: na spoluhráče (blok Ball & Chain) se nepřehazuje — nejmírnější kostka je vybraná, přehoz nic nezlepší
+    const bool ownTarget = def.teamSide == att.teamSide;
+    if (!coachAttacker && !ownTarget && wantsReroll(chosen)) {
         bool rerolled = false;
 
         // Pro reroll
@@ -1547,6 +1573,14 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
                 // Handle ball on either player going down
                 handleBallOnPlayerDown(state, att.id, dice, events);
                 handleBallOnPlayerDown(state, def.id, dice, events);
+                // P366b: Ball & Chain „Knocked Down or Placed Prone roll immediately for injury (no Armour roll)“
+                //   (ř. 7826-7828) — Wrestle ho položí ⇒ zranění (Stunned = KO, `resolveInjuryRoll` P276).
+                for (Player* p : {&att, &def}) {
+                    if (p->hasSkill(SkillName::BallAndChain)) {
+                        InjuryContext bncCtx{};
+                        resolveInjuryRoll(state, p->id, dice, bncCtx, events);
+                    }
+                }
                 att.hasActed = true;
                 return activeHeldBall ? ActionResult::turnovr() : ActionResult::ok();
             }
@@ -1579,11 +1613,10 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
                 emitEvent(events, {GameEvent::Type::KNOCKED_DOWN, def.id, -1,
                                   def.position, {}, 0, false});
                 noteKnockdownOnStoodUp(def);   // Q3
-                InjuryContext defCtx;
-                if (att.hasSkill(SkillName::MightyBlow)) defCtx.mightyBlow = true;
-                if (att.hasSkill(SkillName::Claw)) defCtx.hasClaw = true;
+                if (ownTarget) turnover = true;   // P366b: sražený spoluhráč B&C (ř. 366-367)
+                InjuryContext defCtx = knockdownContext(att, def, /*stakes=*/false);
                 bool piled = false;   // P310 (útočník s Blockem stojí vedle)
-                armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
+                if (!ownTarget) armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
                 resolveArmourAndInjury(state, def.id, dice, defCtx, events);
                 handleBallOnPlayerDown(state, def.id, dice, events);
                 if (finishPilingOn(state, att.id, piled, dice, events)) turnover = true;
@@ -1729,7 +1762,7 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
         // resi prave to "i kdyz nespadl". Sure Hands ho rusi (l. 8546-8548).
         // Mic padá z def.position, coz uz JE cilove pole odsunu (odsun probehl
         // vys v resolvePushback).
-        if (!defKnockedDown && state.ball.isHeld && state.ball.carrierId == def.id &&
+        if (!defKnockedDown && !ownTarget && state.ball.isHeld && state.ball.carrierId == def.id &&
             att.hasSkill(SkillName::StripBall)) {
             if (def.hasSkill(SkillName::SureHands)) {
                 // Sure Hands negates Strip Ball (BB2016/LRB6) — ball stays with carrier.
@@ -1748,15 +1781,11 @@ ActionResult resolveBlock(GameState& state, const BlockParams& params,
             emitEvent(events, {GameEvent::Type::KNOCKED_DOWN, def.id, -1,
                               def.position, {}, 0, false});
             noteKnockdownOnStoodUp(def);   // Q3
+            if (ownTarget) turnover = true;   // P366b: sražený spoluhráč B&C (ř. 366-367)
 
-            InjuryContext defCtx;
-            // One flag, not two modifiers: resolveArmourAndInjury decides which
-            // roll it lands on, because CRP spends Mighty Blow on one of them.
-            if (att.hasSkill(SkillName::MightyBlow)) defCtx.mightyBlow = true;
-            if (att.hasSkill(SkillName::Claw)) defCtx.hasClaw = true;
-            if (att.hasSkill(SkillName::Stakes)) defCtx.hasStakes = true;
+            InjuryContext defCtx = knockdownContext(att, def, /*stakes=*/true);
             bool piled = false;   // P310
-            armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
+            if (!ownTarget) armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
 
             resolveArmourAndInjury(state, def.id, dice, defCtx, events);
             handleBallOnPlayerDown(state, def.id, dice, events);
