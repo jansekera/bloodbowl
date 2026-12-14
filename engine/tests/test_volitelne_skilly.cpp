@@ -172,3 +172,73 @@ TEST(VolitelneKick, AiHalvesCoachMayNot) {
     }
     EXPECT_EQ(kickDist(ev), 6) << "kouč: celý rozptyl";
 }
+
+// Dump-Off (ř. 8093-8103; P375 — dřív v C++ chyběl, P311): AI hází, jen když je riziko přihrávky menší než riziko
+// bloku; kouč nosiče volí komu / nic. Útočník domácí (5,5), nosič hostů s Dump-Off AG 3 (6,5), spoluhráči (8,5) a (8,7).
+#include "bb/block_handler.h"
+namespace {
+GameState dumpOffState(int attST, bool carrierBlock) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {5, 5}, TeamSide::HOME);
+    gs.getPlayer(1).stats.strength = static_cast<int8_t>(attST);
+    placePlayer(gs, 12, {6, 5}, TeamSide::AWAY);
+    gs.getPlayer(12).skills.add(SkillName::DumpOff);
+    if (carrierBlock) gs.getPlayer(12).skills.add(SkillName::Block);
+    placePlayer(gs, 13, {8, 5}, TeamSide::AWAY);
+    placePlayer(gs, 14, {8, 7}, TeamSide::AWAY);
+    gs.ball = BallState::carried({6, 5}, 12);
+    return gs;
+}
+bool dumped(const std::vector<GameEvent>& ev) {
+    for (const auto& e : ev)
+        if (e.type == GameEvent::Type::SKILL_USED && e.roll == static_cast<int>(SkillName::DumpOff)) return true;
+    return false;
+}
+}  // namespace
+
+TEST(VolitelneDumpOff, AiThrowsOnlyWhenTheBlockIsRiskier) {
+    {
+        auto gs = dumpOffState(3, true);   // stejná síla, nosič s Block ⇒ blok méně riskantní
+        FixedDiceRoller dice(std::vector<int>(20, 3));
+        std::vector<GameEvent> ev;
+        resolveBlock(gs, BlockParams{1, 12, false, false}, dice, &ev);
+        EXPECT_FALSE(dumped(ev));
+    }
+    auto gs = dumpOffState(7, false);   // 3 kostky, volí útočník
+    FixedDiceRoller dice({4, 4, 3, 3, 3, 3, 3, 3});   // přihrávka 4 (cíl 4+), chytání 4 (3+), blok Pushed
+    std::vector<GameEvent> ev;
+    resolveBlock(gs, BlockParams{1, 12, false, false}, dice, &ev);
+    EXPECT_TRUE(dumped(ev));
+    EXPECT_EQ(gs.ball.carrierId, 13);
+}
+
+TEST(VolitelneDumpOff, CoachChoosesWhomOrNobody) {
+    {
+        auto gs = dumpOffState(7, false);
+        FixedDiceRoller dice(std::vector<int>(20, 3));
+        CoachChoiceScope scope(TeamSide::AWAY, {});
+        try {
+            resolveBlock(gs, BlockParams{1, 12, false, false}, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::DUMP_OFF_TARGET);
+            EXPECT_EQ(q.roll, 2);
+            EXPECT_EQ(q.target, 1) << "AI doporučí prvního";
+        }
+    }
+    {
+        auto gs = dumpOffState(7, false);
+        FixedDiceRoller dice(std::vector<int>(20, 3));
+        CoachChoiceScope scope(TeamSide::AWAY, {0});
+        std::vector<GameEvent> ev;
+        resolveBlock(gs, BlockParams{1, 12, false, false}, dice, &ev);
+        EXPECT_FALSE(dumped(ev));
+    }
+    auto gs = dumpOffState(7, false);
+    FixedDiceRoller dice({4, 4, 3, 3, 3, 3, 3, 3});
+    CoachChoiceScope scope(TeamSide::AWAY, {2});
+    resolveBlock(gs, BlockParams{1, 12, false, false}, dice, nullptr);
+    EXPECT_EQ(gs.ball.carrierId, 14);
+}

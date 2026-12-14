@@ -376,6 +376,56 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     return thrownBallTurnover(state, passer.teamSide);
 }
 
+std::vector<int> dumpOffCandidates(const GameState& state, const Player& carrier) {
+    std::vector<int> ids;
+    state.forEachOnPitch(carrier.teamSide, [&](const Player& p) {
+        PassRange band;
+        if (p.id != carrier.id && p.state == PlayerState::STANDING &&
+            passRangeFromOffset(p.position.x - carrier.position.x, p.position.y - carrier.position.y, band) &&
+            band == PassRange::QUICK_PASS)
+            ids.push_back(p.id);
+    });
+    return ids;
+}
+
+// „The normal throwing rules apply“ (ř. 8097-8098): Pass Block blokujícího týmu (ř. 8356-8357, ne sám blokující),
+// zachycení, hod s modifikátory rychlé přihrávky, přehoz (Pass / Pro; týmový jen tým na tahu = blokující), Safe Throw,
+// fumble, nepřesná = trojí rozptyl, dopad. Turnover ani značka přihrávky týmu nevznikají. PHP `PassResolver::resolveDumpOff`.
+bool resolveDumpOff(GameState& state, int throwerId, Position target, int blockerId, DiceRollerBase& dice,
+                    std::vector<GameEvent>* events) {
+    Player& passer = state.getPlayer(throwerId);
+    emitEvent(events, {GameEvent::Type::SKILL_USED, throwerId, blockerId, passer.position, target,
+                       static_cast<int>(SkillName::DumpOff), true});
+    state.ball = BallState::onGround(passer.position);
+    const bool passBlockTurnover = resolvePassBlock(state, passer, target, dice, events, blockerId);
+    if (checkInterception(state, throwerId, target, dice, events) >= 0) return passBlockTurnover;
+
+    const int passMods = throwRollMods(state, passer, PassRange::QUICK_PASS);
+    const int passTarget = agilityRollTarget(passer.stats.agility, passMods);
+    int roll = dice.rollD6();
+    emitEvent(events, {GameEvent::Type::PASS, throwerId, -1, passer.position, target, passTarget,
+                       roll >= passTarget && !isThrowFumble(roll, passMods), roll});
+    auto safeThrowKeeps = [&](int r) { return passer.hasSkill(SkillName::SafeThrow) && r != 1 && isThrowFumble(r, passMods); };
+    if (!(roll >= passTarget && !isThrowFumble(roll, passMods)) && !safeThrowKeeps(roll)) {
+        rerollThrow(state, passer, dice, CoachQuestion::PASS_REROLL, events, roll, passTarget, passMods,
+                    /*teamAllowedForEngine=*/true);
+    }
+    if (safeThrowKeeps(roll)) {
+        state.ball = BallState::carried(passer.position, throwerId);
+        emitEvent(events, {GameEvent::Type::SKILL_USED, throwerId, -1, {}, {}, static_cast<int>(SkillName::SafeThrow), true});
+        return passBlockTurnover;
+    }
+    if (isThrowFumble(roll, passMods)) {
+        resolveBounce(state, passer.position, dice, 0, events);
+        return passBlockTurnover;
+    }
+    const bool accurate = roll >= passTarget;
+    Position land = target;
+    if (!accurate && scatterOrThrowIn(state, target, dice, events, land)) return passBlockTurnover;
+    resolveLanding(state, land, dice, events, accurate);
+    return passBlockTurnover;
+}
+
 ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
                             DiceRollerBase& dice, std::vector<GameEvent>* events) {
     Player& giver = state.getPlayer(giverId);

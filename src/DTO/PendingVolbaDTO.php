@@ -24,7 +24,9 @@ use App\ValueObject\Raw;
  *   použije Dodge proti Defender Stumbles — {playerId};
  * - `break_tackle` (14. 12., ř. 7987-7991 „may use his Strength … once per turn“): před hodem úhybu — {playerId};
  * - `kick` (14. 12., ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“): po hodu
- *   rozptylu {playerId, pul 1/0, x, y dopadu}; odmítnout nejde (jedna z obou).
+ *   rozptylu {playerId, pul 1/0, x, y dopadu}; odmítnout nejde (jedna z obou);
+ * - `dump_off` (14. 12., ř. 8093-8095 „allows the player to make a Quick Pass“): komu nosič před blokem hodí — {playerId}
+ *   spoluhráče v dosahu rychlé přihrávky, nebo nic.
  * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
  */
 final class PendingVolbaDTO

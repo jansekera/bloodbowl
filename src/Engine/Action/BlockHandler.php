@@ -708,7 +708,7 @@ final class BlockHandler implements ActionHandlerInterface
             $attacker = $state->requirePlayer($attackerId);
         }
 
-        [$state, $events] = $this->dumpOff($state, $defender, $attackerId, $events);
+        [$state, $events] = $this->dumpOff($state, $defender, $attackerId, $events, ($params['hornsBonus'] ?? false) === true ? 1 : 0, 0);
         $attacker = $state->requirePlayer($attackerId);
         $defender = $state->requirePlayer($targetId);
 
@@ -1193,7 +1193,7 @@ final class BlockHandler implements ActionHandlerInterface
             return $this->multipleBlockOdtlaceni($state, $attacker, $defender, $events, $obnoveno['face'], $obnoveno['odpovedi'], $targets, $index);
         }
 
-        [$state, $events] = $this->dumpOff($state, $defender, $attacker->getId(), $events);
+        [$state, $events] = $this->dumpOff($state, $defender, $attacker->getId(), $events, 0, 2);
         $attacker = $state->requirePlayer($attacker->getId());
         $defender = $state->requirePlayer($defender->getId());
 
@@ -2101,47 +2101,80 @@ final class BlockHandler implements ActionHandlerInterface
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
      */
-    private function dumpOff(GameState $state, MatchPlayerDTO $defender, int $utocnikId, array $events): array
+    private function dumpOff(GameState $state, MatchPlayerDTO $defender, int $utocnikId, array $events, int $silaUtocnika, int $silaObrance): array
     {
         if ($defender->hasSkill(SkillName::DumpOff) === false || $state->getBall()->getCarrierId() !== $defender->getId()) {
             return [$state, $events];
         }
-        $cil = $this->findDumpOffTarget($state, $defender);
-        if ($cil === null) {
+        // OPRAVENO 14. 12. 2026 (P375, uživatel „bb nachystej všech 5 bodů … jako volitelné“; P311 20. 11.): Dump-Off je
+        //   volba („This skill ALLOWS the player to make a Quick Pass“, ř. 8093-8095) — dřív vždy na prvního spoluhráče
+        //   v dosahu. Kouč nosiče volí komu, nebo nic (`dump_off`); AI hází, jen když je riziko přihrávky menší než
+        //   riziko, že ho blok srazí (uživatel 20. 11.: „Dump-Off se používá, když … následný pass je méně rizikový“).
+        $kandidati = $this->dumpOffKandidati($state, $defender);
+        if ($kandidati === []) {
             return [$state, $events];
         }
-        $r = $this->passResolver->resolveDumpOff($state, $defender, $cil, $utocnikId);
+        $ai = $this->dumpOffAi($state, $defender, $state->requirePlayer($utocnikId), $kandidati, $silaUtocnika, $silaObrance);
+        $nabidka = array_map(static fn(MatchPlayerDTO $p): array => ['playerId' => $p->getId()], $kandidati);
+        $volba = $this->coach->volba($defender->getTeamSide(), 'dump_off', $nabidka, $ai === null ? null : ['playerId' => $ai->getId()], true, $state);
+        if ($volba === null) {
+            return [$state, $events];
+        }
+        $r = $this->passResolver->resolveDumpOff($state, $defender, $state->requirePlayer($volba['playerId'])->requirePosition(), $utocnikId);
 
         return [$r['state'], array_merge($events, $r['events'])];
     }
 
-    private function findDumpOffTarget(GameState $state, MatchPlayerDTO $carrier): ?Position
+    /**
+     * Komu smí nosič Dump-Off hodit: stojící spoluhráči v dosahu rychlé přihrávky (ř. 8094 „make a Quick Pass“).
+     *
+     * @return list<MatchPlayerDTO>
+     */
+    private function dumpOffKandidati(GameState $state, MatchPlayerDTO $carrier): array
     {
-        $carrierPos = $carrier->getPosition();
-        if ($carrierPos === null) {
-            return null;
+        $carrierPos = $carrier->requirePosition();
+
+        return array_values(array_filter(
+            $state->getPlayersOnPitch($carrier->getTeamSide()),
+            static function (MatchPlayerDTO $p) use ($carrier, $carrierPos): bool {
+                $pos = $p->requirePosition();
+
+                return $p->getId() !== $carrier->getId() && $p->getState() === PlayerState::STANDING
+                    && PassRange::fromOffset($pos->getX() - $carrierPos->getX(), $pos->getY() - $carrierPos->getY()) === PassRange::QUICK_PASS;
+            },
+        ));
+    }
+
+    /**
+     * Volba AI pro Dump-Off: spoluhráč s nejvyšší šancí přesné přihrávky × chycení, ale jen když je riziko neúspěchu
+     * přihrávky menší než šance, že blok nosiče srazí nebo mu vezme míč (kostky bloku podle síly; srážejí Defender Down,
+     * Defender Stumbles bez Dodge nebo proti Tackle, Both Down bez Block, Pushed se Strip Ball útočníka). Jinak null.
+     *
+     * @param list<MatchPlayerDTO> $kandidati
+     */
+    private function dumpOffAi(GameState $state, MatchPlayerDTO $nosic, MatchPlayerDTO $utocnik, array $kandidati, int $silaUtocnika, int $silaObrance): ?MatchPlayerDTO
+    {
+        [$att, $def] = $this->blockStrengths($state, $utocnik, $nosic, $silaUtocnika, $silaObrance, dauntless: false);
+        $kostky = $this->strCalc->getBlockDiceInfo($att, $def);
+        $padaStran = 1 + (($nosic->hasSkill(SkillName::Dodge) === false || $utocnik->hasSkill(SkillName::Tackle)) ? 1 : 0)
+            + ($nosic->hasSkill(SkillName::Block) ? 0 : 1)
+            + ($this->stripBallVyrazi($utocnik, $nosic) ? 2 : 0);
+        $q = $padaStran / 6;
+        $ztrataBlokem = $kostky['attackerChooses'] ? 1 - (1 - $q) ** $kostky['count'] : $q ** $kostky['count'];
+
+        $presnost = (7 - $this->passResolver->getAccuracyTarget($state, $nosic, PassRange::QUICK_PASS)) / 6;
+        $nej = null;
+        $nejSance = -1.0;
+        foreach ($kandidati as $p) {
+            // přesná přihrávka: chytání +1 (ř. 891) přes `$modifier`, `accuratePass` přidá Diving Catch
+            $sance = $presnost * (7 - BallResolver::cilChyceni($this->tzCalc, $state, $p, 1, accuratePass: true)) / 6;
+            if ($sance > $nejSance) {
+                $nej = $p;
+                $nejSance = $sance;
+            }
         }
 
-        $best = null;
-        foreach ($state->getPlayersOnPitch($carrier->getTeamSide()) as $teammate) {
-            if ($teammate->getId() === $carrier->getId()) {
-                continue;
-            }
-            if ($teammate->getState() !== PlayerState::STANDING) {
-                continue;
-            }
-            $tPos = $teammate->getPosition();
-            if ($tPos === null) {
-                continue;
-            }
-            // Dump-Off je Quick Pass (`rules_bb2016.txt` r. 8094) -- pasmo meri pravitko
-            if (PassRange::fromOffset($tPos->getX() - $carrierPos->getX(), $tPos->getY() - $carrierPos->getY()) === PassRange::QUICK_PASS) {
-                $best = $tPos;
-                break;
-            }
-        }
-
-        return $best;
+        return 1 - $nejSance < $ztrataBlokem ? $nej : null;
     }
 
     /**

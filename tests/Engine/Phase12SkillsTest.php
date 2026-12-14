@@ -516,7 +516,7 @@ final class Phase12SkillsTest extends TestCase
     {
         // Defender with DumpOff and ball: quick pass before block resolves
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1) // attacker
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází // attacker
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2) // defender with ball
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3) // dump-off target
             ->withBallCarried(2)
@@ -524,7 +524,7 @@ final class Phase12SkillsTest extends TestCase
 
         // Dump-off: accuracy roll 4 (quick pass target 3+), catch roll 4
         // Block: roll 3 = PUSHED
-        $dice = new FixedDiceRoller([4, 4, 3]);
+        $dice = new FixedDiceRoller([4, 4, 3, 3]);
         $resolver = new ActionResolver($dice);
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
@@ -539,7 +539,7 @@ final class Phase12SkillsTest extends TestCase
     {
         // Dump-off fumbles → ball bounces, block continues
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3)
             ->withBallCarried(2)
@@ -547,7 +547,7 @@ final class Phase12SkillsTest extends TestCase
 
         // Dump-off: accuracy roll 1 (fumble), bounce D8: 3
         // Block: roll 3 = PUSHED
-        $dice = new FixedDiceRoller([1, 3, 3]);
+        $dice = new FixedDiceRoller([1, 3, 3, 3]);
         $resolver = new ActionResolver($dice);
 
         $result = $resolver->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
@@ -566,14 +566,14 @@ final class Phase12SkillsTest extends TestCase
     public function testDumpOffPlatiIKdyzTymObranceVMinulemTahuPrihraval(): void
     {
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3)
             ->withBallCarried(2)
             ->withAwayTeam(TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2)->withPassUsed())
             ->withNoRerolls()->build();
 
-        $result = (new ActionResolver(new FixedDiceRoller([1, 3, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+        $result = (new ActionResolver(new FixedDiceRoller([1, 3, 3, 3])))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         $types = array_map(fn($e) => $e->getType(), $result->getEvents());
         self::assertContains('dump_off', $types);

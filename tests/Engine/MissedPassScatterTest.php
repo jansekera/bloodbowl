@@ -119,7 +119,7 @@ final class MissedPassScatterTest extends TestCase
     public function testDumpOffMissedPassScattersThreeTimesOneSquareEach(): void
     {
         $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1) // utocnik
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází // utocnik
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3) // cil dump-offu
             ->addPlayer(TeamSide::AWAY, 8, 6, agility: 3, id: 4)
@@ -128,7 +128,7 @@ final class MissedPassScatterTest extends TestCase
 
         // dump-off: presnost 2 = nepresna; rozptyl V (9,5), J (9,6), Z (8,6); hrac 4 chyta 6
         // blok: 3 = odstrceni
-        $dice = new FixedDiceRoller([2, 3, 5, 7, 6, 3]);
+        $dice = new FixedDiceRoller([2, 3, 5, 7, 6, 3, 3]);
         $result = (new ActionResolver($dice))->resolve($state, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         self::assertSame(4, $result->getNewState()->getBall()->getCarrierId());

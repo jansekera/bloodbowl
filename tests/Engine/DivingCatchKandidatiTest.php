@@ -505,13 +505,13 @@ final class DivingCatchKandidatiTest extends TestCase
     public function testDumpOffChytaBlokujiciSTymovymPrehozem(): void
     {
         $s = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, id: 1)   // P375: 2 kostky — blok riskantnější než Dump-Off ⇒ AI hází
             ->addPlayer(TeamSide::AWAY, 6, 5, agility: 3, skills: [SkillName::DumpOff], id: 2)
             ->addPlayer(TeamSide::AWAY, 8, 5, agility: 3, id: 3)
             ->addPlayer(TeamSide::HOME, 8, 7, agility: 3, skills: [SkillName::DivingCatch], id: 4)
             ->withBallCarried(2)
             ->build();
-        $r = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 1, 6, 3, 3, 3])))
+        $r = (new ActionResolver(new FixedDiceRoller([2, 3, 5, 7, 1, 6, 3, 3, 3, 3])))
             ->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
 
         self::assertSame(4, $r->getNewState()->getBall()->getCarrierId());
