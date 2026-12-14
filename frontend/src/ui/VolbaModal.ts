@@ -14,18 +14,19 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     pass_block: 'Pass Block — move up to 3 squares before the pass',
     bnc_smer: 'Ball & Chain — choose where the throw-in template faces for the next square',
     touchback: 'Touchback — give the ball to one of your players',
+    diving_tackle: 'Diving Tackle — the dodge fails with −2; your player goes prone in the square the dodger left',
 };
 
 /** Popisek možnosti: směr šablony, jen hráč (touchback), nebo hráč a pole. */
 function popisek(druh: PendingVolba['druh'], o: Record<string, number>, nameOf: (id: number) => string): string {
     if (druh === 'bnc_smer') return SMERY[`${o.dx},${o.dy}`] ?? `(${o.dx}, ${o.dy})`;
-    if (druh === 'touchback') return nameOf(o.playerId);
+    if (druh === 'touchback' || druh === 'diving_tackle') return nameOf(o.playerId);
     return `${nameOf(o.playerId)} to (${o.x}, ${o.y})`;
 }
 
 /**
  * Volba kouče z nabídky (12. 12. 2026; server `PendingVolbaDTO`): Kick-Off Return (ř. 8249-8256), Pass Block
- * (ř. 8338-8360), natočení Ball & Chain (ř. 7810-7812), touchback (ř. 280-282, 14. 12.). Doporučená možnost = volba AI.
+ * (ř. 8338-8360), natočení Ball & Chain (ř. 7810-7812), touchback (ř. 280-282), Diving Tackle (ř. 8072-8085; 14. 12.). Doporučená možnost = volba AI.
  */
 export class VolbaModal extends ChoiceListModal {
     /** onChoice: { use: true, ...možnost } nebo { use: false }. */

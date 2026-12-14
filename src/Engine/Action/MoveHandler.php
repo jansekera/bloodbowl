@@ -288,13 +288,21 @@ final class MoveHandler implements ActionHandlerInterface
         // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break Tackle je 1x za kolo, takze cil uhybu se
         //   pocita ze SOUCASNEHO stavu hrace, ne predpocitany z cesty.
         $breakTackleTed = $this->tzCalc->breakTackleAvailable($hrac);
-        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from);
+        // OPRAVENO 14. 12. 2026 (review 12. 12. L8, uživatel „3 přidej dotaz taky“) — Diving Tackle bral −2 vždy a skokan
+        //   si lehl jen po úspěchu, na svém poli. Ř. 8072-8085: „MAY use this skill AFTER an opposing player attempts to
+        //   dodge“, „Placed Prone in the square VACATED by the dodging player“ (oba výsledky), „may be used on a re-rolled
+        //   dodge if not declared for use on the first Dodge roll“ ⇒ hod napřed proti cíli bez skoku, pak volba
+        //   (`skok`); vyhlášený skok platí i pro přehoz.
+        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false);
+        $seSkokem = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from);
         if ($breakTackleTed === true) {
             $hrac = $hrac->withBreakTackleUsedThisTurn(true);
             $state = $state->withPlayer($hrac);
         }
 
         $roll = $this->dice->rollD6();
+        $skokan = $this->skok($state, $hrac, $from, $roll, $target, $seSkokem);
+        $target = $skokan !== null ? $seSkokem : $target;
         $success = $roll >= $target;
         $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
 
@@ -315,6 +323,8 @@ final class MoveHandler implements ActionHandlerInterface
                     $hrac = $hrac->withDodgeUsedThisTurn(true);
                     $state = $state->withPlayer($hrac);
                     $roll = $this->dice->rollD6();
+                    $skokan ??= $this->skok($state, $hrac, $from, $roll, $target, $seSkokem);
+                    $target = $skokan !== null ? $seSkokem : $target;
                     $success = $roll >= $target;
                     $events[] = GameEvent::rerollUsed($hracId, 'Dodge');
                     $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
@@ -324,6 +334,7 @@ final class MoveHandler implements ActionHandlerInterface
             // P294 krok 5b: Pro → týmový přehoz (Loner) jedním žebříčkem; kouče-člověka se zeptá přehráním. ⛔ 18.09.2026:
             //   r. 926 — po Dodge přehozu už ani Pro, ani týmový (jedna kostka nejvýš jednou).
             if ($success === false && $skillRerollUsed === false) {
+                $prehozeno = $roll;
                 $success = $this->prehoz(
                     $state,
                     $hrac,
@@ -332,26 +343,28 @@ final class MoveHandler implements ActionHandlerInterface
                     $roll,
                     $to,
                     $events,
-                    static fn(int $r, bool $ok) => GameEvent::dodgeAttempt($hracId, $target, $r, $ok),
+                    static function (int $r, bool $ok) use ($hracId, $target, &$prehozeno): GameEvent {
+                        $prehozeno = $r;
+
+                        return GameEvent::dodgeAttempt($hracId, $target, $r, $ok);
+                    },
                     $tymovyPrehoz,
                 );
+                // přehoz prošel jen proti cíli bez skoku ⇒ skok ho ještě může obrátit
+                if ($success === true && $skokan === null) {
+                    $skokan = $this->skok($state, $hrac, $from, $prehozeno, $target, $seSkokem);
+                    $success = $skokan === null;
+                }
             }
+        }
+        // Skokan si lehne do opuštěného pole „once the dodge is resolved but before any armour roll“ (ř. 8083-8085)
+        if ($skokan !== null) {
+            $this->skokanLehne($state, $hrac, $skokan, $from, $to, $events);
         }
         if ($success === false) {
             return 'padl';
         }
 
-        // Diving Tackle: po úspěšném úhybu si soupeř lehne
-        foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if ($marker->smiPouzit(SkillName::DivingTackle) === false) {
-                continue;
-            }
-            $dtPlayer = $marker->withState(PlayerState::PRONE);
-            $state = $state->withPlayer($dtPlayer);
-            $events[] = GameEvent::divingTackle($marker->getId());
-            [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $dtPlayer, $events);
-            break;
-        }
         // Shadowing: soupeř může po úspěšném úhybu následovat
         $state = $this->stin($state, $hrac, $from, $events);
 
@@ -367,6 +380,44 @@ final class MoveHandler implements ActionHandlerInterface
     {
         // dílčí krok: pohyb zůstává otevřený (aktivní hráč bez `hasMoved`, `GameState::openMovePlayerId`)
         return $state->withPlayer($partial ? $hrac : $hrac->withHasMoved(true));
+    }
+
+    /**
+     * Diving Tackle po hodu úhybu (ř. 8072-8081): má smysl jen, když hod projde bez skoku a se skokem ne. Volí kouč
+     * soupeře úhybajícího (otázka `diving_tackle`, smí odmítnout; víc skokanů ⇒ který, použít smí jen jeden); AI skočí
+     * vždy, když skok úhyb obrátí. Vrací skokana, nebo null.
+     */
+    private function skok(GameState $state, MatchPlayerDTO $hrac, Position $from, int $hod, int $cil, int $sSkokem): ?MatchPlayerDTO
+    {
+        if ($hod < $cil || $hod >= $sSkokem) {
+            return null;
+        }
+        $nabidka = array_map(static fn(MatchPlayerDTO $p): array => ['playerId' => $p->getId()], $this->tzCalc->skokani($state, $hrac, $from));
+        if ($nabidka === []) {
+            return null;
+        }
+        $volba = $this->coach->volba($hrac->getTeamSide()->opponent(), 'diving_tackle', $nabidka, $nabidka[0], true, $state);
+
+        return $volba === null ? null : $state->requirePlayer($volba['playerId']);
+    }
+
+    /**
+     * Skokan Diving Tackle ležící v poli, které úhybající opustil (ř. 8074-8075, 8083-8085), bez zbroje; úhybající už
+     * je na cílovém poli (pád i úspěch). Nesl-li skokan míč, odrazí se.
+     *
+     * @param list<GameEvent> $events
+     */
+    private function skokanLehne(GameState &$state, MatchPlayerDTO &$hrac, MatchPlayerDTO $skokan, Position $from, Position $to, array &$events): void
+    {
+        $hrac = $hrac->withPosition($to);
+        $state = $state->withPlayer($hrac);
+        if ($state->getBall()->getCarrierId() === $hrac->getId()) {
+            $state = $state->withBall(BallState::carried($to, $hrac->getId()));
+        }
+        $lezi = $skokan->withPosition($from)->withState(PlayerState::PRONE);
+        $state = $state->withPlayer($lezi);
+        $events[] = GameEvent::divingTackle($lezi->getId());
+        [$state, $events] = $this->ballResolver->handleBallOnPlayerDown($state, $lezi, $events);
     }
 
     /**
@@ -409,7 +460,10 @@ final class MoveHandler implements ActionHandlerInterface
             $shadowRoll = $this->dice->rollD6() + $this->dice->rollD6();
             $followed = ($shadowRoll + $hrac->getStats()->getMovement() - $marker->getStats()->getMovement()) <= 7;
             $events[] = GameEvent::shadowing($marker->getId(), $hrac->getId(), $shadowRoll, $followed);
-            if ($followed === true) {
+            // OPRAVENO 14. 12. 2026 (s Diving Tackle): v opuštěném poli může ležet skokan ⇒ stín na něj nevstoupí (C++ týž
+            //   test); úhybající sám tu ve stavu ještě stojí (přesune ho volající)
+            $vPoli = $state->getPlayerAtPosition($from);
+            if ($followed === true && ($vPoli === null || $vPoli->getId() === $hrac->getId())) {
                 $state = $state->withPlayer($marker->withPosition($from));
             }
             break; // jen jeden pokus

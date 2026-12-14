@@ -71,7 +71,11 @@ enum class CoachQuestion : int {
     // P310 (uživatel 24.11.2026): Piling On (ř. 8361-8371 "may use", za týmový přehoz). playerId = útočník,
     // otherId = sražený, roll = 1 brnění vydrželo (přehodit brnění) / 2 zranění Stunned (přehodit zranění).
     // Odpověď 1 = použít, 0 = ne.
-    USE_PILING_ON = 21
+    USE_PILING_ON = 21,
+    // 14.12.2026 (review 12. 12. L8, uživatel „3 přidej dotaz taky“): Diving Tackle (ř. 8072-8085 „may use … after an
+    // opposing player attempts to dodge“) — jen hod, který skok obrátí. playerId = skokan, otherId = úhybající,
+    // roll = kostka, target = cíl bez skoku. Víc skokanů ⇒ otázka na každého, dokud jeden neskočí. 1 = skočit, 0 = ne.
+    USE_DIVING_TACKLE = 22
 };
 
 namespace CoachAnswer {
