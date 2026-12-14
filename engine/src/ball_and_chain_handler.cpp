@@ -16,7 +16,12 @@ Position templateStep(Position from, Position dir, int d6) { return throwInTempl
 // souperi a pozor na svoje i lezici". Kazde natoceni ma tri pole po 1/3;
 // skore = stojici soupere - 2 x NASI (i lezici a omraceni) - dav; shodu
 // rozhodne blizkost rovneho pole k nejblizsimu STOJICIMU souperi.
-Position chooseOrientation(const GameState& state, const Player& bcp) {
+struct Orientation {
+    Position dir;
+    double score;
+};
+
+Orientation chooseOrientationScored(const GameState& state, const Player& bcp) {
     static const Position dirs[4] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     Position best = dirs[0];
     double bestScore = -1e9;
@@ -39,7 +44,20 @@ Position chooseOrientation(const GameState& state, const Player& bcp) {
         if (nearest < 99) score -= nearest / 100.0;
         if (score > bestScore) { bestScore = score; best = dir; }
     }
-    return best;
+    return {best, bestScore};
+}
+
+Position chooseOrientation(const GameState& state, const Player& bcp) { return chooseOrientationScored(state, bcp).dir; }
+
+// P366a (14.12.2026, uživatel „2 a ano“; ř. 7817-7819 „You may then GFI using the same process if you wish“): AI jde
+// GFI, jen když nejlepší natočení míří na stojícího soupeře (skóre ≥ 0,5) a žádný spoluhráč už nemůže jednat — pád
+// je zranění B&C a turnover, který by ostatním vzal tah. PHP `BallAndChainHandler::gfiKrok`.
+bool aiGoesForIt(const GameState& state, const Player& bcp) {
+    bool waiting = false;
+    state.forEachOnPitch(bcp.teamSide, [&](const Player& p) {
+        if (p.id != bcp.id && !p.hasActed && canAct(p.state)) waiting = true;
+    });
+    return !waiting && chooseOrientationScored(state, bcp).score >= 0.5;
 }
 
 // Sraženy (nebo vyleteny) B&C: rovnou hod na ZRANENI bez brneni; Stunned se
@@ -158,8 +176,22 @@ ActionResult resolveBallAndChain(GameState& state, int playerId,
     bcp.hasActed = true;
     bool knockedInBlock = false;
 
-    for (int step = 0; step < bcp.stats.movement; ++step) {
+    // P366a: po krocích MA smí GFI (dřív jen MA kroků). Hod GFI před krokem šablonou; pád = na jeho poli, rovnou
+    //   zranění (ř. 7826-7828) a turnover. Kouče se ptá (USE_BNC_GFI).
+    const int steps = bcp.stats.movement + maxGfiSquares(bcp);
+    for (int step = 0; step < steps; ++step) {
         if (!bcp.isOnPitch() || bcp.state != PlayerState::STANDING) break;
+        if (step >= bcp.stats.movement) {
+            const bool go = coachDecides(bcp.teamSide)
+                ? askCoach(CoachQuestion::USE_BNC_GFI, playerId, -1, 0, 0, 3) == CoachAnswer::TEAM
+                : aiGoesForIt(state, bcp);
+            if (!go) break;
+            if (!attemptRollLogged(state, playerId, dice, gfiTarget(state.weather), SkillName::SureFeet, false, true,
+                                   events, GameEvent::Type::GFI, bcp.position, bcp.position)) {
+                injureBnC(state, playerId, dice, events);
+                return ActionResult::turnovr();
+            }
+        }
         const Position dir = chooseOrientation(state, bcp);
         const Position target = templateStep(bcp.position, dir, dice.rollD6());
 

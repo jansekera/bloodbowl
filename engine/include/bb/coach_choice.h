@@ -75,7 +75,10 @@ enum class CoachQuestion : int {
     // 14.12.2026 (review 12. 12. L8, uživatel „3 přidej dotaz taky“): Diving Tackle (ř. 8072-8085 „may use … after an
     // opposing player attempts to dodge“) — jen hod, který skok obrátí. playerId = skokan, otherId = úhybající,
     // roll = kostka, target = cíl bez skoku. Víc skokanů ⇒ otázka na každého, dokud jeden neskočí. 1 = skočit, 0 = ne.
-    USE_DIVING_TACKLE = 22
+    USE_DIVING_TACKLE = 22,
+    // P366a (14.12.2026, uživatel „2 a ano“): Ball & Chain po krocích MA — jít GFI? (ř. 7817-7819 „You may then GFI …
+    // if you wish“). playerId = B&C. 1 = jít, 0 = konec pohybu.
+    USE_BNC_GFI = 23
 };
 
 namespace CoachAnswer {
