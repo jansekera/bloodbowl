@@ -194,8 +194,9 @@ final class BallAndChainTest extends TestCase
             ->withBallOffPitch()
             ->build();
 
-        // D6 3 => rovne do (6,7) na soupere; blok 1 = Attacker Down; zraneni 4+4 = 8 => KO
-        $result = (new ActionResolver(new FixedDiceRoller([3, 1, 4, 4])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // D6 3 => rovne do (6,7) na soupere; blok 1 = Attacker Down, týmový přehoz (P366b: běžný blok) zase 1; zraneni
+        //   4+4 = 8 => KO
+        $result = (new ActionResolver(new FixedDiceRoller([3, 1, 1, 4, 4])))->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
 
         $brneniBnc = array_filter(
             $result->getEvents(),
@@ -291,10 +292,19 @@ final class BallAndChainTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('volbaStrany')]
     public function testVolbaStrany(array $kostky, bool $vlastni, bool $volibnc, int $index): void
     {
-        $r = new \ReflectionMethod(\App\Engine\Action\BallAndChainHandler::class, 'vyberStranu');
-        $h = (new \ReflectionClass(\App\Engine\Action\BallAndChainHandler::class))->newInstanceWithoutConstructor();
+        // P366b (14. 12. 2026): blok B&C jde běžným vyhodnocením ⇒ volba strany je `BlockHandler::autoChooseBlockDie`
+        //   (dřív vlastní `BallAndChainHandler::vyberStranu`); spoluhráč = nejmírnější kostka
+        $s = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, id: 1, skills: [SkillName::BallAndChain])
+            ->addPlayer(TeamSide::AWAY, 6, 7, id: 2)
+            ->addPlayer(TeamSide::HOME, 5, 8, id: 3)
+            ->withBallOffPitch()
+            ->build();
+        $blok = (new \ReflectionProperty(ActionResolver::class, 'blockHandler'))->getValue(new ActionResolver(new FixedDiceRoller([])));
+        self::assertInstanceOf(\App\Engine\Action\BlockHandler::class, $blok);
+        $volba = new \ReflectionMethod($blok, 'autoChooseBlockDie');
 
-        self::assertSame($index, $r->invoke($h, $kostky, $vlastni, $volibnc));
+        self::assertSame($index, $volba->invoke($blok, $kostky, $volibnc, $s->requirePlayer(1), $s->requirePlayer($vlastni ? 3 : 2), false, $s));
     }
 
     /**

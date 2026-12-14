@@ -29,8 +29,6 @@ use App\Engine\StrengthCalculator;
 
 final class BallAndChainHandler implements ActionHandlerInterface
 {
-    private readonly StrengthCalculator $strCalc;
-
     public function __construct(
         private readonly DiceRollerInterface $dice,
         private readonly InjuryResolver $injuryResolver,
@@ -40,7 +38,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
         // 12.12.2026 (uživatel „1 ano“): natočení šablony volí kouč-člověk (ř. 7810-7812)
         private readonly Coach $coach = new Coach(),
     ) {
-        $this->strCalc = new StrengthCalculator();
+        $this->blockHandler->setPoBlokuBnc($this->poBloku(...));
     }
 
     /**
@@ -58,29 +56,28 @@ final class BallAndChainHandler implements ActionHandlerInterface
     }
 
     /**
-     * P224: odpověď kouče na otázku o Grabu uprostřed pohybu B&C -- dokončí rozpracovaný blok
-     * (odtlačení podle odpovědi) a pokračuje dalšími kroky. `$volba`: zvolené pole, nebo false.
+     * Pohyb po bloku B&C (P366b): blok vyhodnotil `BlockHandler` (kostky, přehozy, otázky kouči, follow-up), tady
+     * pokračují další kroky. Sražený B&C nebo turnover ⇒ konec akce.
      */
-    public function resumeGrab(GameState $state, PendingGrabDTO $pending, Position|false $volba): ActionResult
+    private function poBloku(ActionResult $blok, int $bncId, int $krok): ActionResult
     {
-        $face = $pending->getFace();
-        if ($face === null) {
-            throw new \InvalidArgumentException('Pending Grab question has no block face');
+        $state = $blok->getNewState();
+        $bnc = $state->getPlayer($bncId);
+        if ($blok->isTurnover() === true || $bnc === null || $bnc->getState() !== PlayerState::STANDING) {
+            if ($bnc !== null) {
+                $state = $state->withPlayer($bnc->withHasActed(true)->withHasMoved(true));
+            }
+
+            return $blok->isTurnover() ? ActionResult::turnover($state, $blok->getEvents()) : ActionResult::success($state, $blok->getEvents());
         }
 
-        return $this->kroky(
-            $state->withPendingGrab(null),
-            $pending->getAttackerId(),
-            $pending->getStep(),
-            [],
-            ['target' => $pending->getDefenderId(), 'face' => $face, 'volba' => $volba, 'standFirm' => $pending->getStandFirm()],
-        );
+        return $this->kroky($state, $bncId, $krok + 1, $blok->getEvents(), null);
     }
 
     /**
-     * P226: odpověď kouče-člověka na Stand Firm uprostřed pohybu B&C -- dokončí rozpracovaný blok
-     * nebo odtlačení ležícího (`face` null; s odpověďmi `$odpovedi`) a pokračuje dalšími kroky. Drží-li hráč pole, B&C zůstane
-     * na svém poli a krok ho stál (oficiální FAQ 05/2020; povinný follow-up jen na uvolněné pole).
+     * P226: odpověď kouče-člověka na Stand Firm uprostřed pohybu B&C -- dokončí odtlačení ležícího (s odpověďmi
+     * `$odpovedi`) a pokračuje dalšími kroky. Drží-li hráč pole, B&C zůstane na svém poli a krok ho stál (oficiální FAQ
+     * 05/2020; povinný follow-up jen na uvolněné pole). Stand Firm při bloku B&C řeší `BlockHandler` (P366b).
      *
      * @param array<int, bool> $odpovedi
      */
@@ -91,21 +88,21 @@ final class BallAndChainHandler implements ActionHandlerInterface
             $pending->getAttackerId(),
             $pending->getStep(),
             [],
-            ['target' => $pending->getDefenderId(), 'face' => $pending->getFace(), 'volba' => $pending->getGrab(), 'standFirm' => $odpovedi],
+            ['target' => $pending->getDefenderId(), 'standFirm' => $odpovedi],
         );
     }
 
     /**
-     * Kroky pohybu B&C od kroku `$odKroku`. `$obnoveno`: pokračování po otázce na Grab nebo na
-     * Stand Firm (P226) -- krok už je hozený a blok vybraný, zbývá odtlačení.
+     * Kroky pohybu B&C od kroku `$odKroku`. `$obnoveno`: pokračování po otázce na Stand Firm při odtlačení ležícího
+     * (P226) -- krok už je hozený, zbývá odtlačení. Blok na stojícího = čekající blok (`BlockHandler::blokBnc`),
+     * pohyb pak pokračuje v `poBloku`.
      *
      * @param list<GameEvent> $events
-     * @param array{target: int, face: ?BlockDiceFace, volba: Position|false|null, standFirm: array<int, bool>}|null $obnoveno
+     * @param array{target: int, standFirm: array<int, bool>}|null $obnoveno
      */
     private function kroky(GameState $state, int $playerId, int $odKroku, array $events, ?array $obnoveno): ActionResult
     {
         $player = $state->requirePlayer($playerId);
-        $srazenPriBloku = false;
         $ma = $player->getStats()->getMovement();
 
         // OPRAVENO 14. 12. 2026 (P366a, uživatel „2 a ano“): po krocích MA smí B&C GFI (ř. 7817-7819 „You may then GFI
@@ -157,20 +154,11 @@ final class BallAndChainHandler implements ActionHandlerInterface
                 // B&C zustava na svem poli a blokuje odtud (r. 7840-7842); lezici
                 //   nebo omraceny v ceste se misto bloku odtlaci a hazi na brneni (r. 7843-7845).
                 if ($occupant->getState()->canAct() === true) {
-                    $predBlokem = count($events);
-                    [$state, $events, $player] = $this->resolveAutoBlock($state, $player, $occupant, $events, $step, $obnoveno);
-                    if ($state->getPendingGrab() !== null || $state->getPendingStandFirm() !== null) {
-                        return ActionResult::success($state, $events); // P224/P226: čeká otázka kouči
-                    }
-                    // OPRAVENO 10.11.2026 (P281) — sražený spoluhráč nebyl turnover. B&C blokuje „friend or foe“
-                    //   (ř. 7820-7822) a sražený hráč týmu na tahu = turnover (ř. 366-367; vytlačený do davu sražen není).
-                    $srazenPriBloku = $occupant->getTeamSide() === $player->getTeamSide() && array_any(
-                        array_slice($events, $predBlokem),
-                        static fn(GameEvent $e): bool => $e->getType() === GameEventType::PLAYER_FELL->value && $e->getData()['playerId'] === $occupant->getId(),
-                    );
-                    if ($srazenPriBloku === true) {
-                        break;
-                    }
+                    // P366b: blok „following normal blocking rules“ — čekající blok (`BlockHandler::blokBnc`); po jeho
+                    //   vyhodnocení pokračuje pohyb v `poBloku` (krok `$step` je hozený)
+                    $blok = $this->blockHandler->blokBnc($state, $player, $occupant, $step);
+
+                    return ActionResult::success($blok->getNewState(), $events);
                 } else {
                     // OPRAVENO 26.10.2026 (review P226, LOW 2) -- odtlačení ležícího běželo bez otázky:
                     //   člověk se Stand Firm v řetězu držel, aniž se ho kdo zeptal (`drziPole` → AI).
@@ -198,13 +186,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
                     [$state, $events] = $odtlaceno;
                 }
                 $obnoveno = null;
-
-                // If player was knocked down during auto-block, stop movement
-                $player = $state->getPlayer($playerId);
-                if ($player === null || $player->getState() !== PlayerState::STANDING) {
-                    $srazenPriBloku = true;
-                    break;
-                }
+                $player = $state->requirePlayer($playerId);   // odtlačení ležícího B&C nesrazí
 
                 // Povinny follow-up (r. 7845-7847): uvolnilo-li se pole, B&C postoupi.
                 if ($state->getPlayerAtPosition($newPos) === null) {
@@ -235,11 +217,8 @@ final class BallAndChainHandler implements ActionHandlerInterface
             $state = $state->withPlayer($player->withHasActed(true)->withHasMoved(true));
         }
 
-        // Srazeny pri bloku = hrac tymu na tahu Knocked Down = turnover (r. 368);
-        //   dav turnover neni (r. 369-370).
-        return $srazenPriBloku
-            ? ActionResult::turnover($state, $events)
-            : ActionResult::success($state, $events);
+        // dav turnover neni (r. 369-370); sražený při bloku končí v `poBloku`
+        return ActionResult::success($state, $events);
     }
 
     /**
@@ -373,186 +352,6 @@ final class BallAndChainHandler implements ActionHandlerInterface
     }
 
     /**
-     * Resolve automatic 1-die block for Ball & Chain.
-     *
-     * P224: kouč-člověk se před odtlačením ptá na Grab -- vrácený stav pak nese `PendingGrabDTO`
-     * a blok se dokončí v `resumeGrab` (`$obnoveno` = už vybraná strana kostky a odpověď).
-     * P226: napřed se ptá kouče odtlačovaného hráče (i v řetězu) na Stand Firm -- `PendingStandFirmDTO`,
-     * dokončí `resumeStandFirm`. B&C blokuje "following normal blocking rules" (ř. 7829-7831).
-     *
-     * @param list<GameEvent> $events
-     * @param array{target: int, face: ?BlockDiceFace, volba: Position|false|null, standFirm: array<int, bool>}|null $obnoveno
-     * @return array{0: GameState, 1: list<GameEvent>, 2: MatchPlayerDTO}
-     */
-    private function resolveAutoBlock(
-        GameState $state,
-        MatchPlayerDTO $bncPlayer,
-        MatchPlayerDTO $target,
-        array $events,
-        int $step,
-        ?array $obnoveno,
-    ): array {
-        $bncPos = $bncPlayer->requirePosition();
-        $targetPos = $target->requirePosition();
-
-        $odpovedi = [];
-        if ($obnoveno !== null) {
-            $face = $obnoveno['face'] ?? throw new \LogicException('Ball & Chain block resumed without a block face');
-            $grabVolba = $obnoveno['volba'];
-            $odpovedi = $obnoveno['standFirm'];
-        } else {
-            $grabVolba = null;
-            // Blok podle beznych pravidel (r. 7840-7842): kostky podle sily vc. asistenci.
-            $attStr = $this->strCalc->calculateEffectiveStrength($state, $bncPlayer, $targetPos);
-            $defStr = $this->strCalc->calculateEffectiveStrength($state, $target, $bncPos);
-            $info = $this->strCalc->getBlockDiceInfo($attStr, $defStr);
-            $faces = $this->blockHandler->rollBlockDice($info['count']);
-            assert($faces !== []); // getBlockDiceInfo vraci vzdy 1-3 kostky
-            // OPRAVENO 20.11.2026 (P320) -- stranu volil engine i za kouče-člověka. B&C blokuje "following normal
-            //   blocking rules" (ř. 7819-7822) ⇒ ř. 633-634: volí kouč silnějšího (proti vlastnímu kouč B&C).
-            $vlastni = $target->getTeamSide() === $bncPlayer->getTeamSide();
-            $vybiraBnc = $vlastni || $info['attackerChooses'];
-            $face = $faces[$this->blockHandler->kostkaKouce($state, $bncPlayer, $target, $faces, $vybiraBnc, $this->vyberStranu($faces, $vlastni, $info['attackerChooses']))];
-
-            $events[] = GameEvent::blockAttempt(
-                $bncPlayer->getId(),
-                $target->getId(),
-                $info['count'],
-                $info['attackerChooses'],
-                array_map(static fn(BlockDiceFace $f) => $f->value, $faces),
-                $face->value,
-            );
-        }
-
-        // Odtlačení (Pushed, Stumbles, Down) s otázkami kouči: Stand Firm napřed (bez odtlačení není
-        //   co volit), pak Grab (P224). Do odpovědí se nic nehodí ani nepohne.
-        $odtlaceno = null;
-        if (in_array($face, [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN], true) === true) {
-            [$odtlaceno, $kdo] = $this->blockHandler->sOtazkouNaStandFirm($odpovedi, function () use ($state, $bncPlayer, $target, $face, $events, $grabVolba): ?array {
-                if ($grabVolba === null && $this->blockHandler->grabQuestionSquares($state, $bncPlayer, $target, $face, false) !== []) {
-                    return null;   // čeká otázka na Grab
-                }
-
-                return $this->resolvePush($state, $bncPlayer, $target, $events, grabVolba: $grabVolba);
-            });
-            if ($kdo !== null) {
-                return [$state->withPendingStandFirm(new PendingStandFirmDTO(
-                    $kdo,
-                    $bncPlayer->getId(),
-                    $target->getId(),
-                    $face,
-                    ...$this->blockHandler->otazkaNaStandFirm($state, $bncPlayer, $target, false, $odpovedi, $grabVolba, true, $kdo),
-                    kind: 'bnc',
-                    answers: $odpovedi,
-                    grab: $grabVolba,
-                    step: $step,
-                )), $events, $bncPlayer];
-            }
-            if ($odtlaceno === null) {
-                return [$state->withPendingGrab(new PendingGrabDTO(
-                    'bnc',
-                    $bncPlayer->getId(),
-                    $target->getId(),
-                    $this->blockHandler->grabQuestionSquares($state, $bncPlayer, $target, $face, false),
-                    face: $face,
-                    step: $step,
-                    standFirm: $odpovedi,
-                )), $events, $bncPlayer];
-            }
-        }
-
-        // Simplified block resolution for auto-block
-        switch ($face) {
-            case BlockDiceFace::ATTACKER_DOWN:
-                // B&C player knocked down
-                $events[] = GameEvent::playerFell($bncPlayer->getId());
-                [$state, $events] = $this->zranitBnc($state, $bncPlayer, $events, false);
-                $bncPlayer = $state->requirePlayer($bncPlayer->getId());
-                break;
-
-            case BlockDiceFace::BOTH_DOWN:
-                // Both go down unless they have Block
-                if ($bncPlayer->hasSkill(SkillName::Block) === false) {
-                    $events[] = GameEvent::playerFell($bncPlayer->getId());
-                    [$state, $events] = $this->zranitBnc($state, $bncPlayer, $events, false);
-                    $bncPlayer = $state->requirePlayer($bncPlayer->getId());
-                }
-                if ($target->hasSkill(SkillName::Block) === false) {
-                    [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
-                }
-                break;
-
-            case BlockDiceFace::PUSHED:
-                // Push target away (simple: find first empty adjacent or crowd surf)
-                assert($odtlaceno !== null);
-                [$state, $events] = $odtlaceno;
-                break;
-
-            case BlockDiceFace::DEFENDER_STUMBLES:
-                // Push + knockdown (unless Dodge without Tackle)
-                $knockdown = $target->hasSkill(SkillName::Dodge) === false || $bncPlayer->hasSkill(SkillName::Tackle);
-                assert($odtlaceno !== null);
-                [$state, $events] = $odtlaceno;
-                $target = $state->requirePlayer($target->getId());
-                if ($knockdown === true && $target->getPosition() !== null) {   // z davu už sražen není
-                    [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
-                }
-                break;
-
-            case BlockDiceFace::DEFENDER_DOWN:
-                // Push + knockdown
-                assert($odtlaceno !== null);
-                [$state, $events] = $odtlaceno;
-                $target = $state->requirePlayer($target->getId());
-                if ($target->getPosition() !== null) {   // z davu už sražen není
-                    [$state, $events] = $this->srazitCil($state, $bncPlayer, $target, $events);
-                }
-                break;
-        }
-
-        return [$state, $events, $bncPlayer];
-    }
-
-    /**
-     * Cíl bloku B&C je sražen: pád, brnění a zranění, míč. P284 (10.11.2026) — Mighty Blow blokujícího se počítá, když
-     * je cíl soupeř (ř. 8293-8295 „when an opponent is Knocked Down by this player during a block“); dřív nikdy.
-     *
-     * @param list<GameEvent> $events
-     * @return array{0: GameState, 1: list<GameEvent>}
-     */
-    private function srazitCil(GameState $state, MatchPlayerDTO $bnc, MatchPlayerDTO $cil, array $events): array
-    {
-        $events[] = GameEvent::playerFell($cil->getId());
-        $mb = $bnc->hasSkill(SkillName::MightyBlow) && $cil->getTeamSide() !== $bnc->getTeamSide();
-        return $this->ballResolver->srazit($state, $cil, $this->injuryResolver, $events, $mb);
-    }
-
-    /**
-     * Volba strany kostky. Proti VLASTNIMU hraci voli nas kouc za obe strany a bere,
-     * co mu nejmene ublizi (rozhodnuti uzivatele 25.09.); proti souperi voli silnejsi
-     * -- nejlepsi pro B&C, nebo nejhorsi, kdyz voli souper. Vraci index v `$faces`.
-     *
-     * @param non-empty-list<BlockDiceFace> $faces
-     */
-    private function vyberStranu(array $faces, bool $vlastni, bool $attackerChooses): int
-    {
-        $poradi = $vlastni
-            ? [BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN]
-            : [BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::PUSHED, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN];
-        if ($vlastni === false && $attackerChooses === false) {
-            $poradi = array_reverse($poradi);
-        }
-        foreach ($poradi as $f) {
-            $i = array_search($f, $faces, true);
-            if ($i !== false) {
-                return $i;
-            }
-        }
-
-        return 0;
-    }
-
-    /**
      * Lezici nebo omraceny v ceste B&C: misto bloku odtlaceni a hod na brneni
      * (`rules_bb2016.txt` r. 7843-7845). Omraceny zustava omraceny.
      *
@@ -563,7 +362,7 @@ final class BallAndChainHandler implements ActionHandlerInterface
     {
         // OPRAVENO 20.10.2026 (P222, parita s C++) -- i tady platil Grab. Pravidla ř. 7829-7831: Grab
         //   jen "with his blocks"; na ležícího se neblokuje (ř. 7843-7845 "instead of the block").
-        [$state, $events] = $this->resolvePush($state, $bnc, $obet, $events, grabNeplati: true);
+        [$state, $events] = $this->resolvePush($state, $bnc, $obet, $events);
         $obet = $state->requirePlayer($obet->getId());
         if ($obet->getPosition() === null) {
             return [$state, $events]; // vytlacen do davu -- tam uz se hazelo
@@ -589,8 +388,6 @@ final class BallAndChainHandler implements ActionHandlerInterface
         MatchPlayerDTO $pusher,
         MatchPlayerDTO $target,
         array $events,
-        bool $grabNeplati = false,
-        Position|false|null $grabVolba = null,
     ): array {
         $targetPos = $target->requirePosition();
         if ($this->blockHandler->obranceDrziPole($state, $pusher, $target, false, null) === true) {
@@ -598,6 +395,6 @@ final class BallAndChainHandler implements ActionHandlerInterface
         }
 
         // B&C follow-up nemá ⇒ dav a odraz hned (P339: dřív výchozí hodnota, hlídá BallAndChainGrabTest)
-        return $this->blockHandler->resolvePushback($state, $pusher, $target, $targetPos, $events, odlozitPoFollowUp: false, grabNeplati: $grabNeplati, grabVolba: $grabVolba);
+        return $this->blockHandler->resolvePushback($state, $pusher, $target, $targetPos, $events, odlozitPoFollowUp: false, grabNeplati: true);
     }
 }

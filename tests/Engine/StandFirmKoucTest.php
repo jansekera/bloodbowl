@@ -81,6 +81,20 @@ final class StandFirmKoucTest extends TestCase
         return $this->resolver(array_fill(0, 12, 3), $lide)->resolve($s, ActionType::RESOLVE_STAND_FIRM, $params);
     }
 
+    /**
+     * Pohyb B&C až k první otázce: P366b (14. 12. 2026) — blok B&C je běžný čekající blok ⇒ v tahu kouče (dialogy)
+     * napřed kouč B&C vybere kostku (`faceIndex` 0 = samé 3 = Pushed).
+     *
+     * @param list<TeamSide> $lide
+     */
+    private function bncKOtazce(GameState $s, array $lide, int $kostek = 20): GameState
+    {
+        $r = $this->resolver(array_fill(0, $kostek, 3), $lide);
+        $q = $r->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+
+        return $q->getPendingBlock() === null ? $q : $r->resolve($q, ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0])->getNewState();
+    }
+
     /** @return array{0: int, 1: int} */
     private function pole(GameState $s, int $id): array
     {
@@ -429,10 +443,10 @@ final class StandFirmKoucTest extends TestCase
 
     public function testBallAndChainSeKouceZeptaANeOdtlaciAFollowUp(): void
     {
-        $q = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $q = $this->bncKOtazce($this->bnc(), [TeamSide::AWAY]);
         $otazka = $q->getPendingStandFirm();
         self::assertNotNull($otazka, 'B&C blokuje hráče kouče-člověka se Stand Firm ⇒ otázka');
-        self::assertSame('bnc', $otazka->getKind());
+        self::assertSame('block', $otazka->getKind(), 'P366b: týž blok jako každý');
         self::assertSame([5, 7], $this->pole($q, 1));
         self::assertSame([6, 7], $this->pole($q, 2));
         self::assertFalse($q->requirePlayer(1)->hasActed());
@@ -448,7 +462,7 @@ final class StandFirmKoucTest extends TestCase
     {
         // FAQ 05/2020: hráč se Stand Firm se nenechá odtlačit ⇒ B&C zůstane na svém poli a krok ho
         // to stálo (pohyb 1 ⇒ akce skončila)
-        $q = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($this->bnc(), ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $q = $this->bncKOtazce($this->bnc(), [TeamSide::AWAY]);
         $s = $this->odpovez($q, ['use' => true], [TeamSide::AWAY])->getNewState();
 
         self::assertNull($s->getPendingStandFirm());
@@ -477,7 +491,7 @@ final class StandFirmKoucTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 8, skills: [SkillName::StandFirm], id: 5)
             ->withBallOffPitch()
             ->build();
-        $r = $this->resolver(array_fill(0, 20, 3), [TeamSide::AWAY])->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
+        $r = $this->bncKOtazce($s, [TeamSide::AWAY]);
 
         self::assertNull($r->getPendingStandFirm());
         self::assertNotSame([5, 7], $this->pole($r, 1), 'vlastní hráč odtlačen, B&C následoval');
@@ -756,29 +770,32 @@ final class StandFirmKoucTest extends TestCase
     }
 
     /**
-     * LOW 3: B&C s pohybem 3 (ř. 7829-7833: pohyb po krocích šablonou). Odpověď v kroku 0 nesmí
-     * krok zopakovat ani přeskočit: ano ⇒ B&C stojí a pokračuje krokem 1; ne ⇒ obránce na (7,6),
-     * B&C následuje na (6,7), krok 1 na (7,7), krok 2 do obránce ⇒ další otázka v kroku 2.
+     * LOW 3: B&C s pohybem 3 (ř. 7829-7833: pohyb po krocích šablonou). Odpověď v kroku 0 nesmí krok zopakovat ani
+     * přeskočit. P366b: blok B&C je běžný čekající blok s krokem (`PendingBlockDTO::getBncKrok`) — ano ⇒ B&C stojí
+     * a krok 1 vede znovu do téhož hráče (blok v kroku 1); ne ⇒ obránce na (7,6), B&C následuje na (6,7), krok 1 na
+     * (7,7), krok 2 do obránce ⇒ blok v kroku 2.
      */
     public function testBallAndChainSPohybem3PokracujeDalsimKrokem(): void
     {
         $s = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 7, movement: 3, strength: 7, skills: [SkillName::BallAndChain, SkillName::NoHands], id: 1)
             ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::StandFirm], id: 2)
+            ->addPlayer(TeamSide::HOME, 1, 1, id: 9)   // nejednal ⇒ AI bez GFI (P366a)
             ->withBallOffPitch()
             ->build();
-        $q = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1])->getNewState();
-        self::assertSame(0, $q->getPendingStandFirm()?->getStep());
+        $q = $this->bncKOtazce($s, [TeamSide::AWAY], 40);
+        self::assertNotNull($q->getPendingStandFirm());
+        self::assertSame(0, $q->getPendingBlock()?->getBncKrok());
 
         $ano = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => true]);
-        self::assertSame(1, $ano->getNewState()->getPendingStandFirm()?->getStep(), 'krok 1 znovu do téhož hráče');
+        self::assertSame(1, $ano->getNewState()->getPendingBlock()?->getBncKrok(), 'krok 1 znovu do téhož hráče');
         self::assertSame([5, 7], $this->pole($ano->getNewState(), 1));
         self::assertSame([6, 7], $this->pole($ano->getNewState(), 2));
         self::assertSame([], array_filter($ano->getEvents(), static fn($e) => $e->getType() === 'ball_and_chain_move' && $e->getData()['from'] !== '(5,7)'));
 
         $ne = $this->resolver(array_fill(0, 40, 3), [TeamSide::AWAY])->resolve($q, ActionType::RESOLVE_STAND_FIRM, ['use' => false]);
         $po = $ne->getNewState();
-        self::assertSame(2, $po->getPendingStandFirm()?->getStep());
+        self::assertSame(2, $po->getPendingBlock()?->getBncKrok());
         self::assertSame([7, 6], $this->pole($po, 2));
         self::assertSame([7, 7], $this->pole($po, 1), 'follow-up na (6,7), krok 1 na (7,7)');
         $pohyby = array_values(array_map(
@@ -808,9 +825,9 @@ final class StandFirmKoucTest extends TestCase
         $smer = $bnc->getNewState()->getPendingVolba();
         self::assertNotNull($smer);
         $bnc = $r->resolve($bnc->getNewState(), ActionType::RESOLVE_VOLBA, ['use' => true] + ($smer->getSuggested() ?? []));
-        // P320: silnější B&C kouče-člověka volí kostku sám (ř. 633-634, 7819-7822) — napřed odpověď
-        self::assertNotNull($bnc->getNewState()->getPendingBlockDie());
-        $bnc = $r->resolve($bnc->getNewState(), ActionType::RESOLVE_BLOCK_DIE, ['faceIndex' => 0]);
+        // P320: silnější B&C kouče-člověka volí kostku sám (ř. 633-634, 7819-7822); P366b: dialog běžného bloku
+        self::assertNotNull($bnc->getNewState()->getPendingBlock());
+        $bnc = $r->resolve($bnc->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
         self::assertSame([2], $this->standFirmUdalosti($bnc->getEvents()), 'i proti B&C');
     }
 }

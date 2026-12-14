@@ -14,6 +14,11 @@ struct BlockParams {
     int targetId = -1;
     bool isBlitz = false;
     bool hornsBonus = false;  // +1 ST on blitz with Horns
+    // P366b (14.12.2026, uživatel „b ano“): blok Ball & Chain „following normal blocking rules … friend or foe (and it
+    // even ignores Foul Appearance!)“ (ř. 7819-7822) — týmž vyhodnocením jako každý blok. Liší se: Foul Appearance
+    // neplatí; povinný follow-up (`wantsFollowUp`); cíl smí být spoluhráč (dovednosti „proti soupeři“ pak neplatí,
+    // AI bere nejmírnější kostku bez přehozu, sražený spoluhráč = turnover ř. 366-367). Frenzy B&C nesmí (volající).
+    bool ballAndChain = false;
 };
 
 ActionResult resolveBlock(GameState& state, const BlockParams& params,

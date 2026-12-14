@@ -155,6 +155,8 @@ final class BallAndChainGrabTest extends TestCase
         $resolver = new ActionResolver(new FixedDiceRoller(array_fill(0, 20, 3)));
         $resolver->setInteractiveBlocks(true);
         $r = $resolver->resolve($this->fanatikNaSpoluhrace(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // P366b: blok B&C = běžný čekající blok ⇒ kouč-člověk napřed vybere kostku (dialog bloku), pak Grab / Stand Firm
+        $r = $resolver->resolve($r->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
 
         self::assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
         self::assertSame([6, 7], $this->pole($r, 1), 'fixtura: B&C šel rovně na spoluhráče a následoval');

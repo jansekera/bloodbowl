@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
-use App\Enum\BlockDiceFace;
 use App\ValueObject\Raw;
 use App\ValueObject\Position;
 
@@ -15,8 +14,8 @@ use App\ValueObject\Position;
  *
  *  - kind 'block': blok z akce Block; čeká i `PendingBlockDTO`, `faceIndex` je už zvolená kostka;
  *    follow-up se volí až s odpovědí (pravidla ř. 608-611: nejdřív odtlačení);
- *  - kind 'bnc': automatický blok Ball & Chain (ř. 7829-7831); `face` je zvolená strana kostky,
- *    `step` krok pohybu, ve kterém ke bloku došlo, a `newPos` pole, na kterém stál obránce.
+ *  - kind 'bnc': blok Ball & Chain (ř. 7829-7831) — od P366b (14. 12. 2026) týž čekající blok jako 'block', jen
+ *    follow-up je povinný (ř. 7824-7825), proto se na něj klient neptá.
  *
  * P226: `standFirm` = odpovědi kouče obránce na Stand Firm položené před Grabem (id => použije);
  * blok se po odpovědi na Grab vyhodnotí znovu a na Stand Firm se už neptá.
@@ -33,8 +32,6 @@ final class PendingGrabDTO
         private readonly int $defenderId,
         private readonly array $squares,
         private readonly int $faceIndex = 0,
-        private readonly ?BlockDiceFace $face = null,
-        private readonly int $step = 0,
         private readonly array $standFirm = [],
         // P312: odpovědi kouče z přerušené akce (viz PendingStandFirmDTO::$coach)
         private ?ReplayAnswers $coach = null,
@@ -85,16 +82,6 @@ final class PendingGrabDTO
         return $this->faceIndex;
     }
 
-    public function getFace(): ?BlockDiceFace
-    {
-        return $this->face;
-    }
-
-    public function getStep(): int
-    {
-        return $this->step;
-    }
-
     public function offers(int $x, int $y): bool
     {
         foreach ($this->squares as $s) {
@@ -115,8 +102,6 @@ final class PendingGrabDTO
             'defenderId' => $this->defenderId,
             'squares' => array_map(static fn(Position $p) => ['x' => $p->getX(), 'y' => $p->getY()], $this->squares),
             'faceIndex' => $this->faceIndex,
-            'face' => $this->face?->value,
-            'step' => $this->step,
             'standFirm' => array_map(static fn(int $id, bool $use) => ['playerId' => $id, 'use' => $use], array_keys($this->standFirm), $this->standFirm),
             'coach' => $this->coach?->toArray(),
         ];
@@ -142,8 +127,6 @@ final class PendingGrabDTO
             Raw::int($data, 'defenderId'),
             $squares,
             Raw::intOr($data, 'faceIndex', 0),
-            isset($data['face']) ? BlockDiceFace::from(Raw::string($data, 'face')) : null,
-            Raw::intOr($data, 'step', 0),
             $standFirm,
             isset($data['coach']) ? ReplayAnswers::fromArray(Raw::map($data, 'coach')) : null,
         );

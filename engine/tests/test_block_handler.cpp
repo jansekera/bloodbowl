@@ -1285,6 +1285,7 @@ TEST(BlockHandler, WrestleMakesBothDownWorthMoreThanAPushAgainstABlockWall) {
     // slozit -- vybirac to musi ocenit vys nez PUSHED.
     Player att; att.skills.add(SkillName::Block); att.skills.add(SkillName::Wrestle);
     Player def; def.skills.add(SkillName::Block);
+    def.teamSide = TeamSide::AWAY;   // soupeř (P366b: blok na spoluhráče volí nejmírnější kostku)
     BlockDiceFace faces[2] = {BlockDiceFace::PUSHED, BlockDiceFace::BOTH_DOWN};
     EXPECT_EQ(autoChooseBlockDie(faces, 2, true, att, def, false), BlockDiceFace::BOTH_DOWN);
 }
@@ -1301,6 +1302,7 @@ TEST(BlockHandler, DefenderDownStillBeatsAWrestledBothDown) {
     // Wrestle nesmi prebit cistou vyhru -- utocnik pri nem lezi taky
     Player att; att.skills.add(SkillName::Block); att.skills.add(SkillName::Wrestle);
     Player def; def.skills.add(SkillName::Block);
+    def.teamSide = TeamSide::AWAY;   // soupeř (P366b: blok na spoluhráče volí nejmírnější kostku)
     BlockDiceFace faces[2] = {BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::BOTH_DOWN};
     EXPECT_EQ(autoChooseBlockDie(faces, 2, true, att, def, false), BlockDiceFace::DEFENDER_DOWN);
 }

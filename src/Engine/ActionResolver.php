@@ -749,10 +749,6 @@ final class ActionResolver
             : false;
         $this->coach->predradit($pending->getCoach());   // P312: odpovědi z přerušené akce
 
-        if ($pending->getKind() === 'bnc') {
-            return $this->ballAndChainHandler->resumeGrab($state, $pending, $volba);
-        }
-
         // follow-up se volí s odpovědí (po odtlačení, `rules_bb2016.txt` ř. 608-611)
         $blockParams = ['faceIndex' => $pending->getFaceIndex()];
         if (isset($params['followUp']) === true) {

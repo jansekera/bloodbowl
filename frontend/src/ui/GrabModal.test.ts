@@ -48,7 +48,7 @@ function mockElement() {
 const pending: PendingGrab = {
     kind: 'block', attackerId: 1, defenderId: 2,
     squares: [{ x: 5, y: 6 }, { x: 6, y: 8 }],
-    faceIndex: 0, face: null,
+    faceIndex: 0,
 };
 
 describe('GrabModal', () => {
@@ -103,7 +103,7 @@ describe('GrabModal', () => {
     it('has no follow-up choice for Ball & Chain (follow-up is mandatory)', () => {
         const modal = new GrabModal(mockElement() as unknown as HTMLElement);
         const onChoice = vi.fn();
-        modal.show({ ...pending, kind: 'bnc', face: 'pushed' }, 'A', 'B', 'pushed', onChoice);
+        modal.show({ ...pending, kind: 'bnc' }, 'A', 'B', 'pushed', onChoice);
         expect(modalEl.innerHTML).not.toContain('grab-modal__followup-input');
         modalEl.click(2);
         expect(onChoice).toHaveBeenCalledWith({ use: false });
