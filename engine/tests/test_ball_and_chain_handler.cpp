@@ -502,3 +502,74 @@ TEST(BallAndChainGfi, CoachIsAskedAndMayStop) {
     EXPECT_EQ(gfiCount(ev), 0);
     EXPECT_EQ(gs.getPlayer(1).position, (Position{6, 7}));
 }
+
+// ============================================================================
+// P366b (14.12.2026, uživatel „b ano“): blok B&C „following normal blocking rules“ (ř. 7819-7822) jde týmž
+// `resolveBlock` jako každý blok (dřív zjednodušená kopie `bncBlock`: bez Wrestle, přehozu kostek, Fend …).
+// B&C (5,7) MA 1, ST 3 vs soupeř ST 3 na (6,7) ⇒ 1 kostka; šablona 3 = rovně. Spoluhráč na (1,1) čeká ⇒ bez GFI.
+// ============================================================================
+
+namespace {
+GameState blockFixture() {
+    auto gs = bncState();
+    makeBnC(gs, 1, {5, 7}, 1, 3);
+    placePlayer(gs, 12, {6, 7}, TeamSide::AWAY);
+    placePlayer(gs, 3, {1, 1}, TeamSide::HOME);
+    return gs;
+}
+}  // namespace
+
+// Fend: „Opposing players may not follow-up blocks made against this player“ (ř. 8113-8118) — dřív B&C následoval vždy.
+TEST(BallAndChainBlock, FendStopsTheMandatoryFollowUp) {
+    auto gs = blockFixture();
+    gs.getPlayer(12).skills.add(SkillName::Fend);
+    FixedDiceRoller dice({3, 3});   // rovně, Pushed
+    resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position.x, 7) << "odtlačen";
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{5, 7})) << "Fend: bez follow-upu";
+}
+
+// Bez Fend povinný follow-up (ř. 7824-7825) zůstává.
+TEST(BallAndChainBlock, FollowUpIsStillMandatory) {
+    auto gs = blockFixture();
+    FixedDiceRoller dice({3, 3});
+    resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{6, 7}));
+}
+
+// Týmový přehoz kostek bloku (ř. 926-933): Attacker Down ⇒ AI přehodí ⇒ Pushed. Dřív bez přehozu B&C padl.
+TEST(BallAndChainBlock, TeamRerollOfTheBlockDice) {
+    auto gs = blockFixture();
+    gs.homeTeam.rerolls = 1;
+    FixedDiceRoller dice({3, 1, 3, 3, 3, 3, 3});   // rovně, AD, přehoz → Pushed
+    auto r = resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.homeTeam.rerolls, 0);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
+}
+
+// Wrestle obránce na Both Down (ř. 8671-8676): oba leží bez brnění; B&C „Placed Prone … roll immediately for injury“
+// (ř. 7826-7828) ⇒ hod na zranění, Stunned = KO. Dřív Wrestle nebyl: obránce sražen s hodem na brnění.
+TEST(BallAndChainBlock, DefenderWrestleOnBothDown) {
+    auto gs = blockFixture();
+    gs.getPlayer(12).skills.add(SkillName::Wrestle);
+    FixedDiceRoller dice({3, 2, 3, 3, 3, 3});   // rovně, Both Down; zranění B&C 3+3 = KO
+    std::vector<GameEvent> ev;
+    auto r = resolveBallAndChain(gs, 1, dice, &ev);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE) << "položen Wrestlem, bez brnění";
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::KO) << "B&C: hod na zranění, Stunned = KO";
+    EXPECT_FALSE(r.turnover) << "Placed Prone není turnover (ř. 368-372)";
+    EXPECT_TRUE(std::any_of(ev.begin(), ev.end(), [](const GameEvent& e) {
+        return e.type == GameEvent::Type::SKILL_USED && e.roll == static_cast<int>(SkillName::Wrestle);
+    }));
+}
+
+// Foul Appearance blok B&C nezastaví (ř. 7821-7822 „it even ignores Foul Appearance!“) — žádný hod na odpor.
+TEST(BallAndChainBlock, IgnoresFoulAppearance) {
+    auto gs = blockFixture();
+    gs.getPlayer(12).skills.add(SkillName::FoulAppearance);
+    FixedDiceRoller dice({3, 3});   // rovně, Pushed (hod Foul Appearance by vzal 3 a blok by šel z další kostky)
+    resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position.x, 7);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{6, 7}));
+}

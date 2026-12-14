@@ -416,7 +416,9 @@ final class BlockHandler implements ActionHandlerInterface
     /** Strip Ball útočníka vyrazí nosiči míč, nemá-li Sure Hands (ř. 8517-8521, 8545-8546). */
     private function stripBallVyrazi(MatchPlayerDTO $utocnik, MatchPlayerDTO $nosic): bool
     {
-        return $utocnik->hasSkill(SkillName::StripBall) && $nosic->hasSkill(SkillName::SureHands) === false;
+        // „blocks an OPPONENT with the ball“ (ř. 8517-8519) — spoluhráč jen z bloku Ball & Chain (P366b)
+        return $utocnik->hasSkill(SkillName::StripBall) && $nosic->hasSkill(SkillName::SureHands) === false
+            && $utocnik->getTeamSide() !== $nosic->getTeamSide();
     }
 
     /** Horns: +1 k síle pro každou ránu v blitzu (ř. 8173-8175), i druhou ránu Frenzy. */
@@ -572,7 +574,8 @@ final class BlockHandler implements ActionHandlerInterface
         bool $isBlitz,
         ?bool $choice,
     ): bool {
-        if ($attacker->hasSkill(SkillName::Frenzy) === true) {
+        // povinné: Frenzy ř. 8138 „must always follow up if they can“, Ball & Chain ř. 7824-7825 „must follow up“ (P366b)
+        if ($attacker->hasSkill(SkillName::Frenzy) === true || $attacker->hasSkill(SkillName::BallAndChain) === true) {
             return true;
         }
         if ($choice !== null) {
@@ -639,6 +642,41 @@ final class BlockHandler implements ActionHandlerInterface
     /**
      * @param array<string, mixed> $params
      */
+    /** @var \Closure(ActionResult, int, int): ActionResult|null pokračování pohybu Ball & Chain po jeho bloku (P366b) */
+    private ?\Closure $poBlokuBnc = null;
+
+    /** @param \Closure(ActionResult, int, int): ActionResult $pokracovani (výsledek bloku, id B&C, krok) → výsledek akce */
+    public function setPoBlokuBnc(\Closure $pokracovani): void
+    {
+        $this->poBlokuBnc = $pokracovani;
+    }
+
+    /**
+     * Blok Ball & Chain v kroku `$krok` (P366b, uživatel 14. 12. 2026 „b ano“): ř. 7819-7822 „will throw a block following
+     * normal blocking rules against whoever is in that square, friend or foe (and it even ignores Foul Appearance!)“.
+     * Týž čekající blok jako běžná rána (kostky, přehozy, volba kostky, Wrestle, Grab, Stand Firm, Fend, Piling On);
+     * liší se: bez Foul Appearance a Dump-Off (blok se nehlásí — moje čtení), povinný follow-up (`wantsFollowUp`), bez
+     * Frenzy (ř. 7832-7834). Po vyhodnocení pokračuje pohyb (`setPoBlokuBnc`). Dřív vlastní zjednodušená kopie
+     * v `BallAndChainHandler::resolveAutoBlock` (bez Wrestle, přehozu kostek, Piling On, Fend, Dauntless).
+     */
+    public function blokBnc(GameState $state, MatchPlayerDTO $bnc, MatchPlayerDTO $cil, int $krok): ActionResult
+    {
+        [$attStr, $defStr] = $this->blockStrengths($state, $bnc, $cil, 0, 0);
+        $diceInfo = $this->strCalc->getBlockDiceInfo($attStr, $defStr);
+
+        return ActionResult::success($state->withPendingBlock(new PendingBlockDTO(
+            attackerId: $bnc->getId(),
+            defenderId: $cil->getId(),
+            faces: $this->rollBlockDice($diceInfo['count']),
+            attackerChooses: $diceInfo['attackerChooses'],
+            isBlitz: false,
+            isFrenzy: false,
+            proAvailable: $bnc->hasSkill(SkillName::Pro) && $bnc->isProUsedThisTurn() === false,
+            teamRerollAvailable: $state->getTeamState($state->getActiveTeam())->canUseReroll(),
+            bncKrok: $krok,
+        )), []);
+    }
+
     public function resolve(GameState $state, array $params): ActionResult
     {
         $attackerId = Raw::int($params, 'playerId');
@@ -806,7 +844,7 @@ final class BlockHandler implements ActionHandlerInterface
                 $squares = $this->grabQuestionSquares($state, $attacker, $defender, $ucinek, $isBlitz);
                 if ($squares !== []) {
                     return ActionResult::success($state->withPendingGrab(new PendingGrabDTO(
-                        'block',
+                        $pending->getBncKrok() === null ? 'block' : 'bnc',   // B&C: follow-up povinný (P366b)
                         $attacker->getId(),
                         $defender->getId(),
                         $squares,
@@ -861,7 +899,8 @@ final class BlockHandler implements ActionHandlerInterface
         //   Both Down, který Juggernaut v blitzu zvolil brát "as if a 'Pushed' result has been
         //   rolled instead" (ř. 8194-8195), je Pushed (`$ucinek`, P309).
         $frenzyTrigger = $ucinek === BlockDiceFace::PUSHED || $ucinek === BlockDiceFace::DEFENDER_STUMBLES;
-        if ($frenzyTrigger && $result->isTurnover() === false && $attacker->hasSkill(SkillName::Frenzy) && $pending->isFrenzy() === false) {
+        // B&C Frenzy nesmí (ř. 7832-7834, `smiPouzit`)
+        if ($frenzyTrigger && $result->isTurnover() === false && $attacker->smiPouzit(SkillName::Frenzy) && $pending->isFrenzy() === false) {
             $frenzyState = $result->getNewState();
             $frenzyAttacker = $frenzyState->requirePlayer($pending->getAttackerId());
             $frenzyDefender = $frenzyState->requirePlayer($pending->getDefenderId());
@@ -926,11 +965,17 @@ final class BlockHandler implements ActionHandlerInterface
             $finalState = $this->ukoncitRanu($finalState, $updatedAttacker, $isBlitz && $result->isTurnover() === false);
         }
 
-        if ($result->isTurnover() === true) {
-            return ActionResult::turnover($finalState, $result->getEvents());
+        $vysledek = $result->isTurnover() === true
+            ? ActionResult::turnover($finalState, $result->getEvents())
+            : ActionResult::success($finalState, $result->getEvents());
+        $bncKrok = $pending->getBncKrok();
+        if ($bncKrok !== null) {
+            $dal = $this->poBlokuBnc ?? throw new \LogicException('Ball & Chain block without continuation');
+
+            return $dal($vysledek, $pending->getAttackerId(), $bncKrok);
         }
 
-        return ActionResult::success($finalState, $result->getEvents());
+        return $vysledek;
     }
 
     /**
@@ -1487,6 +1532,16 @@ final class BlockHandler implements ActionHandlerInterface
                     if ($defender !== null) {
                         [$wState, $events] = $this->ballResolver->handleBallOnPlayerDown($wState, $defender, $events);
                     }
+                    // P366b: Ball & Chain „Knocked Down or Placed Prone roll immediately for injury“ (ř. 7826-7828) —
+                    //   položený Wrestlem ⇒ zranění bez brnění (`InjuryResolver`, Stunned = KO). C++ totéž.
+                    foreach ([$attacker->getId(), $defender?->getId()] as $polozenyId) {
+                        $polozeny = $polozenyId === null ? null : $wState->getPlayer($polozenyId);
+                        if ($polozeny !== null && $polozeny->hasSkill(SkillName::BallAndChain)) {
+                            $zraneni = $this->injuryResolver->resolve($polozeny, $this->dice);
+                            $wState = $wState->withPlayer($zraneni['player']);
+                            $events = array_merge($events, $zraneni['events']);
+                        }
+                    }
 
                     if ($activeHeldBall === true) {
                         $events[] = GameEvent::turnover('Wrestle with the ball');
@@ -1612,10 +1667,14 @@ final class BlockHandler implements ActionHandlerInterface
             // ⭐ NORMALNI BLOK -- tady Mighty Blow PLATI. `rules_bb2016.txt`
             //   r. 8291-8293: "when an opponent is Knocked Down by this
             //   player DURING A BLOCK". Zakaz se tyka jen Stab a Chainsaw.
-            $mightyBlow = $attacker->hasSkill(SkillName::MightyBlow);
-            $hasClaw = $attacker->hasSkill(SkillName::Claw);
-            $hasStakes = $attacker->hasSkill(SkillName::Stakes);
-            $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
+            // P366b: Mighty Blow, Claw, Stakes, Nurgle's Rot, Piling On jen proti SOUPEŘI (Mighty Blow ř. 8293-8295 „when an
+            //   opponent is Knocked Down“) — spoluhráč jen z bloku Ball & Chain (dřív `srazitCil`, P284); sražený
+            //   spoluhráč = turnover (ř. 366-367, P281).
+            $souper = $defender->getTeamSide() !== $attacker->getTeamSide();
+            $mightyBlow = $souper && $attacker->hasSkill(SkillName::MightyBlow);
+            $hasClaw = $souper && $attacker->hasSkill(SkillName::Claw);
+            $hasStakes = $souper && $attacker->hasSkill(SkillName::Stakes);
+            $hasNurglesRot = $souper && $attacker->hasSkill(SkillName::NurglesRot);
             // P310 Piling On (ř. 8361-8371). OPRAVENO 24.11.2026 -- dřív se použil vždy (je to volba), bez týmového
             //   přehozu, bez hodu na Loner, bez kontroly „standing adjacent to the victim“ (i útočník padlý v Both Down),
             //   a místo jednoho hodu (brnění NEBO zranění) se házelo celé brnění i zranění znovu.
@@ -1629,7 +1688,7 @@ final class BlockHandler implements ActionHandlerInterface
                 $hasStakes,
                 $hasNurglesRot,
                 $mightyBlow,
-                pilingOn: $attackerDown ? null : $this->pilingOnHacek($currentState, $attacker->getId(), $defender->getId(), $noFollowUp, $hasClaw, $mightyBlow, $piled),
+                pilingOn: ($attackerDown || $souper === false) ? null : $this->pilingOnHacek($currentState, $attacker->getId(), $defender->getId(), $noFollowUp, $hasClaw, $mightyBlow, $piled),
             );
             // Regenerace (ř. 8406-8411) v `resolve` po konečném zranění (i po přehozu Piling On); lékárník řeší
             //   ActionResolver po akci (P206). P339: dřív `regenerace: false` + vlastní `resolveRegeneration` -- tatáž
@@ -1653,6 +1712,11 @@ final class BlockHandler implements ActionHandlerInterface
 
                     return ActionResult::turnover($currentState, $events);
                 }
+            }
+            if ($souper === false && $attackerDown === false) {
+                $events[] = GameEvent::turnover('Ball & Chain knocked down a team-mate');
+
+                return ActionResult::turnover($currentState, $events);
             }
         }
 
@@ -2137,6 +2201,16 @@ final class BlockHandler implements ActionHandlerInterface
         bool $isBlitz,
         ?GameState $state = null,
     ): int {
+        // P366b: blok Ball & Chain na spoluhráče — kouč obou bere, co nejméně ublíží (rozhodnutí uživatele 25. 9.; dřív
+        //   `BallAndChainHandler::vyberStranu`). Běžný blok na spoluhráče nejde.
+        if ($attacker->getTeamSide() === $defender->getTeamSide()) {
+            foreach ([BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN] as $mirna) {
+                $i = array_search($mirna, $faces, true);
+                if ($i !== false) {
+                    return $i;
+                }
+            }
+        }
         $scored = [];
         foreach ($faces as $i => $face) {
             $scored[] = [$i, $this->scoreBlockFace($face, $attacker, $defender, $isBlitz, $state)];
@@ -2312,6 +2386,9 @@ final class BlockHandler implements ActionHandlerInterface
      */
     private function aiChcePrehoz(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, GameState $state): bool
     {
+        if ($attacker->getTeamSide() === $defender->getTeamSide()) {
+            return false;   // P366b: na spoluhráče (blok B&C) nejmírnější kostka, přehoz nic nezlepší
+        }
         $naNosice = $state->getBall()->getCarrierId() === $defender->getId();   // blokuje se vždy soupeř
         $nevyrazi = $naNosice && $this->stripBallVyrazi($attacker, $defender) === false;
 

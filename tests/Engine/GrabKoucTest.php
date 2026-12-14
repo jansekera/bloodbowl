@@ -197,6 +197,8 @@ final class GrabKoucTest extends TestCase
 
         // D6 3 = rovně na (6,7); kostky bloku 3 = Pushed
         $q = $this->resolver(array_fill(0, 20, 3))->resolve($b(), ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // P366b: blok B&C = běžný čekající blok ⇒ kouč-člověk napřed vybere kostku (dialog bloku), pak Grab / Stand Firm
+        $q = $this->resolver(array_fill(0, 20, 3))->resolve($q->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
         self::assertNotNull($q->getNewState()->getPendingGrab(), 'B&C blok s Grabem ⇒ otázka');
         self::assertSame([6, 7], $this->pole($q, 2));
         self::assertSame([5, 7], $this->pole($q, 1), 'B&C zatím nepostoupil');
@@ -329,7 +331,7 @@ final class GrabKoucTest extends TestCase
         self::assertNotNull($znovu);
         self::assertSame('block', $znovu->getKind());
 
-        $bnc = new PendingGrabDTO('bnc', 1, 2, [new \App\ValueObject\Position(5, 6)], face: BlockDiceFace::DEFENDER_DOWN, step: 2);
+        $bnc = new PendingGrabDTO('bnc', 1, 2, [new \App\ValueObject\Position(5, 6)], faceIndex: 1);
         self::assertEquals($bnc, PendingGrabDTO::fromArray($bnc->toArray()));
         self::assertNull(GameState::fromArray($this->stav()->toArray())->getPendingGrab());
     }
@@ -366,6 +368,8 @@ final class GrabKoucTest extends TestCase
             ->withBallOffPitch()
             ->build();
         $r = $this->resolver(array_fill(0, 20, 3))->resolve($s, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
+        // P366b: blok B&C = běžný čekající blok ⇒ kouč-člověk napřed vybere kostku (dialog bloku), pak Grab / Stand Firm
+        $r = $this->resolver(array_fill(0, 20, 3))->resolve($r->getNewState(), ActionType::CHOOSE_BLOCK_DIE, ['faceIndex' => 0]);
         self::assertNull($r->getNewState()->getPendingGrab(), 'Grab proti spoluhráči se nenabízí');
         self::assertNull($r->getNewState()->getPendingStandFirm(), 'Stand Firm proti vlastnímu B&C nedrží');
         self::assertNotSame([5, 7], $this->pole($r, 1), 'spoluhráč odtlačen ⇒ B&C následoval');

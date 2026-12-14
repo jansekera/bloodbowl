@@ -308,13 +308,14 @@ final class BlockDieObranceKoucTest extends TestCase
     {
         // P320: B&C blokuje „following normal blocking rules“ (ř. 7819-7822) ⇒ ř. 633-634: silnější obránce-člověk volí.
         //   D6 3 = pohyb na (6,7); kostky 6, 1: engine by za obránce vzal Attacker Down, člověk volí Defender Down.
+        //   P366b: běžný blok ⇒ AI útočník napřed přehodí (týmový přehoz; obránce by vzal Attacker Down) — znovu 6, 1.
         $state = (new GameStateBuilder())
             ->addPlayer(TeamSide::HOME, 5, 7, movement: 1, strength: 2, id: 1, skills: [SkillName::BallAndChain])
             ->addPlayer(TeamSide::AWAY, 6, 7, strength: 4, armour: 9, id: 2)
             ->withBallOffPitch()
             ->build()
             ->withAiTeam(TeamSide::HOME);
-        $resolver = $this->resolverTahuAi(new FixedDiceRoller([3, 6, 1, 1, 1]));
+        $resolver = $this->resolverTahuAi(new FixedDiceRoller([3, 6, 1, 6, 1, 1, 1, 1]));
 
         $r = $resolver->resolve($state, ActionType::BALL_AND_CHAIN, ['playerId' => 1]);
         $q = $r->getNewState()->getPendingBlockDie();

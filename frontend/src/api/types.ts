@@ -91,10 +91,8 @@ export interface PendingGrab {
     attackerId: number;
     defenderId: number;
     squares: { x: number; y: number }[];
-    /** index zvolené kostky v pendingBlock.faces (kind 'block') */
+    /** index zvolené kostky v pendingBlock.faces (i kind 'bnc' = blok Ball & Chain, P366b: follow-up povinný) */
     faceIndex: number;
-    /** zvolená strana kostky u Ball & Chain (kind 'bnc') */
-    face: string | null;
 }
 
 /** P226: čekající otázka, jestli hráč kouče-člověka použije Stand Firm (playerId ≠ defenderId = řetěz) */

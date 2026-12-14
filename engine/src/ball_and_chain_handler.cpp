@@ -71,99 +71,6 @@ void injureBnC(GameState& state, int id, DiceRollerBase& dice,
     resolveInjuryRoll(state, id, dice, ctx, events);   // Stunned = KO řeší resolveInjuryRoll (P276)
 }
 
-// P284 (10.11.2026): `mightyBlow` = blokující B&C má Mighty Blow a cíl je soupeř (ř. 8293-8295 „when an opponent is
-//   Knocked Down by this player during a block“); dřív se házelo vždy bez něj.
-void knockDownTarget(GameState& state, Player& target, DiceRollerBase& dice,
-                     std::vector<GameEvent>* events, bool mightyBlow) {
-    if (!target.isOnPitch()) return;
-    target.setState(PlayerState::PRONE);
-    emitEvent(events, {GameEvent::Type::KNOCKED_DOWN, target.id, -1,
-                      target.position, {}, 0, false});
-    InjuryContext ctx;
-    ctx.mightyBlow = mightyBlow;
-    resolveArmourAndInjury(state, target.id, dice, ctx, events);
-    handleBallOnPlayerDown(state, target.id, dice, events);
-}
-
-// Strana kostky: proti VLASTNIMU voli nas kouc a bere, co nejmene ublizi
-// (rozhodnuti uzivatele 25.09.); proti souperi nejlepsi pro B&C, nebo
-// nejhorsi, kdyz voli souper.
-BlockDiceFace chooseFace(const BlockDiceFace* faces, int n, bool ownTarget, bool attackerChooses) {
-    static const BlockDiceFace own[] = {BlockDiceFace::PUSHED, BlockDiceFace::DEFENDER_STUMBLES,
-        BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::DEFENDER_DOWN};
-    static const BlockDiceFace good[] = {BlockDiceFace::DEFENDER_DOWN, BlockDiceFace::DEFENDER_STUMBLES,
-        BlockDiceFace::PUSHED, BlockDiceFace::BOTH_DOWN, BlockDiceFace::ATTACKER_DOWN};
-    BlockDiceFace order[5];
-    for (int i = 0; i < 5; ++i)
-        order[i] = ownTarget ? own[i] : (attackerChooses ? good[i] : good[4 - i]);
-    for (BlockDiceFace f : order)
-        for (int i = 0; i < n; ++i)
-            if (faces[i] == f) return f;
-    return faces[0];
-}
-
-// Blok podle beznych pravidel (r. 7840-7842): kostky podle sily vc. asistenci.
-// Vraci true = turnover: sražený B&C, nebo sražený spoluhráč (P281, ř. 366-367 „A player on the moving team is
-// Knocked Down“; B&C blokuje „friend or foe“, ř. 7820-7822). Vytlačený do davu sražen není.
-bool bncBlock(GameState& state, Player& bcp, Player& target, DiceRollerBase& dice,
-              std::vector<GameEvent>* events) {
-    const int attAssists = countAssists(state, target.position, bcp.teamSide, bcp.id, target.id, target.id);
-    const int defAssists = countAssists(state, bcp.position, target.teamSide, bcp.id, target.id, bcp.id);
-    const BlockDiceInfo info = getBlockDiceInfo(bcp.stats.strength + attAssists,
-                                                target.stats.strength + defAssists);
-    BlockDiceFace faces[3];
-    for (int i = 0; i < info.count; ++i) faces[i] = dice.rollBlockDie();
-    const bool ownTarget = target.teamSide == bcp.teamSide;
-    const bool mb = !ownTarget && bcp.hasSkill(SkillName::MightyBlow);   // P284
-    BlockDiceFace face = chooseFace(faces, info.count, ownTarget, info.attackerChooses);
-    // P320 (uživatel 21.11.: „ano“, parita s PHP `BlockHandler::kostkaKouce`): blok B&C „following normal blocking
-    //   rules“ (ř. 7819-7822) ⇒ kostku vybírá kouč silnějšího (ř. 633-634); proti spoluhráči kouč B&C. OPRAVENO
-    //   24.11.2026 -- dřív `chooseFace` volil i za kouče-člověka (živá partie se neptala, běžný blok ano).
-    const bool bncChooses = ownTarget || info.attackerChooses;
-    const Player& chooser = bncChooses ? bcp : target;
-    if (coachDecides(chooser.teamSide)) {
-        bool differ = false;
-        int opts = 0, packed = 0;
-        for (int i = 0; i < info.count; ++i) {
-            differ = differ || faces[i] != faces[0];
-            opts |= 1 << static_cast<int>(faces[i]);
-            packed |= (static_cast<int>(faces[i]) + 1) << (3 * i);
-        }
-        if (differ)
-            face = static_cast<BlockDiceFace>(askCoach(CoachQuestion::BLOCK_FACE, chooser.id,
-                                                       bncChooses ? target.id : bcp.id, packed, info.count, opts));
-    }
-    emitEvent(events, {GameEvent::Type::BLOCK, bcp.id, target.id, bcp.position,
-                      target.position, static_cast<int>(face), true});
-
-    switch (face) {
-        case BlockDiceFace::ATTACKER_DOWN:
-            injureBnC(state, bcp.id, dice, events);
-            return true;
-        case BlockDiceFace::BOTH_DOWN: {
-            const bool bcFalls = !bcp.hasSkill(SkillName::Block);
-            const bool targetFalls = !target.hasSkill(SkillName::Block);
-            if (targetFalls) knockDownTarget(state, target, dice, events, mb);
-            if (bcFalls) injureBnC(state, bcp.id, dice, events);
-            return bcFalls || (targetFalls && ownTarget);
-        }
-        case BlockDiceFace::PUSHED:
-            pushAwayFrom(state, bcp, target, /*isBlock=*/true, dice, events);
-            return false;
-        case BlockDiceFace::DEFENDER_STUMBLES: {
-            const bool down = !target.hasSkill(SkillName::Dodge) || bcp.hasSkill(SkillName::Tackle);
-            const bool surfed = pushAwayFrom(state, bcp, target, /*isBlock=*/true, dice, events);
-            if (down && !surfed) knockDownTarget(state, target, dice, events, mb);
-            return down && !surfed && ownTarget;
-        }
-        default: {   // DEFENDER_DOWN
-            const bool surfed = pushAwayFrom(state, bcp, target, /*isBlock=*/true, dice, events);
-            if (!surfed) knockDownTarget(state, target, dice, events, mb);
-            return !surfed && ownTarget;
-        }
-    }
-}
-
 } // anonymous namespace
 
 // P72 (30.09.2026) -- port PHP e373bf23 + 04e4946c, BB2016 r. 7820-7850.
@@ -211,7 +118,20 @@ ActionResult resolveBallAndChain(GameState& state, int playerId,
         Player* occupant = state.getPlayerAtPosition(target);
         if (occupant) {
             if (occupant->state == PlayerState::STANDING) {
-                if (bncBlock(state, bcp, *occupant, dice, events)) { knockedInBlock = true; break; }
+                // OPRAVENO 14.12.2026 (P366b, uživatel „b ano“) — blok „following normal blocking rules“ (ř. 7819-7822)
+                //   šel vlastní zjednodušenou kopií (`bncBlock`): bez Wrestle, přehozu kostek bloku, Piling On, Fend
+                //   a Dauntless. Teď týž `resolveBlock` jako každý blok (příznak `ballAndChain`, Frenzy B&C nesmí
+                //   ř. 7832-7834); follow-up povinný řeší `wantsFollowUp`, Fend / Stand Firm ho zastaví (moje čtení).
+                BlockParams bp;
+                bp.attackerId = playerId;
+                bp.targetId = occupant->id;
+                bp.ballAndChain = true;
+                if (resolveBlock(state, bp, dice, events, /*frenzySecondBlock=*/false, /*noFollowUp=*/false,
+                                 /*frenzyDisabled=*/true).turnover) {
+                    knockedInBlock = true;
+                    break;
+                }
+                continue;   // follow-up (nebo stání na místě) už rozhodl blok
             } else {
                 // Lezici nebo omraceny: odtlacit a hod na brneni misto bloku
                 // (r. 7843-7845). Omraceny zustava omraceny.

@@ -25,7 +25,15 @@ final class PendingBlockDTO
         // ⭐ 18.09.2026: hod Pro padl 1-3 => kostky plati a tymovy prehoz smi
         //   prehodit uz jen HOD PRO (`rules_bb2016.txt` r. 8385-8387).
         private readonly bool $proFailed = false,
+        // P366b (14. 12. 2026): blok Ball & Chain v kroku `bncKrok` (ř. 7819-7822 „following normal blocking rules“) — po
+        //   vyhodnocení pokračuje pohyb B&C dalším krokem (`BlockHandler::setPoBlokuBnc`); null = běžný blok
+        private readonly ?int $bncKrok = null,
     ) {}
+
+    public function getBncKrok(): ?int
+    {
+        return $this->bncKrok;
+    }
 
     public function getAttackerId(): int
     {
@@ -83,6 +91,7 @@ final class PendingBlockDTO
             $this->teamRerollAvailable,
             $this->rerollUsed,
             $this->proFailed,
+            bncKrok: $this->bncKrok,
         );
     }
 
@@ -98,6 +107,7 @@ final class PendingBlockDTO
             false,
             false,
             true,
+            bncKrok: $this->bncKrok,
         );
     }
 
@@ -114,6 +124,7 @@ final class PendingBlockDTO
             $this->teamRerollAvailable,
             $this->rerollUsed,
             true,
+            bncKrok: $this->bncKrok,
         );
     }
 
@@ -142,6 +153,7 @@ final class PendingBlockDTO
             'teamRerollAvailable' => $this->teamRerollAvailable,
             'rerollUsed' => $this->rerollUsed,
             'proFailed' => $this->proFailed,
+            'bncKrok' => $this->bncKrok,
         ];
     }
 
@@ -161,6 +173,7 @@ final class PendingBlockDTO
             teamRerollAvailable: (bool) ($data['teamRerollAvailable'] ?? false),
             rerollUsed: (bool) ($data['rerollUsed'] ?? false),
             proFailed: (bool) ($data['proFailed'] ?? false),
+            bncKrok: isset($data['bncKrok']) ? Raw::int($data, 'bncKrok') : null,
         );
     }
 }
