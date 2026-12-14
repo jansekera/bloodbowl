@@ -97,12 +97,12 @@ int calculateLeapTarget(const Player& player) {
 }
 
 int calculateDodgeTarget(const GameState& state, const Player& player,
-                         Position dest, Position source, bool withDivingTackle) {
+                         Position dest, Position source, bool withDivingTackle, bool withBreakTackle) {
     int ag = player.stats.agility;
     // Break Tackle, l. 7987-7990: "The player may use his Strength instead of
     // his Agility when making a Dodge roll ... This skill may only be used once
     // per turn." Limit hlida `breakTackleUsedThisTurn` (P77, 30.09.2026).
-    if (breakTackleApplies(player)) ag = player.stats.strength;
+    if (withBreakTackle && breakTackleApplies(player)) ag = player.stats.strength;
 
     // Agility table (7 - AG) MINUS the flat +1 every dodge gets (rules
     // parity, 2026-08-10). CRP "DODGING MODIFIERS: Making a dodge roll +1

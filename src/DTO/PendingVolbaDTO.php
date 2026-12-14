@@ -17,7 +17,14 @@ use App\ValueObject\Raw;
  * - `diving_tackle` (review 12. 12. L8, uživatel 14. 12. „3 přidej dotaz taky“; ř. 8072-8085 „MAY use … after an opposing
  *   player attempts to dodge“): {playerId} skokana — jen v hodu, který skok obrátí;
  * - `bnc_gfi` (P366a, uživatel 14. 12. „2 a ano“; ř. 7817-7819 „You may then GFI using the same process if you wish“):
- *   {playerId} Ball & Chain po krocích MA, „ne“ = pohyb končí.
+ *   {playerId} Ball & Chain po krocích MA, „ne“ = pohyb končí;
+ * - `shadowing_kdo` / `shadowing` (14. 12., ř. 8455-8469 „may use“, „may move into the square vacated“): kdo ze
+ *   stínujících zkusí (jen jeden), a po úspěšném hodu, zda vstoupí — {playerId};
+ * - `dodge_blok` (14. 12., ř. 8090-8092 „the Dodge skill, IF USED, affects the results rolled on the Block dice“): obránce
+ *   použije Dodge proti Defender Stumbles — {playerId};
+ * - `break_tackle` (14. 12., ř. 7987-7991 „may use his Strength … once per turn“): před hodem úhybu — {playerId};
+ * - `kick` (14. 12., ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“): po hodu
+ *   rozptylu {playerId, pul 1/0, x, y dopadu}; odmítnout nejde (jedna z obou).
  * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
  */
 final class PendingVolbaDTO

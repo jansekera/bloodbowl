@@ -59,8 +59,9 @@ int gfiTarget(Weather weather);
 // Agility roll targets (clamped to 2-6)
 // `withDivingTackle` = −2 za skokana (ř. 8076-8078): ocenění AI ano (skok použitý, jen když obrátí úspěch, dává tutéž
 // šanci jako −2 vždy); hod úhybu se porovná napřed s cílem bez skoku (`DivingTackleDecl`).
+// `withBreakTackle` false = kouč Break Tackle na tenhle úhyb nepoužil (14.12.2026, `dodgeRoll` v move_handler.cpp).
 int calculateDodgeTarget(const GameState& state, const Player& player,
-                         Position dest, Position source, bool withDivingTackle = true);
+                         Position dest, Position source, bool withDivingTackle = true, bool withBreakTackle = true);
 
 // Diving Tackle po hodu úhybu (OPRAVENO 14. 12. 2026, review 12. 12. L8; ř. 8072-8085: „MAY use this skill AFTER an
 // opposing player attempts to dodge“, „may be used on a re-rolled dodge if not declared for use on the first Dodge

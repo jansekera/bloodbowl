@@ -69,41 +69,55 @@ bool checkTentacles(GameState& state, int playerId, Position from,
     return false;
 }
 
-// Check Shadowing: after successful dodge, adjacent enemy with Shadowing may follow
+// Shadowing (ř. 8455-8469): po opuštění zón ze `from` smí JEDEN soupeř se Shadowing zkusit (2D6 + MA utíkajícího − MA
+// stínujícího ≤ 7) a pak smí vstoupit na uvolněné pole. OPRAVENO 14.12.2026 (uživatel „bb nachystej všech 5 bodů …
+// jako volitelné“): dřív zkoušel první nalezený a vždy vstoupil. Kouč stínujících volí, kdo zkusí (SHADOWING_ATTEMPT,
+// jen při víc kandidátech; AI nejvyšší MA) a zda vstoupí (USE_SHADOWING; AI ano). PHP `MoveHandler::stin` totéž.
 void checkShadowing(GameState& state, int playerId, Position from,
                     DiceRollerBase& dice, std::vector<GameEvent>* events) {
-    Player& mover = state.getPlayer(playerId);
-    auto adj = from.getAdjacent();
-
-    for (auto& pos : adj) {
+    const Player& mover = state.getPlayer(playerId);
+    std::vector<int> candidates;
+    for (auto& pos : from.getAdjacent()) {
         if (!pos.isOnPitch()) continue;
-        Player* opp = state.getPlayerAtPosition(pos);
+        const Player* opp = state.getPlayerAtPosition(pos);
         if (!opp || opp->teamSide == mover.teamSide) continue;
         if (!canAct(opp->state) || opp->lostTacklezones) continue;
         if (!opp->canUseSkill(SkillName::Shadowing)) continue;
-
-        // TA9 (24.08.2026) -- BB2016 l. 8458-8464: "The opposing player rolls
-        // 2D6 ADDING THEIR OWN player's movement allowance and SUBTRACTING the
-        // Shadowing player's movement allowance. If the final result is 7 OR
-        // LESS, the player with Shadowing MAY move into the square vacated."
-        // Do 24.08. tu byl JEDEN D6 a znamenka OBRACENE (+ stinujici MA
-        // - utikajici MA >= 6), takze rychly hráč se stinovani hur ubranil.
-        int roll = dice.roll2D6();
-        int total = roll + mover.stats.movement - opp->stats.movement;
-        bool follows = (total <= 7);
-
-        emitEvent(events, {GameEvent::Type::SKILL_USED, opp->id, playerId, opp->position, from,
-                          static_cast<int>(SkillName::Shadowing), follows});
-
-        if (follows) {
-            // Check that vacated square is empty (should be, since we just left)
-            if (!state.getPlayerAtPosition(from)) {
-                opp->position = from;
+        candidates.push_back(opp->id);
+    }
+    if (candidates.empty()) return;
+    std::stable_sort(candidates.begin(), candidates.end(), [&](int a, int b) {
+        return state.getPlayer(a).stats.movement > state.getPlayer(b).stats.movement;
+    });
+    const bool coach = coachDecides(opponent(mover.teamSide));
+    int shadowerId = candidates.front();
+    if (coach && candidates.size() > 1) {
+        shadowerId = -1;
+        for (int id : candidates) {
+            if (askCoach(CoachQuestion::SHADOWING_ATTEMPT, id, playerId, static_cast<int>(candidates.size()), 0, 3) ==
+                CoachAnswer::TEAM) {
+                shadowerId = id;
+                break;
             }
         }
-        // Only one Shadowing attempt per dodge step
-        break;
+        if (shadowerId < 0) return;
     }
+    Player& opp = state.getPlayer(shadowerId);
+
+    // TA9 (24.08.2026) -- BB2016 l. 8458-8464: "The opposing player rolls 2D6 ADDING THEIR OWN player's movement
+    // allowance and SUBTRACTING the Shadowing player's movement allowance. If the final result is 7 OR LESS, the
+    // player with Shadowing MAY move into the square vacated." Do 24.08. tu byl JEDEN D6 a znamenka OBRACENE.
+    const int roll = dice.roll2D6();
+    const bool follows = roll + mover.stats.movement - opp.stats.movement <= 7;
+    emitEvent(events, {GameEvent::Type::SKILL_USED, opp.id, playerId, opp.position, from,
+                      static_cast<int>(SkillName::Shadowing), follows});
+    // pole musí být volné (ležící skokan Diving Tackle)
+    if (!follows || state.getPlayerAtPosition(from)) return;
+    if (coach && askCoach(CoachQuestion::USE_SHADOWING, opp.id, playerId, roll, from.x * 100 + from.y, 3) !=
+                     CoachAnswer::TEAM) {
+        return;
+    }
+    opp.position = from;
 }
 
 // Diving Tackle (ř. 8074-8075, 8083-8085): skokan „is Placed Prone in the square vacated by the dodging player“ —
@@ -126,11 +140,17 @@ void divingTacklerGoesProne(GameState& state, int dodgerId, int tacklerId, Posit
 bool dodgeRoll(GameState& state, int playerId, Position from, Position to, DiceRollerBase& dice,
                std::vector<GameEvent>* events) {
     Player& player = state.getPlayer(playerId);
-    const int target = calculateDodgeTarget(state, player, to, from, /*withDivingTackle=*/false);
-    DivingTackleDecl dt{calculateDodgeTarget(state, player, to, from), divingTacklers(state, player, from)};
-    // P77: Break Tackle "may only be used once per turn" -- tenhle uhyb ho spotrebuje, pokud v nem Sila opravdu
-    // nahradila Obratnost.
-    spendBreakTackleOnDodge(player);
+    // OPRAVENO 14.12.2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Break Tackle je volba (ř. 7987-7991
+    // „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy. Kouč otázkou před
+    // hodem (USE_BREAK_TACKLE; šetřit na těžší úhyb), AI použije. PHP `MoveHandler::uhyb` totéž.
+    const bool bt = breakTackleApplies(player) &&
+                    (!coachDecides(player.teamSide) ||
+                     askCoach(CoachQuestion::USE_BREAK_TACKLE, playerId, -1, player.stats.strength, player.stats.agility, 3) ==
+                         CoachAnswer::TEAM);
+    const int target = calculateDodgeTarget(state, player, to, from, /*withDivingTackle=*/false, bt);
+    DivingTackleDecl dt{calculateDodgeTarget(state, player, to, from, true, bt), divingTacklers(state, player, from)};
+    // P77: Break Tackle "may only be used once per turn" -- tenhle uhyb ho spotrebuje, pokud ho hráč použil.
+    if (bt) spendBreakTackleOnDodge(player);
     // Tackle rusi Dodge reroll -- JEDNA definice v `helpers.cpp`, sdilena s ocenovaci vrstvou (M6/B3(a), 09.09.2026).
     const bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
     // týmový přehoz jen tým na tahu (ř. 929-933) — hlídá `teamRerollAllowed` v attemptRoll
