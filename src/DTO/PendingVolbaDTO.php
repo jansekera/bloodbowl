@@ -11,7 +11,9 @@ use App\ValueObject\Raw;
  * - `kick_off_return` (uživatel 12. 12. „2 ano“ u P364; ř. 8249-8256 „may use“): možnost {playerId, x, y};
  * - `pass_block` (uživatel 12. 12. „2 ano“; ř. 8338-8360 „is allowed to move“): {playerId, x, y} pro jednoho hráče;
  * - `bnc_smer` (uživatel 12. 12. „1 ano“; ř. 7810-7812 „place the throw-in template … facing up or down the pitch or
- *   towards either sideline“): {playerId, dx, dy}, „nepoužít“ se nenabízí (natočit se musí).
+ *   towards either sideline“): {playerId, dx, dy}, „nepoužít“ se nenabízí (natočit se musí);
+ * - `touchback` (review 12. 12. M3, uživatel 14. 12. „1 ano“; ř. 280-282 „the receiving coach … must give the ball to any
+ *   player“): {playerId}, „nepoužít“ se nenabízí.
  * `suggested` = volba AI (null = AI by nepoužila). Stav s otázkou je okamžik otázky; po odpovědi se akce přehraje.
  */
 final class PendingVolbaDTO

@@ -13,11 +13,19 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     kick_off_return: 'Kick-Off Return — move one player up to 3 squares before the ball lands',
     pass_block: 'Pass Block — move up to 3 squares before the pass',
     bnc_smer: 'Ball & Chain — choose where the throw-in template faces for the next square',
+    touchback: 'Touchback — give the ball to one of your players',
 };
+
+/** Popisek možnosti: směr šablony, jen hráč (touchback), nebo hráč a pole. */
+function popisek(druh: PendingVolba['druh'], o: Record<string, number>, nameOf: (id: number) => string): string {
+    if (druh === 'bnc_smer') return SMERY[`${o.dx},${o.dy}`] ?? `(${o.dx}, ${o.dy})`;
+    if (druh === 'touchback') return nameOf(o.playerId);
+    return `${nameOf(o.playerId)} to (${o.x}, ${o.y})`;
+}
 
 /**
  * Volba kouče z nabídky (12. 12. 2026; server `PendingVolbaDTO`): Kick-Off Return (ř. 8249-8256), Pass Block
- * (ř. 8338-8360), natočení Ball & Chain (ř. 7810-7812). Doporučená možnost = volba AI.
+ * (ř. 8338-8360), natočení Ball & Chain (ř. 7810-7812), touchback (ř. 280-282, 14. 12.). Doporučená možnost = volba AI.
  */
 export class VolbaModal extends ChoiceListModal {
     /** onChoice: { use: true, ...možnost } nebo { use: false }. */
@@ -25,9 +33,7 @@ export class VolbaModal extends ChoiceListModal {
         const s = pending.suggested;
         const stejna = (o: Record<string, number>) => s !== null && Object.keys(o).every(k => o[k] === s[k]);
         const choices = pending.options.map(o => ({
-            label: (pending.druh === 'bnc_smer'
-                ? SMERY[`${o.dx},${o.dy}`] ?? `(${o.dx}, ${o.dy})`
-                : `${nameOf(o.playerId)} to (${o.x}, ${o.y})`) + (stejna(o) ? ' (suggested)' : ''),
+            label: popisek(pending.druh, o, nameOf) + (stejna(o) ? ' (suggested)' : ''),
             params: { use: true, ...o },
         }));
         this.choose(NADPISY[pending.druh], choices, pending.canDecline ? 'Do not use' : null, onChoice);

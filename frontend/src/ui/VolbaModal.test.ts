@@ -88,4 +88,16 @@ describe('VolbaModal', () => {
         modalEl.click(1);
         expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 7, dx: -1, dy: 0 });
     });
+
+    it('Touchback: players by name, no "do not use"', () => {
+        const onChoice = vi.fn();
+        const tb = { druh: 'touchback' as const, options: [{ playerId: 51 }, { playerId: 50 }], suggested: { playerId: 51 }, canDecline: false };
+        new VolbaModal(mockElement() as unknown as HTMLElement).show(tb, nameOf, onChoice);
+        expect(modalEl.buttonCount()).toBe(2);
+        expect(modalEl.innerHTML).toContain('Thrower (suggested)');
+        expect(modalEl.innerHTML).toContain('Gutter Runner');
+        expect(modalEl.innerHTML).not.toContain('Do not use');
+        modalEl.click(1);
+        expect(onChoice).toHaveBeenCalledWith({ use: true, playerId: 50 });
+    });
 });
