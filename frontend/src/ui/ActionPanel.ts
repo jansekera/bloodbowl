@@ -122,6 +122,7 @@ export class ActionPanel {
             case 'foul': return 'Click your player, then click an adjacent prone/stunned enemy';
             case 'bomb': return 'Select your Bombardier (before he moves), then click a target square';
             case 'bomb_rethrow': return 'Your player caught the bomb: click a highlighted square to throw it (ringed = AI choice)';
+            case 'kick_target': return 'Kick-off: click a highlighted square to place the ball (ringed = AI choice)';
             default: return `Click to ${mode}`;
         }
     }

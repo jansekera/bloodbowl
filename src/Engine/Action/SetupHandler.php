@@ -176,7 +176,8 @@ final class SetupHandler implements ActionHandlerInterface
             ->resetPlayersForNewTurn($receivingTeam);
 
         // ⭐ PHP31: cil kopu se uz vybira, ne bere natvrdo -- viz `chooseKickTarget`.
-        $kickTarget = $this->kickoffResolver->chooseKickTarget($state, $receivingTeam);
+        // P376 (uživatel 15. 12. 2026 „2 ano“): kouč-člověk kopajících pole volí sám (ř. 261-264) — `cilVykopu`.
+        $kickTarget = $this->kickoffResolver->cilVykopu($state, $kickingTeam, $this->kickoffResolver->chooseKickTarget($state, $receivingTeam));
         $kickoffResult = $this->kickoffResolver->resolveKickoff($state, $kickTarget);
 
         // P358: po Blitz! je na tahu kopající (bonusové kolo, míč ve vzduchu) — `resolveBlitz` ho už nastavil

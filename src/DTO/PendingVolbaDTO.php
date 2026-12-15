@@ -24,6 +24,8 @@ use App\ValueObject\Raw;
  *   použije Dodge proti Defender Stumbles — {playerId};
  * - `break_tackle` (14. 12., ř. 7987-7991 „may use his Strength … once per turn“): PO hodu úhybu (15. 12.), jen když hod
  *   s Obratností neprojde a se Silou ano — {playerId};
+ * - `kick_target` (15. 12., P376, ř. 261-264 „places the ball in any square in the opponent's half“): pole výkopu — {x, y}
+ *   všech polí půlky přijímajících; odmítnout nejde (web: klik na zvýrazněné pole, ne nabídka v okně);
  * - `kick` (14. 12., ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“): po hodu
  *   rozptylu {playerId, pul 1/0, x, y dopadu}; odmítnout nejde (jedna z obou);
  * - `dump_off` (14. 12., ř. 8093-8095 „allows the player to make a Quick Pass“): komu nosič před blokem hodí — {playerId}

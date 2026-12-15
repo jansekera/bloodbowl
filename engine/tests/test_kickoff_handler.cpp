@@ -1565,7 +1565,7 @@ TEST(KickoffLanding, LiveGameAsksTheKickingDivingCatchersCoach) {
     auto gs = kickingDiverOnTheLine();
     const int diver = playerAt(gs, {13, 7}).id;
     FixedDiceRoller dice({5, 3, 1, 1, 7});
-    CoachChoiceScope scope(gs.getPlayer(diver).teamSide, {});
+    CoachChoiceScope scope(gs.getPlayer(diver).teamSide, {0});   // P376: pole výkopu = pole enginu
     try {
         resolveKickoff(gs, dice, nullptr);
         FAIL() << "otázka USE_DIVING_CATCH nepřišla";
@@ -1581,7 +1581,7 @@ TEST(KickoffLanding, KickingDiverAnsweringYesDivesIntoATouchback) {
     const TeamSide kicking = playerAt(gs, {13, 7}).teamSide;
     FixedDiceRoller dice({5, 3, 1, 1, 7, 1, 1, 1, 1});
     {
-        CoachChoiceScope scope(kicking, {CoachAnswer::TEAM});
+        CoachChoiceScope scope(kicking, {0, CoachAnswer::TEAM});   // P376: napřed pole výkopu (0 = pole enginu)
         resolveKickoff(gs, dice, nullptr);
     }
     ASSERT_TRUE(gs.ball.isHeld) << "touchback: míč dostane hráč přijímajících";
@@ -1592,7 +1592,7 @@ TEST(KickoffLanding, KickingDiverAnsweringNoLetsTheBallLand) {
     auto gs = kickingDiverOnTheLine();
     FixedDiceRoller dice({5, 3, 1, 1, 7});
     {
-        CoachChoiceScope scope(playerAt(gs, {13, 7}).teamSide, {CoachAnswer::NONE});
+        CoachChoiceScope scope(playerAt(gs, {13, 7}).teamSide, {0, CoachAnswer::NONE});   // P376: pole výkopu
         resolveKickoff(gs, dice, nullptr);
     }
     EXPECT_FALSE(gs.ball.isHeld);
@@ -1693,6 +1693,7 @@ TEST(KickoffLanding, ReceivingCoachIsAskedAboutDivingCatchBeforeTheKickingCoach)
     const auto ask = [&](std::vector<int> answers) {
         GameState copy = gs;
         FixedDiceRoller dice({5, 3, 1, 1, 7});
+        answers.insert(answers.begin(), 0);   // P376: kopající napřed volí pole výkopu (0 = pole enginu)
         CoachChoiceScope scope(receiver.teamSide, std::move(answers), /*bothSides=*/true);
         try {
             resolveKickoff(copy, dice, nullptr);

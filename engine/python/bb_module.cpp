@@ -453,6 +453,10 @@ PYBIND11_MODULE(bb_engine, m) {
         bb::setManualPushChoice(bb::Position{static_cast<int8_t>(x), static_cast<int8_t>(y)});
     });
     m.def("set_manual_follow_up", [](bool follow) { bb::setManualFollowUp(follow); });
+    // P376: pole výkopu kouče kopajících v živé partii (jednorázové)
+    m.def("set_manual_kick_target", [](int x, int y) {
+        bb::setManualKickTarget(bb::Position{static_cast<int8_t>(x), static_cast<int8_t>(y)});
+    });
     m.def("set_manual_blitz_square", [](int x, int y) {
         bb::setManualBlitzSquare(bb::Position{static_cast<int8_t>(x), static_cast<int8_t>(y)});
     });
@@ -549,7 +553,7 @@ PYBIND11_MODULE(bb_engine, m) {
                                           "APOTHECARY_PICK", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER",
                                           "USE_GRAB", "USE_DIVING_CATCH", "BOMB_REROLL", "BOMB_RETHROW_TARGET",
                                           "REFEREE_CALL", "USE_JUGGERNAUT", "USE_PILING_ON", "USE_DIVING_TACKLE",
-                                          "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK", "DUMP_OFF_TARGET"};
+                                          "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK", "DUMP_OFF_TARGET", "KICK_TARGET"};
             const size_t k = static_cast<size_t>(q.question);
             d["question"] = k < sizeof(names) / sizeof(names[0]) ? names[k] : "?";
             d["player"] = q.playerId;
