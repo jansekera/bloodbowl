@@ -136,26 +136,27 @@ void divingTacklerGoesProne(GameState& state, int dodgerId, int tacklerId, Posit
     handleBallOnPlayerDown(state, tacklerId, dice, events);
 }
 
-// Hod úhybu s Diving Tackle (`DivingTackleDecl`): cíl bez skoku, skok po hodu; lehnutí skokana.
+// Hod úhybu: Break Tackle i Diving Tackle se volí až po hodu (`DodgeChoices`); lehnutí skokana.
 bool dodgeRoll(GameState& state, int playerId, Position from, Position to, DiceRollerBase& dice,
                std::vector<GameEvent>* events) {
     Player& player = state.getPlayer(playerId);
     // OPRAVENO 14.12.2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Break Tackle je volba (ř. 7987-7991
-    // „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy. Kouč otázkou před
-    // hodem (USE_BREAK_TACKLE; šetřit na těžší úhyb), AI použije. PHP `MoveHandler::uhyb` totéž.
-    const bool bt = breakTackleApplies(player) &&
-                    (!coachDecides(player.teamSide) ||
-                     askCoach(CoachQuestion::USE_BREAK_TACKLE, playerId, -1, player.stats.strength, player.stats.agility, 3) ==
-                         CoachAnswer::TEAM);
-    const int target = calculateDodgeTarget(state, player, to, from, /*withDivingTackle=*/false, bt);
-    DivingTackleDecl dt{calculateDodgeTarget(state, player, to, from, true, bt), divingTacklers(state, player, from)};
-    // P77: Break Tackle "may only be used once per turn" -- tenhle uhyb ho spotrebuje, pokud ho hráč použil.
-    if (bt) spendBreakTackleOnDodge(player);
+    // „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy.
+    // OPRAVENO 15.12.2026 (uživatel „break tackle can be used after dodge roll for seeing if it actually helps“): volba
+    // až PO hodu (i po přehozu), jen když hod obrátí — dřív před hodem. PHP `MoveHandler::uhyb` totéž.
+    DodgeChoices dt;
+    dt.base = calculateDodgeTarget(state, player, to, from, /*withDivingTackle=*/false, /*withBreakTackle=*/false);
+    dt.withDt = calculateDodgeTarget(state, player, to, from, true, false);
+    dt.tacklers = divingTacklers(state, player, from);
+    dt.btUsable = breakTackleApplies(player);
+    dt.btBase = calculateDodgeTarget(state, player, to, from, false, true);
+    dt.btWithDt = calculateDodgeTarget(state, player, to, from, true, true);
     // Tackle rusi Dodge reroll -- JEDNA definice v `helpers.cpp`, sdilena s ocenovaci vrstvou (M6/B3(a), 09.09.2026).
     const bool tackleNegates = tackleNegatesDodgeReroll(state, player, from);
     // týmový přehoz jen tým na tahu (ř. 929-933) — hlídá `teamRerollAllowed` v attemptRoll
-    const bool ok = attemptRollLogged(state, playerId, dice, target, SkillName::Dodge, tackleNegates, true, events,
-                                      GameEvent::Type::DODGE, from, to, dt.tacklers.empty() ? nullptr : &dt);
+    const bool ok = attemptRollLogged(state, playerId, dice, dt.base, SkillName::Dodge, tackleNegates, true, events,
+                                      GameEvent::Type::DODGE, from, to,
+                                      dt.tacklers.empty() && !dt.btUsable ? nullptr : &dt);
     if (dt.tacklerId >= 0) divingTacklerGoesProne(state, playerId, dt.tacklerId, from, to, dice, events);
     return ok;
 }

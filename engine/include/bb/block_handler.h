@@ -166,6 +166,8 @@ long takeBlitzBlockUnpayableInSearch();
 // P225: kolikrát AI obránce odmítl Stand Firm kvůli pasti na Frenzy (od posledního čtení;
 // čte a nuluje). Tiká i v simulacích hledání -- čte se z her bez hledání (greedy).
 long takeStandFirmDeclinedForFrenzy();
+// P377: kolikrát AI obránce odmítl Dodge proti Defender Stumbles kvůli hrozbě davu (čte a nuluje).
+long takeDodgeDeclinedForSurf();
 
 // Ruční volba útočícího kouče pro živou partii s člověkem (02.10.2026):
 // jednorázová, platí pro nejbližší odtlačení / follow-up. Volbu, kterou

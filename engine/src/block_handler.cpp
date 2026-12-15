@@ -71,6 +71,10 @@ thread_local long g_standFirmDeclinedForFrenzy = 0;   // P225
 long takeStandFirmDeclinedForFrenzy() {
     long v = g_standFirmDeclinedForFrenzy; g_standFirmDeclinedForFrenzy = 0; return v;
 }
+thread_local long g_dodgeDeclinedForSurf = 0;   // P377
+long takeDodgeDeclinedForSurf() {
+    long v = g_dodgeDeclinedForSurf; g_dodgeDeclinedForSurf = 0; return v;
+}
 
 
 long takeDauntlessRollEvalsInSearch() {
@@ -935,6 +939,99 @@ GameState previewPushBack(const GameState& state, int attackerId, int defenderId
     return sim;
 }
 
+// P377 (uživatel 15.12.2026 k Dodge proti Defender Stumbles: „AI may opt to not use for preventing surf“;
+// doktrína P131 „nestát na kraji hřiště“). Dodge je volba (ř. 8090-8092 „IF USED“): s ním obránce jen odtlačen
+// a STOJÍ, bez něj odtlačen a sražen (hod na brnění). Ležícího nikdo blokovat nesmí ⇒ do davu ho ve zbytku tahu
+// soupeř nepošle. Do davu jde odtlačený jen tehdy, když z polí odtlačení je některé mimo hřiště a žádné na hřišti
+// volné (ř. 639, 650-651; `pushOne`) — od lajny tedy hlavně rána z pole přímo zevnitř, nebo když jsou úniková pole
+// podél lajny obsazená. AI Dodge nepoužije, když zároveň: (c) nenese míč (sražený nosič míč ztratí jistě);
+// odtlačení nezastaví sám (Stand Firm, Side Step, zakořeněný ⇒ Dodge); (b) odtlačení ho nepošle do davu hned
+// (to je stejné s Dodge i bez); (a) na poli, kam dopadne, ho ještě v tomto tahu někdo zablokuje Z POLE, ODKUD RÁNA
+// POŠLE DO DAVU: Frenzy útočník po povinném follow-upu (ř. 8134-8141), soupeř, který ještě nehrál a na takovém
+// poli už stojí, nebo — je-li blitz týmu volný — soupeř, který nehrál a na volné takové pole dojde (vzdálenost
+// ≤ MA + GFI, bez cesty: nejhorší případ se čte, ne hledá). Follow-up útočníka (jiného než Frenzy) volí soupeř
+// ⇒ horší z obou obsazení (útočník na svém poli / na uvolněném poli obránce).
+// Kam bude odtlačen: mimo živou partii přehráním `previewPushBack` (týmiž funkcemi jako skutečné odtlačení);
+// v živé partii pole volí kouč útočníka až potom ⇒ nejhorší z přípustných polí (volná, jinak všechna na hřišti).
+// OPRAVENO 15.12.2026 (situace pro AI, uživatel „install specific situation for AI to test it“): první verze brala
+// za hrozbu každé krajní pole v dosahu soupeře; v situaci 1000× elf vestoje nikdy do davu nešel (rána z úhlopříčky
+// ho posune podél lajny), takže odmítnutý Dodge jen přidal hody na brnění.
+static bool blockFromSurfs(const GameState& occ, Position from, Position victim) {
+    Position three[3];
+    const int n = getPushbackSquares(from, victim, three);
+    if (n == 3) return false;                        // žádné pole mimo hřiště
+    for (int i = 0; i < n; ++i)
+        if (!occ.getPlayerAtPosition(three[i])) return false;   // volné pole na hřišti ⇒ tam
+    return true;
+}
+
+static bool surfThreatOn(const GameState& occ, const Player& att, int defId, Position sq, bool blitzLeft,
+                         bool frenzyFrom, Position frenzyPos) {
+    if (frenzyFrom && frenzyPos.distanceTo(sq) == 1 && blockFromSurfs(occ, frenzyPos, sq)) return true;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy) {
+            const Position from{static_cast<int8_t>(sq.x + dx), static_cast<int8_t>(sq.y + dy)};
+            if ((dx == 0 && dy == 0) || !from.isOnPitch() || !blockFromSurfs(occ, from, sq)) continue;
+            const Player* on = occ.getPlayerAtPosition(from);
+            if (on) {
+                if (on->teamSide == att.teamSide && on->id != att.id && on->id != defId && !on->hasActed &&
+                    on->state == PlayerState::STANDING)
+                    return true;
+                continue;
+            }
+            if (!blitzLeft) continue;
+            for (const Player& p : occ.players) {
+                if (p.teamSide != att.teamSide || p.id == att.id || p.hasActed || p.rooted ||
+                    p.state != PlayerState::STANDING || !p.position.isOnPitch())
+                    continue;
+                if (p.position.distanceTo(from) <= p.stats.movement + (p.hasSkill(SkillName::Sprint) ? 3 : 2))
+                    return true;
+            }
+        }
+    return false;
+}
+
+static bool dodgeKeepsSurfRisk(const GameState& state, const Player& att, const Player& def, bool isBlitz,
+                               bool frenzySecondPossible, bool followUpAllowed) {
+    if (state.ball.isHeld && state.ball.carrierId == def.id) return false;                       // (c)
+    if (holdsGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
+    std::vector<GameState> landed;   // stav po odtlačení (bez follow-upu), pro každé možné pole dopadu
+    if (!coachModeOn()) {
+        bool surf = false;
+        GameState sim = previewPushBack(state, att.id, def.id, att.position, isBlitz, surf);
+        if (surf) return false;                                                                    // (b)
+        landed.push_back(std::move(sim));
+    } else {
+        Position three[3];
+        const int n = getPushbackSquares(att.position, def.position, three);
+        std::vector<Position> sq;
+        for (int i = 0; i < n; ++i)
+            if (!state.getPlayerAtPosition(three[i])) sq.push_back(three[i]);
+        if (sq.empty()) {
+            if (n < 3) return false;   // do davu hned (b)
+            sq.assign(three, three + n);   // řetěz: nejhorší ze tří (zjednodušeně bez dalšího posunu)
+        }
+        for (const Position p : sq) {
+            GameState sim = state;
+            sim.getPlayer(def.id).position = p;
+            landed.push_back(std::move(sim));
+        }
+    }
+    const bool blitzLeft = !state.getTeamState(att.teamSide).blitzUsedThisTurn;
+    const bool frenzy = frenzySecondPossible && followUpAllowed;
+    for (GameState& sim : landed) {
+        const Position sq = sim.getPlayer(def.id).position;
+        if (!sq.isOnPitch() || sq == def.position) continue;   // řetěz zaseknutý: tentýž blok, Dodge nic nemění
+        // bez follow-upu (jen když útočník smí nenásledovat; Frenzy musí)
+        if (!frenzy && surfThreatOn(sim, att, def.id, sq, blitzLeft, false, {})) return true;
+        if (followUpAllowed) {
+            sim.getPlayer(att.id).position = def.position;
+            if (surfThreatOn(sim, att, def.id, sq, blitzLeft, frenzy, def.position)) return true;
+        }
+    }
+    return false;
+}
+
 // Resolve pushback: returns true if defender was pushed off pitch (crowd surf)
 // `frenzyTrapPossible` (P225): se Stand Firm by po tomto odtlačení přišel druhý blok Frenzy
 // (obránce zůstane stát, v blitzu je čím zaplatit); `followUpAllowed`: útočník smí následovat.
@@ -1711,6 +1808,16 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
                             !(att.hasSkill(SkillName::Tackle) && !g_manualNoTackle);
             if (useDodge && coachDecides(def.teamSide)) {
                 useDodge = askCoach(CoachQuestion::USE_DODGE, def.id, att.id, 0, 0, 3) == 1;
+            } else if (useDodge) {
+                // P377: AI Dodge nepoužije, když by vestoje zůstala na kraji v dosahu další rány (dav).
+                const bool frenzySecond = !frenzySecondBlock && !frenzyDisabled && att.hasSkill(SkillName::Frenzy) &&
+                                          (!params.isBlitz || blitzBlockPayable(att));
+                const bool followUp = !noFollowUp && !(def.hasSkill(SkillName::Fend) &&
+                                                       !(params.isBlitz && att.hasSkill(SkillName::Juggernaut)));
+                if (dodgeKeepsSurfRisk(state, att, def, params.isBlitz, frenzySecond, followUp)) {
+                    useDodge = false;
+                    ++g_dodgeDeclinedForSurf;
+                }
             }
             if (useDodge) {
                 defPushed = true; // just a push
