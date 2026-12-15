@@ -766,7 +766,7 @@ const TeamRoster& getWoodElfRoster1200Agile() {
 //
 // Výsledná hodnota týmu (ceny BB2016; 11 hráčů na hřišti + 3 týmové rerolly + lékárník;
 // dokoupený skill 20 tis., na double 30, +MA 30):
-//   trpaslíci 1490 · wood-elf 1510 (16.10.: jeden Catcher NoS místo Diving Catch, jeden Lineman bez Wrestle) · skaven 1520 (18.10.: Strip Ball lovci za Wrestle jednoho Linemana a hlavnímu Blitzerovi za Guard) · ork 1500 · člověk 1470 (8.12., P351: Catcher 60k po P321; dřív psáno 1490)
+//   trpaslíci 1530 (15.12.: Troll Slayeři +Break Tackle; dřív 1490) · wood-elf 1510 (16.10.: jeden Catcher NoS místo Diving Catch, jeden Lineman bez Wrestle) · skaven 1540 (18.10.: Strip Ball lovci za Wrestle jednoho Linemana a hlavnímu Blitzerovi za Guard; 15.12.: Rat Ogre +Break Tackle, dřív 1520) · ork 1500 · člověk 1470 (8.12., P351: Catcher 60k po P321; dřív psáno 1490)
 //   (týmový reroll: trpaslík, elf, člověk 50 tis., skaven a ork 60 tis.)
 // Úroveň TV1200 pro srovnání týmž účtem: 1330 · 1340 · 1200 · 1360 · 1270 (lidé dřív 1290, viz výš).
 // ⚠️ NOVÁ MĚŘICÍ ÉRA: čísla z TV1500 se s TV1200 neporovnávají.
@@ -791,8 +791,11 @@ const TeamRoster& getDwarfRoster1500() {
                 SkillName::StandFirm}), 1, 140, "Blitzer +Tackle+Mighty Blow+Stand Firm"},
             {{5, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow,
                 SkillName::StandFirm, SkillName::Pro}), 1, 160, "Blitzer +Tackle+Mighty Blow+Stand Firm+Pro"},
+            // 15.12.2026 (uživatel: „break tackle … rat ogre and few dwarves“, „ok troll slayers fine“): + Break Tackle (ST 3
+            //   místo AG 2 při úhybu, volba po hodu); Troll Slayeři z jedenáctky nejčastěji odskakují z kontaktu. TV +40.
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless,
-                SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm}), 2, 150, "Troll Slayer +Guard+Mighty Blow+Stand Firm"},
+                SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle}), 2, 170,
+                "Troll Slayer +Guard+Mighty Blow+Stand Firm+Break Tackle"},
             {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, 100, "Runner +Block"},
             {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle}), 1, 90, "Longbeard +Wrestle"},
         },
@@ -859,8 +862,9 @@ const TeamRoster& getSkavenRoster1500() {
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::MightyBlow}), 1, 130, "Blitzer hunter +Strip Ball+Mighty Blow"},
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard}), 1, 110, "Blitzer +Guard"},
             {{7, 3, 3, 7}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, 110, "Thrower +Block+Pro"},
+            // 15.12.2026 (uživatel: „break tackle is good skill for … Rat Ogre“): + Break Tackle (ST 5 místo AG 2). TV +20.
             {{6, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Frenzy, SkillName::MightyBlow, SkillName::WildAnimal,
-                SkillName::PrehensileTail}), 1, 150, "Rat Ogre"},
+                SkillName::PrehensileTail, SkillName::BreakTackle}), 1, 170, "Rat Ogre +Break Tackle"},
         },
         9, 60, true
     };

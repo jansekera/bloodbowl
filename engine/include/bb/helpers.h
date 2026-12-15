@@ -81,6 +81,8 @@ struct DodgeChoices {
     int btBase = 0, btWithDt = 0;   // cíle s Break Tackle
     bool btUsed = false;
 };
+// P378: kolikrát se v hodech úhybu Break Tackle opravdu použil (od posledního čtení; čte a nuluje).
+long takeBreakTackleUsed();
 // Cíl, který po dosavadních volbách platí.
 inline int dodgeTargetNow(const DodgeChoices& d) {
     return d.btUsed ? (d.tacklerId >= 0 ? d.btWithDt : d.btBase) : (d.tacklerId >= 0 ? d.withDt : d.base);
