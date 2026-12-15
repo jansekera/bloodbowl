@@ -10,7 +10,8 @@ declare(strict_types=1);
  * agilní tým Side Step. Trpaslíci: rohy = čtyři Longbeardi („blitzeři nejsou vhodní na rohy, ale na
  * blitz a prořezávání cesty vpřed“); Stand Firm hlavně prorážečům (Blitzeři, Troll Slayeři), ne hráči
  * s Wrestle. Skaven: Rat Ogre i rychlý Gutter Runner v jedné sestavě. Výsledná hodnota týmu (ceny BB2016, 11 hráčů + 3 týmové
- * rerolly + lékárník): trpaslíci 1490 · wood-elf 1520 · skaven 1520 · ork 1500 · člověk 1490.
+ * rerolly + lékárník): trpaslíci 1490 · wood-elf 1520 · skaven 1520 · ork 1500 · člověk 1490 (stav 7.10.; platná čísla
+ * v RostersMatchCatalogTest — 15.12.2026 Troll Slayeři a Rat Ogre +Break Tackle: trpaslíci 1530, skaven 1540).
  *
  * Řádek: [pozice, počet, [MA, ST, AG, AV], skilly]. Skilly jsou ÚPLNÉ (vrozené i dokoupené).
  */
@@ -26,7 +27,7 @@ const TV1500_ROSTERS = [
         ['Blocker',      2, [4, 3, 2, 9], [SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::MightyBlow]],
         ['Blitzer',      1, [5, 3, 3, 9], [SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow, SkillName::StandFirm]],
         ['Blitzer',      1, [5, 3, 3, 9], [SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow, SkillName::StandFirm, SkillName::Pro]],
-        ['Troll Slayer', 2, [5, 3, 2, 8], [SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless, SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm]],
+        ['Troll Slayer', 2, [5, 3, 2, 8], [SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless, SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle]],  // 15.12.2026 + Break Tackle (uživatel)
         ['Runner',       2, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block]],
         ['Blocker',      1, [4, 3, 2, 9], [SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle]],
     ],
@@ -55,7 +56,7 @@ const TV1500_ROSTERS = [
         ['Blitzer',       1, [7, 3, 3, 8], [SkillName::Block, SkillName::StripBall, SkillName::MightyBlow]],
         ['Blitzer',       1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard]],
         ['Thrower',       1, [7, 3, 3, 7], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro]],
-        ['Rat Ogre',      1, [6, 5, 2, 8], [SkillName::Loner, SkillName::Frenzy, SkillName::MightyBlow, SkillName::WildAnimal, SkillName::PrehensileTail]],
+        ['Rat Ogre',      1, [6, 5, 2, 8], [SkillName::Loner, SkillName::Frenzy, SkillName::MightyBlow, SkillName::WildAnimal, SkillName::PrehensileTail, SkillName::BreakTackle]],  // 15.12.2026 + Break Tackle (uživatel)
     ],
     'Orc' => [
         ['Blitzer',   2, [6, 3, 3, 9], [SkillName::Block, SkillName::Guard]],

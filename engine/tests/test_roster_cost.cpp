@@ -96,7 +96,7 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
     struct Ocek { const char* rasa; int tv; int hodnota; };
     for (const Ocek& o : std::vector<Ocek>{
              {"dwarf", 1200, 1330}, {"woodelf", 1200, 1340}, {"skaven", 1200, 1200}, {"orc", 1200, 1360},
-             {"human", 1200, 1270}, {"dwarf", 1500, 1490}, {"woodelf", 1500, 1510}, {"skaven", 1500, 1520},
+             {"human", 1200, 1270}, {"dwarf", 1500, 1530}, {"woodelf", 1500, 1510}, {"skaven", 1500, 1540},
              {"orc", 1500, 1500}, {"human", 1500, 1470}, {"goblin", 1500, 1470}, {"chaos", 1500, 1510}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
