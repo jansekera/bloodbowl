@@ -533,7 +533,8 @@ bool nextStepTowardAdjacent(const GameState& state, const Player& player,
 enum class ApproachEnd { Reached, NoPath, Stopped };
 template <class OnStep>
 static ApproachEnd replayBlitzApproach(const GameState& state, const Player& player, Position target,
-                                       Position& landing, int& steps, OnStep onStep, int dodgeCap = 0) {
+                                       Position& landing, int& steps, OnStep onStep, int dodgeCap = 0,
+                                       bool surfSquare = true) {
     steps = 0;
     landing = player.position;
     if (player.position.distanceTo(target) <= 1) return ApproachEnd::Reached;
@@ -543,17 +544,30 @@ static ApproachEnd replayBlitzApproach(const GameState& state, const Player& pla
         w.movementRemaining = static_cast<int8_t>(movementAfterStandUp(player));
         w.state = PlayerState::STANDING;
     }
-    for (int guard = 0; guard < 24 && w.position.distanceTo(target) > 1; ++guard) {
-        Position next;
-        if (!nextStepTowardAdjacentImpl(sim, w, target, next, /*countDiag=*/false, dodgeCap)) return ApproachEnd::NoPath;
+    auto step = [&](Position next) {
         const bool dodge = countTacklezones(sim, w.position, w.teamSide) > 0;
-        if (!onStep(sim, w, next, dodge)) return ApproachEnd::Stopped;
+        if (!onStep(sim, w, next, dodge)) return false;
         // Spotřeba Break Tackle přesně jako move_handler.cpp (P77): první úhyb, kde Síla nahradí Obratnost.
         if (dodge) spendBreakTackleOnDodge(w);
         w.position = next;
         --w.movementRemaining;               // jako move_handler.cpp: při GFI do záporu (dřív se zastavilo na 0)
         ++steps;
         landing = w.position;
+        return true;
+    };
+    // P379: napřed na pole rány do davu (jako chůze hry v action_resolver.cpp), pak běžný doběh.
+    Position surf;
+    if (surfSquare && surfBlitzSquare(sim, w, target, dodgeCap, surf)) {
+        for (int guard = 0; guard < 24 && w.position != surf; ++guard) {
+            Position next;
+            if (!nextStepToward(sim, w, surf, w.movementRemaining + maxGfiSquares(w), Position{-1, -1}, next)) break;
+            if (!step(next)) return ApproachEnd::Stopped;
+        }
+    }
+    for (int guard = 0; guard < 24 && w.position.distanceTo(target) > 1; ++guard) {
+        Position next;
+        if (!nextStepTowardAdjacentImpl(sim, w, target, next, /*countDiag=*/false, dodgeCap)) return ApproachEnd::NoPath;
+        if (!step(next)) return ApproachEnd::Stopped;
     }
     return w.position.distanceTo(target) == 1 ? ApproachEnd::Reached : ApproachEnd::NoPath;
 }
@@ -951,6 +965,43 @@ bool blitzLandingDiceFree(const GameState& state, const Player& player, Position
     return replayBlitzApproach(state, player, target, landing, steps,
                [](const GameState&, const Player&, Position, bool dodge) { return !dodge; })   // úhyb
            == ApproachEnd::Reached;
+}
+
+bool surfBlitzSquare(const GameState& state, const Player& blitzer, Position target, int dodgeCap, Position& out) {
+    if (blitzer.position.distanceTo(target) <= 1) return false;
+    const Player* t = state.getPlayerAtPosition(target);
+    if (!t || t->teamSide == blitzer.teamSide || t->state != PlayerState::STANDING) return false;
+    if (t->rooted || t->hasSkill(SkillName::SideStep) ||
+        (t->hasSkill(SkillName::StandFirm) && !blitzer.hasSkill(SkillName::Juggernaut)))
+        return false;
+    const int budget = movementAfterStandUp(blitzer) + maxGfiSquares(blitzer);
+    // Rychlá brána: bez pole mimo hřiště za cílem do davu nejde nikdy.
+    if (target.x > 0 && target.x < Position::PITCH_WIDTH - 1 && target.y > 0 && target.y < Position::PITCH_HEIGHT - 1)
+        return false;
+    Position plain;
+    int steps = 0;
+    if (replayBlitzApproach(state, blitzer, target, plain, steps,
+                            [](const GameState&, const Player&, Position, bool) { return true; }, dodgeCap,
+                            /*surfSquare=*/false) != ApproachEnd::Reached)
+        return false;
+    GameState occ = state;
+    occ.getPlayer(blitzer.id).position = plain;
+    if (blockPushesIntoCrowd(occ, plain, target)) return false;   // běžné pole už do davu posílá
+    const double plainFail = pathFailProb(state, blitzer, plain, budget, Position{-1, -1});
+    if (plainFail < 0.0) return false;
+    double best = 2.0;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy) {
+            const Position s{static_cast<int8_t>(target.x + dx), static_cast<int8_t>(target.y + dy)};
+            if ((dx == 0 && dy == 0) || !s.isOnPitch() || state.getPlayerAtPosition(s)) continue;
+            occ.getPlayer(blitzer.id).position = s;
+            if (!blockPushesIntoCrowd(occ, s, target)) continue;
+            const double f = pathFailProb(state, blitzer, s, budget, Position{-1, -1});
+            if (f < 0.0 || f > plainFail + 1e-9 || f >= best) continue;
+            best = f;
+            out = s;
+        }
+    return best <= 1.0;
 }
 
 bool blitzLandingSquare(const GameState& state, const Player& player, Position target, Position& landing,

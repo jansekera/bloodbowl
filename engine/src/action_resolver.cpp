@@ -457,6 +457,21 @@ static ActionResult resolveActionInner(GameState& state, const Action& action,
                 }
             }
 
+            // P379 (uživatel 15.12.2026): AI blitz napřed na pole, odkud rána pošle cíl do davu, není-li cesta
+            //   riskantnější (`surfBlitzSquare`, totéž přehrává `blitzLandingSquare`). Dřív pole volila jen cena cesty
+            //   — z úhlopříčky u lajny obránce jen posunula podél ní.
+            Position surfSq;
+            if (!wantSquare.isOnPitch() && surfBlitzSquare(state, player, target.position, blitzDodgeCap(), surfSq)) {
+                noteSurfBlitzSquare();
+                for (int guard = 0; guard < 24 && player.position != surfSq; ++guard) {
+                    Position next;
+                    const int budget = player.movementRemaining + maxGfiSquares(player);
+                    if (!nextStepToward(state, player, surfSq, budget, Position{-1, -1}, next)) break;
+                    ActionResult stepOut;
+                    if (!walkStep(next, stepOut)) return stepOut;
+                }
+            }
+
             while (player.position.distanceTo(target.position) > 1) {
                 // Reachability gate only: canReachAdjacentTo's adjPos (BFS by
                 // pure movement cost, TZ-blind) is deliberately ignored — the

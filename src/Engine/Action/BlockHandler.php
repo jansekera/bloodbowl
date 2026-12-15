@@ -344,11 +344,14 @@ final class BlockHandler implements ActionHandlerInterface
         return $this->hrozbaDavu($poFollowUpu, $attacker, $defender->getId(), $pole, $blitzVolny, $frenzy ? $puvodni : null);
     }
 
-    /** Pošle rána z `$odkud` hráče na `$obet` do davu (ř. 639, 650-651)? */
-    private function ranaPosleDoDavu(GameState $obsazeni, Position $odkud, Position $obet): bool
+    /**
+     * Pošle rána z `$odkud` hráče na `$obet` do davu (ř. 639, 650-651: dav jen tehdy, když některé pole odtlačení je mimo
+     * hřiště a žádné na hřišti není volné)? `$obsazeni` = obsazení v okamžiku rány. P377, P379; C++ `blockPushesIntoCrowd`.
+     */
+    public static function ranaPosleDoDavu(GameState $obsazeni, Position $odkud, Position $obet): bool
     {
         $mimo = false;
-        foreach ($this->getPushbackSquares($odkud, $obet) as $p) {
+        foreach (self::getPushbackSquares($odkud, $obet) as $p) {
             if ($p->isOnPitch() === false) {
                 $mimo = true;
             } elseif ($obsazeni->getPlayerAtPosition($p) === null) {
@@ -362,14 +365,14 @@ final class BlockHandler implements ActionHandlerInterface
     /** P377: zablokuje obránce na `$pole` v tomto tahu ještě někdo z pole, odkud rána pošle do davu? */
     private function hrozbaDavu(GameState $obsazeni, MatchPlayerDTO $attacker, int $obranceId, Position $pole, bool $blitzVolny, ?Position $frenzyZ): bool
     {
-        if ($frenzyZ !== null && $frenzyZ->distanceTo($pole) === 1 && $this->ranaPosleDoDavu($obsazeni, $frenzyZ, $pole)) {
+        if ($frenzyZ !== null && $frenzyZ->distanceTo($pole) === 1 && self::ranaPosleDoDavu($obsazeni, $frenzyZ, $pole)) {
             return true;
         }
         $strana = $attacker->getTeamSide();
         for ($dx = -1; $dx <= 1; ++$dx) {
             for ($dy = -1; $dy <= 1; ++$dy) {
                 $odkud = new Position($pole->getX() + $dx, $pole->getY() + $dy);
-                if (($dx === 0 && $dy === 0) || $odkud->isOnPitch() === false || $this->ranaPosleDoDavu($obsazeni, $odkud, $pole) === false) {
+                if (($dx === 0 && $dy === 0) || $odkud->isOnPitch() === false || self::ranaPosleDoDavu($obsazeni, $odkud, $pole) === false) {
                     continue;
                 }
                 $tam = $obsazeni->getPlayerAtPosition($odkud);
@@ -658,6 +661,36 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
+     * P379: uvolněné pole `$vacated` je pole, odkud rána pošle obránce (stojí na novém poli, `$state` po odtlačení) do davu,
+     * a spoluhráč útočníka, který ještě nehrál, na něj v tomto tahu dojde blitzem (blitz týmu volný; cesta nejvýš s jedním
+     * hodem — úhyb nebo GFI; C++ čte šanci nedojít ≤ 1/3). Obránce, který ránu do davu sám zastaví (Stand Firm, kořen,
+     * Side Step), ne.
+     */
+    private function drzetProDav(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, Position $vacated): bool
+    {
+        $pole = $defender->getPosition();
+        $strana = $attacker->getTeamSide();
+        if ($pole === null || $defender->getTeamSide() === $strana || $defender->getState() !== PlayerState::STANDING
+            || $defender->holdsGround($strana) || $defender->hasSkill(SkillName::SideStep)
+            || $state->getTeamState($strana)->isBlitzUsedThisTurn() || self::ranaPosleDoDavu($state, $vacated, $pole) === false) {
+            return false;
+        }
+        $pathfinder = new Pathfinder($this->tzCalc);
+        foreach ($state->getPlayersOnPitch($strana) as $p) {
+            if ($p->getId() === $attacker->getId() || $p->hasActed() || $p->isRooted() || $p->getState() !== PlayerState::STANDING) {
+                continue;
+            }
+            foreach ($pathfinder->findValidMoves($state, $p) as $cesta) {
+                if ($cesta->getDestination()->equals($vacated) && $cesta->getDodgeCount() + $cesta->getGfiCount() <= 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * P81 krok 3 (30.09.2026), port C++ `wantsFollowUp` (`block_handler.cpp:461`).
      * `rules_bb2016.txt` r. 608-611: follow-up je volba utocnika; povinny jen pro
      * Frenzy (r. 8138: „must always follow up if they can").
@@ -672,6 +705,8 @@ final class BlockHandler implements ActionHandlerInterface
         Position $vacated,
         bool $isBlitz,
         ?bool $choice,
+        MatchPlayerDTO $defender,
+        bool $obranceSrazen,
     ): bool {
         // povinné: Frenzy ř. 8138 „must always follow up if they can“, Ball & Chain ř. 7824-7825 „must follow up“ (P366b)
         if ($attacker->hasSkill(SkillName::Frenzy) === true || $attacker->hasSkill(SkillName::BallAndChain) === true) {
@@ -679,6 +714,11 @@ final class BlockHandler implements ActionHandlerInterface
         }
         if ($choice !== null) {
             return $choice;
+        }
+        // P379 (uživatel 15. 12. 2026: „crowd push … proveď“; parita s C++ `surfFollowHold`): od lajny nenásledovat, když
+        //   rána z uvolněného pole pošle stojícího obránce do davu a spoluhráč, který ještě nehrál, tam blitzem dojde.
+        if ($obranceSrazen === false && $this->drzetProDav($state, $attacker, $defender, $vacated)) {
+            return false;
         }
         if ($isBlitz === false || $attacker->getMovementRemaining() <= 0) {
             return true;
@@ -1753,7 +1793,7 @@ final class BlockHandler implements ActionHandlerInterface
         } elseif ($defenderPushed && $fend) {
             $events[] = GameEvent::fend($defender->getId());
         } elseif ($defenderPushed
-            && $this->wantsFollowUp($currentState, $attacker, $attackerPos, $defenderPos, $isBlitz, $followUpChoice)) {
+            && $this->wantsFollowUp($currentState, $attacker, $attackerPos, $defenderPos, $isBlitz, $followUpChoice, $defender, $defenderDown)) {
             $events[] = GameEvent::followUp($attacker->getId(), (string) $attackerPos, (string) $defenderPos);
             $attacker = $attacker->withPosition($defenderPos);
             $currentState = $currentState->withPlayer($attacker);
@@ -1960,7 +2000,7 @@ final class BlockHandler implements ActionHandlerInterface
         $emptySquares = [];
         $occupiedSquares = [];
         $offPitchAvailable = false;
-        foreach ($this->getPushbackSquares($odkud, $kde) as $pos) {
+        foreach (self::getPushbackSquares($odkud, $kde) as $pos) {
             if ($pos->isOnPitch() === false) {
                 $offPitchAvailable = true;
                 continue;
@@ -2157,7 +2197,7 @@ final class BlockHandler implements ActionHandlerInterface
      *
      * @return list<Position>
      */
-    private function getPushbackSquares(Position $attackerPos, Position $defenderPos): array
+    private static function getPushbackSquares(Position $attackerPos, Position $defenderPos): array
     {
         $dx = $defenderPos->getX() - $attackerPos->getX();
         $dy = $defenderPos->getY() - $attackerPos->getY();

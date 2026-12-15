@@ -4961,7 +4961,7 @@ TEST(DodgeCap, P157BlitzLostToTheCapIsCounted) {
 // ho měl blitzující pořád — předpověděný dopad se pak lišil od skutečného.
 TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
     std::mt19937 rng(777);
-    int checked = 0, withBreakTackleDodge = 0, mismatches = 0;
+    int checked = 0, withBreakTackleDodge = 0, mismatches = 0, surfWalks = 0;
     for (int it = 0; it < 4000; ++it) {
         GameState s;
         Position tp;
@@ -4978,9 +4978,15 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
         Player& wb = w.getPlayer(1);
         if (wb.state == PlayerState::PRONE && !resolveStandUp(w, 1, dice, nullptr).success) continue;
         bool reached = true, btDodge = false;
+        // P379: chůze hry (action_resolver.cpp) jde napřed na pole rány do davu, je-li (`surfBlitzSquare`)
+        Position surf;
+        const bool toSurf = surfBlitzSquare(w, wb, tp, 0, surf);
+        if (toSurf) ++surfWalks;
         for (int guard = 0; wb.position.distanceTo(tp) > 1; ++guard) {
             Position nx;
-            if (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx)) { reached = false; break; }
+            const bool surfStep = toSurf && wb.position != surf &&
+                                  nextStepToward(w, wb, surf, wb.movementRemaining + maxGfiSquares(wb), Position{-1, -1}, nx);
+            if (!surfStep && (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx))) { reached = false; break; }
             const bool btBefore = wb.breakTackleUsedThisTurn;
             const Position before = wb.position;
             dice.val = countTacklezones(w, wb.position, wb.teamSide) > 0 && breakTackleApplies(wb)
@@ -4995,6 +5001,7 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
     }
     EXPECT_GT(checked, 2500);
     EXPECT_GT(withBreakTackleDodge, 100);    // pozitivní kontrola: doběhy, kde se Break Tackle spotřebuje
+    EXPECT_GT(surfWalks, 0);                 // P379: doběhy přes pole rány do davu jsou v náhodných pozicích
     EXPECT_EQ(mismatches, 0);                // předpověď dopadu = skutečné pole, odkud hra blokuje
 }
 
@@ -5024,9 +5031,13 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalkThroughGfi) {
         } dice;
         Player& wb = w.getPlayer(1);
         bool reached = true;
+        Position surf;   // P379: jako výš
+        const bool toSurf = surfBlitzSquare(w, wb, tp, 0, surf);
         for (int guard = 0; wb.position.distanceTo(tp) > 1; ++guard) {
             Position nx;
-            if (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx)) { reached = false; break; }
+            const bool surfStep = toSurf && wb.position != surf &&
+                                  nextStepToward(w, wb, surf, wb.movementRemaining + maxGfiSquares(wb), Position{-1, -1}, nx);
+            if (!surfStep && (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx))) { reached = false; break; }
             const Position before = wb.position;
             dice.val = countTacklezones(w, wb.position, wb.teamSide) > 0 && breakTackleApplies(wb)
                            ? calculateDodgeTarget(w, wb, nx, wb.position, true, true) : 6;
