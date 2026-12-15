@@ -66,6 +66,9 @@ const TeamRoster* getRosterByName(const std::string& name);
 // tv >= 1200 returns a TV~1200 developed variant for supported races
 // (orc, human, dwarf, skaven); otherwise falls back to the base roster.
 const TeamRoster* getDevelopedRoster(const std::string& name, int tv);
+// P374 (15.12.2026): hraje tým za Khemri, Necromantic, Undead nebo Vampire? Stakes ř. 8506-8508 „against any player
+//   playing for a Khemri, Necromantic, Undead or Vampire team“ — jméno soupisky začíná rasou.
+bool isStakesTarget(const TeamRoster& roster);
 
 // Classify roster speed based on average MA of an 11-player team
 RosterSpeed classifyRosterSpeed(const TeamRoster& roster);

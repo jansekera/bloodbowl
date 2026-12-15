@@ -120,9 +120,9 @@ final class FoulHandler implements ActionHandlerInterface
         // Handle armor broken -> injury roll (no Mighty Blow for fouls)
         $dubletNaZraneni = false;
         if ($armourBroken === true) {
-            $hasStakes = $attacker->hasSkill(SkillName::Stakes);
+            // P374: Stakes ve faulu nic (ř. 8504-8508 jen Stab) — dřív rušily Regeneraci
             $hasNurglesRot = $attacker->hasSkill(SkillName::NurglesRot);
-            $injResult = $this->injuryResolver->resolveInjuryOnly($defender, $this->dice, $bonusNaZraneni, $hasStakes, $hasNurglesRot);
+            $injResult = $this->injuryResolver->resolveInjuryOnly($defender, $this->dice, $bonusNaZraneni, $hasNurglesRot);
             $defender = $injResult['player'];
             $state = $state->withPlayer($defender);
             $events = array_merge($events, $injResult['events']);

@@ -4,128 +4,65 @@ declare(strict_types=1);
 
 namespace App\Tests\Engine;
 
+use App\DTO\GameState;
+use App\DTO\TeamStateDTO;
+use App\Engine\ActionResolver;
 use App\Engine\FixedDiceRoller;
-use App\Engine\InjuryResolver;
+use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
-use App\ValueObject\PlayerStats;
-use App\ValueObject\Position;
-use App\DTO\MatchPlayerDTO;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Stakes podle BB2016 (P374, uživatel 15. 12. 2026 „1 ano“). Ř. 8504-8508: „This player may add 1 to the Armour roll when
+ * they make a Stab attack against any player playing for a Khemri, Necromantic, Undead or Vampire team.“ Ř. 8491-8492 (Stab):
+ * „unmodified Armour roll (except for Stakes)“. Nic o bloku, faulu ani Regeneraci — dřív Stakes k brnění nepřidaly nic
+ * a Regeneraci rušily. Stakes má v BB2016 jen star player Zara the Slayer (ř. 7708-7711: Stab, Stakes).
+ */
 final class StakesTest extends TestCase
 {
-    public function testStakesBlocksRegeneration(): void
+    /** Domácí 1 (Stab + Stakes) na (5,5) bodne hosta 2 (AV 8, Regeneration) na (6,5); hosté = `$rasa`, bez lékárníka. */
+    private static function stav(string $rasa, bool $stab = true): GameState
     {
-        $player = MatchPlayerDTO::create(
-            id: 1,
-            playerId: 1,
-            name: 'Wight',
-            number: 1,
-            positionalName: 'Wight',
-            stats: new PlayerStats(6, 3, 3, 8),
-            skills: [SkillName::Regeneration],
-            teamSide: TeamSide::AWAY,
-            position: new Position(5, 5),
-            cost: 50000,
-        )->withState(PlayerState::PRONE);
+        $skilly = $stab ? [SkillName::Stab, SkillName::Stakes] : [SkillName::Stakes];
 
-        $injuryResolver = new InjuryResolver();
-        // Armor: 5+4=9 > 8 (broken)
-        // Injury: 6+5=11 (casualty)
-        // No regen roll because Stakes blocks it
-        $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
-        $result = $injuryResolver->resolve($player, $dice, hasStakes: true);
-
-        self::assertSame(PlayerState::INJURED, $result['player']->getState());
-        $types = array_map(fn($e) => $e->getType(), $result['events']);
-        self::assertContains('stakes_block_regen', $types);
-        self::assertNotContains('regeneration', $types);
-    }
-
-    public function testWithoutStakesRegenerationWorks(): void
-    {
-        $player = MatchPlayerDTO::create(
-            id: 1,
-            playerId: 1,
-            name: 'Wight',
-            number: 1,
-            positionalName: 'Wight',
-            stats: new PlayerStats(6, 3, 3, 8),
-            skills: [SkillName::Regeneration],
-            teamSide: TeamSide::AWAY,
-            position: new Position(5, 5),
-            cost: 50000,
-        )->withState(PlayerState::PRONE);
-
-        $injuryResolver = new InjuryResolver();
-        // Armor: 5+4=9 > 8 (broken)
-        // Injury: 6+5=11 (casualty)
-        // Regen: 4 (>= 4, success)
-        $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1, 4]);
-        $result = $injuryResolver->resolve($player, $dice, hasStakes: false);
-
-        self::assertSame(PlayerState::OFF_PITCH, $result['player']->getState());
-        $types = array_map(fn($e) => $e->getType(), $result['events']);
-        self::assertContains('regeneration', $types);
-        self::assertNotContains('stakes_block_regen', $types);
-    }
-
-    public function testStakesNoEffectWithoutRegeneration(): void
-    {
-        $player = MatchPlayerDTO::create(
-            id: 1,
-            playerId: 1,
-            name: 'Lineman',
-            number: 1,
-            positionalName: 'Lineman',
-            stats: new PlayerStats(6, 3, 3, 8),
-            skills: [],
-            teamSide: TeamSide::AWAY,
-            position: new Position(5, 5),
-            cost: 50000,
-        )->withState(PlayerState::PRONE);
-
-        $injuryResolver = new InjuryResolver();
-        // Armor: 5+4=9 > 8 (broken)
-        // Injury: 6+5=11 (casualty)
-        // No regen skill, stakes irrelevant
-        $dice = new FixedDiceRoller([5, 4, 6, 5, 1, 1]);
-        $result = $injuryResolver->resolve($player, $dice, hasStakes: true);
-
-        self::assertSame(PlayerState::INJURED, $result['player']->getState());
-        $types = array_map(fn($e) => $e->getType(), $result['events']);
-        self::assertNotContains('stakes_block_regen', $types);
-        self::assertNotContains('regeneration', $types);
-    }
-
-    public function testStakesInBlockContext(): void
-    {
-        // Full block: attacker with Stakes knocks down defender with Regeneration
-        // ST4 vs ST3 = 2 dice, attacker chooses
-        // Disable apothecary on away team to simplify dice sequence
-        $awayTeam = \App\DTO\TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2, hasApothecary: false);
-        $state = (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, skills: [SkillName::Stakes], id: 1)
-            ->addPlayer(TeamSide::AWAY, 6, 5, skills: [SkillName::Regeneration], armour: 7, id: 2)
-            ->withAwayTeam($awayTeam)
+        return (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, strength: 4, skills: $skilly, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 5, armour: 8, skills: [SkillName::Regeneration], id: 2)
+            ->withAwayTeam(TeamStateDTO::create(2, 'Away', $rasa, TeamSide::AWAY, 2, hasApothecary: false))
             ->withBallOffPitch()
             ->build();
+    }
 
-        // 2 block dice D6: [6,6] → both POW, choose POW → defender pushed + down
-        // Pushback: no dice needed (auto picks empty square)
-        // Armor roll 2D6: [5,4]=9 > 7 → broken
-        // Injury roll 2D6: [6,5]=11 → casualty
-        // Stakes blocks regen → no regen roll needed
-        $dice = new FixedDiceRoller([6, 6, 5, 4, 6, 5, 1, 1]);
-        $resolver = new \App\Engine\ActionResolver($dice);
-        $result = $resolver->resolve($state, \App\Enum\ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2]);
+    /** @param list<int> $kostky */
+    private static function rana(GameState $s, array $kostky): GameState
+    {
+        return (new ActionResolver(new FixedDiceRoller($kostky)))
+            ->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2])->getNewState();
+    }
 
-        $defender = $result->getNewState()->requirePlayer(2);
-        self::assertSame(PlayerState::INJURED, $defender->getState());
-        $types = array_map(fn($e) => $e->getType(), $result->getEvents());
-        self::assertContains('stakes_block_regen', $types);
-        self::assertNotContains('regeneration', $types);
+    /** Brnění 4+4 = 8 ≤ AV 8 by drželo; se Stakes 9 ⇒ prorazí (zranění 1+1 = omráčen). */
+    public function testStabProtiNemrtvymPridaJednaKBrneni(): void
+    {
+        foreach (['Undead', 'Necromantic', 'Khemri', 'Vampire'] as $rasa) {
+            self::assertSame(PlayerState::STUNNED, self::rana(self::stav($rasa), [4, 4, 1, 1])->requirePlayer(2)->getState(), $rasa);
+        }
+    }
+
+    public function testStabProtiJineRaseNic(): void
+    {
+        self::assertSame(PlayerState::STANDING, self::rana(self::stav('Orc'), [4, 4, 1, 1])->requirePlayer(2)->getState());
+    }
+
+    /**
+     * Běžný blok hráče se Stakes (bez Stab) proti nemrtvému: Stakes nic — Regenerace se hodí. Kostky 6,6 (Defender Down,
+     * ST 4 vs 3 = 2 kostky), brnění 5+4 = 9 > 8, zranění 6+5 = casualty, D68 1,1, Regenerace 4 ⇒ do rezerv.
+     */
+    public function testNaBlokuStakesRegeneraciNerusi(): void
+    {
+        $po = self::rana(self::stav('Undead', stab: false), [6, 6, 5, 4, 6, 5, 1, 1, 4]);
+
+        self::assertSame(PlayerState::OFF_PITCH, $po->requirePlayer(2)->getState(), 'Regenerace 4+ ⇒ rezervy');
     }
 }

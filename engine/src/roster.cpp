@@ -1089,4 +1089,11 @@ const TeamRoster* getRosterByName(const std::string& name) {
     return nullptr;
 }
 
+bool isStakesTarget(const TeamRoster& roster) {
+    const std::string name = roster.name;
+    for (const char* r : {"Khemri", "Necromantic", "Undead", "Vampire"})
+        if (name.rfind(r, 0) == 0) return true;
+    return false;
+}
+
 } // namespace bb

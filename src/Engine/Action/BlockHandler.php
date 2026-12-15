@@ -36,6 +36,9 @@ use App\Engine\TacklezoneCalculator;
 
 final class BlockHandler implements ActionHandlerInterface
 {
+    /** Stakes ř. 8506-8508: „against any player playing for a Khemri, Necromantic, Undead or Vampire team“ (P374). */
+    private const array STAKES_RASY = ['Khemri', 'Necromantic', 'Undead', 'Vampire'];
+
     /** P198: odložit hody odtlačení za follow-up (nastavuje resolvePushback). */
     private bool $odlozitPoFollowUp = false;
 
@@ -1491,8 +1494,8 @@ final class BlockHandler implements ActionHandlerInterface
      * každé zvlášť):
      *   - Mighty Blow ne (`rules_bb2016.txt` r. 8291-8297: „cannot be used with the Stab or Chainsaw skills“),
      *   - Claw ne (jen „during a block“, r. 8018-8022; Stab/pila jsou „instead of a block“, r. 7997-7999, 8494-8496),
-     *   - Stakes a Nurgle's Rot ano; pila +3 přes `$armourBonus` (r. 8001-8002); bonus za pilu OBĚTI ne
-     *     (Stab „unmodified Armour roll“, r. 8495-8496).
+     *   - Nurgle's Rot ano; pila +3 přes `$armourBonus` (r. 8001-8002); bonus za pilu OBĚTI ne
+     *     (Stab „unmodified Armour roll“, r. 8495-8496); Stakes +1 jen u Stab (`bodnout`, P374).
      *
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
@@ -1508,7 +1511,6 @@ final class BlockHandler implements ActionHandlerInterface
             $defender,
             $this->dice,
             $armourBonus,
-            hasStakes: $attacker->hasSkill(SkillName::Stakes),
             hasNurglesRot: $attacker->hasSkill(SkillName::NurglesRot),
             chainsawHolderBonus: false,
         );
@@ -1534,8 +1536,12 @@ final class BlockHandler implements ActionHandlerInterface
     private function bodnout(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, array $events): array
     {
         $events[] = GameEvent::stab($attacker->getId(), $defender->getId());
+        // OPRAVENO 15. 12. 2026 (P374, uživatel „1 ano“): Stakes ř. 8504-8508 = jen +1 k brnění při Stab proti hráči týmu Khemri, Necromantic, Undead nebo Vampire (ř. 8491-8492 „unmodified Armour roll (except for Stakes)“).
+        //   Dřív Stakes k brnění nepřidaly nic a místo toho rušily Regeneraci (i při běžném bloku a faulu).
+        $stakes = $attacker->hasSkill(SkillName::Stakes)
+            && in_array($state->getTeamState($defender->getTeamSide())->getRaceName(), self::STAKES_RASY, true) ? 1 : 0;
 
-        return $this->zasahMistoBloku($state, $attacker, $defender, 0, $events);
+        return $this->zasahMistoBloku($state, $attacker, $defender, $stakes, $events);
     }
 
     /**
@@ -1819,13 +1825,12 @@ final class BlockHandler implements ActionHandlerInterface
             // ⭐ NORMALNI BLOK -- tady Mighty Blow PLATI. `rules_bb2016.txt`
             //   r. 8291-8293: "when an opponent is Knocked Down by this
             //   player DURING A BLOCK". Zakaz se tyka jen Stab a Chainsaw.
-            // P366b: Mighty Blow, Claw, Stakes, Nurgle's Rot, Piling On jen proti SOUPEŘI (Mighty Blow ř. 8293-8295 „when an
+            // P366b: Mighty Blow, Claw, Nurgle's Rot, Piling On jen proti SOUPEŘI (Stakes na bloku nic — jen Stab, P374) (Mighty Blow ř. 8293-8295 „when an
             //   opponent is Knocked Down“) — spoluhráč jen z bloku Ball & Chain (dřív `srazitCil`, P284); sražený
             //   spoluhráč = turnover (ř. 366-367, P281).
             $souper = $defender->getTeamSide() !== $attacker->getTeamSide();
             $mightyBlow = $souper && $attacker->hasSkill(SkillName::MightyBlow);
             $hasClaw = $souper && $attacker->hasSkill(SkillName::Claw);
-            $hasStakes = $souper && $attacker->hasSkill(SkillName::Stakes);
             $hasNurglesRot = $souper && $attacker->hasSkill(SkillName::NurglesRot);
             // P310 Piling On (ř. 8361-8371). OPRAVENO 24.11.2026 -- dřív se použil vždy (je to volba), bez týmového
             //   přehozu, bez hodu na Loner, bez kontroly „standing adjacent to the victim“ (i útočník padlý v Both Down),
@@ -1837,7 +1842,6 @@ final class BlockHandler implements ActionHandlerInterface
                 0,
                 0,
                 $hasClaw,
-                $hasStakes,
                 $hasNurglesRot,
                 $mightyBlow,
                 pilingOn: ($attackerDown || $souper === false) ? null : $this->pilingOnHacek($currentState, $attacker->getId(), $defender->getId(), $noFollowUp, $hasClaw, $mightyBlow, $piled),

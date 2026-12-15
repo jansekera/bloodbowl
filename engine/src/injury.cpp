@@ -172,7 +172,7 @@ int resolveInjuryRoll(GameState& state, int playerId, DiceRollerBase& dice,
         // P201 (2), 14.10.2026: hod 10+ neměl ve výpisu řádek, když lékárník nebo Regenerace
         // vrátí hráče do rezerv (CASUALTY se pak neemituje). V živé partii ho ukáže INJURY.
         const bool showInjury = coachModeOn() &&
-            (use || (player.hasSkill(SkillName::Regeneration) && !ctx.hasStakes));
+            (use || player.hasSkill(SkillName::Regeneration));
         if (showInjury)
             emitEvent(events, {GameEvent::Type::INJURY, playerId, -1, {}, {}, injuryRoll, false, d1, d2});
         if (use) {
@@ -205,7 +205,8 @@ int resolveInjuryRoll(GameState& state, int playerId, DiceRollerBase& dice,
         // Apothecary, and may not be re-rolled. On 4+ the player "is placed
         // in the Reserves box instead" -- he is available again, not left
         // standing stunned on the pitch as we used to have it.
-        if (player.hasSkill(SkillName::Regeneration) && !ctx.hasStakes) {
+        // P374 (15.12.2026): Stakes Regeneraci neruší (ř. 8504-8508 jen +1 k brnění při Stab) — dřív `&& !ctx.hasStakes`.
+        if (player.hasSkill(SkillName::Regeneration)) {
             int regenRoll = dice.rollD6();
             emitEvent(events, {GameEvent::Type::REGENERATION, playerId, -1, {}, {},
                               regenRoll, regenRoll >= 4});

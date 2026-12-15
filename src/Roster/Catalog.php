@@ -112,7 +112,7 @@ final class Catalog
         ['Timmm-ber!', 'Extraordinary', '+1 to stand-up roll per adjacent standing team-mate not in an enemy tackle zone; 1 always fails'],
         ['Swoop', 'Extraordinary', 'Thrown by TTM: scatters with the throw-in template, +1 to landing; with Stunty does not ignore TZ when dodging'],
         ['Fan Favourite', 'Extraordinary', '+1 FAME for kick-off table results while on the pitch (not Winnings)'],
-        ['Stakes', 'Extraordinary', 'Blocks Regeneration when causing a casualty'],
+        ['Stakes', 'Extraordinary', '+1 to the Armour roll when making a Stab against a Khemri, Necromantic, Undead or Vampire team'],
 
         // Phase 24
         ['Multiple Block', 'Strength', 'Block 2 adjacent opponents (each at +2 ST, no follow-up)'],

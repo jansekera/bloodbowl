@@ -47,7 +47,6 @@ final class InjuryResolver
         int $armourModifier = 0,
         int $injuryModifier = 0,
         bool $hasClaw = false,
-        bool $hasStakes = false,
         bool $hasNurglesRot = false,
         bool $mightyBlow = false,
         bool $chainsawHolderBonus = true,
@@ -63,7 +62,7 @@ final class InjuryResolver
         //   jiný (blok soupeře, Both Down, bomba, dopad hráče). Ř. 7827-7828: „If the player is ever Knocked Down or Placed
         //   Prone roll immediately for injury (no Armour roll is required)“; Mighty Blow pak jde na zranění. C++ totéž.
         if ($player->hasSkill(SkillName::BallAndChain) === true) {
-            return $this->resolveInjury($player, $dice, $injuryModifier + ($mightyBlow ? 1 : 0), $events, $hasStakes, $hasNurglesRot, $regenerace);
+            return $this->resolveInjury($player, $dice, $injuryModifier + ($mightyBlow ? 1 : 0), $events, $hasNurglesRot, $regenerace);
         }
 
         if ($chainsawHolderBonus && $player->hasSkill(SkillName::Chainsaw)) {
@@ -115,13 +114,13 @@ final class InjuryResolver
             $prehozeno = true;   // P310: přehoz brnění, které vydrželo
         }
 
-        $r = $this->resolveInjury($player, $dice, $injuryModifier, $events, $hasStakes, $hasNurglesRot, $regenerace);
+        $r = $this->resolveInjury($player, $dice, $injuryModifier, $events, $hasNurglesRot, $regenerace);
         // P310: Piling On přehodí zranění, které dopadlo jen Stunned (ne už po přehozu brnění)
         if ($prehozeno === false && $pilingOn !== null && $r['player']->getState() === PlayerState::STUNNED) {
             [$prehodit, $poUdalosti] = $pilingOn(false, $injuryModifier);
             $r['events'] = [...$r['events'], ...$poUdalosti];
             if ($prehodit === true) {
-                return $this->resolveInjury($player, $dice, $injuryModifier, $r['events'], $hasStakes, $hasNurglesRot, $regenerace);
+                return $this->resolveInjury($player, $dice, $injuryModifier, $r['events'], $hasNurglesRot, $regenerace);
             }
         }
 
@@ -131,12 +130,12 @@ final class InjuryResolver
     /**
      * Regeneration (`rules_bb2016.txt` r. 8406-8411): po zraneni -- a az PO
      * pripadnem lekarnikovi -- D6, na 4+ do rezerv. Hazi se JEDNOU, neprehazuje se.
-     * Stakes Regeneration zakazou.
+     * OPRAVENO 15. 12. 2026 (P374, uživatel „1 ano“): Stakes ř. 8504-8508 = jen +1 k brnění při Stab proti hráči týmu Khemri, Necromantic, Undead nebo Vampire — dřív Regeneraci rušily (o Regeneraci text nic neříká).
      *
      * @param list<GameEvent> $events
      * @return array{player: MatchPlayerDTO, events: list<GameEvent>}
      */
-    public function resolveRegeneration(MatchPlayerDTO $player, DiceRollerInterface $dice, bool $hasStakes, array $events): array
+    public function resolveRegeneration(MatchPlayerDTO $player, DiceRollerInterface $dice, array $events): array
     {
         // OPRAVENO 20.10.2026 (P192 parita) -- tady bylo jen INJURED, mrtvý se neregeneroval.
         //   Pravidla ř. 8406-8408: "If the player suffers a Casualty result ... roll a D6 for
@@ -149,10 +148,6 @@ final class InjuryResolver
         //   allowed ... Regeneration rolls may not be re-rolled." ⇒ hodí se jednou, až po volbě.
         $poVolbe = isset($this->regeneracePoVolbe[$player->getId()]);
         if ($poCasualty === false || $poVolbe || $player->hasSkill(SkillName::Regeneration) === false) {
-            return ['player' => $player, 'events' => $events];
-        }
-        if ($hasStakes === true) {
-            $events[] = GameEvent::stakesBlockRegen(0, $player->getId());
             return ['player' => $player, 'events' => $events];
         }
         $regenRoll = $dice->rollD6();
@@ -188,7 +183,6 @@ final class InjuryResolver
         int $armourModifier = 0,
         int $injuryModifier = 0,
         bool $hasClaw = false,
-        bool $hasStakes = false,
         bool $hasNurglesRot = false,
     ): array {
         $events = [];
@@ -208,7 +202,7 @@ final class InjuryResolver
             return ['player' => $player, 'events' => $events];
         }
 
-        return $this->resolveInjury($player, $dice, $injuryModifier, $events, $hasStakes, $hasNurglesRot);
+        return $this->resolveInjury($player, $dice, $injuryModifier, $events, $hasNurglesRot);
     }
 
     /**
@@ -220,10 +214,9 @@ final class InjuryResolver
         MatchPlayerDTO $player,
         DiceRollerInterface $dice,
         int $modifier = 0,
-        bool $hasStakes = false,
         bool $hasNurglesRot = false,
     ): array {
-        return $this->resolveInjury($player, $dice, $modifier, [], $hasStakes, $hasNurglesRot);
+        return $this->resolveInjury($player, $dice, $modifier, [], $hasNurglesRot);
     }
 
     /**
@@ -349,7 +342,6 @@ final class InjuryResolver
         DiceRollerInterface $dice,
         int $modifier,
         array $events,
-        bool $hasStakes = false,
         bool $hasNurglesRot = false,
         bool $regenerace = true,
     ): array {
@@ -443,7 +435,7 @@ final class InjuryResolver
                 $vysledek->value,
             );
             $rezervy = false;
-            $odlozeno = $this->odlozitLekarnika !== null && ($this->odlozitLekarnika)($player, 'casualty', $vysledek, $hasStakes);
+            $odlozeno = $this->odlozitLekarnika !== null && ($this->odlozitLekarnika)($player, 'casualty', $vysledek);
             if ($odlozeno === true) {
                 $regenerace = false;   // Regenerace až po volbě kouče (lékárník má přednost, ř. 8406-8411)
                 $this->regeneracePoVolbe[$player->getId()] = true;
@@ -471,7 +463,7 @@ final class InjuryResolver
             }
 
             if ($regenerace === true) {
-                ['player' => $player, 'events' => $events] = $this->resolveRegeneration($player, $dice, $hasStakes, $events);
+                ['player' => $player, 'events' => $events] = $this->resolveRegeneration($player, $dice, $events);
             }
         }
 

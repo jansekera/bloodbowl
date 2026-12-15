@@ -139,7 +139,7 @@ ActionResult resolveFoul(GameState& state, int foulerId, int targetId,
         InjuryContext ctx;
         ctx.armourModifier = 0; // already applied to armor roll
         if (dirtyOnInjury) ctx.injuryModifier += 1;   // P77: Dirty Player na zraneni
-        if (fouler.hasSkill(SkillName::Stakes)) ctx.hasStakes = true;
+        // P374: Stakes ve faulu nic (ř. 8504-8508 jen Stab) — dřív rušily Regeneraci
 
         // BB2016 l. 1878: "if the Armour AND/OR Injury roll is a doubles".
         // Dosud se koukalo jen na armour kostky (oprava 21.08.).
