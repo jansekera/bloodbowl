@@ -70,7 +70,11 @@ final class KickKoucTest extends TestCase
     /** Kouč kopajících volí po hodu, zná obě místa dopadu; „celý rozptyl“ ⇒ bez Kick, míč jinde. */
     public function testKoucVoli(): void
     {
-        $q = self::resolver([TeamSide::AWAY])->resolve(self::rozestaveno(), ActionType::END_SETUP, [])->getNewState();
+        // P376: kouč kopajících napřed volí pole výkopu — tady pole enginu (doporučení)
+        $t = self::resolver([TeamSide::AWAY])->resolve(self::rozestaveno(), ActionType::END_SETUP, [])->getNewState();
+        $cil = $t->getPendingVolba();
+        self::assertSame('kick_target', $cil?->getDruh());
+        $q = self::resolver([TeamSide::AWAY])->resolve($t, ActionType::RESOLVE_VOLBA, ['use' => true] + ($cil->getSuggested() ?? []))->getNewState();
         $otazka = $q->getPendingVolba();
         self::assertNotNull($otazka);
         self::assertSame('kick', $otazka->getDruh());

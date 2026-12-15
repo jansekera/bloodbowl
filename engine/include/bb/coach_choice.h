@@ -87,7 +87,8 @@ enum class CoachQuestion : int {
     // x*100+y; 1 = vstoupit, 0 = zůstat.
     USE_SHADOWING = 25,
     // 14.12.2026: Break Tackle (ř. 7987-7991 „may use his Strength instead of his Agility … once per turn“) — před hodem
-    // úhybu, jen když ST > AG a v tomhle kole nepoužit. playerId = úhybající, roll = ST, target = AG. 1 = použít, 0 = šetřit.
+    // úhybu — od 15.12.2026 PO hodu (P378), jen když hod se Silou projde a s Obratností ne. playerId = úhybající,
+    // roll = hod, target = cíl bez Break Tackle. 1 = použít, 0 = šetřit.
     USE_BREAK_TACKLE = 26,
     // 14.12.2026: Kick (ř. 8211-8213 „you may choose to halve the number of squares that the ball scatters“) — po hodu
     // rozptylu. roll = D6, target = dopad s půlením x*100+y, otherId = dopad bez půlení x*100+y. 1 = půlit, 0 = celý.
@@ -95,7 +96,11 @@ enum class CoachQuestion : int {
     // 14.12.2026 (P375): Dump-Off (ř. 8093-8095 „allows the player to make a Quick Pass“) — komu nosič před blokem hodí.
     // playerId = nosič, otherId = útočník, roll = počet kandidátů (dumpOffCandidates), target = doporučení AI (0 = nic,
     // i = i-tý). Odpověď 0 = nehodit, i = i-tý kandidát.
-    DUMP_OFF_TARGET = 28
+    DUMP_OFF_TARGET = 28,
+    // 15.12.2026 (P376): pole výkopu (ř. 261-264 „the coach of the kicking team places the ball in any square in the
+    // opponent's half“). Pole se zadá předem `setManualKickTarget` (příkaz partie); bez něj otázka: target = pole, které
+    // by zvolil engine (x*100+y). Odpověď 0 = vzít pole enginu.
+    KICK_TARGET = 29
 };
 
 namespace CoachAnswer {

@@ -175,7 +175,7 @@ TEST(VolitelneKick, AiHalvesCoachMayNot) {
     {
         auto gs = kickState();
         FixedDiceRoller dice(std::vector<int>(40, 6));
-        CoachChoiceScope scope(TeamSide::AWAY, {});
+        CoachChoiceScope scope(TeamSide::AWAY, {0});   // P376: napřed pole výkopu (0 = pole enginu)
         try {
             resolveKickoff(gs, dice, nullptr);
             FAIL() << "čekala se otázka";
@@ -187,7 +187,7 @@ TEST(VolitelneKick, AiHalvesCoachMayNot) {
     }
     auto gs = kickState();
     FixedDiceRoller dice(std::vector<int>(40, 6));
-    CoachChoiceScope scope(TeamSide::AWAY, {0}, /*bothSides=*/false);
+    CoachChoiceScope scope(TeamSide::AWAY, {0, 0}, /*bothSides=*/false);   // pole enginu; celý rozptyl
     std::vector<GameEvent> ev;
     try {
         resolveKickoff(gs, dice, &ev);
@@ -195,6 +195,53 @@ TEST(VolitelneKick, AiHalvesCoachMayNot) {
         // další otázky výkopu (tabulka …) test nezajímají
     }
     EXPECT_EQ(kickDist(ev), 6) << "kouč: celý rozptyl";
+}
+
+// P376 (uživatel 15.12.2026 „2 ano“; ř. 261-264 „the coach of the kicking team places the ball in any square in the
+// opponent's half“): kouč kopajících pole zadá (`setManualKickTarget`), jinak otázka KICK_TARGET s polem enginu.
+// AI se neptá nikdo. Pole mimo půlku přijímajících (20,7) se nepoužije ⇒ otázka. PHP KickTargetKoucTest.
+static Position kickAimedAt(const std::vector<GameEvent>& ev) {
+    for (const auto& e : ev)
+        if (e.type == GameEvent::Type::KICKOFF) return e.from;
+    return {-1, -1};
+}
+
+TEST(VolitelneKick, CoachPlacesTheBall) {
+    {
+        auto gs = kickState();
+        FixedDiceRoller dice(std::vector<int>(40, 6));
+        CoachChoiceScope scope(TeamSide::AWAY, {});
+        try {
+            resolveKickoff(gs, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::KICK_TARGET);
+            EXPECT_EQ(q.target / 100, 3) << "pole enginu v půlce domácích";
+        }
+    }
+    {   // pole zadané předem ⇒ bez otázky na pole; Kick: půlit (1)
+        auto gs = kickState();
+        FixedDiceRoller dice(std::vector<int>(40, 6));
+        setManualKickTarget({4, 3});
+        CoachChoiceScope scope(TeamSide::AWAY, {1}, /*bothSides=*/false);
+        std::vector<GameEvent> ev;
+        try {
+            resolveKickoff(gs, dice, &ev);
+        } catch (const CoachChoicePending&) {
+            // další otázky výkopu test nezajímají
+        }
+        EXPECT_EQ(kickAimedAt(ev), (Position{4, 3}));
+    }
+    auto gs = kickState();   // mimo půlku přijímajících se nepoužije ⇒ otázka
+    FixedDiceRoller dice(std::vector<int>(40, 6));
+    setManualKickTarget({20, 7});
+    CoachChoiceScope scope(TeamSide::AWAY, {});
+    try {
+        resolveKickoff(gs, dice, nullptr);
+        FAIL() << "čekala se otázka";
+    } catch (const CoachChoicePending& q) {
+        EXPECT_EQ(q.question, CoachQuestion::KICK_TARGET);
+    }
 }
 
 // Dump-Off (ř. 8093-8103; P375 — dřív v C++ chyběl, P311): AI hází, jen když je riziko přihrávky menší než riziko

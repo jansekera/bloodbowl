@@ -764,6 +764,26 @@ final class KickoffResolver
     /** Prostřední řada hřiště (y 0-14) — cíl výkopu i touchback bez nositele. */
     private const int STRED_Y = 7;
 
+    /**
+     * Pole, kam kopající míč umístí. P376 (uživatel 15. 12. 2026 „2 ano“): ř. 261-264 „the coach of the kicking team places
+     * the ball in any square in the opponent's half of the pitch, including the opponent's End Zone“ — dřív pole volil
+     * engine i za kouče-člověka. Kouč dostane otázku `kick_target` (všechna pole půlky přijímajících, doporučení =
+     * `chooseKickTarget`), odmítnout nejde; AI dál volí `chooseKickTarget`. C++ `KICK_TARGET` / `setManualKickTarget`.
+     */
+    public function cilVykopu(GameState $state, TeamSide $kopajici, Position $navrh): Position
+    {
+        [$lo, $hi] = $kopajici->opponent() === TeamSide::HOME ? [0, 12] : [13, 25];
+        $pole = [];
+        for ($x = $lo; $x <= $hi; ++$x) {
+            for ($y = 0; $y < Position::PITCH_HEIGHT; ++$y) {
+                $pole[] = ['x' => $x, 'y' => $y];
+            }
+        }
+        $v = $this->coach->volba($kopajici, 'kick_target', $pole, ['x' => $navrh->getX(), 'y' => $navrh->getY()], false, $state);
+
+        return $v === null ? $navrh : new Position($v['x'], $v['y']);
+    }
+
     public function chooseKickTarget(GameState $state, TeamSide $receivingTeam): Position
     {
         $kickingTeam = $receivingTeam->opponent();

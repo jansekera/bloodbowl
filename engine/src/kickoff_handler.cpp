@@ -20,6 +20,8 @@ bool inHalfOf(TeamSide side, Position p) {
     return side == TeamSide::HOME ? p.x <= 12 : p.x >= 13;
 }
 
+thread_local Position g_manualKickTarget{-1, -1};   // P376
+
 int losXOf(TeamSide side) { return side == TeamSide::HOME ? 12 : 13; }
 
 // D3 = D6 rozpůlená nahoru (1-2 → 1, 3-4 → 2, 5-6 → 3).
@@ -477,10 +479,23 @@ void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEven
     }
 
     // Kick target: short vs fast, deep vs slow/mixed
-    const int kickX = (state.receiverSpeed == RosterSpeed::FAST)
-                          ? ((state.kickingTeam == TeamSide::HOME) ? 18 : 7)
-                          : ((state.kickingTeam == TeamSide::HOME) ? 22 : 3);
-    const int kickY = 7;
+    int kickX = (state.receiverSpeed == RosterSpeed::FAST)
+                    ? ((state.kickingTeam == TeamSide::HOME) ? 18 : 7)
+                    : ((state.kickingTeam == TeamSide::HOME) ? 22 : 3);
+    int kickY = 7;
+    // P376 (uživatel 15.12.2026 „2 ano“): ř. 261-264 „the coach of the kicking team places the ball in any square in the
+    //   opponent's half of the pitch, including the opponent's End Zone“ — dřív pole volil engine i za kouče. V živé
+    //   partii pole zadá kouč předem (`setManualKickTarget`); bez něj otázka KICK_TARGET (0 = pole enginu).
+    if (coachDecides(state.kickingTeam)) {
+        const Position want = g_manualKickTarget;
+        g_manualKickTarget = Position{-1, -1};
+        if (want.isOnPitch() && inHalfOf(receiving, want)) {
+            kickX = want.x;
+            kickY = want.y;
+        } else {
+            askCoach(CoachQuestion::KICK_TARGET, -1, -1, 0, kickX * 100 + kickY, 1);
+        }
+    }
 
     // Scatter: D6 for distance, D8 for direction
     const int distRoll = dice.rollD6();
@@ -533,5 +548,7 @@ void resolveKickoffLanding(GameState& state, DiceRollerBase& dice, std::vector<G
     state.kickoffBallInAir = false;
     finishKickoff(state, state.kickoffLanding, dice, events);
 }
+
+void setManualKickTarget(Position p) { g_manualKickTarget = p; }
 
 } // namespace bb

@@ -147,7 +147,7 @@ function drawPathOverlay(sel: ReturnType<typeof stateManager.getSelection>): voi
 
 /** Režimy, ve kterých se kreslí cíle hodu z `passTargets` (přihrávka, bomba, hod chycené bomby — P272). */
 function isThrowMode(mode: string | null): boolean {
-    return mode === 'pass' || mode === 'bomb' || mode === 'bomb_rethrow';
+    return mode === 'pass' || mode === 'bomb' || mode === 'bomb_rethrow' || mode === 'kick_target';
 }
 
 /** P272: u hodu chycené bomby zakroužkovat pole, které by zvolil engine. */
@@ -155,6 +155,11 @@ function drawBombSuggestion(state: import('./api/types').GameState): void {
     const suggested = state.pendingBombRethrow?.suggested;
     if (actionPanel.getSelectedMode() === 'bomb_rethrow' && suggested) {
         renderer.drawSelectedTarget(suggested);
+    }
+    // P376: u výkopu zakroužkovat pole, které by zvolil engine
+    const kick = state.pendingVolba?.druh === 'kick_target' ? state.pendingVolba.suggested : null;
+    if (actionPanel.getSelectedMode() === 'kick_target' && kick) {
+        renderer.drawSelectedTarget({ x: kick.x, y: kick.y });
     }
 }
 
@@ -343,6 +348,19 @@ function enterBombRethrow(state: import('./api/types').GameState): void {
     stateManager.setGameState(state); // re-render s cíli
 }
 
+/** P376 (ř. 261-264): kouč kopajících klikne na pole v půlce soupeře, kam míč umístí (zakroužkované = volba AI). */
+function enterKickTarget(state: import('./api/types').GameState): void {
+    const pending = state.pendingVolba;
+    if (pending?.druh !== 'kick_target') return;
+    actionPanel.setSelectedMode('kick_target');
+    stateManager.clearSelection();
+    clearAllTargets();
+    passTargets = pending.options.map(o => ({ x: o.x, y: o.y, range: 'quick' }));
+    stateManager.setValidTargets('pass', passTargets.map(t => ({ x: t.x, y: t.y })));
+    toast.info('Kick-off: click the square in the opponent\'s half where you place the ball');
+    stateManager.setGameState(state); // re-render s cíli
+}
+
 async function submitBombRethrow(targetX: number, targetY: number): Promise<void> {
     isProcessing = true;
     try {
@@ -449,6 +467,10 @@ function showSideStepModal(state: import('./api/types').GameState): void {
 function showVolbaModal(state: import('./api/types').GameState): void {
     const pending = state.pendingVolba;
     if (!pending) return;
+    if (pending.druh === 'kick_target') {   // P376: pole výkopu se volí kliknutím na hřiště, ne v okně
+        enterKickTarget(state);
+        return;
+    }
     const nameOf = (id: number) => state.players.find(p => p.id === id)?.name ?? `#${id}`;
     volbaModal.show(pending, nameOf, run(async (params: Record<string, unknown>) => {
         await answerCoachQuestion('resolve_volba', params, 'Choice failed', () => { showVolbaModal(state); });
@@ -669,6 +691,13 @@ canvas.addEventListener('click', run(async (e: MouseEvent) => {
     const sel = stateManager.getSelection();
     const mode = actionPanel.getSelectedMode();
 
+    // P376: čeká otázka, kam kopnout — jiný klik nic nedělá (server jinou akci nepřijme)
+    if (state.pendingVolba?.druh === 'kick_target') {
+        if (state.pendingVolba.options.some(o => o.x === gridPos.x && o.y === gridPos.y)) {
+            await answerCoachQuestion('resolve_volba', { use: true, x: gridPos.x, y: gridPos.y }, 'Kick-off failed', () => { enterKickTarget(state); });
+        }
+        return;
+    }
     // P272: čeká otázka, kam hodit chycenou bombu — jiný klik nic nedělá (server jinou akci nepřijme)
     if (state.pendingBombRethrow) {
         if (state.pendingBombRethrow.targets.some(t => t.x === gridPos.x && t.y === gridPos.y)) {
