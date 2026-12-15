@@ -767,6 +767,9 @@ bool teamRerollAllowed(const GameState& state, const Player& player) {
 
 // Break Tackle po hodu (`DodgeChoices`): má smysl, jen když hod s ST místo AG projde a bez něj ne. AI ho použije,
 // kouč úhybajícího potvrdí (USE_BREAK_TACKLE; roll, cíl bez něj). 1× za kolo (ř. 7991) ⇒ spotřebován hned.
+thread_local long g_breakTackleUsed = 0;   // P378: měření v hrách (čte a nuluje)
+long takeBreakTackleUsed() { const long v = g_breakTackleUsed; g_breakTackleUsed = 0; return v; }
+
 static void considerBreakTackle(GameState& state, int dodgerId, DodgeChoices* d, int roll) {
     if (!d->btUsable || d->btUsed) return;
     const int now = dodgeTargetNow(*d);
@@ -779,6 +782,7 @@ static void considerBreakTackle(GameState& state, int dodgerId, DodgeChoices* d,
     }
     d->btUsed = true;
     spendBreakTackleOnDodge(p);
+    ++g_breakTackleUsed;
 }
 
 // Diving Tackle po hodu (`DodgeChoices`): skok má smysl, jen když hod projde bez něj a s ním ne. Kouč skokanů
