@@ -296,6 +296,15 @@ BlockDiceInfo getBlockDiceInfo(int attST, int defST) {
     return {2, false};
 }
 
+bool blockPushesIntoCrowd(const GameState& occ, Position from, Position victim) {
+    Position three[3];
+    const int n = getPushbackSquares(from, victim, three);
+    if (n == 3) return false;                                   // žádné pole mimo hřiště
+    for (int i = 0; i < n; ++i)
+        if (!occ.getPlayerAtPosition(three[i])) return false;   // volné pole na hřišti ⇒ tam
+    return true;
+}
+
 int getPushbackSquares(Position attackerPos, Position defenderPos, Position out[3]) {
     int dx = defenderPos.x - attackerPos.x;
     int dy = defenderPos.y - attackerPos.y;

@@ -120,6 +120,12 @@ bool blitzLandingDiceFree(const GameState& state, const Player& player, Position
 bool blitzLandingSquare(const GameState& state, const Player& player, Position target, Position& landing,
                         int dodgeCap = 0);
 
+// P379 (uživatel 15.12.2026): pole vedle cíle blitzu, odkud rána pošle cíl do davu (`blockPushesIntoCrowd`), když na
+// něj blitzující dojde s rizikem nejvýš takovým jako na pole, kam by šel jinak (`pathFailProb`). Cíl, který ránu do
+// davu sám zastaví (kořen, Stand Firm bez Juggernautu, Side Step), ne. false = žádné. Chůze hry (action_resolver)
+// i přehrání doběhu (`blitzLandingSquare`) — jedno místo.
+bool surfBlitzSquare(const GameState& state, const Player& blitzer, Position target, int dodgeCap, Position& out);
+
 bool canReachAdjacentTo(const GameState& state, const Player& player,
                         Position target, Position& outAdjacent,
                         int reserveMove = 0);
