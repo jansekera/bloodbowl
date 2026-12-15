@@ -19,7 +19,7 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     shadowing: 'Shadowing succeeded — move into the square the opponent left?',
     shadowing_kdo: 'Shadowing — which player tries to follow (only one may)?',
     dodge_blok: 'Defender Stumbles — use Dodge (only pushed, not knocked down)?',
-    break_tackle: 'Break Tackle — use Strength instead of Agility for this dodge (once per turn)?',
+    break_tackle: 'Break Tackle — the dodge roll fails on Agility but passes on Strength: use it now (once per turn)?',
     kick: 'Kick — halve the kick-off scatter?',
     dump_off: 'Dump-Off — quick pass before the block: to whom?',
 };

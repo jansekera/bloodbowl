@@ -58,7 +58,7 @@ int gfiTarget(Weather weather);
 
 // Agility roll targets (clamped to 2-6)
 // `withDivingTackle` = −2 za skokana (ř. 8076-8078): ocenění AI ano (skok použitý, jen když obrátí úspěch, dává tutéž
-// šanci jako −2 vždy); hod úhybu se porovná napřed s cílem bez skoku (`DivingTackleDecl`).
+// šanci jako −2 vždy); hod úhybu se porovná napřed s cílem bez skoku (`DodgeChoices`).
 // `withBreakTackle` false = kouč Break Tackle na tenhle úhyb nepoužil (14.12.2026, `dodgeRoll` v move_handler.cpp).
 int calculateDodgeTarget(const GameState& state, const Player& player,
                          Position dest, Position source, bool withDivingTackle = true, bool withBreakTackle = true);
@@ -68,11 +68,23 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
 // roll“; dřív −2 vždy a skokan si nelehl). `tacklers` = soupeři, kteří smí skočit (zóna na opouštěném poli);
 // `attemptRoll` po každém hodu úhybu: projde-li bez skoku a se skokem (`withDt`) ne, skočí první kandidát (AI) nebo
 // koho kouč potvrdí (USE_DIVING_TACKLE) ⇒ `tacklerId`, cíl dál `withDt` (i přehoz). Lehnutí řeší volající.
-struct DivingTackleDecl {
-    int withDt;
+// Break Tackle po hodu (uživatel 15.12.2026: „break tackle can be used after dodge roll for seeing if it actually
+// helps“; ř. 7987-7991 čas volby neurčují, BB2020 ho dává po hodu): smí-li (`btUsable`) a hod by s ST místo AG prošel
+// a bez něj ne, AI ho použije, kouč dostane otázku USE_BREAK_TACKLE ⇒ `btUsed` (spotřebován, platí i pro přehoz).
+// Pořadí po hodu: Break Tackle → Diving Tackle soupeře → znovu Break Tackle (skok ho mohl teprve zachránit).
+struct DodgeChoices {
+    int base;          // cíl bez skoku a bez Break Tackle
+    int withDt;        // se skokem
     std::vector<int> tacklers;
     int tacklerId = -1;
+    bool btUsable = false;
+    int btBase = 0, btWithDt = 0;   // cíle s Break Tackle
+    bool btUsed = false;
 };
+// Cíl, který po dosavadních volbách platí.
+inline int dodgeTargetNow(const DodgeChoices& d) {
+    return d.btUsed ? (d.tacklerId >= 0 ? d.btWithDt : d.btBase) : (d.tacklerId >= 0 ? d.withDt : d.base);
+}
 std::vector<int> divingTacklers(const GameState& state, const Player& dodger, Position source);
 // Rusi nektery ze souperu, kteri drzi tacklezonu nad polem `from`, dovednosti
 // Tackle reroll z dovednosti Dodge?
@@ -261,7 +273,7 @@ bool coachAskReroll(GameState& state, Player& player, DiceRollerBase& dice,
 bool attemptRoll(GameState& state, int playerId, DiceRollerBase& dice,
                  int target, SkillName skillReroll,
                  bool skillNegatedByOpponent, bool canUseTeamReroll,
-                 std::vector<GameEvent>* events, int* rolled = nullptr, DivingTackleDecl* dt = nullptr);
+                 std::vector<GameEvent>* events, int* rolled = nullptr, DodgeChoices* dt = nullptr);
 
 // P208 (10), 14.10.2026: attemptRoll + událost hodu na jednom místě (`roll` = cíl, `success`,
 // `die1` = kostka, která platí -- P145). Dřív stejné tři řádky na sedmi místech a každé si
@@ -269,6 +281,6 @@ bool attemptRoll(GameState& state, int playerId, DiceRollerBase& dice,
 bool attemptRollLogged(GameState& state, int playerId, DiceRollerBase& dice, int target,
                        SkillName skillReroll, bool skillNegatedByOpponent, bool canUseTeamReroll,
                        std::vector<GameEvent>* events, GameEvent::Type type, Position from, Position to,
-                       DivingTackleDecl* dt = nullptr);
+                       DodgeChoices* dt = nullptr);
 
 } // namespace bb

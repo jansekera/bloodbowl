@@ -6,6 +6,7 @@
 #include "bb/move_handler.h"
 #include "bb/helpers.h"
 #include "bb/coach_choice.h"
+#include "bb/block_handler.h"
 
 using namespace bb;
 using bb::test::placePlayer;
@@ -77,7 +78,7 @@ TEST(VolitelneShadowing, OnlyOneOfTwoAttempts) {
 }
 
 // Break Tackle (ř. 7987-7991 „MAY use his Strength … once per turn“): ST 4, AG 2 na (5,5) → (4,5): s AG 4+, se ST 2+;
-// hod 2. AI použije; kouč smí šetřit (pak pád a Break Tackle zůstane).
+// hod 2. AI použije; kouč smí šetřit (pak pád a Break Tackle zůstane). Volí se PO hodu (uživatel 15.12.2026).
 namespace {
 GameState breakTackleState() {
     GameState gs;
@@ -108,15 +109,37 @@ TEST(VolitelneBreakTackle, AiUsesCoachMaySave) {
             FAIL() << "čekala se otázka";
         } catch (const CoachChoicePending& q) {
             EXPECT_EQ(q.question, CoachQuestion::USE_BREAK_TACKLE);
-            EXPECT_EQ(q.roll, 4);
-            EXPECT_EQ(q.target, 2);
+            EXPECT_EQ(q.roll, 2) << "otázka až po hodu";
+            EXPECT_EQ(q.target, 4) << "cíl bez Break Tackle";
         }
     }
     auto gs = breakTackleState();
+    gs.getTeamState(TeamSide::HOME).rerolls = 1;
     FixedDiceRoller dice({2, 1, 1, 1, 1});
-    CoachChoiceScope scope(TeamSide::HOME, {0, 0});   // šetřit; přehoz nechat
+    CoachChoiceScope scope(TeamSide::HOME, {0, 0});   // šetřit; přehoz nechat — a na týž hod se znovu neptá
     EXPECT_TRUE(resolveMoveStep(gs, 1, {4, 5}, dice, nullptr).turnover);
     EXPECT_FALSE(gs.getPlayer(1).breakTackleUsedThisTurn);
+}
+
+// Po hodu (uživatel 15.12.2026: „break tackle can be used after dodge roll for seeing if it actually helps“): hod 5
+// projde i s AG ⇒ Break Tackle zůstane a kouče se nikdo neptá; hod 1 neprojde ani se ST ⇒ taky ne. Po přehozu Dodge
+// (1 → 3) ho AI použije na přehozený hod.
+TEST(VolitelneBreakTackle, DecidedAfterTheRollOnlyWhenItHelps) {
+    {
+        auto gs = breakTackleState();
+        FixedDiceRoller dice({5});
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        EXPECT_FALSE(resolveMoveStep(gs, 1, {4, 5}, dice, nullptr).turnover);
+        EXPECT_FALSE(gs.getPlayer(1).breakTackleUsedThisTurn);
+    }
+    {
+        auto gs = breakTackleState();
+        gs.getPlayer(1).skills.add(SkillName::Dodge);
+        FixedDiceRoller dice({1, 3});
+        EXPECT_FALSE(resolveMoveStep(gs, 1, {4, 5}, dice, nullptr).turnover);
+        EXPECT_TRUE(gs.getPlayer(1).breakTackleUsedThisTurn);
+        EXPECT_TRUE(gs.getPlayer(1).dodgeRerollUsedThisTurn);
+    }
 }
 
 // Kick (ř. 8211-8213 „you MAY choose to halve the number of squares that the ball scatters“): AI půlí, kouč kopajících
@@ -241,4 +264,96 @@ TEST(VolitelneDumpOff, CoachChoosesWhomOrNobody) {
     CoachChoiceScope scope(TeamSide::AWAY, {2});
     resolveBlock(gs, BlockParams{1, 12, false, false}, dice, nullptr);
     EXPECT_EQ(gs.ball.carrierId, 14);
+}
+
+// P377 (uživatel 15.12.2026: „AI may opt to not use for preventing surf“): AI obránce s Dodge na Defender Stumbles
+// (kostka 5) Dodge nepoužije, když by vestoje zůstal na krajní řadě v dosahu další rány. Útočník (10,2) tlačí hosta
+// z (10,1) na řadu 0; domácí id 3 na (14,5) ještě nehrál a blitz je volný ⇒ dojde. Brnění 1+1 drží.
+namespace {
+GameState surfState() {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {10, 2}, TeamSide::HOME);
+    placePlayer(gs, 3, {14, 5}, TeamSide::HOME);
+    placePlayer(gs, 12, {10, 1}, TeamSide::AWAY);
+    gs.getPlayer(12).skills.add(SkillName::Dodge);
+    return gs;
+}
+PlayerState stumble(GameState& gs) {
+    FixedDiceRoller dice({5, 1, 1, 1, 1});
+    BlockParams params{1, 12, false, false};
+    resolveBlock(gs, params, dice, nullptr);
+    return gs.getPlayer(12).state;
+}
+}  // namespace
+
+TEST(VolitelneDodgeSurf, AiDeclinesDodgeOnTheEdgeWithinReach) {
+    takeDodgeDeclinedForSurf();
+    auto gs = surfState();
+    EXPECT_EQ(stumble(gs), PlayerState::PRONE) << "na kraji v dosahu blitzu: radši ležet";
+    EXPECT_EQ(gs.getPlayer(12).position.y, 0);
+    EXPECT_EQ(takeDodgeDeclinedForSurf(), 1);
+}
+
+TEST(VolitelneDodgeSurf, AiKeepsDodgeWhenNobodyCanHitAgain) {
+    {
+        auto gs = surfState();
+        gs.getTeamState(TeamSide::HOME).blitzUsedThisTurn = true;   // id 3 daleko, blitz pryč
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+    {
+        auto gs = surfState();
+        gs.getPlayer(3).hasActed = true;
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+    {
+        auto gs = surfState();   // mimo kraj: z (10,6) na řadu 7
+        gs.getPlayer(1).position = {10, 5};
+        gs.getPlayer(12).position = {10, 6};
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+    {
+        auto gs = surfState();   // nosič: sražený míč ztratí jistě ⇒ Dodge
+        gs.ball.isHeld = true;
+        gs.ball.carrierId = 12;
+        gs.ball.position = {10, 1};
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+    {
+        auto gs = surfState();   // Stand Firm: do davu ho nikdo nepošle
+        gs.getPlayer(12).skills.add(SkillName::StandFirm);
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+}
+
+// Frenzy útočník bez dalších soupeřů: po povinném follow-upu druhý blok z kraje do davu ⇒ Dodge ne.
+TEST(VolitelneDodgeSurf, FrenzyFollowUpCounts) {
+    auto gs = surfState();
+    gs.getPlayer(3).hasActed = true;
+    gs.getPlayer(1).skills.add(SkillName::Frenzy);
+    EXPECT_EQ(stumble(gs), PlayerState::PRONE);
+}
+
+// Rána z úhlopříčky od lajny posune podél lajny (volné pole na hřišti má přednost, ř. 639, 650-651) ⇒ Dodge ano.
+// Ork id 5 (nehrál) na (12,1), blitz pryč: z žádného pole kolem dopadu rána do davu nepošle. Úniková pole obsazená
+// (orkové 6, 7 už hráli na (9,0), (11,0)) a ork 5 na (11,1) ⇒ z úhlopříčky do davu ⇒ Dodge ne. PHP týmiž testy.
+TEST(VolitelneDodgeSurf, OnlySquaresThatPushIntoTheCrowdCount) {
+    {
+        auto gs = surfState();
+        gs.getPlayer(3).hasActed = true;
+        gs.getTeamState(TeamSide::HOME).blitzUsedThisTurn = true;
+        placePlayer(gs, 5, {12, 1}, TeamSide::HOME);
+        EXPECT_EQ(stumble(gs), PlayerState::STANDING);
+    }
+    auto gs = surfState();
+    gs.getPlayer(3).hasActed = true;
+    gs.getTeamState(TeamSide::HOME).blitzUsedThisTurn = true;
+    placePlayer(gs, 5, {11, 1}, TeamSide::HOME);
+    placePlayer(gs, 6, {9, 0}, TeamSide::HOME);
+    placePlayer(gs, 7, {11, 0}, TeamSide::HOME);
+    gs.getPlayer(6).hasActed = true;
+    gs.getPlayer(7).hasActed = true;
+    EXPECT_EQ(stumble(gs), PlayerState::PRONE);
+    EXPECT_EQ(gs.getPlayer(12).position, (Position{10, 0}));
 }

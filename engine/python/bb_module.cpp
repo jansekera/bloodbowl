@@ -776,6 +776,8 @@ PYBIND11_MODULE(bb_engine, m) {
     });
     // P225: kolikrát AI obránce odmítl Stand Firm kvůli pasti na Frenzy (čte a nuluje).
     m.def("take_stand_firm_declined_for_frenzy", []() { return bb::takeStandFirmDeclinedForFrenzy(); });
+    // P377: kolikrát AI obránce odmítl Dodge proti Defender Stumbles kvůli hrozbě davu (čte a nuluje).
+    m.def("take_dodge_declined_for_surf", []() { return bb::takeDodgeDeclinedForSurf(); });
 
     m.def("ai_choose_action", [](const bb::GameState& state, const std::string& ai, uint32_t seed,
                                  const std::string& weightsPath, int mctsIterations,
