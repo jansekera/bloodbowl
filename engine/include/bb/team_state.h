@@ -28,6 +28,9 @@ struct TeamState {
     // vyhozený hlavní trenér (Argue the call na 1, ř. 1091-1102) už neprotestuje a má −1 na Brilliant Coaching.
     int bribes = 0;
     bool headCoachEjected = false;
+    // P374 (15.12.2026): tým hraje za Khemri, Necromantic, Undead nebo Vampire — proti němu Stakes +1 k brnění při
+    //   Stab (ř. 8504-8508). Nastavuje buildTeam ze jména soupisky.
+    bool stakesTarget = false;
 
     bool canUseReroll() const {
         return rerolls > 0 && !rerollUsedThisTurn;

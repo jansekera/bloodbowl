@@ -97,6 +97,8 @@ enum GameEventType: string
     case SNEAKY_GIT             = 'sneaky_git';
     case STAB                   = 'stab';
     case STAND_FIRM             = 'stand_firm';
+    // P374 (15. 12. 2026): engine ji už nevytváří (Stakes Regeneraci neruší, ř. 8504-8508); zůstává kvůli
+    //   uloženým událostem odehraných zápasů (GameEvent::from, kontrola v DB migrations/004_enum_checks.sql).
     case STAKES_BLOCK_REGEN     = 'stakes_block_regen';
     case STAND_PAT              = 'stand_pat';
     case STAND_UP               = 'stand_up';

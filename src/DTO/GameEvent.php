@@ -993,13 +993,6 @@ final class GameEvent
         ]);
     }
 
-    public static function stakesBlockRegen(int $attackerId, int $victimId): self
-    {
-        return new self('stakes_block_regen', "Stakes! Regeneration blocked", [
-            'attackerId' => $attackerId,
-            'victimId' => $victimId,
-        ]);
-    }
 
     public function getType(): string
     {

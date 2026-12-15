@@ -1284,18 +1284,16 @@ long takeHitOnStoodUpInSearch() { long v = g_hitOnStoodUp; g_hitOnStoodUp = 0; r
 long takeHitOnStoodUpByBlitzInSearch() { long v = g_hitOnStoodUpByBlitz; g_hitOnStoodUpByBlitz = 0; return v; }
 long takeKnockedOnStoodUpInSearch() { long v = g_knockedOnStoodUp; g_knockedOnStoodUp = 0; return v; }
 
-// Brnění a zranění sraženého obránce: Mighty Blow, Claw, Stakes jen proti SOUPEŘI (Mighty Blow ř. 8293-8295 „when an
-// opponent is Knocked Down by this player during a block“; Claw, Stakes týž tvar) — spoluhráč jde jen z bloku Ball &
+// Brnění a zranění sraženého obránce: Mighty Blow, Claw jen proti SOUPEŘI (Mighty Blow ř. 8293-8295 „when an
+// opponent is Knocked Down by this player during a block“; Claw týž tvar) — spoluhráč jde jen z bloku Ball &
 // Chain (P366b, dřív `knockDownTarget` s `mightyBlow` jen proti soupeři, P284). One flag, not two modifiers:
 // resolveArmourAndInjury decides which roll it lands on, because CRP spends Mighty Blow on one of them.
-// `stakes`: beze změny proti dřívějšku (Both Down ho nečetl, odtlačení ano) — ⚠️ Stakes ř. 8504-8508 platí jen na
-// útok Stab (kniha P374), tady se jen nepřenáší dál.
-static InjuryContext knockdownContext(const Player& att, const Player& def, bool stakes) {
+// P374 (15.12.2026): Stakes na bloku nic — ř. 8504-8508 jen Stab (dřív odtlačení+sražení Regeneraci rušilo).
+static InjuryContext knockdownContext(const Player& att, const Player& def) {
     InjuryContext ctx;
     if (def.teamSide == att.teamSide) return ctx;
     ctx.mightyBlow = att.hasSkill(SkillName::MightyBlow);
     ctx.hasClaw = att.hasSkill(SkillName::Claw);
-    ctx.hasStakes = stakes && att.hasSkill(SkillName::Stakes);
     return ctx;
 }
 
@@ -1482,7 +1480,10 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
                           def.position, 0, true});
         InjuryContext ctx;
         ctx.unmodifiedArmour = true;   // Stab: "unmodified Armour roll" (P75: bez +3 za pilu)
-        if (att.hasSkill(SkillName::Stakes)) ctx.hasStakes = true;
+        // P374 (15.12.2026): Stakes ř. 8504-8508 „add 1 to the Armour roll when they make a Stab attack against any
+        //   player playing for a Khemri, Necromantic, Undead or Vampire team“ — výjimka z „unmodified“ (ř. 8491-8492).
+        //   Dřív k brnění nic a místo toho rušily Regeneraci (i na bloku a faulu).
+        if (att.hasSkill(SkillName::Stakes) && state.getTeamState(def.teamSide).stakesTarget) ctx.armourModifier += 1;
         // OPRAVENO 16.10.2026 (P199) — tady se míč pouštěl vždy, i když bodnutí zbroj neprorazilo.
         // Pravidla ř. 8496-8498: „less than or equal to the victim's Armour value then the attack has
         // no effect“ ⇒ obránce stojí a míč drží. Probodnutý: KO / zranění odrazí removeFromPitch,
@@ -1801,7 +1802,7 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
                                   def.position, {}, 0, false});
                 noteKnockdownOnStoodUp(def);   // Q3
                 if (ownTarget) turnover = true;   // P366b: sražený spoluhráč B&C (ř. 366-367)
-                InjuryContext defCtx = knockdownContext(att, def, /*stakes=*/false);
+                InjuryContext defCtx = knockdownContext(att, def);
                 bool piled = false;   // P310 (útočník s Blockem stojí vedle)
                 if (!ownTarget) armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
                 resolveArmourAndInjury(state, def.id, dice, defCtx, events);
@@ -1980,7 +1981,7 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
             noteKnockdownOnStoodUp(def);   // Q3
             if (ownTarget) turnover = true;   // P366b: sražený spoluhráč B&C (ř. 366-367)
 
-            InjuryContext defCtx = knockdownContext(att, def, /*stakes=*/true);
+            InjuryContext defCtx = knockdownContext(att, def);
             bool piled = false;   // P310
             if (!ownTarget) armPilingOn(state, att.id, def.id, defCtx, frenzyDisabled, dice, events, piled);
 

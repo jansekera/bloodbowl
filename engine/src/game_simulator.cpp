@@ -315,6 +315,7 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
     ts.side = side;
     ts.score = ts.score;  // preserve score across halves/drives
     ts.hasApothecary = roster.hasApothecary;
+    ts.stakesTarget = isStakesTarget(roster);   // P374
     if (resetHalfState) {
         ts.rerolls = roster.rerolls;   // P287: ze soupisky (dřív napevno 3)
         // P287: úplatky a vyhozený trenér platí celý zápas ⇒ nastavují se jen na začátku 1. poločasu

@@ -466,10 +466,10 @@ final class ActionResolver
         });
         // P206 (b), 16.10.2026 (uživatel: „lékárník se má ptát hráče na vše“): zranění hráče kouče-člověka
         //   (KO i Casualty) se zapíše jako nabídka; akce doběhne celá a pak se kouč zeptá (PendingApothecary).
-        /** @var list<array{playerId: int, kind: string, result: ?string, x: ?int, y: ?int, regeneration: bool, stakes: bool}> $nabidky */
+        /** @var list<array{playerId: int, kind: string, result: ?string, x: ?int, y: ?int, regeneration: bool}> $nabidky */
         $nabidky = [];
         $kouc = $this->coach;
-        $this->injuryResolver->setOdlozitLekarnika(function (MatchPlayerDTO $hrac, string $druh, ?CasualtyResult $vysledek, bool $stakes = false) use ($state, $kouc, &$nabidky): bool {
+        $this->injuryResolver->setOdlozitLekarnika(function (MatchPlayerDTO $hrac, string $druh, ?CasualtyResult $vysledek) use ($state, $kouc, &$nabidky): bool {
             $strana = $hrac->getTeamSide();
             if ($kouc->decides($strana) === false || $state->getTeamState($strana)->canUseApothecary() === false) {
                 return false;
@@ -482,7 +482,6 @@ final class ActionResolver
                 'x' => $pos?->getX(),
                 'y' => $pos?->getY(),
                 'regeneration' => $hrac->hasSkill(\App\Enum\SkillName::Regeneration),
-                'stakes' => $stakes,   // review 16.10.: Stakes ruší Regeneraci i po odložené volbě
             ];
 
             return true;
@@ -817,7 +816,7 @@ final class ActionResolver
                 $hrac = $st->getPlayer($o['playerId']);
                 if ($o['regeneration'] && $hrac !== null
                     && in_array($hrac->getState(), [PlayerState::INJURED, PlayerState::DEAD], true)) {
-                    ['player' => $hrac, 'events' => $events] = $this->injuryResolver->resolveRegeneration($hrac, $this->dice, $o['stakes'], $events);
+                    ['player' => $hrac, 'events' => $events] = $this->injuryResolver->resolveRegeneration($hrac, $this->dice, $events);
                     $st = $st->withPlayer($hrac);
                 }
             }

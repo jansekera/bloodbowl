@@ -52,8 +52,8 @@ final class MightyBlowChoiceTest extends TestCase
         // ⭐ +[1, 1] = hod na tabulce nasledku (D68) => 11 = Badly Hurt.
         //   ⛔ Puvodni posloupnost koncila nepouzitou sestkou; od 24.09.2026 ji cte
         //   tabulka nasledku jako DESITKY a 6x je DEAD. Proto je nahrazena, ne doplnena.
-        $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), 0, 0, false, false, false, false);
-        $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), 0, 0, false, false, false, true);
+        $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), mightyBlow: false);
+        $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 4, 5, 1, 1]), mightyBlow: true);
 
         self::assertSame(PlayerState::KO, $bezMB['player']->getState(), 'bez MB ma vyjit KO');
         self::assertSame(
@@ -69,8 +69,8 @@ final class MightyBlowChoiceTest extends TestCase
 
         // Brneni: 4+5 = 9, AV 9 => samo NEPADNE (potreba > 9).
         // S Mighty Blow 9+1 = 10 > 9 => padne, a nasleduje hod na zraneni.
-        $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), 0, 0, false, false, false, false);
-        $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), 0, 0, false, false, false, true);
+        $bezMB = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), mightyBlow: false);
+        $sMB   = $res->resolve($this->obranceAV9(), new FixedDiceRoller([4, 5, 1, 1, 1]), mightyBlow: true);
 
         self::assertSame(PlayerState::STANDING, $bezMB['player']->getState(), 'bez MB brneni drzi');
         self::assertNotSame(
@@ -88,7 +88,7 @@ final class MightyBlowChoiceTest extends TestCase
         // Zraneni 1+1 = 2, s bonusem 3 -- porad hluboko ve STUNNED pasmu.
         // Kdyby se MB pricetlo i k brneni i ke zraneni, nic se nezmeni,
         // ale test hlida, ze se aspon nezdvoji do jineho pasma.
-        $v = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 1, 1, 1]), 0, 0, false, false, false, true);
+        $v = $res->resolve($this->obranceAV9(), new FixedDiceRoller([5, 5, 1, 1, 1]), mightyBlow: true);
 
         self::assertSame(PlayerState::STUNNED, $v['player']->getState());
     }
