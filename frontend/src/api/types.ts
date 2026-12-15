@@ -203,7 +203,7 @@ export interface PendingSideStep {
  * `bnc_smer` = {playerId, dx, dy}, `touchback`, `diving_tackle`, `bnc_gfi`, `shadowing`, `shadowing_kdo` = {playerId} (14. 12.). `suggested` = volba AI (null = AI by nepoužila); `canDecline` = smí „nepoužít“.
  */
 export interface PendingVolba {
-    druh: 'kick_off_return' | 'pass_block' | 'bnc_smer' | 'touchback' | 'diving_tackle' | 'bnc_gfi' | 'shadowing' | 'shadowing_kdo' | 'dodge_blok' | 'break_tackle' | 'kick' | 'dump_off';
+    druh: 'kick_off_return' | 'pass_block' | 'bnc_smer' | 'touchback' | 'diving_tackle' | 'bnc_gfi' | 'shadowing' | 'shadowing_kdo' | 'dodge_blok' | 'break_tackle' | 'kick' | 'dump_off' | 'kick_target';
     options: Record<string, number>[];
     suggested: Record<string, number> | null;
     canDecline: boolean;

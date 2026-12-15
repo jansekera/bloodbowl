@@ -22,6 +22,7 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     break_tackle: 'Break Tackle — the dodge roll fails on Agility but passes on Strength: use it now (once per turn)?',
     kick: 'Kick — halve the kick-off scatter?',
     dump_off: 'Dump-Off — quick pass before the block: to whom?',
+    kick_target: 'Kick-off — click the square in the opponent\'s half where you place the ball',
 };
 
 /** Popisek možnosti: směr šablony, jen hráč (touchback), nebo hráč a pole. */
