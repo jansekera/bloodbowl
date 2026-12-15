@@ -116,7 +116,7 @@ final class BlitzHandler implements ActionHandlerInterface
             //   podle mereni v tomhle souboru slo o 3,58 % rozhodnuti, takze
             //   to nebylo teoreticke.
             $validMoves = $this->pathfinder->findValidMoves($state, $attacker);
-            $moveTarget = self::poleDopadu($validMoves, $attacker, $defenderPos);
+            $moveTarget = self::poleDopadu($state, $validMoves, $attacker, $defenderPos);
 
             // ⛔⛔⛔ OPRAVA 11.09.2026: TADY SE HÁZELA VÝJIMKA
             //   `throw new \InvalidArgumentException('Cannot reach target for blitz')`
@@ -308,7 +308,7 @@ final class BlitzHandler implements ActionHandlerInterface
         }
         $moves ??= $pathfinder->findValidMoves($state, $attacker);
 
-        return self::poleDopadu($moves, $attacker, $to);
+        return self::poleDopadu($state, $moves, $attacker, $to);
     }
 
     /**
@@ -318,7 +318,7 @@ final class BlitzHandler implements ActionHandlerInterface
      *
      * @param array<string, \App\DTO\MovePath> $validMoves `Pathfinder::findValidMoves` pro utocnika
      */
-    public static function poleDopadu(array $validMoves, MatchPlayerDTO $attacker, Position $defenderPos): ?Position
+    public static function poleDopadu(GameState $state, array $validMoves, MatchPlayerDTO $attacker, Position $defenderPos): ?Position
     {
         // P82 (30.09.2026): rana stoji pole (`BlockHandler::payBlitzBlock`),
         //   takze cil blitzu je jen pole, odkud na ni jeste zbyde -- normalni
@@ -327,7 +327,7 @@ final class BlitzHandler implements ActionHandlerInterface
         $maxCost = Pathfinder::pohybPoVstani($attacker) + Pathfinder::maxGfi($attacker) - 1;
         $payable = array_filter($validMoves, fn($p) => $p->getTotalCost() <= $maxCost);
 
-        return self::findBlitzMoveTarget($payable, $defenderPos);
+        return self::findBlitzMoveTarget($state, $attacker, $payable, $defenderPos);
     }
 
     /**
@@ -335,10 +335,18 @@ final class BlitzHandler implements ActionHandlerInterface
      *
      * @param array<string, \App\DTO\MovePath> $validMoves
      */
-    private static function findBlitzMoveTarget(array $validMoves, Position $defenderPos): ?Position
+    private static function findBlitzMoveTarget(GameState $state, MatchPlayerDTO $attacker, array $validMoves, Position $defenderPos): ?Position
     {
         $bestTarget = null;
         $bestScore = PHP_INT_MAX;
+        // P379 (uživatel 15. 12. 2026; parita s C++ `surfBlitzSquare`): pole, odkud rána pošle cíl do davu podle skutečných
+        //   pravidel odtlačení (ř. 639, 650-651, `BlockHandler::ranaPosleDoDavu`), má přednost před ostatními se stejným
+        //   počtem úhybů a GFI (ne riskantnější cesta). Dřív bonus 5 jen podle směru přímého odtlačení — u lajny z úhlopříčky
+        //   hlásil dav, kde obránce jde podél lajny na volné pole.
+        $cil = $state->getPlayerAtPosition($defenderPos);
+        $surfMozny = $cil !== null && $cil->getTeamSide() !== $attacker->getTeamSide() && $cil->getState() === PlayerState::STANDING
+            && $cil->isRooted() === false && $cil->hasSkill(SkillName::SideStep) === false
+            && ($cil->hasSkill(SkillName::StandFirm) === false || $attacker->hasSkill(SkillName::Juggernaut));
 
         foreach ($validMoves as $path) {
             $dest = $path->getDestination();
@@ -346,8 +354,9 @@ final class BlitzHandler implements ActionHandlerInterface
                 continue;
             }
 
-            // Prefer fewest dodges, then fewest GFIs
-            $score = $path->getDodgeCount() * 100 + $path->getGfiCount() * 10 + $path->getTotalCost();
+            // Prefer fewest dodges, then fewest GFIs; pak pole rány do davu (P379); pak délka a směr k lajně
+            $surf = $surfMozny && BlockHandler::ranaPosleDoDavu($state->withPlayer($attacker->withPosition($dest)), $dest, $defenderPos);
+            $score = $path->getDodgeCount() * 10000 + $path->getGfiCount() * 1000 + ($surf ? 0 : 100) + $path->getTotalCost();
 
             // Surfing tiebreaker: prefer approach angle that pushes defender toward sideline
             $dy = $defenderPos->getY() - $dest->getY();
@@ -355,21 +364,12 @@ final class BlitzHandler implements ActionHandlerInterface
             $pushY = $defenderPos->getY() + $ndy;
 
             $surfBonus = 0;
-            if ($pushY < 0 || $pushY > 14) {
-                $surfBonus = 5; // crowd surf!
-            } elseif ($pushY === 0 || $pushY === 14) {
+            if ($pushY === 0 || $pushY === 14) {
                 $surfBonus = 3; // pushed to edge
             } elseif ($pushY === 1 || $pushY === 13) {
                 $surfBonus = 1; // pushed toward edge
             }
 
-            // Same for X edges
-            $dx = $defenderPos->getX() - $dest->getX();
-            $ndx = $dx === 0 ? 0 : ($dx > 0 ? 1 : -1);
-            $pushX = $defenderPos->getX() + $ndx;
-            if ($pushX < 0 || $pushX > 25) {
-                $surfBonus = max($surfBonus, 5);
-            }
 
             $score -= $surfBonus;
 

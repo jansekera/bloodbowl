@@ -156,6 +156,10 @@ int countAssists(const GameState& state, Position targetPos, TeamSide assistingS
                  bool guardApplies = true);
 BlockDiceInfo getBlockDiceInfo(int attST, int defST);
 int getPushbackSquares(Position attackerPos, Position defenderPos, Position out[3]);
+// Pošle rána z `from` hráče na `victim` do davu? Ř. 639, 650-651: odtlačený jde do davu jen tehdy, když některé ze tří
+// polí odtlačení je mimo hřiště a žádné na hřišti není volné (`pushOne`). `occ` = obsazení polí v okamžiku rány.
+// P377 (Dodge proti davu) a P379 (AI chystá surf). Neřeší Stand Firm / Side Step / kořen cíle — to volající.
+bool blockPushesIntoCrowd(const GameState& occ, Position from, Position victim);
 Position scatterDirection(int d8);
 
 // Pole volného míče, ke kterému má AI táhnout: míč ležící na hřišti, nebo — v bonusovém kole Blitz!

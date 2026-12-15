@@ -1,6 +1,7 @@
 #include <cassert>
 #include "bb/coach_choice.h"
 #include "bb/block_handler.h"
+#include "bb/pathfinder.h"   // P379: readArrivalFail
 #include "bb/rules_engine.h"   // mayBlockFromProne (P305)
 #include <cmath>
 #include "bb/helpers.h"
@@ -72,6 +73,12 @@ long takeStandFirmDeclinedForFrenzy() {
     long v = g_standFirmDeclinedForFrenzy; g_standFirmDeclinedForFrenzy = 0; return v;
 }
 thread_local long g_dodgeDeclinedForSurf = 0;   // P377
+thread_local long g_surfFollowHold = 0;         // P379: follow-up vynechán kvůli ráně do davu z uvolněného pole
+thread_local long g_surfBlitzSquare = 0;        // P379: blitz šel na pole, odkud rána pošle do davu
+void takeSurfSetups(long out[2]) {
+    out[0] = g_surfFollowHold; out[1] = g_surfBlitzSquare; g_surfFollowHold = 0; g_surfBlitzSquare = 0;
+}
+void noteSurfBlitzSquare() { ++g_surfBlitzSquare; }
 long takeDodgeDeclinedForSurf() {
     long v = g_dodgeDeclinedForSurf; g_dodgeDeclinedForSurf = 0; return v;
 }
@@ -587,15 +594,19 @@ static int choosePushSquare(const GameState& state, const Position* cand, int co
 // choose to not be pushed back"), so it is used when it helps its owner --
 // a bystander on the blocking team wants the free square a chain hands him,
 // an opponent wants to jam the push.
-static bool holdsGround(const Player& p, TeamSide blockingSide) {
-    // Take Root (l. 8578-8579) drzi pole bezpodminecne -- i vlastnimu tymu:
-    // zakorenený nesmi byt odsunut "for any reason", takze na rozdil od Stand
-    // Firm to neni volba jeho trenéra a nezalezi na tom, kdo blokuje.
+// Smí hráč zůstat stát (bez otázky kouči)? Take Root (l. 8578-8579) drží pole bezpodmínečně — i vlastnímu týmu:
+// zakořeněný nesmí být odsunut "for any reason". Stand Firm jen STOJÍCÍ: "Only Extraordinary skills work when a
+// player is Prone or Stunned" (r. 1824-1825; P68, vzor PHP 3cec72e2). OPRAVENO 15.12.2026 — P377/P379 (odhad hrozby
+// davu) volaly `holdsGround`, který se v živé partii ptá kouče na Stand Firm ⇒ druhá otázka na týž hod (test
+// CoachChoiceBlock.StandFirmDeclined_IsPushed). Odhad potřebuje jen „může“, volbu dělá odtlačení samo.
+static bool mayHoldGround(const Player& p, TeamSide blockingSide) {
     if (p.rooted) return true;
-    // Stand Firm jen STOJICI: "Only Extraordinary skills work when a player is
-    // Prone or Stunned" (r. 1824-1825). P68 (30.09.2026), vzor PHP 3cec72e2.
-    if (!(p.state == PlayerState::STANDING
-          && p.hasSkill(SkillName::StandFirm) && p.teamSide != blockingSide)) return false;
+    return p.state == PlayerState::STANDING && p.hasSkill(SkillName::StandFirm) && p.teamSide != blockingSide;
+}
+
+static bool holdsGround(const Player& p, TeamSide blockingSide) {
+    if (p.rooted) return true;
+    if (!mayHoldGround(p, blockingSide)) return false;
     // P130: v živé partii volí kouč ("may choose to not be pushed back",
     // l. 8511) -- nechat se odtlačit může chtít kvůli pasti na Frenzy nebo
     // řetězovému odtlačení (uživatel 12.10.).
@@ -956,22 +967,13 @@ GameState previewPushBack(const GameState& state, int attackerId, int defenderId
 // OPRAVENO 15.12.2026 (situace pro AI, uživatel „install specific situation for AI to test it“): první verze brala
 // za hrozbu každé krajní pole v dosahu soupeře; v situaci 1000× elf vestoje nikdy do davu nešel (rána z úhlopříčky
 // ho posune podél lajny), takže odmítnutý Dodge jen přidal hody na brnění.
-static bool blockFromSurfs(const GameState& occ, Position from, Position victim) {
-    Position three[3];
-    const int n = getPushbackSquares(from, victim, three);
-    if (n == 3) return false;                        // žádné pole mimo hřiště
-    for (int i = 0; i < n; ++i)
-        if (!occ.getPlayerAtPosition(three[i])) return false;   // volné pole na hřišti ⇒ tam
-    return true;
-}
-
 static bool surfThreatOn(const GameState& occ, const Player& att, int defId, Position sq, bool blitzLeft,
                          bool frenzyFrom, Position frenzyPos) {
-    if (frenzyFrom && frenzyPos.distanceTo(sq) == 1 && blockFromSurfs(occ, frenzyPos, sq)) return true;
+    if (frenzyFrom && frenzyPos.distanceTo(sq) == 1 && blockPushesIntoCrowd(occ, frenzyPos, sq)) return true;
     for (int dx = -1; dx <= 1; ++dx)
         for (int dy = -1; dy <= 1; ++dy) {
             const Position from{static_cast<int8_t>(sq.x + dx), static_cast<int8_t>(sq.y + dy)};
-            if ((dx == 0 && dy == 0) || !from.isOnPitch() || !blockFromSurfs(occ, from, sq)) continue;
+            if ((dx == 0 && dy == 0) || !from.isOnPitch() || !blockPushesIntoCrowd(occ, from, sq)) continue;
             const Player* on = occ.getPlayerAtPosition(from);
             if (on) {
                 if (on->teamSide == att.teamSide && on->id != att.id && on->id != defId && !on->hasActed &&
@@ -994,7 +996,7 @@ static bool surfThreatOn(const GameState& occ, const Player& att, int defId, Pos
 static bool dodgeKeepsSurfRisk(const GameState& state, const Player& att, const Player& def, bool isBlitz,
                                bool frenzySecondPossible, bool followUpAllowed) {
     if (state.ball.isHeld && state.ball.carrierId == def.id) return false;                       // (c)
-    if (holdsGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
+    if (mayHoldGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
     std::vector<GameState> landed;   // stav po odtlačení (bez follow-upu), pro každé možné pole dopadu
     if (!coachModeOn()) {
         bool surf = false;
@@ -1126,6 +1128,24 @@ static void endBlockActivation(Player& att, const BlockParams& params) {
     att.hasActed = !staysOpen;
 }
 
+// P379: uvolněné pole `vacated` je pole, odkud rána pošle obránce (stojí na novém poli) do davu, a spoluhráč útočníka,
+// který ještě nehrál, na něj v tomto tahu dojde (blitz týmu volný; šance nedojít čtená `readArrivalFail` ≤ 1/3).
+// Obránce, který ránu do davu sám zastaví (Stand Firm, kořen, Side Step), nebo nosič útočníkova týmu ⇒ ne.
+static bool surfFollowHold(const GameState& state, const Player& att, const Player& def, Position vacated) {
+    if (def.teamSide == att.teamSide || def.state != PlayerState::STANDING || !def.position.isOnPitch()) return false;
+    if (mayHoldGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
+    if (state.getTeamState(att.teamSide).blitzUsedThisTurn) return false;
+    if (!blockPushesIntoCrowd(state, vacated, def.position)) return false;
+    for (const Player& p : state.players) {
+        if (p.teamSide != att.teamSide || p.id == att.id || p.hasActed || p.usedBlitz || p.rooted ||
+            p.state != PlayerState::STANDING || !p.position.isOnPitch())
+            continue;
+        const double f = readArrivalFail(state, p, vacated, movementAfterStandUp(p) + maxGfiSquares(p));
+        if (f >= 0.0 && f <= 1.0 / 3.0) return true;
+    }
+    return false;
+}
+
 // M1c/T5.29 (25.08.2026): FOLLOW-UP JE VOLBA, NE DŮSLEDEK.
 // BB2016 l. 608-611: "A player who has made a block IS ALLOWED to make a
 // special follow up move... The player's COACH MUST DECIDE whether to follow
@@ -1143,7 +1163,7 @@ static void endBlockActivation(Player& att, const BlockParams& params) {
 // blitzující ještě otevřenou aktivaci a uvolněné pole by ho dalo do VÍC
 // soupeřových zón než to, kde stojí. To je přesně hit-and-run (M1/N10).
 static bool wantsFollowUp(const GameState& state, const Player& att, const Player& def,
-                          const BlockParams& params, Position vacated) {
+                          const BlockParams& params, Position vacated, bool defWillFall) {
     // Povinné případy -- pravidla volbu neposkytují:
     //   Frenzy l. 8138: "must always follow up if they can"
     //   Ball & Chain l. 7825: "must follow up if they push back another player"
@@ -1162,6 +1182,14 @@ static bool wantsFollowUp(const GameState& state, const Player& att, const Playe
     if (coachDecides(att.teamSide)) {
         return askCoach(CoachQuestion::USE_FOLLOW_UP, att.id, def.id, 0, 0,
                         (1 << CoachAnswer::NONE) | (1 << CoachAnswer::TEAM)) == CoachAnswer::TEAM;
+    }
+    // ⭐ P379 (uživatel 15.12.2026: „crowd push … proveď“; nález situace P377 A): od lajny NENÁSLEDOVAT, když rána
+    //   z uvolněného pole pošle stojícího obránce do davu (ř. 639, 650-651) a spoluhráč, který ještě nehrál, na to
+    //   pole v tomto tahu dojde blitzem. Follow-up by pole zevnitř obsadil a další rána z úhlopříčky obránce jen
+    //   posune podél lajny. Dřív se tu následovalo (default) — AI surf sama nikdy nepřipravila.
+    if (!defWillFall && surfFollowHold(state, att, def, vacated)) {
+        ++g_surfFollowHold;
+        return false;
     }
     // Mimo blitz je blok celá aktivace: není co si šetřit, pole zdarma se bere.
     // ⭐ P154 (07.10.2026): ROH KLECE PO RÁNĚ NENÁSLEDUJE. Dosud běžný blok následoval VŽDY
@@ -1204,9 +1232,9 @@ static bool wantsFollowUp(const GameState& state, const Player& att, const Playe
 // 2026-08-28: FOLLOW_UP se emituje I KDYŽ se nenásleduje -- `success` nese volbu,
 // ne úspěch hodu; bez toho v logu chybí jmenovatel (viz game_event.h).
 static void followUp(GameState& state, Player& att, const Player& def, const BlockParams& params,
-                     Position defOldPos, std::vector<GameEvent>* events) {
+                     Position defOldPos, std::vector<GameEvent>* events, bool defWillFall = false) {
     const Position attOldPos = att.position;
-    const bool wants = wantsFollowUp(state, att, def, params, defOldPos);
+    const bool wants = wantsFollowUp(state, att, def, params, defOldPos, defWillFall);
     emitEvent(events, {GameEvent::Type::FOLLOW_UP, att.id, def.id, attOldPos, defOldPos, 0, wants});
     if (!wants) return;
     att.position = defOldPos;
@@ -1917,7 +1945,7 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
         // we used to walk the attacker onto him -- two players on one square.
         bool defVacated = def.position != defOldPos;
         if (!noFollowUp && !fendPrevents && defVacated) {
-            followUp(state, att, def, params, defOldPos, events);
+            followUp(state, att, def, params, defOldPos, events, defKnockedDown);
         }
         dokoncitOdlozene(state, odlozene, dice, events);   // P352: dav v řetězu, odraz volného míče
 

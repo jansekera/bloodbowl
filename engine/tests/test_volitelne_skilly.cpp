@@ -7,6 +7,7 @@
 #include "bb/helpers.h"
 #include "bb/coach_choice.h"
 #include "bb/block_handler.h"
+#include "bb/pathfinder.h"
 
 using namespace bb;
 using bb::test::placePlayer;
@@ -199,6 +200,7 @@ TEST(VolitelneKick, AiHalvesCoachMayNot) {
 // Dump-Off (ř. 8093-8103; P375 — dřív v C++ chyběl, P311): AI hází, jen když je riziko přihrávky menší než riziko
 // bloku; kouč nosiče volí komu / nic. Útočník domácí (5,5), nosič hostů s Dump-Off AG 3 (6,5), spoluhráči (8,5) a (8,7).
 #include "bb/block_handler.h"
+#include "bb/pathfinder.h"
 namespace {
 GameState dumpOffState(int attST, bool carrierBlock) {
     GameState gs;
@@ -356,4 +358,55 @@ TEST(VolitelneDodgeSurf, OnlySquaresThatPushIntoTheCrowdCount) {
     gs.getPlayer(7).hasActed = true;
     EXPECT_EQ(stumble(gs), PlayerState::PRONE);
     EXPECT_EQ(gs.getPlayer(12).position, (Position{10, 0}));
+}
+
+// P379 (uživatel 15.12.2026: „crowd push … proveď“): AI chystá odtlačení do davu (ř. 639, 650-651). PHP PripravaDavuTest.
+#include "bb/action_resolver.h"
+namespace {
+// Domácí 1 (12,2) bije hosta 12 (12,1), kostka 3 = Pushed; (11,0) a (13,0) drží domácí, kteří už hráli ⇒ host na (12,0).
+// Domácí 3 na (15,4) ještě nehrál a blitz je volný ⇒ z uvolněného (12,1) ho rána pošle do davu.
+GameState surfSetupState(bool blitzGone) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {12, 2}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 1}, TeamSide::AWAY);
+    placePlayer(gs, 3, {15, 4}, TeamSide::HOME);
+    placePlayer(gs, 4, {11, 0}, TeamSide::HOME);
+    placePlayer(gs, 5, {13, 0}, TeamSide::HOME);
+    gs.getPlayer(4).hasActed = true;
+    gs.getPlayer(5).hasActed = true;
+    gs.getTeamState(TeamSide::HOME).blitzUsedThisTurn = blitzGone;
+    return gs;
+}
+}  // namespace
+
+TEST(PripravaDavu, NoFollowUpFromTheSidelineWhenATeammateCanHitFromInside) {
+    for (const bool blitzGone : {false, true}) {
+        auto gs = surfSetupState(blitzGone);
+        FixedDiceRoller dice({3, 1, 1});
+        BlockParams params{1, 12, false, false};
+        resolveBlock(gs, params, dice, nullptr);
+        EXPECT_EQ(gs.getPlayer(12).position, (Position{12, 0}));
+        EXPECT_EQ(gs.getPlayer(1).position, blitzGone ? (Position{12, 1}) : (Position{12, 2}))
+            << (blitzGone ? "bez blitzu nikdo nedojde ⇒ follow-up" : "pole zevnitř zůstává volné");
+    }
+}
+
+// Host stojí na lajně (12,0); blitzující z (15,3) dojde bez hodu na (13,1), (13,0) i (12,1). Jen rána z (12,1) pošle
+// do davu; z úhlopříčky / podél lajny jde host na volné (11,0).
+TEST(PripravaDavu, BlitzBlocksFromTheSquareThatPushesIntoTheCrowd) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {15, 3}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 0}, TeamSide::AWAY);
+    Position sq;
+    ASSERT_TRUE(surfBlitzSquare(gs, gs.getPlayer(1), {12, 0}, 0, sq));
+    EXPECT_EQ(sq, (Position{12, 1}));
+    FixedDiceRoller dice({3, 1, 1, 1, 1, 1, 1});
+    Action a;
+    a.type = ActionType::BLITZ; a.playerId = 1; a.targetId = 12;
+    resolveAction(gs, a, dice, nullptr);
+    EXPECT_FALSE(gs.getPlayer(12).position.isOnPitch()) << "host v davu";
 }
