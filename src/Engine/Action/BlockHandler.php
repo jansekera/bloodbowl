@@ -298,6 +298,105 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /**
+     * P377 (uživatel 15. 12. 2026 k Dodge proti Defender Stumbles: „AI may opt to not use for preventing surf“; doktrína
+     * P131 „nestát na kraji hřiště“; parita s C++ `dodgeKeepsSurfRisk`). Dodge je volba (ř. 8090-8092 „IF USED“): s ním
+     * obránce jen odtlačen a STOJÍ, bez něj odtlačen a sražen. Ležícího blokovat nelze ⇒ do davu ho ve zbytku tahu
+     * nikdo nepošle. Do davu jde odtlačený jen tehdy, když z polí odtlačení je některé mimo hřiště a žádné na hřišti
+     * volné (ř. 639, 650-651) — od lajny hlavně rána z pole přímo zevnitř, nebo při obsazených únikových polích.
+     * AI Dodge nepoužije, když zároveň: (c) nenese míč; odtlačení nezastaví sám (Stand Firm, Side Step, zakořeněný);
+     * (b) odtlačení ho nepošle do davu hned; (a) na poli dopadu ho v tomto tahu ještě někdo zablokuje Z POLE, ODKUD RÁNA
+     * POŠLE DO DAVU: Frenzy útočník po povinném follow-upu (ř. 8134-8141), soupeř, který nehrál a na takovém poli stojí,
+     * nebo — je-li blitz týmu volný — soupeř, který nehrál a na volné takové pole dojde (vzdálenost ≤ MA + GFI, bez
+     * cesty). Follow-up (jiného než Frenzy) volí soupeř ⇒ horší z obou obsazení. Pole odtlačení přehráním
+     * `odtlacitNanecisto` (v PHP deterministické). OPRAVENO 15. 12. (situace pro AI): první verze brala každé krajní
+     * pole v dosahu — rána z úhlopříčky ale posune podél lajny, odmítnutý Dodge jen přidal hody na brnění.
+     */
+    private function dodgeNechaDav(
+        GameState $state,
+        MatchPlayerDTO $attacker,
+        MatchPlayerDTO $defender,
+        bool $isBlitz,
+        bool $noFollowUp,
+        bool $druhaRanaSmi,
+    ): bool {
+        if ($state->getBall()->getCarrierId() === $defender->getId()
+            || $defender->holdsGround($attacker->getTeamSide()) || $defender->hasSkill(SkillName::SideStep)) {
+            return false;
+        }
+        $po = $this->odtlacitNanecisto($state, $attacker, $defender, $isBlitz, null, false);
+        $puvodni = $defender->requirePosition();
+        $pole = $po->requirePlayer($defender->getId())->getPosition();
+        if ($pole === null || $pole->equals($puvodni)) {
+            return false;   // (b) do davu hned; nebo řetěz zaseknutý — tentýž blok
+        }
+        $frenzy = $druhaRanaSmi && $attacker->smiPouzit(SkillName::Frenzy)
+            && ($isBlitz === false || $this->ranaVBlitzuZaplatitelna($attacker));
+        $nasleduje = $noFollowUp === false && $attacker->isRooted() === false && $this->fendBrani($attacker, $defender, $isBlitz) === false;
+        $blitzVolny = $state->getTeamState($attacker->getTeamSide())->isBlitzUsedThisTurn() === false;
+        if (($frenzy && $nasleduje) === false && $this->hrozbaDavu($po, $attacker, $defender->getId(), $pole, $blitzVolny, null)) {
+            return true;
+        }
+        if ($nasleduje === false) {
+            return false;
+        }
+        $poFollowUpu = $po->withPlayer($po->requirePlayer($attacker->getId())->withPosition($puvodni));
+
+        return $this->hrozbaDavu($poFollowUpu, $attacker, $defender->getId(), $pole, $blitzVolny, $frenzy ? $puvodni : null);
+    }
+
+    /** Pošle rána z `$odkud` hráče na `$obet` do davu (ř. 639, 650-651)? */
+    private function ranaPosleDoDavu(GameState $obsazeni, Position $odkud, Position $obet): bool
+    {
+        $mimo = false;
+        foreach ($this->getPushbackSquares($odkud, $obet) as $p) {
+            if ($p->isOnPitch() === false) {
+                $mimo = true;
+            } elseif ($obsazeni->getPlayerAtPosition($p) === null) {
+                return false;
+            }
+        }
+
+        return $mimo;
+    }
+
+    /** P377: zablokuje obránce na `$pole` v tomto tahu ještě někdo z pole, odkud rána pošle do davu? */
+    private function hrozbaDavu(GameState $obsazeni, MatchPlayerDTO $attacker, int $obranceId, Position $pole, bool $blitzVolny, ?Position $frenzyZ): bool
+    {
+        if ($frenzyZ !== null && $frenzyZ->distanceTo($pole) === 1 && $this->ranaPosleDoDavu($obsazeni, $frenzyZ, $pole)) {
+            return true;
+        }
+        $strana = $attacker->getTeamSide();
+        for ($dx = -1; $dx <= 1; ++$dx) {
+            for ($dy = -1; $dy <= 1; ++$dy) {
+                $odkud = new Position($pole->getX() + $dx, $pole->getY() + $dy);
+                if (($dx === 0 && $dy === 0) || $odkud->isOnPitch() === false || $this->ranaPosleDoDavu($obsazeni, $odkud, $pole) === false) {
+                    continue;
+                }
+                $tam = $obsazeni->getPlayerAtPosition($odkud);
+                if ($tam !== null) {
+                    if ($tam->getTeamSide() === $strana && $tam->getId() !== $attacker->getId() && $tam->getId() !== $obranceId
+                        && $tam->hasActed() === false && $tam->getState() === PlayerState::STANDING) {
+                        return true;
+                    }
+                    continue;
+                }
+                if ($blitzVolny === false) {
+                    continue;
+                }
+                foreach ($obsazeni->getPlayersOnPitch($strana) as $p) {
+                    if ($p->getId() !== $attacker->getId() && $p->hasActed() === false && $p->isRooted() === false
+                        && $p->getState() === PlayerState::STANDING
+                        && $p->requirePosition()->distanceTo($odkud) <= $p->getStats()->getMovement() + Pathfinder::maxGfi($p)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Odtlačení přímého obránce NANEČISTO -- tytéž `resolvePushback`/`odtlacit` jako skutečné
      * odtlačení, jen bez kostek (zranění v davu, odrazy míče) a bez otázek (kdo z lidí ještě
      * neodpověděl, drží). Vrací stav po odtlačení (bez follow-upu). P225 (past) a P226 (pole v otázce).
@@ -1568,11 +1667,13 @@ final class BlockHandler implements ActionHandlerInterface
                 //   Dodge proti Defender Stumbles je volba obránce (ř. 8090-8092 „the Dodge skill, IF USED, affects the
                 //   results rolled on the Block dice“) — dřív vždy. Kouč-člověk otázkou (`dodge_blok`), AI použije.
                 $smiDodge = $defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false;
+                // P377 (uživatel 15. 12.): AI Dodge nepoužije, když by vestoje zůstal na kraji v dosahu další rány.
                 if ($smiDodge === false || $this->coach->volba(
                     $defender->getTeamSide(),
                     'dodge_blok',
                     [['playerId' => $defender->getId()]],
-                    ['playerId' => $defender->getId()],
+                    $this->dodgeNechaDav($state, $attacker, $defender, $isBlitz, $noFollowUp, $pastFace !== null)
+                        ? null : ['playerId' => $defender->getId()],
                     true,
                     $state,
                 ) === null) {

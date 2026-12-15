@@ -288,25 +288,27 @@ final class MoveHandler implements ActionHandlerInterface
         // ⛔ OPRAVA 21.09.2026 (`rules_bb2016.txt` r. 7988-7991): Break Tackle je 1x za kolo, takze cil uhybu se
         //   pocita ze SOUCASNEHO stavu hrace, ne predpocitany z cesty.
         // OPRAVENO 14. 12. 2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): Break Tackle je volba (ř. 7987-7991
-        //   „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy. Kouč-člověk
-        //   otázkou před hodem (`break_tackle`; šetřit na těžší úhyb), AI použije (doporučení). C++ `USE_BREAK_TACKLE`.
-        $breakTackleTed = $this->tzCalc->breakTackleAvailable($hrac)
-            && $this->coach->volba($hrac->getTeamSide(), 'break_tackle', [['playerId' => $hracId]], ['playerId' => $hracId], true, $state) !== null;
+        //   „MAY use his Strength … only be used once per turn“) — dřív na první úhyb, kde ST > AG, vždy.
+        // OPRAVENO 15. 12. 2026 (uživatel „break tackle … can be used after dodge roll is done“): volba až PO hodu (i po
+        //   přehozu), jen když hod obrátí (`volbyPoHodu`); AI použije, kouč dostane otázku `break_tackle`. C++ `DodgeChoices`.
         // OPRAVENO 14. 12. 2026 (review 12. 12. L8, uživatel „3 přidej dotaz taky“) — Diving Tackle bral −2 vždy a skokan
         //   si lehl jen po úspěchu, na svém poli. Ř. 8072-8085: „MAY use this skill AFTER an opposing player attempts to
         //   dodge“, „Placed Prone in the square VACATED by the dodging player“ (oba výsledky), „may be used on a re-rolled
         //   dodge if not declared for use on the first Dodge roll“ ⇒ hod napřed proti cíli bez skoku, pak volba
         //   (`skok`); vyhlášený skok platí i pro přehoz.
-        $target = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false, $breakTackleTed);
-        $seSkokem = $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, true, $breakTackleTed);
-        if ($breakTackleTed === true) {
-            $hrac = $hrac->withBreakTackleUsedThisTurn(true);
-            $state = $state->withPlayer($hrac);
-        }
+        // Cíle [bez BT bez skoku, bez BT se skokem, s BT bez skoku, s BT se skokem] — spočtené před spotřebou BT.
+        $cile = [
+            $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false, false),
+            $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, true, false),
+            $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, false, true),
+            $this->tzCalc->calculateDodgeTarget($state, $hrac, $to, $from, true, true),
+        ];
+        $btSmi = $this->tzCalc->breakTackleAvailable($hrac);
+        $btPouzit = false;
+        $skokan = null;
 
         $roll = $this->dice->rollD6();
-        $skokan = $this->skok($state, $hrac, $from, $roll, $target, $seSkokem);
-        $target = $skokan !== null ? $seSkokem : $target;
+        $target = $this->volbyPoHodu($state, $hrac, $from, $roll, $cile, $btSmi, $btPouzit, $skokan);
         $success = $roll >= $target;
         $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
 
@@ -327,8 +329,7 @@ final class MoveHandler implements ActionHandlerInterface
                     $hrac = $hrac->withDodgeUsedThisTurn(true);
                     $state = $state->withPlayer($hrac);
                     $roll = $this->dice->rollD6();
-                    $skokan ??= $this->skok($state, $hrac, $from, $roll, $target, $seSkokem);
-                    $target = $skokan !== null ? $seSkokem : $target;
+                    $target = $this->volbyPoHodu($state, $hrac, $from, $roll, $cile, $btSmi, $btPouzit, $skokan);
                     $success = $roll >= $target;
                     $events[] = GameEvent::rerollUsed($hracId, 'Dodge');
                     $events[] = GameEvent::dodgeAttempt($hracId, $target, $roll, $success);
@@ -338,8 +339,8 @@ final class MoveHandler implements ActionHandlerInterface
             // P294 krok 5b: Pro → týmový přehoz (Loner) jedním žebříčkem; kouče-člověka se zeptá přehráním. ⛔ 18.09.2026:
             //   r. 926 — po Dodge přehozu už ani Pro, ani týmový (jedna kostka nejvýš jednou).
             if ($success === false && $skillRerollUsed === false) {
-                $prehozeno = $roll;
-                $success = $this->prehoz(
+                $prehozeno = null;
+                $this->prehoz(
                     $state,
                     $hrac,
                     RollType::DODGE,
@@ -354,10 +355,11 @@ final class MoveHandler implements ActionHandlerInterface
                     },
                     $tymovyPrehoz,
                 );
-                // přehoz prošel jen proti cíli bez skoku ⇒ skok ho ještě může obrátit
-                if ($success === true && $skokan === null) {
-                    $skokan = $this->skok($state, $hrac, $from, $prehozeno, $target, $seSkokem);
-                    $success = $skokan === null;
+                // jen po skutečném přehozu: volby po hodu (Break Tackle, skok) na nový hod — odmítnutý Break Tackle se
+                //   na týž hod podruhé neptá
+                if ($prehozeno !== null) {
+                    $target = $this->volbyPoHodu($state, $hrac, $from, $prehozeno, $cile, $btSmi, $btPouzit, $skokan);
+                    $success = $prehozeno >= $target;
                 }
             }
         }
@@ -384,6 +386,51 @@ final class MoveHandler implements ActionHandlerInterface
     {
         // dílčí krok: pohyb zůstává otevřený (aktivní hráč bez `hasMoved`, `GameState::openMovePlayerId`)
         return $state->withPlayer($partial ? $hrac : $hrac->withHasMoved(true));
+    }
+
+    /**
+     * Volby po hodu úhybu (uživatel 15. 12. 2026; parita s C++ `considerDodgeChoices`): Break Tackle úhybajícího (jen když
+     * hod se Sílou projde a bez ní ne; 1× za kolo, ř. 7987-7991), skok soupeře (Diving Tackle, `skok`), znovu Break
+     * Tackle (skok ho mohl teprve zachránit). Vrací cíl, který pak platí.
+     *
+     * @param array{int, int, int, int} $cile [bez BT, bez BT se skokem, s BT, s BT se skokem]
+     */
+    private function volbyPoHodu(
+        GameState &$state,
+        MatchPlayerDTO &$hrac,
+        Position $from,
+        int $hod,
+        array $cile,
+        bool $btSmi,
+        bool &$btPouzit,
+        ?MatchPlayerDTO &$skokan,
+    ): int {
+        $this->breakTackleVolba($state, $hrac, $hod, $cile, $btSmi, $btPouzit, $skokan !== null);
+        if ($skokan === null) {
+            $skokan = $this->skok($state, $hrac, $from, $hod, $cile[$btPouzit ? 2 : 0], $cile[$btPouzit ? 3 : 1]);
+            if ($skokan !== null) {   // skok hod právě obrátil ⇒ Break Tackle znovu (dřív by nepomohl, ptá se poprvé)
+                $this->breakTackleVolba($state, $hrac, $hod, $cile, $btSmi, $btPouzit, true);
+            }
+        }
+
+        return $cile[($btPouzit ? 2 : 0) + ($skokan !== null ? 1 : 0)];
+    }
+
+    /** @param array{int, int, int, int} $cile */
+    private function breakTackleVolba(GameState &$state, MatchPlayerDTO &$hrac, int $hod, array $cile, bool $btSmi, bool &$btPouzit, bool $seSkokem): void
+    {
+        $bez = $cile[$seSkokem ? 1 : 0];
+        $s = $cile[$seSkokem ? 3 : 2];
+        if ($btSmi === false || $btPouzit || $hod >= $bez || $hod < $s) {
+            return;
+        }
+        $id = $hrac->getId();
+        if ($this->coach->volba($hrac->getTeamSide(), 'break_tackle', [['playerId' => $id]], ['playerId' => $id], true, $state) === null) {
+            return;
+        }
+        $btPouzit = true;
+        $hrac = $hrac->withBreakTackleUsedThisTurn(true);
+        $state = $state->withPlayer($hrac);
     }
 
     /**

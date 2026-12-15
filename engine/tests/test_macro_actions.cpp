@@ -4954,6 +4954,9 @@ TEST(DodgeCap, P157BlitzLostToTheCapIsCounted) {
 
 // P227 review H1 (23.10.2026): pole dopadu, ze kterého P227 počítá kostky bloku, proti SKUTEČNÉ
 // chůzi blitzu (všechny hody 6, takže každý úhyb projde a Break Tackle se spotřebuje jako ve hře).
+// 15.12.2026 (Break Tackle se volí až po hodu, jen když obrátí): plánovač dál počítá s Break Tackle utraceným na
+// prvním úhybu, kde platí (opatrně: šance toho úhybu přesná, další úhyby bez něj). Skutečná chůze proto na krok
+// s takovým úhybem hází přesně cíl se Sílou (projde jen s Break Tackle ⇒ spotřebuje se), jinak 6.
 // Dřív `blitzLandingSquare` Break Tackle nespotřebovávala a po prvním úhybu hledala cestu, jako by
 // ho měl blitzující pořád — předpověděný dopad se pak lišil od skutečného.
 TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
@@ -4967,7 +4970,11 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
         const bool predReaches = blitzLandingSquare(s, s.getPlayer(1), tp, predicted);
 
         GameState w = s.clone();
-        SixDice dice;
+        struct StepDice : DiceRollerBase {
+            int val = 6;
+            int rollD6() override { return val; }
+            int rollD8() override { return 1; }
+        } dice;
         Player& wb = w.getPlayer(1);
         if (wb.state == PlayerState::PRONE && !resolveStandUp(w, 1, dice, nullptr).success) continue;
         bool reached = true, btDodge = false;
@@ -4976,6 +4983,8 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
             if (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx)) { reached = false; break; }
             const bool btBefore = wb.breakTackleUsedThisTurn;
             const Position before = wb.position;
+            dice.val = countTacklezones(w, wb.position, wb.teamSide) > 0 && breakTackleApplies(wb)
+                           ? calculateDodgeTarget(w, wb, nx, wb.position, true, true) : 6;
             auto r = resolveMoveStep(w, 1, nx, dice, nullptr);
             if (!r.success || wb.position == before || wb.state != PlayerState::STANDING) { reached = false; break; }
             if (!btBefore && wb.breakTackleUsedThisTurn) btDodge = true;
@@ -5008,13 +5017,19 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalkThroughGfi) {
         const bool predReaches = blitzLandingSquare(s, b, tp, predicted);
 
         GameState w = s.clone();
-        SixDice dice;
+        struct StepDice : DiceRollerBase {   // jako výš: Break Tackle se po hodu spotřebuje tam, kde s ním plánovač počítá
+            int val = 6;
+            int rollD6() override { return val; }
+            int rollD8() override { return 1; }
+        } dice;
         Player& wb = w.getPlayer(1);
         bool reached = true;
         for (int guard = 0; wb.position.distanceTo(tp) > 1; ++guard) {
             Position nx;
             if (guard > 30 || !nextStepTowardAdjacent(w, wb, tp, nx)) { reached = false; break; }
             const Position before = wb.position;
+            dice.val = countTacklezones(w, wb.position, wb.teamSide) > 0 && breakTackleApplies(wb)
+                           ? calculateDodgeTarget(w, wb, nx, wb.position, true, true) : 6;
             auto r = resolveMoveStep(w, 1, nx, dice, nullptr);
             if (!r.success || wb.position == before || wb.state != PlayerState::STANDING) { reached = false; break; }
         }

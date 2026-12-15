@@ -164,7 +164,7 @@ int calculateDodgeTarget(const GameState& state, const Player& player,
     }
 
     // Diving Tackle, l. 8076-8080: "The opposing player must subtract 2 from his Dodge roll ... only ONE of the
-    // opposing players may use Diving Tackle." Volba po hodu a lehnutí do opuštěného pole: `DivingTackleDecl`.
+    // opposing players may use Diving Tackle." Volba po hodu a lehnutí do opuštěného pole: `DodgeChoices`.
     if (withDivingTackle && !divingTacklers(state, player, source).empty()) mod -= 2;
 
     return agilityRollTarget(ag, mod);
@@ -354,11 +354,11 @@ Position scatterDirection(int d8) {
 bool attemptRollLogged(GameState& state, int playerId, DiceRollerBase& dice, int target,
                        SkillName skillReroll, bool skillNegatedByOpponent, bool canUseTeamReroll,
                        std::vector<GameEvent>* events, GameEvent::Type type, Position from, Position to,
-                       DivingTackleDecl* dt) {
+                       DodgeChoices* dt) {
     int rolled = 0;
     const bool ok = attemptRoll(state, playerId, dice, target, skillReroll, skillNegatedByOpponent,
                                 canUseTeamReroll, events, &rolled, dt);
-    if (dt && dt->tacklerId >= 0) target = dt->withDt;   // výpis: cíl, který platil
+    if (dt) target = dodgeTargetNow(*dt);   // výpis: cíl, který platil
     emitEvent(events, {type, playerId, -1, from, to, target, ok, rolled});
     return ok;
 }
@@ -747,12 +747,12 @@ void rerollThrow(GameState& state, Player& thrower, DiceRollerBase& dice, CoachQ
 static bool attemptRollImpl(GameState& state, int playerId, DiceRollerBase& dice,
                             int target, SkillName skillReroll,
                             bool skillNegatedByOpponent, bool canUseTeamReroll,
-                            std::vector<GameEvent>* events, int& roll, DivingTackleDecl* dt);
+                            std::vector<GameEvent>* events, int& roll, DodgeChoices* dt);
 
 bool attemptRoll(GameState& state, int playerId, DiceRollerBase& dice,
                  int target, SkillName skillReroll,
                  bool skillNegatedByOpponent, bool canUseTeamReroll,
-                 std::vector<GameEvent>* events, int* rolled, DivingTackleDecl* dt) {
+                 std::vector<GameEvent>* events, int* rolled, DodgeChoices* dt) {
     int roll = 0;
     const bool ok = attemptRollImpl(state, playerId, dice, target, skillReroll,
                                     skillNegatedByOpponent, canUseTeamReroll, events, roll, dt);
@@ -765,25 +765,53 @@ bool teamRerollAllowed(const GameState& state, const Player& player) {
     return player.teamSide == state.activeTeam && !state.kickoffInProgress;
 }
 
-// Diving Tackle po hodu (`DivingTackleDecl`): skok má smysl, jen když hod projde bez něj a s ním ne. Kouč skokanů
-// (i v tahu soupeře) potvrdí každého kandidáta, dokud jeden neskočí; AI skočí s prvním. Vyhlášený skok platí dál.
-static void considerDivingTackle(const GameState& state, int dodgerId, DivingTackleDecl* dt, int roll, int& target) {
-    if (!dt || dt->tacklerId >= 0 || roll < target || roll >= dt->withDt) return;
-    for (int id : dt->tacklers) {
-        if (coachDecides(state.getPlayer(id).teamSide) &&
-            askCoach(CoachQuestion::USE_DIVING_TACKLE, id, dodgerId, roll, target, 3) != CoachAnswer::TEAM) {
-            continue;
-        }
-        dt->tacklerId = id;
-        target = dt->withDt;
+// Break Tackle po hodu (`DodgeChoices`): má smysl, jen když hod s ST místo AG projde a bez něj ne. AI ho použije,
+// kouč úhybajícího potvrdí (USE_BREAK_TACKLE; roll, cíl bez něj). 1× za kolo (ř. 7991) ⇒ spotřebován hned.
+static void considerBreakTackle(GameState& state, int dodgerId, DodgeChoices* d, int roll) {
+    if (!d->btUsable || d->btUsed) return;
+    const int now = dodgeTargetNow(*d);
+    const int withBt = d->tacklerId >= 0 ? d->btWithDt : d->btBase;
+    if (roll >= now || roll < withBt) return;
+    Player& p = state.getPlayer(dodgerId);
+    if (coachDecides(p.teamSide) &&
+        askCoach(CoachQuestion::USE_BREAK_TACKLE, dodgerId, -1, roll, now, 3) != CoachAnswer::TEAM) {
         return;
     }
+    d->btUsed = true;
+    spendBreakTackleOnDodge(p);
+}
+
+// Diving Tackle po hodu (`DodgeChoices`): skok má smysl, jen když hod projde bez něj a s ním ne. Kouč skokanů
+// (i v tahu soupeře) potvrdí každého kandidáta, dokud jeden neskočí; AI skočí s prvním. Vyhlášený skok platí dál.
+static void considerDivingTackle(const GameState& state, int dodgerId, DodgeChoices* d, int roll) {
+    if (d->tacklerId >= 0) return;
+    const int noDt = d->btUsed ? d->btBase : d->base, withDt = d->btUsed ? d->btWithDt : d->withDt;
+    if (roll < noDt || roll >= withDt) return;
+    for (int id : d->tacklers) {
+        if (coachDecides(state.getPlayer(id).teamSide) &&
+            askCoach(CoachQuestion::USE_DIVING_TACKLE, id, dodgerId, roll, noDt, 3) != CoachAnswer::TEAM) {
+            continue;
+        }
+        d->tacklerId = id;
+        return;
+    }
+}
+
+// Volby po každém hodu úhybu: Break Tackle, skok soupeře, znovu Break Tackle; `target` = cíl, který pak platí.
+static void considerDodgeChoices(GameState& state, int dodgerId, DodgeChoices* d, int roll, int& target) {
+    if (!d) return;
+    considerBreakTackle(state, dodgerId, d, roll);
+    const bool dived = d->tacklerId >= 0;
+    considerDivingTackle(state, dodgerId, d, roll);
+    // znovu jen, když skok hod právě obrátil (dřív by Break Tackle nepomohl ⇒ ptá se poprvé, ne podruhé)
+    if (!dived && d->tacklerId >= 0) considerBreakTackle(state, dodgerId, d, roll);
+    target = dodgeTargetNow(*d);
 }
 
 static bool attemptRollImpl(GameState& state, int playerId, DiceRollerBase& dice,
                             int target, SkillName skillReroll,
                             bool skillNegatedByOpponent, bool canUseTeamReroll,
-                            std::vector<GameEvent>* events, int& roll, DivingTackleDecl* dt) {
+                            std::vector<GameEvent>* events, int& roll, DodgeChoices* dt) {
     Player& player = state.getPlayer(playerId);
     // Týmový přehoz jen hráči týmu na tahu a nikdy během výkopu -- platí pro
     // všechny hody, nejen pro chytání, takže tu, ne u volajících.
@@ -791,7 +819,7 @@ static bool attemptRollImpl(GameState& state, int playerId, DiceRollerBase& dice
 
     // Initial roll
     roll = dice.rollD6();
-    considerDivingTackle(state, playerId, dt, roll, target);
+    considerDodgeChoices(state, playerId, dt, roll, target);
     if (roll >= target) return true;
 
     // ⛔⛔ JEDEN HOD = NEJVÝŠ JEDEN REROLL (oprava TA1/P57, 24.08.2026).
@@ -814,7 +842,7 @@ static bool attemptRollImpl(GameState& state, int playerId, DiceRollerBase& dice
         if (skillOncePerTurn) *skillOncePerTurn = true;
         const int original = roll;
         roll = dice.rollD6();
-        considerDivingTackle(state, playerId, dt, roll, target);
+        considerDodgeChoices(state, playerId, dt, roll, target);
         // P145: die1 = nový hod, die2 = původní (přehozený) hod.
         emitEvent(events, {GameEvent::Type::SKILL_USED, playerId, -1, {}, {},
                           static_cast<int>(skillReroll), roll >= target, roll, original});
@@ -823,13 +851,16 @@ static bool attemptRollImpl(GameState& state, int playerId, DiceRollerBase& dice
 
     // P130: v živé partii o přehozu rozhoduje kouč (nechat / tým / Pro); jinak engine: Pro -> týmový přehoz.
     // Hod už selhal ⇒ když přehoz neproběhne (Pro/Loner neprojde), `roll` zůstává původní a nesplňuje cíl.
+    // Volby po hodu znovu jen po skutečném přehozu kouče: odmítnutý Break Tackle by se jinak ptal podruhé na týž hod
+    // (15.12.2026). Engine bez přehozu: týž hod, týž výsledek voleb (AI by Break Tackle už použila, skok na neúspěch nejde).
+    bool rerolled = true;
     if (coachDecides(player.teamSide)) {
-        coachRerollRoll(state, player, dice, CoachQuestion::REROLL, events, roll, target, /*fumbleMods=*/0,
-                        canUseTeamReroll);
+        rerolled = coachRerollRoll(state, player, dice, CoachQuestion::REROLL, events, roll, target,
+                                   /*fumbleMods=*/0, canUseTeamReroll);
     } else {
         engineRerollProTeam(state, player, dice, events, roll, target, /*fumbleMods=*/0, canUseTeamReroll);
     }
-    considerDivingTackle(state, playerId, dt, roll, target);   // přehoz (Pro / tým), nebo původní hod, když neproběhl
+    if (rerolled) considerDodgeChoices(state, playerId, dt, roll, target);   // přehoz (Pro / tým)
     return roll >= target;
 }
 
