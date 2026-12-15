@@ -75,7 +75,7 @@ export const SKILL_DESCRIPTIONS: Partial<Record<string, string>> = {
     'Pass Block': 'Move up to 3 squares toward receiver when opponent declares pass',
     "Nurgle's Rot": 'Infects victim on casualty (flavor)',
     'Titchy': '+1 dodge, opponents easier to dodge away from',
-    'Stakes': 'Blocks Regeneration when causing a casualty',
+    'Stakes': '+1 to the Armour roll when making a Stab against a Khemri, Necromantic, Undead or Vampire team',
     'Multiple Block': 'Block 2 adjacent opponents (each at +2 ST, no follow-up)',
 };
 

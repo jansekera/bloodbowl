@@ -186,18 +186,52 @@ TEST(Injury, RegenerationSaves) {
     EXPECT_EQ(gs.getPlayer(1).state, PlayerState::OFF_PITCH) << "back in Reserves";
 }
 
-TEST(Injury, StakesBlocksRegeneration) {
+// P374 (uživatel 15.12.2026 „1 ano“): Stakes ř. 8504-8508 = jen +1 k brnění při Stab proti týmu Khemri, Necromantic,
+// Undead nebo Vampire; o Regeneraci ani o bloku nic. Dřív `ctx.hasStakes` Regeneraci rušil. PHP StakesTest.
+#include "bb/block_handler.h"
+#include "bb/roster.h"
+namespace {
+// Domácí 1 (Stab + Stakes) bodne hosta 12 (AV 8, Regeneration); hosté `stakesTarget` = nemrtví.
+GameState stakesState(bool undeadTeam, bool stab) {
     GameState gs;
+    gs.phase = GamePhase::PLAY;
     placePlayer(gs, 1, {10, 7}, TeamSide::HOME);
-    gs.getPlayer(1).state = PlayerState::PRONE;
-    gs.getPlayer(1).skills.add(SkillName::Regeneration);
-    // Armour 5+5=10, injury 5+5=10, D68 1,1 -> Badly Hurt. Stakes blocks regen.
-    FixedDiceRoller dice({5, 5, 5, 5, 1, 1});
-    InjuryContext ctx;
-    ctx.hasStakes = true;
-    bool broken = resolveArmourAndInjury(gs, 1, dice, ctx, nullptr);
-    EXPECT_TRUE(broken);
-    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::INJURED);
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+    gs.getPlayer(1).stats.strength = 4;
+    if (stab) gs.getPlayer(1).skills.add(SkillName::Stab);
+    gs.getPlayer(1).skills.add(SkillName::Stakes);
+    gs.getPlayer(12).skills.add(SkillName::Regeneration);
+    gs.getTeamState(TeamSide::AWAY).stakesTarget = undeadTeam;
+    return gs;
+}
+}  // namespace
+
+TEST(Injury, StakesAddOneToTheStabArmourRollAgainstUndeadTeams) {
+    for (const bool undead : {true, false}) {
+        auto gs = stakesState(undead, true);
+        FixedDiceRoller dice({4, 4, 1, 1});   // brnění 8: drží, se Stakes 9 prorazí; zranění 2 = omráčen
+        BlockParams params{1, 12, false, false};
+        resolveBlock(gs, params, dice, nullptr);
+        EXPECT_EQ(gs.getPlayer(12).state, undead ? PlayerState::STUNNED : PlayerState::STANDING) << undead;
+    }
+}
+
+TEST(Injury, StakesDoNotStopRegeneration) {
+    // běžný blok (bez Stab): 6,6 Defender Down, brnění 5+4, zranění 6+5 casualty, D68 1,1, Regenerace 4 ⇒ rezervy
+    auto gs = stakesState(true, false);
+    FixedDiceRoller dice({6, 6, 5, 4, 6, 5, 1, 1, 4});
+    BlockParams params{1, 12, false, false};
+    resolveBlock(gs, params, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::OFF_PITCH) << "Regenerace 4+ ⇒ rezervy";
+}
+
+TEST(Injury, StakesTargetComesFromTheRosterName) {
+    EXPECT_TRUE(isStakesTarget(getUndeadRoster()));
+    EXPECT_TRUE(isStakesTarget(getVampireRoster()));
+    EXPECT_TRUE(isStakesTarget(getNecromanticRoster()));
+    EXPECT_TRUE(isStakesTarget(getKhemriRoster()));
+    EXPECT_FALSE(isStakesTarget(getOrcRoster()));
+    EXPECT_FALSE(isStakesTarget(getHumanRoster()));
 }
 
 TEST(Injury, CrowdSurfHasNoInjuryModifier) {
