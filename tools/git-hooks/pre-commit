@@ -24,7 +24,7 @@ fi
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks protect --staged --no-banner || { echo "pre-commit: gitleaks našel tajnost"; fail=1; }
 else
-  echo "pre-commit: gitleaks není nainstalovaný — tajnosti se kontrolují v pátek (CLAUDE.md)"
+  echo "pre-commit: gitleaks není nainstalovaný — tajnosti se kontrolují v sobotu (CLAUDE.md)"
 fi
 
 [ $fail -eq 0 ] || { echo "pre-commit: commit zastaven (obejít jen výjimečně: git commit --no-verify)"; exit 1; }
