@@ -160,6 +160,10 @@ int getPushbackSquares(Position attackerPos, Position defenderPos, Position out[
 // polí odtlačení je mimo hřiště a žádné na hřišti není volné (`pushOne`). `occ` = obsazení polí v okamžiku rány.
 // P377 (Dodge proti davu) a P379 (AI chystá surf). Neřeší Stand Firm / Side Step / kořen cíle — to volající.
 bool blockPushesIntoCrowd(const GameState& occ, Position from, Position victim);
+// P379b: zastaví obránce ránu do davu sám? Take Root vždy (ř. 8578-8579), stojící Stand Firm (ř. 8508-8511; v blitzu
+// útočníka s Juggernautem ne, ř. 8191-8195), stojící Side Step (pole si vybere sám). Odhad „může“, ne volba kouče.
+// Jediné místo pro P377 (dodgeKeepsSurfRisk), P379 (surfFollowHold, surfBlitzSquare) a P379b (estimateBlitzOdds).
+bool surfStoppedByDefender(const Player& att, const Player& def, bool isBlitz);
 Position scatterDirection(int d8);
 
 // Pole volného míče, ke kterému má AI táhnout: míč ležící na hřišti, nebo — v bonusovém kole Blitz!

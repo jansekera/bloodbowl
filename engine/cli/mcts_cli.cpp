@@ -181,5 +181,10 @@ int main(int argc, char* argv[]) {
     long cap[3]; takeDodgeCapStops(cap);
     std::cout << "P157 strop: chůze " << cap[0] << ", blitzující " << cap[1] << ", blitz bez nabídky " << cap[2] << "\n";
 
+    // P379 / P379b: příprava surfu a surfy samotné (přímo blokovaný obránce v davu; u greedy jen v partiích).
+    long surf[4]; takeSurfSetups(surf);
+    std::cout << "P379 surf: follow-up vynechán " << surf[0] << ", blitz na pole rány do davu " << surf[1]
+              << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
+
     return 0;
 }

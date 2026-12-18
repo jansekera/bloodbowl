@@ -169,7 +169,7 @@ long takeStandFirmDeclinedForFrenzy();
 // P377: kolikrát AI obránce odmítl Dodge proti Defender Stumbles kvůli hrozbě davu (čte a nuluje).
 long takeDodgeDeclinedForSurf();
 // P379: [follow-up vynechán kvůli ráně do davu, blitz na pole rány do davu] (čte a nuluje).
-void takeSurfSetups(long out[2]);
+void takeSurfSetups(long out[4]);   // P379 follow-up vynechán, blitz na pole rány do davu; P379b surfy bloku / blitzu
 void noteSurfBlitzSquare();
 
 // Ruční volba útočícího kouče pro živou partii s člověkem (02.10.2026):

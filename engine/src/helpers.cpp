@@ -305,6 +305,13 @@ bool blockPushesIntoCrowd(const GameState& occ, Position from, Position victim) 
     return true;
 }
 
+bool surfStoppedByDefender(const Player& att, const Player& def, bool isBlitz) {
+    if (def.rooted) return true;
+    if (def.state != PlayerState::STANDING) return false;
+    if (def.hasSkill(SkillName::SideStep)) return true;
+    return def.hasSkill(SkillName::StandFirm) && !(isBlitz && att.hasSkill(SkillName::Juggernaut));
+}
+
 int getPushbackSquares(Position attackerPos, Position defenderPos, Position out[3]) {
     int dx = defenderPos.x - attackerPos.x;
     int dy = defenderPos.y - attackerPos.y;

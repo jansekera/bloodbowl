@@ -457,3 +457,81 @@ TEST(PripravaDavu, BlitzBlocksFromTheSquareThatPushesIntoTheCrowd) {
     resolveAction(gs, a, dice, nullptr);
     EXPECT_FALSE(gs.getPlayer(12).position.isOnPitch()) << "host v davu";
 }
+
+// P379b (uživatel 16.12.2026: „sražení nosiče > surf nosiče > surf jiného > vše ostatní“; „1 ano“ = surf se počítá jako
+// úspěch stejně jako sražení). Z pole rány do davu (ř. 639, 650-651) uspěje každá stěna, která obránce odtlačí: Defender
+// Down, Defender Stumbles, Pushed ×2 = 4/6 (uživatel 16.12.: „ta šance je 4/6“; Both Down nikoho neodtlačí). Jinde bez
+// dovedností sražení DD, DS, BD = 3/6.
+#include "bb/macro_actions.h"
+namespace {
+// Host 12 na lajně (12,0). Domácí 2 z (9,1) dojde bez hodu jen na (11,1): host jde na volné (13,0), do davu ne; pole
+// (12,1) by stálo úhyb (zóny hosta 12, nebo hosta 14 na (11,3)) ⇒ P379 tam nejde. Domácí 3
+// z (15,3) dojde bez hodu na (12,1), odkud rána pošle do davu. Nikdo nesousedí s cílem ⇒ žádné asistence, 1 kostka. Míč drží host 13 daleko (3,10), nebo host 12 (nosič).
+GameState surfPickState(bool targetCarries) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 2, {9, 1}, TeamSide::HOME);
+    placePlayer(gs, 14, {11, 3}, TeamSide::AWAY);
+    placePlayer(gs, 3, {15, 3}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 0}, TeamSide::AWAY);
+    placePlayer(gs, 13, {3, 10}, TeamSide::AWAY);
+    gs.ball.isHeld = true;
+    gs.ball.carrierId = targetCarries ? 12 : 13;
+    gs.ball.position = gs.getPlayer(gs.ball.carrierId).position;
+    return gs;
+}
+int whoBlitzed(GameState gs) {
+    FixedDiceRoller dice(std::vector<int>(40, 4));
+    greedyExpandMacro(gs, Macro{MacroType::BLITZ, -1, 12, {-1, -1}}, dice);
+    if (gs.getPlayer(3).position != Position{15, 3}) return 3;
+    return gs.getPlayer(2).position != Position{9, 1} ? 2 : 0;
+}
+}  // namespace
+
+TEST(PripravaDavu, SurfCountsAsSuccessOfTheBlitz) {
+    auto gs = surfPickState(false);
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 4.0 / 6.0, 1e-9) << "z pole rány do davu";
+    const double plain = blitzKnockOddsForTest(gs, gs.getPlayer(2), gs.getPlayer(12));
+    gs.getPlayer(12).skills.add(SkillName::StandFirm);
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 3.0 / 6.0, 1e-9) << "Stand Firm: dav ne";
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(2), gs.getPlayer(12)), plain, 1e-9)
+        << "z pole, odkud rána do davu nepošle, se nic nemění";
+}
+
+TEST(PripravaDavu, BlitzerWhoSurfsIsPicked) {
+    EXPECT_EQ(whoBlitzed(surfPickState(false)), 3) << "surf jiného hráče: 4/6 proti 3/6";
+    auto gs = surfPickState(true);
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 3.0 / 6.0, 1e-9)
+        << "na nosiče rozhoduje sražení, surf jen při shodě";
+    EXPECT_EQ(whoBlitzed(gs), 3) << "stejná šance srazit nosiče ⇒ přednost má ten, kdo ho pošle do davu";
+    // Domácí 2 ST 3 proti 2 = 2 kostky (sražení 3/4); domácí 3 se ST 2 jen 1 kostka (sražení 1/2, surf 4/6)
+    //   ⇒ sražení nosiče má přednost před surfem nosiče.
+    gs.getPlayer(12).stats.strength = 2;
+    gs.getPlayer(3).stats.strength = 2;
+    EXPECT_EQ(whoBlitzed(gs), 2);
+}
+
+// P379b: v obraně nabídka BLITZ (dva cíle) v pořadí nosič > surf jiného hráče > ostatní. Host 15 (ST 2, 2 kostky, u kraje
+// na (17,2)) dřív předběhl hosta 12, kterého domácí 3 z (12,1) pošle do davu. Domácí 4 sousedí s nosičem (blok zdarma
+// ⇒ P249 nabídku nezužuje jen na nosiče).
+TEST(PripravaDavu, OfferPutsTheCarrierFirstThenTheSurf) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 3, {15, 3}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 0}, TeamSide::AWAY);
+    placePlayer(gs, 13, {16, 7}, TeamSide::AWAY);
+    placePlayer(gs, 15, {17, 2}, TeamSide::AWAY);
+    gs.getPlayer(15).stats.strength = 2;
+    placePlayer(gs, 4, {17, 8}, TeamSide::HOME);
+    gs.ball.isHeld = true;
+    gs.ball.carrierId = 13;
+    gs.ball.position = {16, 7};
+    std::vector<Macro> macros;
+    getAvailableMacros(gs, macros);
+    std::vector<int> targets;
+    for (const Macro& m : macros)
+        if (m.type == MacroType::BLITZ) targets.push_back(m.targetId);
+    EXPECT_EQ(targets, (std::vector<int>{13, 12}));
+}
