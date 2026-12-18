@@ -39,7 +39,7 @@ check-cpp:
 	engine/build/bb_tests --gtest_brief=1
 
 # R11 (6.12.2026): ASan + UBSan nad C++ testy ve zvláštním buildu engine/build-asan (vytíží stroj; ne během A/B běhů).
-#   Spouští se ručně v pátek / měsíčně, není součástí `check`.
+#   Spouští se ručně v sobotu / měsíčně, není součástí `check`.
 #   7.12.: -O1 -g místo -O0 (doporučení ASan; Debug bez NDEBUG ⇒ asserty zůstávají) a $(JOBS) gtest shardů paralelně —
 #   s -O0 v jednom procesu by sada (běžně 34 min) běžela přes 10 h. Log každého shardu: engine/build-asan/shard_N.log.
 check-asan:
@@ -78,7 +78,7 @@ check-cov:
 check-mutation:
 	bash engine/tools/check_mutation.sh $(if $(ALL),all,)
 
-# P349 (8.12.2026): kontrola zpomalení — měsíčně (první pátek). Časy C++ testů proti evidence/test_times_baseline.txt
+# P349 (8.12.2026): kontrola zpomalení — měsíčně (první sobota). Časy C++ testů proti evidence/test_times_baseline.txt
 #   a hlídač „počítá místo čtení“ (OffTurnSearch.*) s výpisem jeho výjimek. Podrobnosti v engine/tools/check_speed.sh.
 check-speed:
 	$(MAKE) -C engine/build -j$(JOBS) bb_tests

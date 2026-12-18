@@ -12,9 +12,9 @@ Kniha: P337–P343. Pravidlo pro všechno níž: **zapnout hned, staré nálezy 
 | architektura | `tests/Architecture/LayerDependenciesTest.php` (Engine jen na DTO/Enum/VO, DB jen v Repository) |
 | pokrytí | pcov — PHP řádky 84,4 % (5.12., zatím bez brány) |
 | TS | `tsc --strict`, eslint `recommended` (bez typové kontroly), vitest |
-| bezpečnost | composer/npm audit, gitleaks, Semgrep (pátek) |
+| bezpečnost | composer/npm audit, gitleaks, Semgrep (sobota) |
 | pravidla hry | parita PHP × C++ (při commitu PRAVIDLA), testy pravidel v obou enginech |
-| proces | test napřed (musí spadnout), pozitivní kontrola, review jiným agentem, `make check` před commitem, `make check-all` v pátek |
+| proces | test napřed (musí spadnout), pozitivní kontrola, review jiným agentem, `make check` před commitem, `make check-all` v sobotu |
 
 ## Chybí — návrh podle oblasti
 
@@ -37,7 +37,7 @@ Pořadí ⭐ = levné a hned užitečné, ◐ = střední, ○ = větší krok.
 | # | pravidlo / nástroj | co hlídá | cena |
 |---|---|---|---|
 | R10 ⭐ | `-Wall -Wextra -Wpedantic -Wshadow -Wconversion` (+ `-Werror` až po vyčištění; staré jako seznam) | stínění, ztrátové převody, nepoužité proměnné | střední (počet varování neznámý — změřit) |
-| R11 ⭐ | **ASan + UBSan** build pro `bb_tests` (měsíčně / pátek) | přetečení, use-after-free, nedefinované chování | nízká |
+| R11 ⭐ | **ASan + UBSan** build pro `bb_tests` (měsíčně / sobota) | přetečení, use-after-free, nedefinované chování | nízká |
 | R12 ◐ | clang-tidy (`bugprone-*`, `performance-*`, `modernize-*`, `readability-function-cognitive-complexity`) | typové chyby, kopie, složitost (souvisí s B2) | střední |
 | R13 ◐ | cppcheck | druhý nezávislý statický rozbor | nízká |
 | R14 ◐ | gcov/gcovr pokrytí C++ (P338) | pokrytí enginu | nízká |
@@ -101,7 +101,7 @@ Pořadí ⭐ = levné a hned užitečné, ◐ = střední, ○ = větší krok.
 2. **C++ mezera:** R10 (napřed změřit počet varování), R11 ASan/UBSan, R14 gcov
 3. **testy:** P339 Infection, R24 vlastnostní invarianty, R25 diferenciální parita, R26 zlatá přehrávání
 4. **velké kroky:** P340 B2 přepracování, R8 Deptrac + B4, R12 clang-tidy, R15/R21 mutace C++/TS
-5. **průběžně (pátek):** baseline každého nástroje jen ubývá; počty do knihy
+5. **průběžně (sobota):** baseline každého nástroje jen ubývá; počty do knihy
 
 ---
 
@@ -159,7 +159,7 @@ Náhodný platný stav + náhodná platná akce ⇒ po vyhodnocení vždy platí
 C++ přes gtest + vlastní generátor; PHP přes `DataProvider` se seedem (PHP `random_int` seed neřídí ⇒ vlastní kostky `FixedDiceRoller`).
 
 ### T8 ◐ diferenciální parita PHP × C++
-Stejný stav + stejné kostky ⇒ stejný výsledný stav (JSON). Korpus situací z testů pravidel + náhodné. Nahradí ruční páteční audit parity nálezem s konkrétním vstupem.
+Stejný stav + stejné kostky ⇒ stejný výsledný stav (JSON). Korpus situací z testů pravidel + náhodné. Nahradí ruční sobotní audit parity nálezem s konkrétním vstupem.
 
 ### T9 ◐ zlatá přehrávání
 `mcts_cli --seed=N` 6 her ⇒ uložený otisk (hash událostí). Změna otisku = změna chování AI — u refaktoru (B2!) musí zůstat stejný. **Nutné před P340.**
@@ -225,4 +225,4 @@ Zvláštní build (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`, Release, `b
   1. UBSan: `1 << (roll+1)` v `int` přeteče při stropu 30 polí — `test_kickoff_handler.cpp`, `test_bomb_handler.cpp` ⇒ maska bez znaménka.
   2. ASan heap-use-after-free: `find()` v `test_bomb_ttm_macros.cpp` vracel ukazatel do dočasného vektoru ⇒ `std::optional<Macro>` (kopie). Týž princip: `najdi`/`passEvent`/`firstEvent` v `test_coach_choice`, `test_pass_handler`, `test_move_handler` dostaly smazané přetížení pro `&&` (překlad dočasný vektor odmítne — ověřeno sondou).
   3. **ASan stack-buffer-overflow v enginu** (`pathfinder.cpp:194`, `key[gridIdx(-1,-1)]`): otevřená smyčka `replayToNode` v makro-MCTS přehrávala makro hráče, kterého větev mezitím srazila z hřiště ⇒ hledání cesty startovalo z (-1,-1) a psalo mimo pole na zásobníku — i v běžných měřicích bězích, tiše. Oprava: `greedyExpandMacro` vrací prázdno pro hráče mimo hřiště; test `MacroActions.MacroOfAPlayerOffThePitchDoesNothing` (pod ASan bez opravy padá).
-- Spouštět ručně v pátek / měsíčně: `make check-asan` ≈ 62 min i s přestavbou (7. 12.: `-O1 -g` a 6 gtest shardů paralelně, logy `engine/build-asan/shard_N.log`; s `-O0` v jednom procesu by běžel přes 10 h — běžná sada trvá 34 min, viz P346). Detekce padlého shardu ověřena sondou (smyčka s jedním neúspěšným procesem ⇒ „NÁLEZ“, exit 1).
+- Spouštět ručně v sobotu / měsíčně: `make check-asan` ≈ 62 min i s přestavbou (7. 12.: `-O1 -g` a 6 gtest shardů paralelně, logy `engine/build-asan/shard_N.log`; s `-O0` v jednom procesu by běžel přes 10 h — běžná sada trvá 34 min, viz P346). Detekce padlého shardu ověřena sondou (smyčka s jedním neúspěšným procesem ⇒ „NÁLEZ“, exit 1).
