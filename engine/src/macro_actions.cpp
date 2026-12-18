@@ -1407,7 +1407,8 @@ double blitzApproachRiskForTest(const GameState& state, const Player& mover,
 
 // P211c: šance blitzu ze dvou stran — `fail` = náš hráč cestou nebo při bloku spadne (turnover),
 // `success` = doběhne a soupeř skončí na zemi nebo přijde o míč.
-struct BlitzOdds { double fail; double success; };
+// P379b: `surf` = z pole, kam blitz dojde, pošle rána cíl do davu (u nosiče jen rozhodnutí při shodě, viz pickBlitzer).
+struct BlitzOdds { double fail; double success; bool surf = false; };
 
 // ⭐ P211c (uživatel 15.10.2026: „výpočet doběhne × srazí“). Na jedné kostce: soupeř jde k zemi,
 //   nebo nosič pustí míč. Rozhodnutí kostky jako resolver (block_handler.cpp):
@@ -1422,6 +1423,47 @@ static double blockDieKnockFraction(const GameState& state, const Player& att, c
     double faces = 0.0;
     for (F f : {F::DEFENDER_DOWN, F::DEFENDER_STUMBLES, F::PUSHED, F::PUSHED, F::BOTH_DOWN, F::ATTACKER_DOWN})
         if (blockFaceDownsOrStrips(state, f, att, def, /*isBlitz=*/true)) faces += 1.0;
+    return faces / 6.0;
+}
+
+// P379b: stupně skóre cíle v nabídce BLITZ (uživatel 16.12.2026: „sražení nosiče > surf nosiče > surf jiného > vše
+//   ostatní“). Ostatní složky skóre (kostky ×2, kraj, hrozba, soused nosiče) dají dohromady pod 50 ⇒ pořadí stupňů drží.
+constexpr int kBlitzTierCarrier = 100;   // soupeřův nosič v obraně; v útoku pruh klece (N2 „vždy přednost“)
+constexpr int kBlitzTierSurf = 50;       // surf jiného hráče
+
+// P379b: pošle rána z pole, kam blitz dojde, cíl do davu? Pole dopadu jako chůze hry (`blitzLandingSquare`, se stropem
+//   úhybu blitzu); stojící vedle cíle bije z místa. Cíl u čáry jen na krajní řadě / sloupci (jinak dav nikdy).
+static bool blitzSurfLanding(const GameState& state, const Player& blitzer, const Player& target, Position& from) {
+    const Position t = target.position;
+    if (target.teamSide == blitzer.teamSide || target.state != PlayerState::STANDING ||
+        surfStoppedByDefender(blitzer, target, /*isBlitz=*/true))
+        return false;
+    if (t.x > 0 && t.x < Position::PITCH_WIDTH - 1 && t.y > 0 && t.y < Position::PITCH_HEIGHT - 1) return false;
+    from = blitzer.position;
+    if (from.distanceTo(t) > 1 &&
+        !blitzLandingSquare(state, blitzer, t, from, blitzDodgeCapValue(state, blitzer, target)))
+        return false;
+    GameState occ = state;
+    occ.getPlayer(blitzer.id).position = from;
+    return blockPushesIntoCrowd(occ, from, t);
+}
+
+// P379b: podíl stěn, po kterých cíl z pole rány do davu skončí v davu = stěny, které ho odtlačí: Defender Down,
+//   Defender Stumbles, Pushed ×2 = 4/6 (uživatel 16.12.2026: „ta šance je 4/6“). Both Down nikoho neodtlačí (a srazí
+//   i útočníka) ⇒ ne; jen když z něj Juggernaut v blitzu udělá Pushed (`aiJuggernautFace` se stavem, kde útočník stojí
+//   na poli rány `from`). OPRAVENO 16. 12. — první verze brala i Both Down jako sražení (5/6).
+static double blockDieSurfFraction(const GameState& state, const Player& att, const Player& def, Position from) {
+    using F = BlockDiceFace;
+    GameState occ = state;
+    occ.getPlayer(att.id).position = from;
+    const Player& a = occ.getPlayer(att.id);
+    const Player& d = occ.getPlayer(def.id);
+    double faces = 0.0;
+    for (F f : {F::DEFENDER_DOWN, F::DEFENDER_STUMBLES, F::PUSHED, F::PUSHED, F::BOTH_DOWN, F::ATTACKER_DOWN}) {
+        const F g = aiJuggernautFace(f, a, d, /*isBlitz=*/true, &occ);
+        const bool pushed = g == F::DEFENDER_DOWN || g == F::DEFENDER_STUMBLES || g == F::PUSHED;
+        if (pushed) faces += 1.0;
+    }
     return faces / 6.0;
 }
 
@@ -1466,13 +1508,23 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
     // P211c (15.10.2026): Wild Animal po ohlášení blitzu hází k6 +2, na 1 akce propadá
     // (ř. 8666-8669) — není to turnover, ale blitz se nestane. Dřív tu hod chyběl.
     const double wildFail = blitzer.hasSkill(SkillName::WildAnimal) ? 1.0 / 6.0 : 0.0;
-    const double k = blockDieKnockFraction(state, blitzer, target);
+    double k = blockDieKnockFraction(state, blitzer, target);
+    // ⭐ P379b (uživatel 16.12.2026: „1 ano“ — surf je úspěch stejně jako sražení; „sražení nosiče > surf nosiče > surf
+    //   jiného > vše ostatní“). Z pole, kam blitz opravdu dojde (`blitzLandingSquare` = chůze hry včetně P379 pole rány
+    //   do davu), pošle rána cíl do davu (ř. 639, 650-651) ⇒ úspěch = stěna, která ho odtlačí (DD, DS, Pushed ×2 = 4/6;
+    //   Both Down jen přes volbu Juggernautu jako resolver). Dřív se počítalo jen sražení a výběr blitzujícího surf
+    //   neznal (situace P377 D: blitzoval ten, komu pole zevnitř nestálo GFI navíc, surf 0 z 1000).
+    //   Na nosiče rozhoduje dál jen sražení / vyražení míče; surf rozhodne jen při shodě (pickBlitzer).
+    Position surfFrom;
+    const bool surf = blitzSurfLanding(state, blitzer, target, surfFrom);
+    const bool carrier = state.ball.isHeld && state.ball.carrierId == target.id;
+    if (surf && !carrier) k = blockDieSurfFraction(state, blitzer, target, surfFrom);
     const int n = std::abs(diceCount);
     const double knock = n == 0 ? 0.0
                        : diceCount > 0 ? 1.0 - std::pow(1.0 - k, n)   // vybíráme my: stačí jedna
                                        : std::pow(k, n);              // vybírá soupeř: musí všechny
     return {1.0 - (1.0 - blockFail) * (1.0 - approachFail),
-            (1.0 - approachFail) * (1.0 - wildFail) * knock};
+            (1.0 - approachFail) * (1.0 - wildFail) * knock, surf};
 }
 
 // ⭐ P227 (uživatel 21.10.2026: „Tři proti nedává smysl ani proti nosiči“; ke dvěma proti „3b“ = jen na
@@ -2498,8 +2550,11 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
 
                 if (onDef) {
                     // DEFENSE: ball carrier is top priority
+                    // ⭐ P379b (uživatel 16.12.2026: „sražení nosiče > surf nosiče > surf jiného > vše ostatní“): stupeň,
+                    //   ne váha. OPRAVENO 16. 12. — tady bylo +10; nosič s kostkou proti (−4 + 10) mohl skončit za cílem
+                    //   se dvěma kostkami u kraje bez naší zóny (4 + 3 + 2).
                     if (def.id == oppCarrierId) {
-                        score += 10;
+                        score += kBlitzTierCarrier;
                     }
                     // Opponent scoring threat (can score this turn)
                     int oppEzX = (def.teamSide == TeamSide::HOME) ? 25 : 0;
@@ -2552,10 +2607,18 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                     //   prémii větší než všechny ostatní složky útoku dohromady (kraj +3, soused nosiče +8, soupeřův nosič
                     //   +5) ⇒ v útoku jde jediný nabízený blitz napřed na něj. Do 25.11. vyhrával soupeř u kraje (+3)
                     //   i 9 polí od nosiče (rozbor M11, g0035).
-                    if (iHaveBall && inCageLane(def, *carrier) && extraFeatureOn(kN2CageLaneBlitz)) score += 20;
+                    // P379b: +20 → stupeň kBlitzTierCarrier, aby pruh klece zůstal nad surfem (kBlitzTierSurf).
+                    if (iHaveBall && inCageLane(def, *carrier) && extraFeatureOn(kN2CageLaneBlitz)) score += kBlitzTierCarrier;
                     if (state.ball.isHeld && state.ball.carrierId == def.id) {
                         score += 5;
                     }
+                }
+
+                // ⭐ P379b: surf jiného hráče než nosiče (rána z pole, kam blitz dojde, ho pošle do davu, ř. 639, 650-651)
+                //   je druhý stupeň — pod nosičem v obraně a pruhem klece v útoku, nad vším ostatním.
+                if (def.id != oppCarrierId) {
+                    Position surfFrom;
+                    if (blitzSurfLanding(state, blitzer, def, surfFrom)) score += kBlitzTierSurf;
                 }
 
                 // P227: dvojice, kde by kostky volil obránce ze 3+ (ze 2 mimo nosiče), se do skóre cíle
@@ -4470,8 +4533,11 @@ static bool pickBlitzer(const GameState& state, const Macro& macro, const std::v
     // ⭐ P211c (uživatel 15.10.2026: „výpočet doběhne × srazí“): napřed kdo soupeře nejspíš srazí
     //   (nebo mu vyrazí míč), při shodě kdo méně riskuje. Dřív jen riziko — gutter runner se silou 2
     //   a Blockem sám padal málokdy, ale málokdy i srazil (p156b: 177 z 551 blitzů skavenů).
+    // P379b (uživatel 16.12.2026: „sražení nosiče > surf nosiče“): při shodě napřed ten, kdo cíl pošle do davu (u ne-nosiče
+    //   je surf už v `success`, tady rozhodne jen u nosiče), pak kdo méně riskuje.
     std::stable_sort(ranked.begin(), ranked.end(), [](const auto& x, const auto& y) {
         if (std::abs(x.first.success - y.first.success) > 1e-9) return x.first.success > y.first.success;
+        if (x.first.surf != y.first.surf) return x.first.surf;
         return x.first.fail < y.first.fail;
     });
     // P154 (07.10.2026): roh klece neblitzuje, když to může udělat někdo jiný — blitz ho z rohu

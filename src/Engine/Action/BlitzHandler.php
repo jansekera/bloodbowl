@@ -331,6 +331,22 @@ final class BlitzHandler implements ActionHandlerInterface
     }
 
     /**
+     * Pošle rána blitzujícího z pole `$dopad` cíl do davu (ř. 639, 650-651)? Jen stojícího soupeře, který ránu sám nezastaví
+     * (`BlockHandler::davZastavi`). JEDINÉ místo pro výběr pole (`findBlitzMoveTarget`, P379) i cíle u koučů AI (P379b,
+     * `GreedyAICoach::scoreBlitz`, `LearningAICoach::buildBlitzAction`); C++ `blitzSurfLanding`.
+     */
+    public static function blitzPosleDoDavu(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $cil, Position $dopad): bool
+    {
+        $pole = $cil->getPosition();
+        if ($pole === null || $cil->getTeamSide() === $attacker->getTeamSide() || $cil->getState() !== PlayerState::STANDING
+            || BlockHandler::davZastavi($attacker, $cil, true)) {
+            return false;
+        }
+
+        return BlockHandler::ranaPosleDoDavu($state->withPlayer($attacker->withPosition($dopad)), $dopad, $pole);
+    }
+
+    /**
      * Find best adjacent square to defender for a blitz move.
      *
      * @param array<string, \App\DTO\MovePath> $validMoves
@@ -344,9 +360,6 @@ final class BlitzHandler implements ActionHandlerInterface
         //   počtem úhybů a GFI (ne riskantnější cesta). Dřív bonus 5 jen podle směru přímého odtlačení — u lajny z úhlopříčky
         //   hlásil dav, kde obránce jde podél lajny na volné pole.
         $cil = $state->getPlayerAtPosition($defenderPos);
-        $surfMozny = $cil !== null && $cil->getTeamSide() !== $attacker->getTeamSide() && $cil->getState() === PlayerState::STANDING
-            && $cil->isRooted() === false && $cil->hasSkill(SkillName::SideStep) === false
-            && ($cil->hasSkill(SkillName::StandFirm) === false || $attacker->hasSkill(SkillName::Juggernaut));
 
         foreach ($validMoves as $path) {
             $dest = $path->getDestination();
@@ -355,7 +368,7 @@ final class BlitzHandler implements ActionHandlerInterface
             }
 
             // Prefer fewest dodges, then fewest GFIs; pak pole rány do davu (P379); pak délka a směr k lajně
-            $surf = $surfMozny && BlockHandler::ranaPosleDoDavu($state->withPlayer($attacker->withPosition($dest)), $dest, $defenderPos);
+            $surf = $cil !== null && self::blitzPosleDoDavu($state, $attacker, $cil, $dest);
             $score = $path->getDodgeCount() * 10000 + $path->getGfiCount() * 1000 + ($surf ? 0 : 100) + $path->getTotalCost();
 
             // Surfing tiebreaker: prefer approach angle that pushes defender toward sideline

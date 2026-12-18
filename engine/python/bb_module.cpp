@@ -783,7 +783,7 @@ PYBIND11_MODULE(bb_engine, m) {
     // P377: kolikrát AI obránce odmítl Dodge proti Defender Stumbles kvůli hrozbě davu (čte a nuluje).
     m.def("take_dodge_declined_for_surf", []() { return bb::takeDodgeDeclinedForSurf(); });
     // P379: (follow-up vynechán kvůli davu, blitz na pole rány do davu) — čte a nuluje.
-    m.def("take_surf_setups", []() { long v[2]; bb::takeSurfSetups(v); return py::make_tuple(v[0], v[1]); });
+    m.def("take_surf_setups", []() { long v[4]; bb::takeSurfSetups(v); return py::make_tuple(v[0], v[1], v[2], v[3]); });
     // P378: kolikrát se Break Tackle opravdu použil po hodu úhybu (čte a nuluje).
     m.def("take_break_tackle_used", []() { return bb::takeBreakTackleUsed(); });
 

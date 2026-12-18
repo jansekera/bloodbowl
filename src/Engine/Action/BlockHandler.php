@@ -323,7 +323,7 @@ final class BlockHandler implements ActionHandlerInterface
         bool $druhaRanaSmi,
     ): bool {
         if ($state->getBall()->getCarrierId() === $defender->getId()
-            || $defender->holdsGround($attacker->getTeamSide()) || $defender->hasSkill(SkillName::SideStep)) {
+            || self::davZastavi($attacker, $defender, false)) {
             return false;
         }
         $po = $this->odtlacitNanecisto($state, $attacker, $defender, $isBlitz, null, false);
@@ -345,6 +345,24 @@ final class BlockHandler implements ActionHandlerInterface
         $poFollowUpu = $po->withPlayer($po->requirePlayer($attacker->getId())->withPosition($puvodni));
 
         return $this->hrozbaDavu($poFollowUpu, $attacker, $defender->getId(), $pole, $blitzVolny, $frenzy ? $puvodni : null);
+    }
+
+    /**
+     * Zastaví obránce ránu do davu sám? Take Root vždy (ř. 8578-8579), stojící Side Step (pole si vybere), stojící Stand
+     * Firm (ř. 8508-8511; v blitzu útočníka s Juggernautem ne, ř. 8191-8195). Odhad „může“, ne volba kouče. Jediné místo pro
+     * P377 (`dodgeNechaDav`), P379 (`drzetProDav`, `BlitzHandler::findBlitzMoveTarget`) a P379b; C++ `surfStoppedByDefender`.
+     */
+    public static function davZastavi(MatchPlayerDTO $utocnik, MatchPlayerDTO $obrance, bool $blitz): bool
+    {
+        if ($obrance->isRooted() === true) {
+            return true;
+        }
+        if ($obrance->getState() !== PlayerState::STANDING) {
+            return false;
+        }
+
+        return $obrance->hasSkill(SkillName::SideStep)
+            || ($obrance->hasSkill(SkillName::StandFirm) && ($blitz && $utocnik->hasSkill(SkillName::Juggernaut)) === false);
     }
 
     /**
@@ -674,7 +692,7 @@ final class BlockHandler implements ActionHandlerInterface
         $pole = $defender->getPosition();
         $strana = $attacker->getTeamSide();
         if ($pole === null || $defender->getTeamSide() === $strana || $defender->getState() !== PlayerState::STANDING
-            || $defender->holdsGround($strana) || $defender->hasSkill(SkillName::SideStep)
+            || self::davZastavi($attacker, $defender, false)
             || $state->getTeamState($strana)->isBlitzUsedThisTurn() || self::ranaPosleDoDavu($state, $vacated, $pole) === false) {
             return false;
         }

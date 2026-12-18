@@ -75,8 +75,10 @@ long takeStandFirmDeclinedForFrenzy() {
 thread_local long g_dodgeDeclinedForSurf = 0;   // P377
 thread_local long g_surfFollowHold = 0;         // P379: follow-up vynechán kvůli ráně do davu z uvolněného pole
 thread_local long g_surfBlitzSquare = 0;        // P379: blitz šel na pole, odkud rána pošle do davu
-void takeSurfSetups(long out[2]) {
-    out[0] = g_surfFollowHold; out[1] = g_surfBlitzSquare; g_surfFollowHold = 0; g_surfBlitzSquare = 0;
+thread_local long g_crowdSurfs[2] = {0, 0};     // P379b: přímo blokovaný obránce v davu — [0] blok, [1] blitz
+void takeSurfSetups(long out[4]) {
+    out[0] = g_surfFollowHold; out[1] = g_surfBlitzSquare; out[2] = g_crowdSurfs[0]; out[3] = g_crowdSurfs[1];
+    g_surfFollowHold = 0; g_surfBlitzSquare = 0; g_crowdSurfs[0] = 0; g_crowdSurfs[1] = 0;
 }
 void noteSurfBlitzSquare() { ++g_surfBlitzSquare; }
 long takeDodgeDeclinedForSurf() {
@@ -996,7 +998,7 @@ static bool surfThreatOn(const GameState& occ, const Player& att, int defId, Pos
 static bool dodgeKeepsSurfRisk(const GameState& state, const Player& att, const Player& def, bool isBlitz,
                                bool frenzySecondPossible, bool followUpAllowed) {
     if (state.ball.isHeld && state.ball.carrierId == def.id) return false;                       // (c)
-    if (mayHoldGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
+    if (surfStoppedByDefender(att, def, /*isBlitz=*/false)) return false;
     std::vector<GameState> landed;   // stav po odtlačení (bez follow-upu), pro každé možné pole dopadu
     if (!coachModeOn()) {
         bool surf = false;
@@ -1133,7 +1135,7 @@ static void endBlockActivation(Player& att, const BlockParams& params) {
 // Obránce, který ránu do davu sám zastaví (Stand Firm, kořen, Side Step), nebo nosič útočníkova týmu ⇒ ne.
 static bool surfFollowHold(const GameState& state, const Player& att, const Player& def, Position vacated) {
     if (def.teamSide == att.teamSide || def.state != PlayerState::STANDING || !def.position.isOnPitch()) return false;
-    if (mayHoldGround(def, att.teamSide) || def.hasSkill(SkillName::SideStep)) return false;
+    if (surfStoppedByDefender(att, def, /*isBlitz=*/false)) return false;
     if (state.getTeamState(att.teamSide).blitzUsedThisTurn) return false;
     if (!blockPushesIntoCrowd(state, vacated, def.position)) return false;
     for (const Player& p : state.players) {
@@ -1888,6 +1890,7 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
                                           !noFollowUp && !fendPrevents, dice, pushDest, events, odlozene);
 
         if (crowdSurf) {
+            ++g_crowdSurfs[params.isBlitz ? 1 : 0];
             // Crowd surf. A surfed BALL CARRIER does not just drop the ball
             // at the touchline (rules parity, 2026-08-10). CRP: "If the
             // player who is holding the ball is pushed out of bounds, then

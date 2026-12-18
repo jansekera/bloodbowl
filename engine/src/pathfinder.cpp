@@ -971,9 +971,7 @@ bool surfBlitzSquare(const GameState& state, const Player& blitzer, Position tar
     if (blitzer.position.distanceTo(target) <= 1) return false;
     const Player* t = state.getPlayerAtPosition(target);
     if (!t || t->teamSide == blitzer.teamSide || t->state != PlayerState::STANDING) return false;
-    if (t->rooted || t->hasSkill(SkillName::SideStep) ||
-        (t->hasSkill(SkillName::StandFirm) && !blitzer.hasSkill(SkillName::Juggernaut)))
-        return false;
+    if (surfStoppedByDefender(blitzer, *t, /*isBlitz=*/true)) return false;
     const int budget = movementAfterStandUp(blitzer) + maxGfiSquares(blitzer);
     // Rychlá brána: bez pole mimo hřiště za cílem do davu nejde nikdy.
     if (target.x > 0 && target.x < Position::PITCH_WIDTH - 1 && target.y > 0 && target.y < Position::PITCH_HEIGHT - 1)
