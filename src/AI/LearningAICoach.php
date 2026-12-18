@@ -10,6 +10,7 @@ use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\BombTarget;
+use App\Engine\Action\BlitzHandler;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -83,6 +84,11 @@ final class LearningAICoach implements AICoachInterface
      *   C++ protejsek: `p240GuardTarget` (macro_mcts.cpp), prior aspon 0,20 jako nosic.
      */
     private const float P240_GUARD_BONUS = 0.3;
+
+    /** P379b: stupně cíle blitzu (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného > vše ostatní“). */
+    private const float P379B_NOSIC = 1.5;
+    private const float P379B_SURF_JINEHO = 1.0;
+    private const float P379B_SURF_NOSICE = 0.1;
 
     private const array BLOCK_DICE_VALUE = [
         // ⏰ Zaporne polozky DOCASNE ZPET (14.09.2026): PHP38 je mel nahradit
@@ -1501,17 +1507,26 @@ final class LearningAICoach implements AICoachInterface
             }
 
             $score = $baseScore + $ocena - $riziko;
-            if ($ball->isHeld() && $ball->getCarrierId() === $enemy->getId()) {
-                $score += 0.8;
+            // ⭐ P379b (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného hráče > vše ostatní“): rána z pole
+            //   dopadu pošle cíl do davu (ř. 639, 650-651, `BlitzHandler::blitzPosleDoDavu`). Stupně při stejné ceně rány
+            //   a cesty: ostatní nejvýš Guard 0,3 + kraj 0,4 + koncová zóna 0,2 = 0,9 < surf jiného 1,0 (bonus za kraj místo
+            //   něj nedostane), surf jiného s Guardem 1,3 < nosič 1,5; surf nosiče jen +0,1 (rozhoduje šance srazit v `ocena`).
+            //   OPRAVENO 16. 12. — nosič měl +0,8 a cíl u kraje s Guardem (0,9) ho předběhl; surf se neznal, jen řada cíle.
+            $nosic = $ball->isHeld() && $ball->getCarrierId() === $enemy->getId();
+            $surf = BlitzHandler::blitzPosleDoDavu($state, $player, $enemy, $dopad);
+            if ($nosic === true) {
+                $score += self::P379B_NOSIC + ($surf ? self::P379B_SURF_NOSICE : 0.0);
+            } elseif ($surf === true) {
+                $score += self::P379B_SURF_JINEHO;
             }
 
             if ($enemy->hasSkill(SkillName::Guard) === true) {
                 $score += self::P240_GUARD_BONUS;
             }
 
-            // Sideline surfing bonus (higher for blitz — it's a scarce resource)
+            // Sideline surfing bonus (higher for blitz — it's a scarce resource); P379b: skutečný surf jiného hráče ho nahrazuje
             $enemyPos = $enemy->getPosition();
-            if ($enemyPos !== null) {
+            if ($enemyPos !== null && ($surf === false || $nosic)) {
                 $ey = $enemyPos->getY();
                 if ($ey === 0 || $ey === 14) {
                     $score += 0.4;
