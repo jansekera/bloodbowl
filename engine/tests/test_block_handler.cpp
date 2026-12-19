@@ -777,6 +777,47 @@ TEST(BlockHandler, DauntlessInMultipleBlockCountsThePlusTwoButNotAssists) {
     EXPECT_TRUE(d->success) << "3 + 3 > 5 — asistence se do porovnání nepočítá";
 }
 
+// Audit parity 19.12.2026 (nález 1): Foul Appearance se v Multiple Block házel DVAKRÁT — `resolveMultipleBlock` sám a pak
+// `resolveBlock` znovu, šance zmařit ránu 11/36 místo 1/6 (ř. 8127-8133 — jeden hod na ránu; PHP BlockHandler.php:1361).
+// Kostky: FA 2 (prošlo), pak kostky bloku. Při dvojím hodu by druhý hod FA spotřeboval „1“ a ránu zmařil.
+TEST(BlockHandler, FoulAppearanceInMultipleBlockIsRolledOncePerBlock) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 6, 6, 3, 8);
+    gs.getPlayer(1).skills.add(SkillName::MultipleBlock);
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+    gs.getPlayer(12).skills.add(SkillName::FoulAppearance);
+    placePlayer(gs, 13, {11, 8}, TeamSide::AWAY);
+    FixedDiceRoller dice({2, 1, 6, 6, 3, 3, 6, 6, 3, 3, 3, 3});
+    std::vector<GameEvent> events;
+    resolveMultipleBlock(gs, 1, 12, 13, dice, &events);
+    int faWasted = 0;
+    for (const auto& e : events)
+        if (e.type == GameEvent::Type::SKILL_USED && e.roll == static_cast<int>(SkillName::FoulAppearance)) ++faWasted;
+    EXPECT_EQ(faWasted, 0) << "FA hozena jednou (2) ⇒ rána proběhla; druhý hod by z „1“ ránu zmařil";
+}
+
+// Týž nález: Foul Appearance zmaří jen RÁNU (ř. 8131-8133 „the block is wasted“), ne akci — v Multiple Block bez turnoveru,
+// útočník stojí a druhá rána (na 13) proběhne. Kostky: FA 1 (rána 1 zmařena), pak blok na 13.
+TEST(BlockHandler, FoulAppearanceWastesOnlyTheFirstBlockOfMultipleBlock) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 6, 6, 3, 8);
+    gs.getPlayer(1).skills.add(SkillName::MultipleBlock);
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+    gs.getPlayer(12).skills.add(SkillName::FoulAppearance);
+    placePlayer(gs, 13, {11, 8}, TeamSide::AWAY);
+    FixedDiceRoller dice({1, 6, 6, 3, 3, 3, 3, 3, 3, 3, 3});
+    std::vector<GameEvent> events;
+    const ActionResult r = resolveMultipleBlock(gs, 1, 12, 13, dice, &events);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
+    bool blockOn13 = false;
+    for (const auto& e : events)
+        if (e.type == GameEvent::Type::BLOCK && e.targetId == 13) blockOn13 = true;
+    EXPECT_TRUE(blockOn13) << "druhá rána proběhne";
+}
+
 TEST(BlockHandler, MultipleBlockNoFollowUp) {
     GameState gs;
     gs.phase = GamePhase::PLAY;

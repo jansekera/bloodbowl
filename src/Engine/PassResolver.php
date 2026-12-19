@@ -15,6 +15,7 @@ use App\DTO\MatchPlayerDTO;
 use App\Enum\PassRange;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
+use App\Enum\TeamSide;
 use App\Enum\Weather;
 use App\ValueObject\Position;
 
@@ -110,21 +111,7 @@ final class PassResolver
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
         $passModifier = $this->getPassRollModifier($state, $thrower, $range);
         $events = array_merge($animosityEvents, $passBlockEvents, $interceptResult['events']);
-        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
-
-        // Reroll if not accurate
-        // OPRAVENO 6.11.2026 (P252, review P247) — přehazoval se i fumble, který Safe Throw podrží (r. 8440-8443);
-        //   nový hod mohl dát přirozenou 1 = skutečný fumble a turnover. Parita s C++ P78 (`inaccurateFirst`).
-        if ($accurate === false && $this->safeThrowKeeps($thrower, $roll, $fumble) === false) {
-            // Pass skill zdarma, jinak Pro -> týmový přehoz: ThrowReroll::reroll (společné s bombou a hodem hráčem;
-            //   ⛔ OPRAVA 18.09.2026, r. 8381-8387, 926: Pro jen na nepřehozenou kostku, po Pro týmový přehoz jen hodu Pro).
-            $res = ThrowReroll::reroll($this->dice, $state, $thrower, $activeSide, true, $events, $this->coach, RollType::PASS, $roll, $accuracyTarget, SkillName::Pass);
-            $state = $res['state'];
-            $thrower = $res['thrower'];
-            if ($res['rerolled'] === true) {
-                ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
-            }
-        }
+        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodSPrehozem($state, $thrower, $from, $target, $range, $accuracyTarget, $passModifier, $activeSide, true, $events);
 
         // ⭐ PRIDANO 15.09.2026 -- Safe Throw (r. 8440-8443): "if this player
         //   fumbles a pass on any roll other than a natural 1 then he manages to
@@ -244,6 +231,29 @@ final class PassResolver
         }
 
         return $modifier;
+    }
+
+    /**
+     * Hod přihrávky a přehoz nepřesného hodu: Pass zdarma, jinak Pro → týmový přehoz (`$tymovy`; ThrowReroll::reroll, společné
+     * s bombou a hodem hráčem; ⛔ OPRAVA 18.09.2026, ř. 8381-8387, 926: Pro jen na nepřehozenou kostku, po Pro týmový přehoz jen
+     * hodu Pro). OPRAVENO 6.11.2026 (P252, review P247) — přehazoval se i fumble, který Safe Throw podrží (ř. 8440-8443); nový
+     * hod mohl dát přirozenou 1 = skutečný fumble a turnover. Parita s C++ P78 (`inaccurateFirst`). Běžná přihrávka i Dump-Off.
+     * `$state` a `$thrower` se po přehozu aktualizují (utracený přehoz).
+     *
+     * @param list<GameEvent> $events
+     * @return array{roll: int, fumble: bool, accurate: bool}
+     */
+    private function hodSPrehozem(GameState &$state, MatchPlayerDTO &$thrower, Position $from, Position $target, PassRange $range, int $cil, int $modifikator, TeamSide $strana, bool $tymovy, array &$events): array
+    {
+        $hod = $this->hodPrihravky($thrower, $from, $target, $range, $cil, $modifikator, $events);
+        if ($hod['accurate'] === true || $this->safeThrowKeeps($thrower, $hod['roll'], $hod['fumble']) === true) {
+            return $hod;
+        }
+        $res = ThrowReroll::reroll($this->dice, $state, $thrower, $strana, $tymovy, $events, $this->coach, RollType::PASS, $hod['roll'], $cil, SkillName::Pass);
+        $state = $res['state'];
+        $thrower = $res['thrower'];
+
+        return $res['rerolled'] === true ? $this->hodPrihravky($thrower, $from, $target, $range, $cil, $modifikator, $events) : $hod;
     }
 
     /**
@@ -462,7 +472,7 @@ final class PassResolver
     }
 
     /**
-     * Resolve Dump-Off: quick pass before block (no rerolls, just accuracy + catch).
+     * Resolve Dump-Off: quick pass before block (Pass / Pro reroll, no team reroll — ř. 8097-8098, 929-933).
      * @return array{state: GameState, events: list<GameEvent>}
      */
     public function resolveDumpOff(GameState $state, MatchPlayerDTO $thrower, Position $target, int $blokujici): array
@@ -490,7 +500,10 @@ final class PassResolver
 
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
         $passModifier = $this->getPassRollModifier($state, $thrower, $range);
-        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodPrihravky($thrower, $from, $target, $range, $accuracyTarget, $passModifier, $events);
+        // OPRAVENO 19. 12. 2026 (audit parity, nález 2) — Dump-Off se házel jen jednou („no rerolls“). „The normal throwing
+        //   rules apply“ (ř. 8097-8098) ⇒ nepřesný hod smí přehodit Pass (ř. 8335-8337), jinak Pro (ř. 8378), jako běžná
+        //   přihrávka; týmový přehoz ne: házející tým není na tahu (ř. 929-933). C++ `resolveDumpOff` (pass_handler.cpp).
+        ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodSPrehozem($state, $thrower, $from, $target, $range, $accuracyTarget, $passModifier, $thrower->getTeamSide(), false, $events);
 
         // Safe Throw plati i pro dump-off -- je to prihravka (r. 8440-8443).
         if ($this->safeThrowKeeps($thrower, $roll, $fumble) === true) {
