@@ -443,3 +443,50 @@ def test_diving_catch_otazka_prijde_z_vazby_jako_use_diving_catch():
             assert "DIVING CATCH" in ps.otazka_str(q)
             return
     raise AssertionError("ve 40 přihrávkách vedle Catchera s Diving Catch otázka USE_DIVING_CATCH nepřišla")
+
+
+def test_kazda_otazka_enginu_ma_text_a_odpoved():
+    # P385 A4 (19.12.2026): chokepoint — každá CoachQuestion z coach_choice.h má jméno v bb_module a ve skriptu živé
+    # partie vlastní text i překlad odpovědi. Dřív DUMP_OFF_TARGET / KICK_TARGET a ano/ne otázky ze 14.12. šly přeložit
+    # jen jako „ne / tym / pro“ a padaly do obecného textu.
+    import re
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    hlavicka = open(os.path.join(root, "engine", "include", "bb", "coach_choice.h")).read()
+    telo = hlavicka[hlavicka.index("enum class CoachQuestion"):]
+    telo = re.sub(r"//[^\n]*", "", telo[telo.index("{") + 1: telo.index("};")])
+    otazky = [n.split("=")[0].strip() for n in telo.split(",") if n.strip()]
+    assert len(otazky) >= 32, otazky
+    modul = open(os.path.join(root, "engine", "python", "bb_module.cpp")).read()
+    jmena = re.findall(r'"([A-Z_?]+)"', modul[modul.index("static const char* names[]"):modul.index("};", modul.index("static const char* names[]"))])
+    assert [j for j in jmena if j != "?"] == otazky, "pořadí jmen v bb_module = pořadí enumu"
+    for t in otazky:
+        q = {"question": t, "player": 1, "other": 2, "roll": 2, "target": 101, "options": (1 << 31) - 1,
+             "squares": [(1, 1), (2, 2)], "players": [3, 4]}
+        assert ps.otazka_str(q) != f"❓ {q}", f"{t}: chybí text otázky"
+        assert ps.preloz_odpoved(q, "1") is not None or ps.preloz_odpoved(q, "ano") is not None \
+            or ps.preloz_odpoved(q, "tym") is not None, f"{t}: odpověď nejde přeložit"
+        if t in ps.CISELNE:
+            assert ps.preloz_odpoved(q, "2") == 2
+
+
+def test_tri_otazky_a4_v_zive_partii():
+    # P385 A4: touchback se kouče přijímajících ptá a Python dostane nabídku hráčů (Pass Block a B&C hlídají C++ testy
+    # KoucPassBlock / KoucBallAndChain).
+    nalezeno = set()
+    for seed in range(1, 300):
+        s = bb.GameState()
+        bb.setup_half(s, bb.get_developed_roster("human", 1500), bb.get_developed_roster("orc", 1500), A)
+        d = bb.DiceRoller(seed)
+        odp = []
+        for _ in range(12):
+            _, _, q = bb.kickoff_coach(s, d, H, odp)
+            if q is None:
+                break
+            if q["question"] == "TOUCHBACK_PLAYER":
+                assert len(q["players"]) == q["roll"] >= 2
+                assert "TOUCHBACK" in ps.otazka_str(q)
+                nalezeno.add(q["question"])
+            odp.append(0)
+        if nalezeno:
+            break
+    assert "TOUCHBACK_PLAYER" in nalezeno, "pozitivní kontrola: ve 300 výkopech žádný touchback s otázkou"

@@ -1431,21 +1431,30 @@ static double blockDieKnockFraction(const GameState& state, const Player& att, c
 constexpr int kBlitzTierCarrier = 100;   // soupeřův nosič v obraně; v útoku pruh klece (N2 „vždy přednost“)
 constexpr int kBlitzTierSurf = 50;       // surf jiného hráče
 
-// P379b: pošle rána z pole, kam blitz dojde, cíl do davu? Pole dopadu jako chůze hry (`blitzLandingSquare`, se stropem
-//   úhybu blitzu); stojící vedle cíle bije z místa. Cíl u čáry jen na krajní řadě / sloupci (jinak dav nikdy).
-static bool blitzSurfLanding(const GameState& state, const Player& blitzer, const Player& target, Position& from) {
+// P380 (16.12. + review P379c nález 3, 19.12.2026): pole, ze kterého blitz bije = chůze hry (`blitzLandingSquare` se
+//   stropem úhybu blitzu, jak ho nastaví `expandBlitz`); stojící vedle cíle bije z místa. false = hra k cíli nedojde.
+//   JEDNO místo pro kostky, stěny i surf odhadu blitzu (dřív kostky z hladové cesty `estimateApproachFailChance`).
+static bool blitzLanding(const GameState& state, const Player& blitzer, const Player& target, Position& from) {
+    from = blitzer.position;
+    if (from.distanceTo(target.position) <= 1) return true;
+    return blitzLandingSquare(state, blitzer, target.position, from, blitzDodgeCapValue(state, blitzer, target));
+}
+
+// P379b: pošle rána z pole `from` (pole dopadu, `blitzLanding`) cíl do davu? Cíl u čáry jen na krajní řadě / sloupci
+//   (jinak dav nikdy).
+static bool blitzSurfFrom(const GameState& state, const Player& blitzer, const Player& target, Position from) {
     const Position t = target.position;
     if (target.teamSide == blitzer.teamSide || target.state != PlayerState::STANDING ||
         surfStoppedByDefender(blitzer, target, /*isBlitz=*/true))
         return false;
     if (t.x > 0 && t.x < Position::PITCH_WIDTH - 1 && t.y > 0 && t.y < Position::PITCH_HEIGHT - 1) return false;
-    from = blitzer.position;
-    if (from.distanceTo(t) > 1 &&
-        !blitzLandingSquare(state, blitzer, t, from, blitzDodgeCapValue(state, blitzer, target)))
-        return false;
     GameState occ = state;
     occ.getPlayer(blitzer.id).position = from;
     return blockPushesIntoCrowd(occ, from, t);
+}
+
+static bool blitzSurfLanding(const GameState& state, const Player& blitzer, const Player& target, Position& from) {
+    return blitzLanding(state, blitzer, target, from) && blitzSurfFrom(state, blitzer, target, from);
 }
 
 // P379b: podíl stěn, po kterých cíl z pole rány do davu skončí v davu = stěny, které ho odtlačí: Defender Down,
@@ -1474,9 +1483,16 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
                                    const Player& target, bool count = true) {
     // Risk estimate and feature extraction keep the raw strengths: they describe
     // the block as thrown, not whether to offer it.
-    Position landing{-1, -1};
+    Position greedyLanding{-1, -1};
     double approachFail = estimateApproachFailChance(state, blitzer, target.position,
-                                                     &landing);
+                                                     &greedyLanding);
+    // ⛔ OPRAVENO 19.12.2026 (P380): kostky (asistence obránce u útočníka) i náhled odtlačení stěn se brali z pole, kam
+    //   dojde hladová cesta výš — hra jde `blitzLandingSquare` (P379 pole rány do davu), S13 nezávislé kontroly 0,444
+    //   místo 4/6. Teď z pole dopadu hry; kde hra nedojde, zůstává pole hladové cesty (blitz tam nabídka nepustí, P149).
+    //   Riziko doběhu `approachFail` dál z hladové cesty — viz kniha P380.
+    Position landing;
+    const bool reached = blitzLanding(state, blitzer, target, landing);
+    if (!reached) landing = greedyLanding;
     int diceCount = getBlockDiceCount(state, blitzer, target, true, false,
                                       landing);   // P35: VZDY z ciloveho pole
     // B2: obráncův Wrestle se do ceny promítne jen POD RAMENEM, aby šel rozdíl
@@ -1508,17 +1524,18 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
     // P211c (15.10.2026): Wild Animal po ohlášení blitzu hází k6 +2, na 1 akce propadá
     // (ř. 8666-8669) — není to turnover, ale blitz se nestane. Dřív tu hod chyběl.
     const double wildFail = blitzer.hasSkill(SkillName::WildAnimal) ? 1.0 / 6.0 : 0.0;
-    double k = blockDieKnockFraction(state, blitzer, target);
+    GameState occ = state;   // P380: stěny jako resolver z pole rány (Juggernaut + Wrestle náhled odtlačení)
+    occ.getPlayer(blitzer.id).position = landing;
+    double k = blockDieKnockFraction(occ, occ.getPlayer(blitzer.id), occ.getPlayer(target.id));
     // ⭐ P379b (uživatel 16.12.2026: „1 ano“ — surf je úspěch stejně jako sražení; „sražení nosiče > surf nosiče > surf
     //   jiného > vše ostatní“). Z pole, kam blitz opravdu dojde (`blitzLandingSquare` = chůze hry včetně P379 pole rány
     //   do davu), pošle rána cíl do davu (ř. 639, 650-651) ⇒ úspěch = stěna, která ho odtlačí (DD, DS, Pushed ×2 = 4/6;
     //   Both Down jen přes volbu Juggernautu jako resolver). Dřív se počítalo jen sražení a výběr blitzujícího surf
     //   neznal (situace P377 D: blitzoval ten, komu pole zevnitř nestálo GFI navíc, surf 0 z 1000).
     //   Na nosiče rozhoduje dál jen sražení / vyražení míče; surf rozhodne jen při shodě (pickBlitzer).
-    Position surfFrom;
-    const bool surf = blitzSurfLanding(state, blitzer, target, surfFrom);
+    const bool surf = reached && blitzSurfFrom(state, blitzer, target, landing);
     const bool carrier = state.ball.isHeld && state.ball.carrierId == target.id;
-    if (surf && !carrier) k = blockDieSurfFraction(state, blitzer, target, surfFrom);
+    if (surf && !carrier) k = blockDieSurfFraction(state, blitzer, target, landing);
     const int n = std::abs(diceCount);
     const double knock = n == 0 ? 0.0
                        : diceCount > 0 ? 1.0 - std::pow(1.0 - k, n)   // vybíráme my: stačí jedna

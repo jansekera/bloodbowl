@@ -18,6 +18,7 @@
 #include "bb/action_resolver.h"
 #include "bb/game_simulator.h"
 #include "bb/kickoff_handler.h"
+#include "bb/pass_handler.h"
 #include "bb/roster.h"
 #include "bb/dice.h"
 #include "bb/feature_extractor.h"
@@ -553,7 +554,8 @@ PYBIND11_MODULE(bb_engine, m) {
                                           "APOTHECARY_PICK", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER",
                                           "USE_GRAB", "USE_DIVING_CATCH", "BOMB_REROLL", "BOMB_RETHROW_TARGET",
                                           "REFEREE_CALL", "USE_JUGGERNAUT", "USE_PILING_ON", "USE_DIVING_TACKLE",
-                                          "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK", "DUMP_OFF_TARGET", "KICK_TARGET"};
+                                          "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK", "DUMP_OFF_TARGET", "KICK_TARGET",
+                                          "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION"};
             const size_t k = static_cast<size_t>(q.question);
             d["question"] = k < sizeof(names) / sizeof(names[0]) ? names[k] : "?";
             d["player"] = q.playerId;
@@ -561,6 +563,15 @@ PYBIND11_MODULE(bb_engine, m) {
             d["roll"] = q.roll;
             d["target"] = q.target;
             d["options"] = q.options;
+            if (!q.squares.empty()) {   // P385 A4: pole, která otázka nese sama (PASS_BLOCK_TARGET)
+                py::list sq;
+                for (const bb::Position& p : q.squares) sq.append(py::make_tuple(p.x, p.y));
+                d["squares"] = sq;
+            }
+            if (q.question == bb::CoachQuestion::TOUCHBACK_PLAYER)   // P385 A4: komu dát míč
+                d["players"] = bb::touchbackCandidates(state, bb::opponent(state.kickingTeam));
+            if (q.question == bb::CoachQuestion::DUMP_OFF_TARGET)    // P375: komu hodit (dřív jen počet)
+                d["players"] = bb::dumpOffCandidates(state, state.getPlayer(q.playerId));
             if (q.question == bb::CoachQuestion::KICKOFF_RETURN) {   // P200 (1): nabízená pole
                 py::list sq;
                 for (const bb::Position& p : bb::kickoffReturnSquares(

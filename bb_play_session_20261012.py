@@ -638,7 +638,18 @@ SKILL_OTAZKY = {"USE_DODGE": "Dodge", "USE_WRESTLE": "Wrestle", "USE_STAND_FIRM"
                 "USE_SIDE_STEP": "Side Step", "USE_GRAB": "Grab", "USE_DIVING_CATCH": "Diving Catch",
                 # P309: Juggernaut v blitzu (ř. 8191-8195 "may choose"): ano = Both Down brát jako Pushed
                 "USE_JUGGERNAUT": "Juggernaut (Both Down brát jako Pushed)",
-                "USE_PILING_ON": "Piling On (za týmový přehoz přehodit brnění 1 / zranění 2, útočník si lehne)"}
+                "USE_PILING_ON": "Piling On (za týmový přehoz přehodit brnění 1 / zranění 2, útočník si lehne)",
+                # 14.12.2026 (volitelné skilly) — dřív padaly do „ne / tym / pro“ (P385 A4, 19.12.)
+                "USE_DIVING_TACKLE": "Diving Tackle (skočit do cesty úhybu)",
+                "USE_BNC_GFI": "GFI Ball & Chain (jít dál, pád = zranění a turnover)",
+                "SHADOWING_ATTEMPT": "Shadowing (zkusit)", "USE_SHADOWING": "Shadowing (vstoupit na uvolněné pole)",
+                "USE_BREAK_TACKLE": "Break Tackle (Síla místo Obratnosti, jednou za tah)",
+                "USE_KICK": "Kick (půlit rozptyl výkopu)"}
+# Otázky s odpovědí číslem (index nabídky). P385 A4 (19.12.2026): dřív jen pět, DUMP_OFF_TARGET a KICK_TARGET šly přeložit
+# jen jako „ne / tym / pro“.
+CISELNE = ("BLOCK_FACE", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER", "BOMB_RETHROW_TARGET", "REFEREE_CALL",
+           "DUMP_OFF_TARGET", "KICK_TARGET", "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION")
+SMERY_BNC = ["+x (doprava)", "−x (doleva)", "+y (dolů)", "−y (nahoru)"]   # kBallAndChainDirections
 
 
 def moznosti_prehozu(q):
@@ -683,6 +694,23 @@ def otazka_str(q):
         kdo = " · ".join(f"{i} = hráč {pid}" for i, pid in enumerate(q.get("players", []), 1))
         return (f"❓ KICK-OFF RETURN: míč dopadne na ({q['target'] // 100},{q['target'] % 100}) — který hráč půjde?"
                 f"  ->  odp 0 = nikdo · {kdo}")
+    if t == "DUMP_OFF_TARGET":   # P375: komu nosič před blokem hodí
+        kdo = " · ".join(f"{i} = hráč {pid}" for i, pid in enumerate(q.get("players", []), 1))
+        return (f"❓ DUMP-OFF: na nosiče {p} hlásí blok hráč {o} — komu hodit rychlou přihrávku? (AI: {q['target']})"
+                f"  ->  odp 0 = nehodit · {kdo}")
+    if t == "KICK_TARGET":   # P376: pole výkopu
+        return (f"❓ POLE VÝKOPU: engine by kopl na ({q['target'] // 100},{q['target'] % 100})  ->  odp 0 = toto pole"
+                "   (jiné pole: vykoppole x y)")
+    if t == "TOUCHBACK_PLAYER":   # P385 A4: ř. 280-282
+        kdo = " · ".join(f"{i} = hráč {pid}" for i, pid in enumerate(q.get("players", []), 1))
+        return f"❓ TOUCHBACK: komu dát míč?  ->  odp 0 = jako AI (= 1) · {kdo}"
+    if t == "PASS_BLOCK_TARGET":   # P385 A4: ř. 8338-8342
+        pole = " · ".join(f"{i} = {tuple(xy)}" for i, xy in enumerate(q.get("squares", []), 1))
+        return (f"❓ PASS BLOCK hráč {p} (přihrávka hráče {o}): kam jít, nejbezpečnější cestou? (AI: {q['target']})"
+                f"  ->  odp 0 = zůstat · {pole}")
+    if t == "BNC_ORIENTATION":   # P385 A4: ř. 7810-7812
+        smery = " · ".join(f"{i} = {n}" for i, n in enumerate(SMERY_BNC, 1))
+        return f"❓ BALL & CHAIN hráč {p}: natočení šablony? (AI: {q['target']})  ->  odp 0 = jako AI · {smery}"
     if t == "USE_FOLLOW_UP":
         return f"❓ hráč {p} odtlačil hráče {o}: následovat (follow-up)?  ->  odp ano / ne"
     if t == "USE_APOTHECARY":
@@ -711,8 +739,8 @@ def otazka_str(q):
 def preloz_odpoved(q, text):
     """Odpověď kouče -> číslo pro engine; None = nerozumím / není mezi možnostmi."""
     t = q["question"]
-    if t in ("BLOCK_FACE", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER", "BOMB_RETHROW_TARGET", "REFEREE_CALL"):
-        a = int(text) if text.isdigit() else None
+    if t in CISELNE:
+        a = int(text) if text.isdigit() and int(text) <= 30 else None
     elif t == "APOTHECARY_PICK":
         a = {"1": 0, "2": 1}.get(text)
     elif t in SKILL_OTAZKY or t in ("USE_FOLLOW_UP", "USE_APOTHECARY"):
@@ -1007,7 +1035,7 @@ def main():
             z_logu = False
             zalogovano = False
             if line.split() and line.split()[0] in ("do", "do!", "push", "follow", "blitzfrom", "actions", "vykop", "polocas", "kostka", "beztackle",
-                                                      "kouc", "odp", "sidestep", "los", "volba", "pozice"):
+                                                      "kouc", "odp", "sidestep", "los", "volba", "pozice", "vykoppole"):
                 with open(LOG, "a") as f:
                     f.write(line + "\n")
                 zalogovano = True
@@ -1077,6 +1105,15 @@ def main():
                 result_lines.append(board(state))
                 if cekajici:
                     result_lines.append(otazka_str(cekajici["q"]))
+            elif cekajici and cmd == "vykoppole" and len(parts) == 3 and cekajici["q"]["question"] == "KICK_TARGET":
+                # P376 / P385 A4: kouč kopajících zvolí jiné pole výkopu; otázka se pak nepoloží (pole mimo půlku soupeře
+                # engine nevezme a zeptá se znovu)
+                bb.set_manual_kick_target(int(parts[1]), int(parts[2]))
+                if "rozestaveni" in cekajici:
+                    result_lines += rozestav_kouc(*cekajici["rozestaveni"], cekajici["answers"])
+                else:
+                    result_lines += vykop_kouc(*cekajici["vykop"], cekajici["answers"])
+                result_lines.append(board(state))
             elif cekajici and cmd not in ("odp", "push", "sidestep", "follow", "zpet"):
                 # hod už byl vidět -- z akce nejde vycouvat ani ji měnit
                 result_lines.append("⛔ akce čeká na rozhodnutí kouče; teď jde jen odp / push / sidestep / follow / board")

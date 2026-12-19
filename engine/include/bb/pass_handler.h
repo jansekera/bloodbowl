@@ -33,6 +33,20 @@ bool canInterceptAt(const Player& p, Position at, Position from, Position to);
 // vlastním tahu (turnover po dohrání akce). Volá přihrávka před zachycením.
 bool resolvePassBlock(GameState& state, const Player& passer, Position target, DiceRollerBase& dice,
                       std::vector<GameEvent>* events, int blockerId);
+// Legální cíle Pass Block hráče `p` (ř. 8347-8350) do 3 kroků, každý s nejbezpečnější cestou (součin šancí úhybů),
+// seřazené od nejlepšího pro AI (hodnota × šance − pád; shoda = dřív nalezená cesta), nejvýš 30. AI jde do prvního, jen
+// když je lepší než zůstat (`aiMoves`). P385 A4: nabídka otázky PASS_BLOCK_TARGET; PHP `PassBlockResolver::legalniCile`.
+struct PassBlockTarget {
+    Position at;
+    std::vector<Position> path;
+    double chance;
+    double expected;
+};
+struct PassBlockTargets {
+    std::vector<PassBlockTarget> targets;
+    bool aiMoves = false;
+};
+PassBlockTargets passBlockTargets(const GameState& state, const Player& p, Position from, Position to);
 // Hod na zachycení (Catch přehodí neúspěch, Safe Throw házeče může úspěch zrušit). Stav míče nemění.
 bool rollInterception(GameState& state, const Player& passer, int interceptorId, DiceRollerBase& dice,
                       std::vector<GameEvent>* events);

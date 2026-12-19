@@ -29,6 +29,12 @@ std::vector<Position> kickoffReturnSquares(const GameState& state, int playerId,
 // zóně a má kam jít; seřazeno od nejbližšího k míči (AI bere prvního), nejvýš 30.
 std::vector<int> kickoffReturnCandidates(const GameState& state, TeamSide receiving, Position ballPos);
 
+// Touchback (ř. 280-282): kdo smí dostat míč — stojící hráči přijímajících bez No Hands (ř. 8318-8320), seřazení od
+// volby AI (Sure Hands, pak nejdál od lajny kopajících; shoda = pořadí id). Prázdné = nikdo, míč doprostřed poloviny.
+std::vector<int> touchbackCandidates(const GameState& state, TeamSide receiving);
+// Přidělí míč při touchbacku; v živé partii se kouče přijímajících ptá TOUCHBACK_PLAYER (P385 A4).
+void awardTouchback(GameState& state, TeamSide receiving, DiceRollerBase& dice, std::vector<GameEvent>* events);
+
 // Koná se výkop? Ř. 1033-1035: „Play stops when both coaches have had eight turns each“ ⇒ přijímající
 // (soupeř `state.kickingTeam`) musí mít ještě kolo. Volat PŘED `setupDrive`: návrat z KO a Sweltering
 // Heat se hází jen před výkopem, který se koná (ř. 1007-1012).

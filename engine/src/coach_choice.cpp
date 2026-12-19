@@ -16,9 +16,10 @@ thread_local size_t g_coachNext = 0;
 bool coachDecides(TeamSide side) { return g_coachOn && (g_coachBoth || side == g_coachSide); }
 bool coachModeOn() { return g_coachOn; }
 
-int askCoach(CoachQuestion q, int playerId, int otherId, int roll, int target, int options) {
+int askCoach(CoachQuestion q, int playerId, int otherId, int roll, int target, int options,
+             std::vector<Position> squares) {
     if (g_coachNext >= g_coachAnswers.size())
-        throw CoachChoicePending(q, playerId, otherId, roll, target, options);
+        throw CoachChoicePending(q, playerId, otherId, roll, target, options, std::move(squares));
     const int a = g_coachAnswers[g_coachNext++];
     if (a < 0 || a > 30 || !(options & (1 << a)))
         throw std::invalid_argument("odpoved kouce " + std::to_string(a) +

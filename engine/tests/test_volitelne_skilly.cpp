@@ -553,3 +553,179 @@ TEST(PripravaDavu, OfferPutsTheCarrierFirstThenTheSurf) {
         if (m.type == MacroType::BLITZ) targets.push_back(m.targetId);
     EXPECT_EQ(targets, (std::vector<int>{13, 12}));
 }
+
+// ───────────── P385 A4 (uživatel 19.12.2026 „doplň otázky kouči“): tři volby kouče, které PHP web má ─────────────
+#include "bb/kickoff_handler.h"
+#include "bb/pass_handler.h"
+#include "bb/ball_and_chain_handler.h"
+namespace {
+// Přijímající domácí: id 1 (3,7) nejhlouběji, id 2 (10,7) blíž lajně, id 3 (5,5) No Hands. Kopající hosté.
+GameState touchbackState() {
+    GameState gs;
+    gs.phase = GamePhase::KICKOFF;
+    gs.kickingTeam = TeamSide::AWAY;
+    gs.activeTeam = TeamSide::AWAY;
+    placePlayer(gs, 1, {3, 7}, TeamSide::HOME);
+    placePlayer(gs, 2, {10, 7}, TeamSide::HOME);
+    placePlayer(gs, 3, {5, 5}, TeamSide::HOME);
+    gs.getPlayer(3).skills.add(SkillName::NoHands);
+    placePlayer(gs, 12, {18, 7}, TeamSide::AWAY);
+    return gs;
+}
+}  // namespace
+
+// Ř. 280-282 „the receiving coach … must give the ball to any player in his team“: AI dá nejhlubšímu, kouč volí sám.
+TEST(KoucTouchback, CoachGivesTheBallToAnyStandingPlayerWithHands) {
+    {
+        auto gs = touchbackState();
+        FixedDiceRoller dice({});
+        awardTouchback(gs, TeamSide::HOME, dice, nullptr);
+        EXPECT_EQ(gs.ball.carrierId, 1) << "AI: nejhlubší";
+    }
+    {
+        auto gs = touchbackState();
+        FixedDiceRoller dice({});
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        try {
+            awardTouchback(gs, TeamSide::HOME, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::TOUCHBACK_PLAYER);
+            EXPECT_EQ(q.roll, 2) << "No Hands míč nést nesmí";
+            EXPECT_EQ(q.target, 1);
+        }
+    }
+    EXPECT_EQ(touchbackCandidates(touchbackState(), TeamSide::HOME), (std::vector<int>{1, 2}));
+    auto gs = touchbackState();
+    FixedDiceRoller dice({});
+    CoachChoiceScope scope(TeamSide::HOME, {2});
+    awardTouchback(gs, TeamSide::HOME, dice, nullptr);
+    EXPECT_EQ(gs.ball.carrierId, 2);
+}
+
+// Ř. 8338-8342 „is allowed to move“: kouč hráče s Pass Block volí cíl (nebo zůstat); AI jde do nejlepšího.
+// Házeč domácí (5,5) → chytající (11,5); host s Pass Block (8,8). Kostky 1 = zachycení nevyjde.
+TEST(KoucPassBlock, CoachChoosesTheDestinationOrStays) {
+    auto setup = [] {
+        GameState gs;
+        gs.phase = GamePhase::PLAY;
+        gs.activeTeam = TeamSide::HOME;
+        placePlayer(gs, 1, {5, 5}, TeamSide::HOME);
+        placePlayer(gs, 2, {11, 5}, TeamSide::HOME);
+        gs.ball = BallState::carried({5, 5}, 1);
+        placePlayer(gs, 12, {8, 8}, TeamSide::AWAY);
+        gs.getPlayer(12).skills.add(SkillName::PassBlock);
+        return gs;
+    };
+    const auto offer = passBlockTargets(setup(), setup().getPlayer(12), {5, 5}, {11, 5});
+    ASSERT_GE(offer.targets.size(), 2u);
+    EXPECT_TRUE(offer.aiMoves);
+    {
+        auto gs = setup();
+        FixedDiceRoller dice(std::vector<int>(20, 4));
+        CoachChoiceScope scope(TeamSide::AWAY, {});
+        try {
+            resolvePass(gs, 1, {11, 5}, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::PASS_BLOCK_TARGET);
+            EXPECT_EQ(q.playerId, 12);
+            EXPECT_EQ(q.roll, static_cast<int>(offer.targets.size()));
+            EXPECT_EQ(q.target, 1);
+            ASSERT_EQ(q.squares.size(), offer.targets.size());
+            EXPECT_EQ(q.squares[1], offer.targets[1].at);
+        }
+    }
+    {
+        auto gs = setup();
+        FixedDiceRoller dice({1, 4, 4, 4, 4, 4, 4});
+        CoachChoiceScope scope(TeamSide::AWAY, {0}, /*bothSides=*/false);
+        resolvePass(gs, 1, {11, 5}, dice, nullptr);
+        EXPECT_EQ(gs.getPlayer(12).position, (Position{8, 8})) << "0 = zůstat";
+    }
+    auto gs = setup();
+    FixedDiceRoller dice({1, 4, 4, 4, 4, 4, 4});
+    CoachChoiceScope scope(TeamSide::AWAY, {2}, /*bothSides=*/false);
+    resolvePass(gs, 1, {11, 5}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).position, offer.targets[1].at) << "druhý cíl nabídky";
+}
+
+// Ř. 7810-7812: šablonu B&C natáčí kouč. B&C (10,7) MA 1, soupeř daleko na (20,7) ⇒ AI míří +x (směr 1); kouč zvolí
+// −x (směr 2), kostka 3 = rovně ⇒ (9,7).
+TEST(KoucBallAndChain, CoachTurnsTheTemplate) {
+    auto setup = [] {
+        GameState gs;
+        gs.phase = GamePhase::PLAY;
+        gs.activeTeam = TeamSide::HOME;
+        placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 1, 7, 1, 8);
+        gs.getPlayer(1).skills.add(SkillName::BallAndChain);
+        gs.getPlayer(1).skills.add(SkillName::NoHands);
+        placePlayer(gs, 12, {20, 7}, TeamSide::AWAY);
+        return gs;
+    };
+    {
+        auto gs = setup();
+        FixedDiceRoller dice({3});
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        try {
+            resolveBallAndChain(gs, 1, dice, nullptr);
+            FAIL() << "čekala se otázka";
+        } catch (const CoachChoicePending& q) {
+            EXPECT_EQ(q.question, CoachQuestion::BNC_ORIENTATION);
+            EXPECT_EQ(q.target, 1) << "AI k soupeři (+x)";
+        }
+    }
+    {
+        auto gs = setup();
+        FixedDiceRoller dice({3});
+        CoachChoiceScope scope(TeamSide::HOME, {0, 0});   // směr AI; GFI ne
+        resolveBallAndChain(gs, 1, dice, nullptr);
+        EXPECT_EQ(gs.getPlayer(1).position, (Position{11, 7}));
+    }
+    auto gs = setup();
+    FixedDiceRoller dice({3});
+    CoachChoiceScope scope(TeamSide::HOME, {2, 0});
+    resolveBallAndChain(gs, 1, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{9, 7}));
+}
+
+// ───────────── P380 (nález 16.12., review P379c nález 3): kostky a stěny blitzu z pole, kam blitz DOJDE ─────────────
+// Dřív `estimateBlitzOdds` brala pole dopadu ze staré hladové cesty (`estimateApproachFailChance`), hra jde
+// `blitzLandingSquare` (P379 pole rány do davu). S13 nezávislé kontroly: domácí 3 (15,3) ST3 blitzuje hosta 12 na
+// krajní řadě (12,0); host 16 na (14,0). Hladová cesta končí na (13,1) vedle 16 ⇒ asistence obránce, 2 kostky volí
+// obránce (4/6)² = 0,444; hra dojde na (12,1), kde 16 nesousedí ⇒ 1 kostka, surf 4/6.
+TEST(BlitzZPoleDopadu, DiceFromTheSquareTheBlitzReaches) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 3, {15, 3}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 0}, TeamSide::AWAY);
+    placePlayer(gs, 16, {14, 0}, TeamSide::AWAY);
+    placePlayer(gs, 13, {3, 10}, TeamSide::AWAY);
+    gs.ball = BallState::carried({3, 10}, 13);
+    Position landing;
+    ASSERT_TRUE(blitzLandingSquare(gs, gs.getPlayer(3), {12, 0}, landing));
+    ASSERT_EQ(landing.distanceTo({14, 0}), 2) << "fixture: hra dojde na pole bez asistence obránce";
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 4.0 / 6.0, 1e-9);
+}
+
+// Juggernaut + Wrestle na nosiče na krajní řadě (ř. 8191-8195): Both Down jako Pushed, když odtlačení pošle nosiče do
+// davu (`juggernautWrestleKeepsBothDown`) — náhled odtlačení se dívá z pole rány. Domácí 3 (16,0) jde k nosiči 12 na
+// (12,0): hra bije z pole, odkud odtlačení míří do davu ⇒ Both Down = Pushed, sražení jen DD + DS = 2/6. Dřív náhled
+// z PŮVODNÍHO pole (16,0) (tlačí podél řady na volné pole ⇒ bez davu) ⇒ Wrestle, Both Down = oba k zemi = 3/6.
+TEST(BlitzZPoleDopadu, JuggernautPreviewFromTheLandingSquare) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 3, {16, 0}, TeamSide::HOME);
+    gs.getPlayer(3).skills.add(SkillName::Juggernaut);
+    gs.getPlayer(3).skills.add(SkillName::Wrestle);
+    placePlayer(gs, 12, {12, 0}, TeamSide::AWAY);
+    gs.ball = BallState::carried({12, 0}, 12);
+    Position landing;
+    ASSERT_TRUE(blitzLandingSquare(gs, gs.getPlayer(3), {12, 0}, landing));
+    GameState at = gs;
+    at.getPlayer(3).position = landing;
+    ASSERT_TRUE(blockPushesIntoCrowd(at, landing, {12, 0})) << "fixture: z pole dopadu do davu";
+    EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 2.0 / 6.0, 1e-9);
+}
