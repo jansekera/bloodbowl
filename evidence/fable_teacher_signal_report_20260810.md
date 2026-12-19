@@ -76,7 +76,7 @@ term; „plochý" = pod třetinou nejmenšího termu.
 
 **Odchylka protokolu zjištěná PŘED spuštěním sběru (zapsáno 14:35 UTC, stále
 před jakýmikoli výsledky):** engine byl dnes ve 14:00 UTC přebuildován
-s commity `6beee84..4bd66a4` (G-fixy: substitutes/13hráčová soupiska,
+s commity `89703bd..7a69649` (G-fixy: substitutes/13hráčová soupiska,
 Casualty table, apothecary, Sweltering Heat) — tedy PO sběru A/B korpusu
 (13:11–13:19). Stejné seedy proto už NEreprodukují identické trajektorie
 (ověřeno: hra 1 seed 92000000 dřív 118 rozhodnutí/377 akcí, teď 147/444;

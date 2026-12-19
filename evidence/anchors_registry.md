@@ -9,7 +9,7 @@ párů, kontrolní rameno musí dát ~50 %).
 
 | Kotva | Soubor / md5 | Co se naučila proti předchozí | Změřená síla |
 |---|---|---|---|
-| **„POZIČNÍ"** (jul28) | weights_anchor_jul28.json / b426c64d… (= weights_best @ commit 99a0d1c, 22.07. 13:57) | Hraje čistě z ohodnocení pozice, bez našeptávače tahů (policy blend 0, prior floors ano). Produkt červencového value učení; éra 8 zamítnutých iterací po sobě. | **Nula absolutní řady (50 %).** Benchmark éry ~96 %. |
+| **„POZIČNÍ"** (jul28) | weights_anchor_jul28.json / b426c64d… (= weights_best @ commit 016efbe, 22.07. 13:57) | Hraje čistě z ohodnocení pozice, bez našeptávače tahů (policy blend 0, prior floors ano). Produkt červencového value učení; éra 8 zamítnutých iterací po sobě. | **Nula absolutní řady (50 %).** Benchmark éry ~96 %. |
 | **„ELFÍ INTUICE"** (promoce 03.08.) | weights_best.json / 17578260… + weights_best_policy.json / cd72ed6b… (blend 0,2) | **První promotnutý našeptávač. Naučil se hru rychlých ras — wood-elf 74 %, skaven 65 %, human 52 % — a trpaslíky AKTIVNĚ KAZÍ (33 %, −17 pp).** Přínos +4–6 pp celkově = celý současný náskok nad Poziční. | **54,0 % [48,9–59,1] vs Poziční** (A3-2, 05.08.); fairtest 54,26 % |
 
 ## MĚŘENÉ A KONTROLY (nejsou kotvy — mění se, nebo slouží jako negativní kontrola)

@@ -34,7 +34,7 @@ Kick-Off Return (ř. 8251–8253) se vkládá *„after the ball has been scatte
 | 6 | míč dopadne na hráče **kopajícího týmu** nebo na **ležícího** | ř. 278–279 *„the player must try to catch“*; ř. 857–858 ležící chytat nesmí | míč zůstal **ležet pod hráčem** | totéž | stojící chytá (kteréhokoli týmu), ležící/omráčený ⇒ odraz |
 | 7 | **kde je míč** během tabulky | ř. 1244–1248: dopadá až po tabulce | — (tabulka není) | položen na zem **před** tabulkou | ve vzduchu (`offPitch`) až do dopadu; místo dopadu v `GameState::kickoffLanding` |
 | 8 | **výkopová tabulka** | ř. 1265–1356 | **chybí** | je, s vadami Ž1–Ž7, P90, P91 | je, opravená (níž) |
-| 9 | **Kick-Off Return** | ř. 8249–8256 | **chybí** | je (P122, a0bb6b09) | je; test na úrovni `simulateGame` |
+| 9 | **Kick-Off Return** | ř. 8249–8256 | **chybí** | je (P122, 40a684d3) | je; test na úrovni `simulateGame` |
 | 10 | **Kick** půlí rozptyl dolů | ř. 8211–8213 | floor ✅ | floor ✅ | sdílené |
 | 11 | události chycení/odrazu | — | `nullptr` (bez stopy) | do `events` | do `events` |
 | 12 | počasí | P66, ř. 2551, 2571–2573 | nehází ✅ | jen Changing Weather ✅ | jen Changing Weather |

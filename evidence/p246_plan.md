@@ -1,6 +1,6 @@
 # P246 — jedna „šance chycení s přehozem“ pro celou AI (PLÁN, neprovedeno)
 
-Uživatel 3.11.2026: *„sjednotit - zatím jen naplánuj - proveď později“*. Navazuje na P239 (Diving Catch, `46a98f85`)
+Uživatel 3.11.2026: *„sjednotit - zatím jen naplánuj - proveď později“*. Navazuje na P239 (Diving Catch, `fbfef6a5`)
 a nález MEDIUM-1 recenze P239.
 
 ## Pravidlo (jedno, z P239)

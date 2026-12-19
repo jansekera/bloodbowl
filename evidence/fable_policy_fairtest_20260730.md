@@ -13,7 +13,7 @@ všude v pipeline (evidence/fable_pipeline_audit_20260730.md, nález N1).
 Jediný dosavadní efekt souboru `weights_policy.json` je aktivace ručně psaných
 prior floorů v `macro_mcts.cpp expand()` (gatováno na `config_.policy !=
 nullptr`, ne na blend). Toto je **první měření, které naučený obsah policy
-hlavy vůbec zapojí do rozhodování** — umožněno commitem ea92bd0
+hlavy vůbec zapojí do rozhodování** — umožněno commitem 30f2bae
 (per-side `away_policy_weights_path` / `away_policy_blend` v
 `bb_engine.simulate_game_logged`; `away_policy_blend=-1` = zdědit
 `policy_blend`, `away_policy_weights_path=''` = away sdílí home síť).

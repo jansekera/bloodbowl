@@ -1,7 +1,7 @@
 # Otevřená otázka č. 1: Proč zlepšení procesu nevede k výsledku?
 
 **14.08.2026 · Fable analýza.** Korpus `diag_replay_mine_20260813_big_data`
-(3000 her, brána OFF, HEAD e4b99ee; 7930 drivů = 4113 přijímacích + 3817
+(3000 her, brána OFF, HEAD 4a4d891; 7930 drivů = 4113 přijímacích + 3817
 obranných; 2641 plných přijímacích drivů ≥7 kol). Dělení drivů a kategorie
 **importovány** z `diag_drive_failure_20260811.py`, kontroly z
 `diag_rules_checks_20260812.py` + `diag_exposure_scan_20260812.py` (jediná

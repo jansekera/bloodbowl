@@ -83,7 +83,7 @@ naměřeno **4,56**. A není to jen papír — **12 kol skončilo touchdownem**.
 
 ⭐ **Cesta sem** *(vše za 12.-13.09.)*: klec vznikala v **2,2 %** kol →
 po tlumení běhu vpřed **5,2 %** → po zbytku oprav **25,3 %**.
-Cíl se nedal číst vůbec, dokud se neopravil rozbitý čítač *(`071b9f83`)*,
+Cíl se nedal číst vůbec, dokud se neopravil rozbitý čítač *(`436612dc`)*,
 a posun nešel číst, dokud se z něj nevyňala kola s touchdownem.
 
 ⛔ **JEDINÁ ZBÝVAJÍCÍ PŘÍČINA NEÚSPĚCHU JE PRÁZDNÝ ROH** *(16 ze 17)*.

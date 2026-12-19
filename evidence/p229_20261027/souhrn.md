@@ -1,4 +1,4 @@
-# P228 + P229 — měření 27. 10. 2026 (worktree `p228-spinavy-roh`, stav 5b9409a5)
+# P228 + P229 — měření 27. 10. 2026 (worktree `p228-spinavy-roh`, stav b1ed57c6)
 
 48 poločasů útoku (8 dvojic × 6: trpaslík, člověk, ork, skaven proti orkům, lidem, trpaslíkům a
 lesním elfům), soupeř kope. Každý náš tah s míčem třikrát ze stejného stavu a semínka:

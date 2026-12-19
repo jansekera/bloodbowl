@@ -52,7 +52,7 @@ pozitivní signál pro MCTS=400, hluboko v šumu.
 
 1. **Fix N2** (VF_BLEND v _run_benchmark) — triviální, vysoká hodnota.
 2. **Rozhodnout N4**: certifikační HtH současného šampiona vs promoted
-   842c200 (16.06); R6 naznačuje, že současný šampion je OK (≈ jun19),
+   37d58ed (16.06); R6 naznačuje, že současný šampion je OK (≈ jun19),
    ale kotva má být certifikovaná.
 3. **Férový test policy hlavy** — přidat away_policy_weights_path do
    bindingu + zapojit policy_blend>0 aspoň v evaluaci; tohle je teď

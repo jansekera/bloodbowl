@@ -5,7 +5,7 @@ jinak ne, a do klece na blitz nosiče."* Plus jeho pravidlo k třetí škatulce:
 *„C — nepoužij leap."*
 
 Skript: `diag_leap_opportunity_20260910.py` · korpus `corpus_m11_20260909_data`
-*(1000 her, z toho **200 s wood-elfem**, engine `cf8634e8`)*.
+*(1000 her, z toho **200 s wood-elfem**, engine `dd239cf0`)*.
 
 ## ⛔⛔ PROČ SE TO NEMĚŘILO ZAPNUTÝM RAMENEM — VADA, KTERÁ BY BĚH ZNEČITELNILA
 
@@ -160,7 +160,7 @@ cena `2 MA + riziko AG`. ⛔ **Tři důvody, proč to je špatná cesta:**
   turnover ⇒ jiný tvar škody, takže `kRiskMultiplier` na to nesedí
 * ⭐⭐ **„1× za kolo" je zdroj celého TAHU, a Dijkstra na uzel to neumí vyjádřit**
   — je to **přesně týž tvar jako týmový reroll**, dnes zaparkovaný jako
-  `celotah_situace.md` `A7`. Dvouvrstvová Dijkstra z `3bd48fc2` ukázala, kde je
+  `celotah_situace.md` `A7`. Dvouvrstvová Dijkstra z `efbb5587` ukázala, kde je
   hranice: stav *„zdroj ještě mám"* jde přidat, ale **jen jako aproximace**.
 
 **(ii) vlastní makro `LEAP_AND_BLITZ`** — plán o dvou krocích *(doskoč vedle

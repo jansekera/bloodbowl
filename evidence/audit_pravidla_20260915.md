@@ -69,8 +69,8 @@ Chybí v enumu: Fan Favourite, Filthy Rich, Kick Team-Mate. Sedí: Block, Foul A
 | Stakes | 8507: +1 zbroj při Stab proti Khemri/Necro/Undead/Vampire | `InjuryResolver.php:247-258` jen blok Regenerace, +1 chybí, i u bloku a faulu | stejná | `StakesTest.php:18,90` | jistá |
 | Stab | 8494: nemodifikovaná zbroj | `Action/BlockHandler.php:740,636` předává Claw | OK | – | jistá |
 | Regeneration | 8409-8413: po Casualty a po lékárníkovi, nepřehazuje se | `InjuryResolver.php:248` před lékárníkem, lékárník → 2. hod na regen (:156) | OK | – | jistá |
-| ✅⭐ **Pro** — **OPRAVENO 18.09.** *(`84f7dc46` + `5fabdd12`; zápis použití u zvedání/chytání/přihrávky, ne po skill přehozu, po Pro týmový jen na hod Pro, blok = všechny kostky, reset i v soupeřově kole)* | 8381-8387, 919-926, 982: 1× za kolo, kostka nejvýš 1× přehozena, 1-3 = výsledek platí, týmový přehoz jen na hod Pro | `BallResolver.php:62,164`, `PassResolver.php:142` nenastaví used; Pro po skill přehozu; po Pro týmový přehoz (`MoveHandler.php:308,442`); blok jen nejhorší kostka (`BlockHandler.php:320-340,690`) | OK | `InteractiveRerollTest.php:318` přepsán | jistá |
-| ✅⭐ **Sure Feet** — **OPRAVENO 18.09.** *(`84f7dc46`; `sureFeetUsedThisTurn`)* | 8540-8541: 1× za kolo | `Action/MoveHandler.php:396` bez limitu | OK | – | jistá |
+| ✅⭐ **Pro** — **OPRAVENO 18.09.** *(`e8d8f263` + `93368066`; zápis použití u zvedání/chytání/přihrávky, ne po skill přehozu, po Pro týmový jen na hod Pro, blok = všechny kostky, reset i v soupeřově kole)* | 8381-8387, 919-926, 982: 1× za kolo, kostka nejvýš 1× přehozena, 1-3 = výsledek platí, týmový přehoz jen na hod Pro | `BallResolver.php:62,164`, `PassResolver.php:142` nenastaví used; Pro po skill přehozu; po Pro týmový přehoz (`MoveHandler.php:308,442`); blok jen nejhorší kostka (`BlockHandler.php:320-340,690`) | OK | `InteractiveRerollTest.php:318` přepsán | jistá |
+| ✅⭐ **Sure Feet** — **OPRAVENO 18.09.** *(`e8d8f263`; `sureFeetUsedThisTurn`)* | 8540-8541: 1× za kolo | `Action/MoveHandler.php:396` bez limitu | OK | – | jistá |
 | Tentacles | 8587-8590: 2D6 + vlastní ST − ST Tentacles ≤ 5; jen jeden | `MoveHandler.php:222-238` D6+ST vs D6+ST, každý marker, ne na Leap | OK | `CombatSkillsTest.php:305,344` | jistá |
 | Shadowing | 8458-8461: 2D6 + MA − MA stínu ≤ 7 | `MoveHandler.php:373-376` D6 rozdělení; ne po Leap | OK | `ShadowingTest.php:16-84` | jistá |
 | Take Root | 8575-8579: MA 0, bez GFI, neodstrčitelný; končí pádem | `Pathfinder.php:51` 2 GFI; `BlockHandler` odtlačí; končí jen driveem (`GameFlowResolver.php:194`) | většinou OK | – | jistá |
@@ -96,7 +96,7 @@ Neimplementováno: Nurgle's Rot (jen log). Monstrous Mouth, Swoop, Timmm-ber!, W
 
 | co | pravidla | PHP | C++ | testy s vadou | jistota |
 |---|---|---|---|---|---|
-| ✅⭐ **Kostky bloku** | 567-568, 1731: **více než** dvojnásobek | `StrengthCalculator.php:100,109` `>=` → **opraveno `8623a6b5`** | OK | `StrengthCalculatorTest.php` přepsán | jistá |
+| ✅⭐ **Kostky bloku** | 567-568, 1731: **více než** dvojnásobek | `StrengthCalculator.php:100,109` `>=` → **opraveno `93ec0fd9`** | OK | `StrengthCalculatorTest.php` přepsán | jistá |
 | ✅⭐ **Dav (crowd)** — **+1 ODSTRANĚNO 16.09.** *(Reserves zbývá)* | 650-657: bez modifikátorů; Stunned → Reserves | `InjuryResolver.php:138` +1; Stunned zůstane s pozicí null | OK | `InjuryResolverTest.php:114,127,138` | jistá |
 | Lékárník | 1202-1208: KO → Stunned/Reserves; znovu Casualty tabulka | `InjuryResolver.php:148-194` přehazuje 2D6 zranění; na KO nejde | KO chybí | `ApothecaryTest.php:21` | jistá |
 | Casualty D68 | 2405-2430 | v PHP není (jen INJURED) | impl. | – | jistá |
@@ -105,7 +105,7 @@ Neimplementováno: Nurgle's Rot (jen log). Monstrous Mouth, Swoop, Timmm-ber!, W
 | ✅⭐ **Nepřesná přihrávka** — **OPRAVENO 18.09.** *(i Dump-Off a Hail Mary: po vyletění se dál nerozptyluje, throw-in od posledního pole na hřišti, r. 868-871)* | 735, 272: 3× rozptyl po 1 poli | `PassResolver.php:249` (+ Dump-Off :661) 1 směr × min(3, D6) | OK | `PassResolverTest.php:87` | jistá |
 | ✅⭐ **Faul** — **OPRAVENO 16.09.** *(asistence, paušální +1 pryč, turnover)* **a 21.09.** *(dublet i na ZRANĚNÍ)*; ✅ **i volba u Dirty Player (21.09.)** | 1845-1849 asistence; **1877-1878 dublet zbroj a/nebo zranění**; 384 vyloučení = turnover | `Action/FoulHandler.php` čte dublet z obou hodů; `InjuryResolver::resolveInjury` vrací i jednotlivé kostky (`dice`) — dřív jen součet `roll2D6()` | OK | `FoulTest.php` (+3 testy 21.09.) | jistá |
 | ✅⭐ **KO recovery** — **OPRAVENO 16.09.** | 1009: i po touchdownu | `GameFlowResolver.php:82-121` jen v poločase | OK | – | jistá |
-| ✅ **Přehozy v poločase** — **OPRAVENO 16.09.** *(`f58eecb1`; Leader zbývá)* | 942: obnovit; 8261 | neobnoví se | pevně 3 | – | jistá |
+| ✅ **Přehozy v poločase** — **OPRAVENO 16.09.** *(`66129d0d`; Leader zbývá)* | 942: obnovit; 8261 | neobnoví se | pevně 3 | – | jistá |
 | Výkop 2 Get the Ref | 1275: +1 úplatek | `KickoffResolver.php:137` nic | stejná | – | jistá |
 | Výkop 3 Riot | 1286-1296 | `KickoffResolver.php:152-173` jen přijímající, bez D6 | stejná | `KickoffResolverTest.php:163,181` | jistá |
 | Výkop 5 High Kick | 1302-1307: hráč mimo zónu | `KickoffResolver.php:69` před položením míče (:82), bez zón | časování OK | – | pravděpodobná |

@@ -4,7 +4,7 @@ Korpus: `learning`, 30 her, seed 20260911 — **889 kol, 3 782 rozhodnutí, 26 4
 Zdroj: `evidence/php_event_histogram_learning_20260912.txt`.
 
 ⚠️ **Dvě měřidla po cestě lhala a obě se chytila křížovou kontrolou:**
-1. `GameFlow` události se vůbec nesbíraly ⇒ `touchdown` a `kickoff` vypadaly jako nula *(opraveno, `f2db325f`)*.
+1. `GameFlow` události se vůbec nesbíraly ⇒ `touchdown` a `kickoff` vypadaly jako nula *(opraveno, `b48eda16`)*.
 2. Kontrola „je ta dovednost v rosterech?" nejdřív porovnávala **hodnoty** enumu proti **jménům** case ⇒ hlásila „ThrowTeamMate v rosterech není", ačkoli ho má goblinní Troll. **Opraveno na `->name`.**
 
 ⭐ **Kolik se toho vůbec dá potkat:** korpus losuje 2 rasy z 26 na zápas ⇒ 60 slotů na 30 her,

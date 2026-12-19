@@ -1,4 +1,4 @@
-# P230 — měření 27. 10. 2026 (worktree `p228-spinavy-roh`, stav 7745277e)
+# P230 — měření 27. 10. 2026 (worktree `p228-spinavy-roh`, stav a862814f)
 
 48 poločasů útoku (orc, human, dwarf proti human, wood-elf, skaven; 8 dvojic × 6), soupeř kope. Každý náš tah
 s míčem dvakrát ze stejného stavu a semínka: **vše** (P228 + P229 + P230) a **bez P230** (maska 4096). Po
@@ -50,7 +50,7 @@ skutečná ztráta pod předpovědí (soupeř nejhorší odpověď vždy nenajde
 ## Cílené pozice se zdí (28.10., `cilene_tabulka.txt`)
 
 90 pozic (orkové / trpaslíci × lidé / skaveni / lesní elfové, 15 od každé dvojice), zeď 5 nejrychlejších soupeřů
-dva sloupce před klecí. Knihovna `zmrazeno_p232` (commit 407527c6). 1. běh 27.10. v noci spadl — ve zmrazené kopii
+dva sloupce před klecí. Knihovna `zmrazeno_p232` (commit eea11184). 1. běh 27.10. v noci spadl — ve zmrazené kopii
 chyběl soubor s vahami (kouř běžel odjinud); záloha `zaloha_selhany_beh_20261028/`.
 
 | na 100 pozic | vše | bez zálohy vzadu | rozdíl ± SE |

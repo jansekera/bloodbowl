@@ -3,7 +3,7 @@
 Příloha k `fable_corner_release_report_20260804.md`. 62 DICEY situací z 24 her
 (6 her × 4 matchupy: dwarf–skaven, dwarf–wood-elf, dwarf mirror, orc–skaven),
 seedy 36M+ (disjunktní od 30/31/34/35M), produkční config (MCTS-100,
-vfBlend 0,15, policyBlend 0), engine = main 51c1aa0 + merge f1-cage-fix
+vfBlend 0,15, policyBlend 0), engine = main 9abb1c7 + merge f1-cage-fix
 (5 commitů, testy 493/493). Sonda: rozšířený `diag_f1_adoption_probe.cpp`
 (worktree agent-acc24c039cd798d6e).
 

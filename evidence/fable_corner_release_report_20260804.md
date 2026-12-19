@@ -107,7 +107,7 @@ jako levný doplněk nezávislý na blitz diskuzi.
 
 ## Metodika a limity
 
-- Engine: main 51c1aa0 + merge `f1-cage-fix` (worktree
+- Engine: main 9abb1c7 + merge `f1-cage-fix` (worktree
   agent-acc24c039cd798d6e), testy 493/493 i po přidání diag polí do
   `CageAdvancePlan` (jen diagnostika, žádná změna chování; DICEY nyní nese
   selhavší nohu + pto/ceil + plánované nohy).

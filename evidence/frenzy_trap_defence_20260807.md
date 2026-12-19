@@ -103,7 +103,7 @@ Pro každý blok Frenzy hráče F na cíl D spočítat:
 6. **Nechat rezervu pohybu u blitzu** — engine druhý blok bez pohybu
    nehází (správně), ale to znamená useknutou sekvenci; rozhodovat
    vědomě, ne náhodou.
-7. **Wild Animal (po opravě 0bcf849): 1/6, že akce nevyjde vůbec** —
+7. **Wild Animal (po opravě abd9de9): 1/6, že akce nevyjde vůbec** —
    patří do ceny každého Ogrova manévru, ne jen kostky bloku.
 
 ### C. CO POUŽÍT, NE STAVĚT ZNOVU

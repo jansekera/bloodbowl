@@ -464,7 +464,7 @@ Poznámka: v seznamu dovedností je na ř. 7875 vedena jako **„Piling On (Opti
 
 **5. Komu to prospívá / škodí:** kdyby se TV počítalo z těchto čísel, trpaslík by při 3 rerollech „ušetřil“ 30k a mohl by je utratit za hráče ⇒ **prospívá nám**.
 
-**6. Odhad velikosti opravy:** **2 znaky ve dvou řádcích** jednoho souboru. Ale pozor: pokud se `rerollCost` používá v Pythonu ke kalibraci TV1200 sestav, změna posune TV a spustí baseline auto-reset (viz commit f07c005). Ověřit v `python/` před sáhnutím.
+**6. Odhad velikosti opravy:** **2 znaky ve dvou řádcích** jednoho souboru. Ale pozor: pokud se `rerollCost` používá v Pythonu ke kalibraci TV1200 sestav, změna posune TV a spustí baseline auto-reset (viz commit 9c117af). Ověřit v `python/` před sáhnutím.
 
 ---
 

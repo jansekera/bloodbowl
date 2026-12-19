@@ -6,7 +6,7 @@ korpusu nevyužitých a co by přinesly. Měřeno skriptem
 `diag_replay_mine_20260811{,b,c}_data` (280 her, 4488 našich kol; trpaslík
 vs human/orc/skaven/wood-elf, obě strany hřiště). Snapshot = začátek našeho
 kola, všichni naši „volní". Push logika zrcadlí `block_handler.cpp` po
-fea042c (pushCandidates → prázdné pole má přednost → řetěz jen při plném
+5b97663 (pushCandidates → prázdné pole má přednost → řetěz jen při plném
 obsazení; směry z `getPushbackSquares`), asistence dle `countAssists`.
 
 Definice vzoru: náš B vedle stojícího E; prázdná odsunová pole E (≤2) dojdou
@@ -95,7 +95,7 @@ posun klece ani nosiče — ti z toho těží výjimečně (roh 6 %, nosič 1,6 
 
 ## Vedlejší nález (rules parity, nemeřeno)
 
-`pushOne` po fea042c v řetězu správně přenáší Side Step, ale
+`pushOne` po 5b97663 v řetězu správně přenáší Side Step, ale
 **nekontroluje Stand Firm u sekundárně odsunovaných** — podle CRP smí hráč
 se Stand Firm odmítnout i sekundární odsun. Týká se jen řetězů přes
 Treemana (wood-elf); scan přes něj konzervativně neřetězil.

@@ -292,7 +292,7 @@ nosičem není chyba toho těla ani nosiče — je to **chyba pořadí**. Jedin�
 rozhodnutí o jedné aktivaci to napravit nemůže; musel by ho udělat někdo, kdo
 ví, že **tohle tělo má jít z cesty DŘÍV, než se rozhodne nosič**.
 
-## Změřeno 10.09. *(`evidence/prereg_20260909_m11_remeasure.md`, 1000 her, engine `cf8634e8`)*
+## Změřeno 10.09. *(`evidence/prereg_20260909_m11_remeasure.md`, 1000 her, engine `dd239cf0`)*
 
 | co je na poli PŘÍMO VPŘED u stojícího volného nosiče | 19.08. | 10.09. |
 |---|---|---|
@@ -330,7 +330,7 @@ nekonvertuje"* a **dvakrát změnilo diagnózu**:
 2. ⛔ **Nebyla to vada ve VOLBĚ, ale v ADMISI** — nabízelo se to tam, kde se
    dojít nedalo *(944 kol, nosič ve VŠECH dál než `MA + 2 GFI`, průměr 10,0
    pole; TD 0,6 % a **bylo jedno, co nosič udělal**)*. Opraveno jako `T5.35a`
-   *(`12b7137d`)*.
+   *(`0fb2b0cc`)*.
 
 ⭐⭐⭐ **A TEPRVE ZBYTEK JE TA SKUTEČNÁ VĚC — A JE CELOTAHOVÁ.** Uživatel 27.08.
 řekl *„je to neřešitelné — pozdě"*, a měření mu dalo za pravdu tvrdě:
@@ -377,7 +377,7 @@ AV7 ⇒ **13,9 % pokusů končí hodem na zranění**.
 `leapUsedThisTurn` je **turnový zdroj**, přesně jako **týmový reroll**: cenová
 funkce na jedné hraně nesmí předpokládat, že je volný, protože o něj soutěží
 celý tah. ⇒ **Táž nevyřešená věc jako `A7`**, a dvouvrstvová Dijkstra
-z `3bd48fc2` ukázala i hranici: stav *„zdroj ještě mám"* se do Dijkstry přidat
+z `efbb5587` ukázala i hranici: stav *„zdroj ještě mám"* se do Dijkstry přidat
 dá, ale **jen jako aproximace**, ne exaktně.
 ⭐ A pravidla to prohlubují *(uživatel 10.09.: „na leap neplatí dodge reroll —
 jen team RR")*: dodge zachrání **hráčův vlastní** reroll zdarma, leap **jen
@@ -436,7 +436,7 @@ neumí učinit, protože jeho cena i výnos leží **mimo ni**.
 
 ⚠️ **Dnešní kouč to neumí a nemá kde:** rozhoduje hráč po hráči, každou akci
 oceňuje zvlášť a nemá kam zapsat záměr *„tohle kolo míč nezvedáme"*.
-Dnešní oprava `c72b46cd` *(zvednutí se oceňuje podle šance)* ho jen **odradí
+Dnešní oprava `3c6ed4a4` *(zvednutí se oceňuje podle šance)* ho jen **odradí
 od beznadějného hodu** — ale nenahradí ji tím, aby místo toho stavěl převahu.
 
 **Co bude potřeba změřit, až na to dojde:**

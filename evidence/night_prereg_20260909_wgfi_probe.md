@@ -40,7 +40,7 @@ ta je až druhotná kontrola.
 `findMoveToward` (stejná hladová chůze, kterou M14b opravil pro blitz, ale
 tahle cesta tu opravu neměla), viz task_queue.md.
 
-**Kolo 2** (09.09., po opravě `movePlayerToward` na BFS, commit `75f9df43`,
+**Kolo 2** (09.09., po opravě `movePlayerToward` na BFS, commit `6df7d8ea`,
 2 páry) — dosel na cíl 24,0 %, turnover 24,5 %, **ZBYTEK 51,5 %** (klesl
 z 63,4 %). Granted GFI teď mnohem častěji skutečně dojde ke kostce.
 Zbytek 51,5 % byl přisouzen tomu, že `gap` počítá PŘÍMOU vzdálenost, ne

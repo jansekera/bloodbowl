@@ -73,5 +73,5 @@ kritérium klece nahradí čistým „jdi co nejdál, TZ-free, kamkoli"?**
 ## Doklady
 
 `cageadvance_20260819/chain.log` · `evidence/night_prereg_20260819.md` ·
-commit `74f153f2` (P38) · `evidence/cage_ma_cap_20260819.md` (P39) ·
+commit `2352ba4e` (P38) · `evidence/cage_ma_cap_20260819.md` (P39) ·
 `evidence/corner_gap_20260819.md` (P34/P35/P9 jako jedna dimenze).

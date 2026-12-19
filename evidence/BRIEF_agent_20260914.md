@@ -6,10 +6,10 @@
 
 | úkol | stav |
 |---|---|
-| **1 — PHP40 cache** | ✅ **HOTOVO** *(`3256e95e`, `84b49dc2`)* |
+| **1 — PHP40 cache** | ✅ **HOTOVO** *(`dbcc21f6`, `6b18def1`)* |
 | **2 — PHP39 zbytek** | ⏳ **ČÁSTEČNĚ, a je to nález** — viz níž |
-| **3 — sladit frontu** | ✅ **HOTOVO** *(`93f8776c`)* |
-| **4 — dodge** | ✅ **OPRAVENO** *(`8ee89d24`)* — uživatel to povýšil z měření na opravu |
+| **3 — sladit frontu** | ✅ **HOTOVO** *(`0180eff7`)* |
+| **4 — dodge** | ✅ **OPRAVENO** *(`3ddc85e6`)* — uživatel to povýšil z měření na opravu |
 | **5 — Mighty Blow** | ✅ **HOTOVO** — viz níž |
 | **6 — balík G** | ✅ **HOTOVO** — ⛔⛔ a je to velký nález, viz níž |
 
@@ -89,8 +89,8 @@ aby šel účinek měřit. Jednotlivý Treeman nebo Ogre je na měření málo.
 
 ## ⛔⛔ ÚKOL 2 — NÁLEZ: zbytek PHP39 není čistý refaktor
 
-**Zapojeno** *(opravdu bez změny chování)*: `jeRohKlece` *(`08f06849`)* ·
-`nosicNebojuje` *(`f18f0572`)*. Dřív už `endZoneX`, `jeNosic`.
+**Zapojeno** *(opravdu bez změny chování)*: `jeRohKlece` *(`57de5f1d`)* ·
+`nosicNebojuje` *(`f3005602`)*. Dřív už `endZoneX`, `jeNosic`.
 
 **Nezapojeno, protože by to ZMĚNILO CHOVÁNÍ:**
 | metoda | rozdíl |
@@ -130,9 +130,9 @@ grep -rn "CoachHeuristics::" src/        # co je skutečně zapojené
 ⛔ **Stav v zápisech stárne, nález ne.** Když ti čísla nesedí, věř příkazu.
 
 **Kde to stojí k 14.09. odpoledne:**
-* `2dde2a76` — oprava rozbitého stromu po 13.09. *(28 chyb; nové patro napsané
+* `ce755464` — oprava rozbitého stromu po 13.09. *(28 chyb; nové patro napsané
   a nezapojené, staré už smazané)*. Zelená **bez změny chování**.
-* `24a40d7f` — PHP39 první krok: oba kouči volají `CoachHeuristics::endZoneX()`
+* `af62ca86` — PHP39 první krok: oba kouči volají `CoachHeuristics::endZoneX()`
   a `::jeNosic()`.
 * **Rozpracováno, necommitnuto:** PHP40 — cache pohybových polí na jedno
   rozhodnutí v `LearningAICoach` *(`$poleCache`, metoda `moznaPole()`,
@@ -276,9 +276,9 @@ a Mighty Blow**. Dnes je **nemá nikdo z měřené pětky**, takže případná 
 **Co se tvrdí, že je hotové** *(commity z 10.08.)*:
 | položka | commit |
 |---|---|
-| Sweltering Heat | `4bd66a4` |
-| surf: Stunned → **rezervy**, ne KO *(bez zvláštního stavu, `OFF_PITCH`)* | `4bd66a4` |
-| tabulka trvalých následků **D68** + apothecary + Regeneration do rezerv | `1e2f646`, `6211a58` |
+| Sweltering Heat | `7a69649` |
+| surf: Stunned → **rezervy**, ne KO *(bez zvláštního stavu, `OFF_PITCH`)* | `7a69649` |
+| tabulka trvalých následků **D68** + apothecary + Regeneration do rezerv | `7fcb5fe`, `7a55220` |
 
 **Hotovo znamená — u KAŽDÉ položky doklad z kódu A z běhu:**
 1. **V kódu:** najdi místo, které to dělá, a napiš soubor a řádek.

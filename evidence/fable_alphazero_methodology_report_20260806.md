@@ -45,7 +45,7 @@ Science 2018); náš systém = „naše AI".
 (z−v)² − π·log p + L2. Cíle: π = distribuce návštěv MCTS (800 simulací/tah,
 u nás 100) — tj. „destilace vyhledávání do sítě", z = výsledek partie.
 Self-play VŽDY nejnovějšími vahami, exploraci zajišťuje Dirichlet šum
-v kořeni (šachy α=0,3, ε=0,25 — my máme, 2ff47ca) + teplotní vzorkování
+v kořeni (šachy α=0,3, ε=0,25 — my máme, 3f17e64) + teplotní vzorkování
 úvodních tahů. Trénink asynchronně z bufferu nejnovějších partií. My:
 stejný princip, ale vf_blend míchá síť s heuristikou a policy_blend=0,2
 míchá policy s heuristickými priory — AlphaZero žádnou heuristickou
@@ -98,7 +98,7 @@ noreset3 běží) zatím ukazuje spíš plochou řadu — ale champion rameno
 | Metrika pokroku | Elo vs pool checkpointů + externí kotva (Stockfish) | gate 55 %/400 her | gate HtH vs frozen šampion (práh 52,6–53,9 %) + benchmark vs random (saturovaný) | **A3-2 kotvy (běží dnes)**, policy_backups+stash md5 (retro páry), metrics_archive | průběžná Elo křivka přes pool checkpointů jako STANDING instrumentace |
 | Výběr soupeřů | vždy nejnovější já | šampion (gated) | šampion (reset-on-reject) + policy carry-over přes rejecty | A3-1 frozen-anchor league patch (worktree agent-ae897a8fe179d2dc3, NEMERGOVANÝ, rozhodnutí 03.08. platí) | PFSP/exploiters (AlphaStar) — bez evidence netransitivity nepotřebné |
 | Gating | ŽÁDNÝ | 55 % práh | statistický práh řízený šumem saturovaného benchmarku | výměna tier vstupu (05.08. §1e-3) | — |
-| Explorace | Dirichlet + teplota | Dirichlet + teplota | Dirichlet seed diversity (2ff47ca) | — | audit teplotního schedule v self-play (levný check) |
+| Explorace | Dirichlet + teplota | Dirichlet + teplota | Dirichlet seed diversity (3f17e64) | — | audit teplotního schedule v self-play (levný check) |
 | Měřítko | ~44M partií, 700k kroků, ~5000 TPU | 4,9M partií | ~640 her/iter, CPU, malé sítě | — | nepřenositelné — kompenzujeme gatem a kotvami |
 | Fit monitoring | loss klesá (jinak alarm) | dtto | **loss/top1/H ploché 5 iterací** | dwarf regrese −17 pp, featury/kapacita (plateau 17.07.) | tady je skutečný blok — žádná metodika ho neobejde |
 

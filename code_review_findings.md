@@ -1,6 +1,6 @@
 # Code review — _git_push meta fix + best-model restore (2026-06-12)
 
-**Rozsah:** `539b938..d82160d` (commity `dba7edc` restore iter3 87 %, `d82160d` fix `_git_push` meta).
+**Rozsah:** `14e7d1b..2c4f7de` (commity `ec9e379` restore iter3 87 %, `2c4f7de` fix `_git_push` meta).
 **Efekt:** high, recall-biased.
 
 ## Verdikt: žádné correctness nálezy ✅

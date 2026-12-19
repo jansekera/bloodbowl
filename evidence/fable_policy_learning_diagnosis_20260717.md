@@ -27,7 +27,7 @@ alarming than they look, because most of the reported loss is an irreducible flo
    06-23: (0.133−0.096)/0.133 = **28%** of signal captured. Today (current
    `weights_policy.json` on the 07-16 run's logs): (0.225−0.170)/0.225 = **24%**.
    The policy head is carried across iterations since 06-18 (`_carry_over_policy`,
-   commit 8da15f7) and has seen ~160 logged epochs across 8+ runs — with zero growth
+   commit d6f5f6c) and has seen ~160 logged epochs across 8+ runs — with zero growth
    in fit quality relative to what's learnable.
 3. **Overfit probe proves the plateau is architectural, not "needs more epochs".**
    Warm-starting from production weights and running **30 extra passes over the same
@@ -51,7 +51,7 @@ log — no run had to be excluded for training being off:
 
 | run log | date | epochs | mean policy_loss | mean top1 |
 |---|---|---|---|---|
-| `evidence/training_full.log` | ~06-21..23 (committed 3db6185) | 48 (3 iter × 16) | 2.236 | 38.8% |
+| `evidence/training_full.log` | ~06-21..23 (committed 51f602c) | 48 (3 iter × 16) | 2.236 | 38.8% |
 | `leverb_full_20260629.log` | 06-29 | 16 | 2.123 | 43.2% |
 | `betarun_full_20260630.log` | 06-30 | 16 | 2.129 | 43.0% |
 | `training_post_stepcap_fix_20260708.log` | 07-08 | 16 | 2.084 | 38.7% |
@@ -114,9 +114,9 @@ to the cumulative net within a single run's training. Cumulative carry-over sinc
 
 ## Finding 4 — pre/post 06-19 fix comparison is impossible (and moot)
 
-Timeline (git): imitation training first enabled 06-17 (878b795, `policy-lr=0.01`);
-linear→neural 06-17 (7ac17c2); carry-over persistence 06-18 (8da15f7); hidden 32→64
-06-18 (13799c2); **action features 15→23** 06-19 (f1cadb4 — the root-cause fix for
+Timeline (git): imitation training first enabled 06-17 (b949a7e, `policy-lr=0.01`);
+linear→neural 06-17 (218755b); carry-over persistence 06-18 (d6f5f6c); hidden 32→64
+06-18 (8046e2d); **action features 15→23** 06-19 (2c9b6d8 — the root-cause fix for
 "~50% of decisions had the best action feature-identical to a worse one, capping
 top1", see `engine/include/bb/action_features.h:11-15` and
 `team_neural_policy_brief.md`). The earliest surviving epoch-level policy log was

@@ -339,7 +339,7 @@ v reportu 20260811). Žádné rasové labely — vše ze schopností a situace.
   se závěrem §2.2).
 - **Éra pravidel:** sběr běžel už na enginu PO opravách D-vlny 1 (dodge +1,
   leap, pass range, interception koridor, throw-in, Thick Skull) i po fixu
-  balíku G (918fc58). Baseline čísla §1.4 starého reportu (0/9, spread
+  balíku G (e9fbd1f). Baseline čísla §1.4 starého reportu (0/9, spread
   0,000/0,109, ±pp na PICKUP) pocházejí z PŘEDCHOZÍ éry pravidel a z
   NASAZENÉ policy — s tabulkami §2 se nedají srovnávat 1:1; platné je jen
   old-vs-new rameno uvnitř tohoto reportu (stejná éra, stejné targety).

@@ -12,10 +12,10 @@ existující statický `simulate()` heuristik. Žádný BLITZ/LOS/FOUL/multi-tur
 
 ## Commity (worktree, nepushnuto)
 
-- `9e63d43` — feat(engine): StagedTurnPlanner + config gate + integrace do
+- `d080c25` — feat(engine): StagedTurnPlanner + config gate + integrace do
   MacroMCTSPolicy + 15 unit testů
-- `aabd4c1` — feat(diag): harness + miner + 12 mined stavů
-- `8586d53` — feat(engine): **cap safe backupů na 2** (design constraint od
+- `cf55b76` — feat(diag): harness + miner + 12 mined stavů
+- `fd3b2df` — feat(engine): **cap safe backupů na 2** (design constraint od
   uživatele 31.07.: k volnému míči posílat jednoho, max dva hráče — víc jich
   chybí jinde na hřišti; řeší i riziko „konvergující kolony") + preference
   kandidátů, kteří na cíl REÁLNĚ dorazí tento tah, pak nejbližší k míči;
@@ -34,7 +34,7 @@ existující statický `simulate()` heuristik. Žádný BLITZ/LOS/FOUL/multi-tur
 
 2. **Safe stage** — kandidáti jsou výhradně REPOSITION makra (jediný
    dice-free typ; s volným míčem generátor cílí na volná pole VEDLE míče —
-   item11 fix f03ef2a — takže „přines backup" vzniká uspořádáním, ne novým
+   item11 fix 1c5a4ed — takže „přines backup" vzniká uspořádáním, ne novým
    makrem). Každé makro se před přijetím MC-sonduje (PROBE_K=48, práh
    SAFE_PTO=0.02 + ne-no-op ≥0.5 akce — stejné prahy, které validoval item10
    Q-guard) na **vyvíjející se projekci**, ne na kořenovém stavu.
@@ -107,7 +107,7 @@ existující statický `simulate()` heuristik. Žádný BLITZ/LOS/FOUL/multi-tur
 
 ## Testy
 
-Celá suita po capu (`8586d53`): **469 testů, všech 469 zelených** (16 nových
+Celá suita po capu (`fd3b2df`): **469 testů, všech 469 zelených** (16 nových
 TurnPlanner*). Pozn.: v prvním plném běhu (pod plnou zátěží tréninku) jednou
 spadl pre-existing wall-clock flake `MCTS.TimeBudgetRespected` — izolovaně
 3× po sobě zelený, v opakovaném plném běhu zelený; s item13 nesouvisí.
@@ -157,7 +157,7 @@ main vahám dát `/home/jan/claude/bloodbowl` jako repoRoot — JEN čtení).
   aspoň dojde k míči). Otázka pro post-validaci: má plán v takovém případě
   raději jen stavět backup a pickup nechat na příští tah? (multi-turn úvaha
   → mimo MVP scope.)
-- ~~Konvergující kolona~~ — VYŘEŠENO capem `8586d53` (max 2 backupy +
+- ~~Konvergující kolona~~ — VYŘEŠENO capem `fd3b2df` (max 2 backupy +
   preference reálně dorazivších); plná validace poběží už s capem.
 - Plán se staví max 1× za team-turn; po deviaci zbytek tahu řeší search
   (nový plán až příští tah) — vědomé MVP zjednodušení.

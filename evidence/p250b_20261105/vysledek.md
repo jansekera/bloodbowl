@@ -3,7 +3,7 @@
 `situace.py … 20 1` (jen náš tah + odpověď soupeře, párově, **K = 1**): **skaveni (72) / lesní elfové (37) / lidé (46)**
 × orkové / lidé / trpaslíci, 20 her × útok/obrana = 320 her. Situace = **na začátku našeho tahu leží míč volně** a náš
 stojící hráč na něj dosáhne (≤ MA + 2); **bez tahu 0** (po výkopu kouř 5/5 zvednuto ve všech ramenech = strop).
-Kód main 3e325fb3. Běh 21:14–01:20. Rozdíl = vše − rameno bez části (± chyba průměru, σ).
+Kód main 760ca121. Běh 21:14–01:20. Rozdíl = vše − rameno bez části (± chyba průměru, σ).
 
 | ukazatel | vše | bez a (zvedač) | bez b (obestoupit) | bez c (odtlačit) | bez P250 |
 |---|---|---|---|---|---|

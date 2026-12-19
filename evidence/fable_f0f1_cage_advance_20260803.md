@@ -22,10 +22,10 @@
 
 ## Commity (worktree branch `worktree-agent-ac2fc491e08aef722`)
 
-- `b8b2288`..`eac8b17` — cherry-pick item13 (staged planner + harness + cap + support gate; závislost)
-- `0f87492` — F0: fairtest_schedule.py + 18 testů
-- `f615e65` — F1: cage_advance.{h,cpp} + config gate + integrace MacroMCTSPolicy + 16 testů
-- `5053cc0` — F1 harness diag_f1_cage_advance_harness.cpp
+- `6c0f7a2`..`ff19cc2` — cherry-pick item13 (staged planner + harness + cap + support gate; závislost)
+- `ba24633` — F0: fairtest_schedule.py + 18 testů
+- `93838c9` — F1: cage_advance.{h,cpp} + config gate + integrace MacroMCTSPolicy + 16 testů
+- `53e7b35` — F1 harness diag_f1_cage_advance_harness.cpp
 - (další viz `git log`, smoke + report)
 
 ## ČÁST 1 — F0 metodika

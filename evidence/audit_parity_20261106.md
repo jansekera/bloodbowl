@@ -9,11 +9,11 @@ Decay a Regenerace po smrti (P192), blitz do kostek, kde volí obránce (P227).
 
 | commit | co | druhý engine |
 |---|---|---|
-| `d15c8ce2` PHP P221 | Regenerace jednou a až po volbě lékárníka (ř. 8406-8411) | C++ `injury.cpp:83-89` se ptá na lékárníka synchronně, Regenerace až potom (`injury.cpp:193`) ✅ |
-| `0d2c8a0e` PHP P223 review | touchback po odrazu míče z výkopu ven / do kopající poloviny (ř. 279-281, FAQ 9315-9318) | commit je „parita s C++ landBall“ — PHP srovnáno podle C++ ✅ |
-| `21cb814b`, `ccd12695` C++ | Sprint u Bloodlust (GFI 3), přehrání doběhu blitzu přes GFI | jen AI makra C++ (`macro_actions.cpp`); PHP AI Bloodlust krmení nemá, PHP `Pathfinder` Sprint = 3 GFI ✅ |
-| `5b9409a5` C++ | turnover soupeře při bloku na roh (ř. 366-371, Wrestle 8670-8677) | jen odhad v AI klece (`cage_advance.cpp`) — netýká se PHP |
-| `5fcf0962` | kopající s Diving Catch u výkopu neskáče do touchbacku (ř. 8066) | týž commit v obou ✅ |
+| `9680e0b6` PHP P221 | Regenerace jednou a až po volbě lékárníka (ř. 8406-8411) | C++ `injury.cpp:83-89` se ptá na lékárníka synchronně, Regenerace až potom (`injury.cpp:193`) ✅ |
+| `a876c3c2` PHP P223 review | touchback po odrazu míče z výkopu ven / do kopající poloviny (ř. 279-281, FAQ 9315-9318) | commit je „parita s C++ landBall“ — PHP srovnáno podle C++ ✅ |
+| `b2ab6706`, `6f11793b` C++ | Sprint u Bloodlust (GFI 3), přehrání doběhu blitzu přes GFI | jen AI makra C++ (`macro_actions.cpp`); PHP AI Bloodlust krmení nemá, PHP `Pathfinder` Sprint = 3 GFI ✅ |
+| `b1ed57c6` C++ | turnover soupeře při bloku na roh (ř. 366-371, Wrestle 8670-8677) | jen odhad v AI klece (`cage_advance.cpp`) — netýká se PHP |
+| `1b5e2669` | kopající s Diving Catch u výkopu neskáče do touchbacku (ř. 8066) | týž commit v obou ✅ |
 
 ## P247 — přehoz nepřesné přihrávky (otevřené z 3.11.)
 

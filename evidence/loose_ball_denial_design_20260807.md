@@ -70,9 +70,9 @@ plán je platný, pokud:
    A NE ( projectedCorners == 0 A carrierBlitzable )  (nekončit sám v obklíčení)
 ```
 
-* `chance` — `calculatePickupTargetAt` + Sure Hands (už hotové, 2576e26).
+* `chance` — `calculatePickupTargetAt` + Sure Hands (už hotové, 2267e51).
 * `projectedCorners` — `CageAdvancePlanner::tryAssign` na projekci
-  (už veřejné, 575d4f1); `filled` po tahu.
+  (už veřejné, 5baacf1); `filled` po tahu.
 * `carrierBlitzable` — **`carrierIsBlitzable()` v macro_actions.cpp UŽ
   EXISTUJE** (statická, ř. ~972); exportovat stejným způsobem jako dnes
   `carrierStallAwareSteps`.
@@ -98,7 +98,7 @@ zůstává dvouvětvové (celý řetěz = jeden úspěch / neúspěch — námit
   a PICKUP zamítá);
 * **kontrola premisy**: plán si zapamatuje počet TZ na míči, se kterým
   počítal; po blitzu porovná se skutečností — když marker zůstal u míče,
-  premisa padá → fallback na search (vzor `requireHeldBall`, 575d4f1);
+  premisa padá → fallback na search (vzor `requireHeldBall`, 5baacf1);
 * výběr cíle blitzu: soupeř sousedící s míčem, push směrem OD míče;
 * pořadí není dogma: plánovač má umět ocenit obě varianty hodnotou stavu
   v bodě selhání (bezkostkový tah, který zhorší formaci — např. rozebrání

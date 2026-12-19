@@ -7,31 +7,31 @@ z paměti `project_bloodbowl_fable_queue_priority_20260710`.
 > ⚠ **Kontext vzniku:** V době psaní běžel detached A/B experiment, který přepíná
 > `engine/src/macro_actions.cpp` mezi git verzemi a rebuildí. Do enginu jsem proto
 > NIC nezapisoval, nic nebuildil a nespouštěl žádné herní pythony. Všechny diffy níže
-> jsou kotvené na **committed HEAD blob `a88f5e2`** (`git show HEAD:engine/src/macro_actions.cpp`),
+> jsou kotvené na **committed HEAD blob `bee90f8`** (`git show HEAD:engine/src/macro_actions.cpp`),
 > NE na momentální stav working tree (ten se během session prokazatelně přepnul —
 > jednu chvíli `git status` hlásil `M engine/src/macro_actions.cpp`, o pár minut
 > později byl strom čistý). **Aplikovat až po doběhnutí A/B, na čistém checkoutu
-> `a88f5e2` nebo novějším.**
+> `bee90f8` nebo novějším.**
 
 ---
 
-## 0. Ověření kotev proti aktuálnímu HEAD (a88f5e2)
+## 0. Ověření kotev proti aktuálnímu HEAD (bee90f8)
 
 `git log --oneline -5 -- engine/src/macro_actions.cpp`:
 
 ```
-a88f5e2 feat(engine): stall guard skips the throttle when the carrier is blitzable
-39f689a fix(engine): end SCORE macro expansion on an off-pitch carrier instead of spinning
-2899cd5 fix(engine): PICKUP move-to-ball step cap matches candidate-generation reach
-2af4252 fix(macro): throttle post-pickup carrier movement to preserve cage window
-b188b2a fix(tests): update stale test fixtures after NUM_FEATURES/NUM_ACTION_FEATURES expansions
+bee90f8 feat(engine): stall guard skips the throttle when the carrier is blitzable
+6b4760f fix(engine): end SCORE macro expansion on an off-pitch carrier instead of spinning
+6a0baa4 fix(engine): PICKUP move-to-ball step cap matches candidate-generation reach
+c440494 fix(macro): throttle post-pickup carrier movement to preserve cage window
+6192e55 fix(tests): update stale test fixtures after NUM_FEATURES/NUM_ACTION_FEATURES expansions
 ```
 
-Audit z 2026-07-09 běžel na `39f689a`; `a88f5e2` přidal ~18 řádků kolem
+Audit z 2026-07-09 běžel na `6b4760f`; `bee90f8` přidal ~18 řádků kolem
 `carrierStallAwareSteps` (~:800), takže vše POD tím se posunulo o +18.
 Přemapování kotev (staré → aktuální, ověřeno obsahem v HEAD blobu):
 
-| Kotva | Audit (39f689a) | HEAD (a88f5e2) | Ověřený obsah |
+| Kotva | Audit (6b4760f) | HEAD (bee90f8) | Ověřený obsah |
 |---|---|---|---|
 | TZ-exkluze z REPOSITION | ~:548-559 | **:548-559** (beze změny, je nad :800) | `// Check if player is free (no adjacent enemies)` … `if (hasAdjacentEnemy) return;` |
 | Vlajky strategií | ~:515-522 | **:513-522** | `int myEndzone = endzoneX(opponent(mySide));` … `int screenSlot = 0;` |
@@ -41,7 +41,7 @@ Přemapování kotev (staré → aktuální, ověřeno obsahem v HEAD blobu):
 | item 7 (PICKUP generace, bestPicker) | ~:434-475 | **:434-475** (nad :800, beze změny) | `// PICKUP: ball on ground, best player by AG/distance/skills` |
 
 Důležité stavové zjištění: **item 5 (stall-guard blitz-awareness) je už aplikován —
-to JE commit `a88f5e2`** (včetně testů `AdvanceThrottlesCarrierWhenNoBlitzThreat` /
+to JE commit `bee90f8`** (včetně testů `AdvanceThrottlesCarrierWhenNoBlitzThreat` /
 `AdvanceSprintsWhenCarrierIsBlitzable`). Item 6 aplikován není (ověřeno obsahem).
 Master list v paměti (psaný 2026-07-10) má u itemu 5 stále „NEAPLIKOVÁNO" — je
 zastaralý, při příští aktualizaci paměti opravit.
@@ -61,18 +61,18 @@ obojí nezávislé na step-capu).
 (safety spot je klidně 10+ polí daleko, screen 5-8 polí), ale `expandReposition`
 měl chůzi hardcodovanou na `maxSteps=4`. Každý hráč repositionující dál než 4 pole
 se zastavil v půli cesty — **každý tah znovu** — takže screeny a safety pozice se
-reálně nikdy nezformovaly. Stejná třída bugu jako PICKUP step-cap (`2899cd5`),
+reálně nikdy nezformovaly. Stejná třída bugu jako PICKUP step-cap (`6a0baa4`),
 jehož idiom (komentář + `int maxSteps = …; movePlayerToward(…, maxSteps);`) tento
 patch zrcadlí.
 
-**Záměrná odchylka od `2899cd5`:** PICKUP dostal `movementRemaining + 2` (2 GFI),
+**Záměrná odchylka od `6a0baa4`:** PICKUP dostal `movementRemaining + 2` (2 GFI),
 protože jeho generace reach-kontrolu `MA+2` MÁ a cap ji musel dorovnat. REPOSITION
 žádnou generovanou reach nemá, a hlavně je to **jediné dice-free makro** — GFI by
 do něj zaneslo riziko pádu bez míče ve hře (čistý downside). Proto cap =
 `movementRemaining` bez GFI headroomu. (Bonus: `movementRemaining=0` ⇒ smyčka
 0 iterací ⇒ bezpečný no-op i při open-loop replay na divném stavu.)
 
-### 1. Unified diff (engine/src/macro_actions.cpp, proti HEAD a88f5e2)
+### 1. Unified diff (engine/src/macro_actions.cpp, proti HEAD bee90f8)
 
 ```diff
 --- a/engine/src/macro_actions.cpp
@@ -91,7 +91,7 @@ do něj zaneslo riziko pádu bez míče ve hře (čistý downside). Proto cap =
 +    // player repositioning farther than 4 squares stopped short every single
 +    // turn, so defensive screens/safeties never actually formed
 +    // (research_fable_20260709 section 3b; same bug class as the PICKUP step
-+    // cap fix, 2899cd5). Cap at the player's real movement budget instead.
++    // cap fix, 6a0baa4). Cap at the player's real movement budget instead.
 +    // Deliberately NO +2 GFI headroom (unlike expandPickup): REPOSITION is
 +    // the only dice-free macro, and a failed GFI on a free repositioning
 +    // player is pure downside with no ball at stake.
@@ -121,7 +121,7 @@ Vložit za test `MacroExpansion.PickupMoveTowardBall` (končí na :460), před
  }
  
 +// Regression for the REPOSITION step cap (research_fable_20260709 section
-+// 3b, same bug class as the PICKUP step cap fix 2899cd5): candidate
++// 3b, same bug class as the PICKUP step cap fix 6a0baa4): candidate
 +// generation hands out REPOSITION targets with no reach check, so the
 +// expansion must walk the player's real movement budget, not a fixed 4.
 +// NEGATIVE CONTROL: pre-patch expandReposition hard-caps the walk at 4
@@ -160,7 +160,7 @@ kostky (`turnover=false` garantováno). Soupeř na {22,11} nemá TZ nikde na tra
 **Negativní kontrola (protokol):** aplikovat NEJDŘÍV jen testový diff, rebuild,
 `./engine/build/bb_tests --gtest_filter='MacroExpansion.RepositionWalksFullMovementBudget'`
 → musí SELHAT s `actions.size()` **4** (ne 7) a `position.x` **14** (ne 17).
-Pak aplikovat engine diff → PASS. (Stejný protokol jako u `c020212`/`271579e`.)
+Pak aplikovat engine diff → PASS. (Stejný protokol jako u `a7228b1`/`dff39f5`.)
 
 ### 3. Validační plán
 
@@ -169,7 +169,7 @@ Nespouštět, dokud běží A/B experiment (CPU saturováno). Pak:
 1. **Unit:** `cmake --build engine/build -j` + celá suita `./engine/build/bb_tests`
    — očekávat vše zelené (aktuální plný počet + 1 nový test); negativní kontrola dle
    protokolu výše.
-2. **Rozhodující měření: paired-seed A/B** přes `diag_utils.py` (commit `a3f29dd`),
+2. **Rozhodující měření: paired-seed A/B** přes `diag_utils.py` (commit `ed1b82d`),
    candidate = HEAD+2a vs. reference = HEAD, mirror konfigurace jako
    `diag_fresh_baseline_20260710.py`. Per závazná konvence
    (`feedback_draw_rate_noise_floor`): jednorámkové N=150 s deltou <10pp je
@@ -222,7 +222,7 @@ y∈{3,5,7,9,11}) pokrývá jen **fixní Y**. Nosič sprintující po křídle (
 připadne až dalšímu volnému hráči. Při jediném volném obránci tedy fixní safety
 nevznikne — to je zamýšlené (lajna nosiče > prázdný střed).
 
-### 1. Unified diff (engine/src/macro_actions.cpp, proti HEAD a88f5e2, 3 hunky)
+### 1. Unified diff (engine/src/macro_actions.cpp, proti HEAD bee90f8, 3 hunky)
 
 ```diff
 --- a/engine/src/macro_actions.cpp
@@ -289,7 +289,7 @@ nevznikne — to je zamýšlené (lajna nosiče > prázdný střed).
 
 Poznámky k diffu:
 - Kontextové řádky jsou doslovné vč. em-dash „—" v komentářích Strategy 2/3/4
-  (soubor je má, nové komentáře používají „--" per styl `2899cd5`).
+  (soubor je má, nové komentáře používají „--" per styl `6a0baa4`).
 - Vše potřebné je v scope: `opponent()`, `forwardDx()`, `oppCarrierPtr`,
   `myEndzone`, `p`; `<algorithm>` (pro `std::clamp`) už soubor includuje.
 - Cíl může být obsazené pole — stejně jako u Strategy 2 (marker cílí přímo na pole
@@ -388,7 +388,7 @@ Pak aplikovat engine diff → oba PASS.
 1. **Unit:** celá gtest suita + negativní kontrola dle protokolu; 2b nemění počet
    maker (pořád 1 REPOSITION na volného hráče), takže `BranchingFactorReasonable`
    musí zůstat zelený beze změn.
-2. **Paired-seed A/B** (`diag_utils.py`, `a3f29dd`): candidate = HEAD+2a+2b vs.
+2. **Paired-seed A/B** (`diag_utils.py`, `ed1b82d`): candidate = HEAD+2a+2b vs.
    reference = HEAD+2a (tj. **měřit 2b nad již změřeným 2a**, ne nad holým HEAD —
    bez 2a interceptor dál než 4 pole nikdy nedojde a efekt 2b se podměří).
 3. **Metriky — je to OBRANNÝ fix:**
@@ -420,11 +420,11 @@ Pak aplikovat engine diff → oba PASS.
 ## 4. Pořadí aplikace (cross-patch conflict check)
 
 Master pořadí uvnitř `macro_actions.cpp` je **zdola nahoru: 8 → 6 → 5 → 9 → 7**.
-Stav k HEAD `a88f5e2`:
+Stav k HEAD `bee90f8`:
 
 | Item | Stav | Kotva v HEAD |
 |---|---|---|
-| **5** stall-guard blitz-awareness | **UŽ APLIKOVÁN** = commit `a88f5e2` | — |
+| **5** stall-guard blitz-awareness | **UŽ APLIKOVÁN** = commit `bee90f8` | — |
 | **8** = patch 2a | tento návrh | `:1085-1090` (nejníž v souboru) |
 | **6** blitz follow-up isOnPitch guard | neaplikován (ověřeno) | smyčka `for (int step = 0; step < 12; ++step)` na `:965` |
 | **9** = patch 2b | tento návrh | `:513-522` + `:642-673` |

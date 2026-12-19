@@ -108,7 +108,7 @@ UŽIVATELE (podklad, ne hotové rozhodnutí). ŽÁDNÁ implementace do enginu
 ## DOPLNĚNO 06.08. (dispatch PŘEDSUNUT na dnešek — tokeny uvolněny, GO uživatele)
 
 - **Deliverable přejmenován: `evidence/fable_tempo_doctrine_report_20260806.md`** (dispatch dnes).
-- **Nový kontext PROMOTION FREEZE (06.08., commit 5658f83):** promoce šampiona jsou zmrazeny, dokud trpasličí styl není spraven a zkontrolován — TENTO úkol je první polovina odblokování. Brána nově loguje per-race audit (log + gate_history `per_race_cand/frozen`) — použij jako průběžný datový zdroj.
+- **Nový kontext PROMOTION FREEZE (06.08., commit f5620e4):** promoce šampiona jsou zmrazeny, dokud trpasličí styl není spraven a zkontrolován — TENTO úkol je první polovina odblokování. Brána nově loguje per-race audit (log + gate_history `per_race_cand/frozen`) — použij jako průběžný datový zdroj.
 - **Retro per-race data (diag_race_guard_retro_20260806.py na branách 03.–05.08.):** kdo hraje dwarf, prohrává (decisive WR 18–38 % obě strany, každá brána) — strukturální slabost, kterou doktrína léčí; čísla v denním pointeru 06.08.
 - **Item13 KROK 2 má hotový design (evidence/item13_krok2_design_20260806.md, implementace 07.08.):** cage-fill po sebrání (pasivní hlídač → pickup+poposun → rohy přes tryAssign+reservedPlayerIds). „Cage-fill tah" z hierarchie výše tedy NENAVRHUJ od nuly — navaž na tento design (stejná mašinérie, jiný trigger: nevyšlý posun místo sebrání).
 - **⚠️ BĚŽÍ trénink (run_iteration.py, verdikt ~13:30 UTC):** žádná těžká měření, dokud běží — ověř `ps -eo args | grep run_iteration`; poté měř s nice -19. Živá (weights_policy.json) se NEMĚNÍ, šampion NEMĚNIT.
@@ -119,7 +119,7 @@ UŽIVATELE (podklad, ne hotové rozhodnutí). ŽÁDNÁ implementace do enginu
 - ~~Dispatch až PŘÍŠTÍ TÝDEN~~ → předsunuto 06.08. (viz výše).
 - Měření nice -19; neinterferovat s tréninkem/gate (ověřit, že nic neběží).
 - Rozpočet ≤150k tokenů. Šampiona a root weights NEMĚNIT. Žádný git push
-  bez zelených testů; sondu commitovat jako diag (vzor 51c1aa0/149b7cc).
+  bez zelených testů; sondu commitovat jako diag (vzor 9abb1c7/149b7cc).
 
 ## Datová příloha (stav 05.08.)
 

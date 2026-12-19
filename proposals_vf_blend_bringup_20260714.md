@@ -25,11 +25,11 @@ Tři nezávislé linie evidence se protínají v jednom bodě:
    `vf_blend>0` gate POPRVÉ začne být na váhy citlivý — bring-up je zároveň
    oprava citlivosti měřidla.
 3. **Protisíla — draw-collapse riziko** (06-24): `vf_blend` ředí heuristické
-   forward-pull termy → pasivita. Historie: `vf_blend=0.3` (caa99da)
+   forward-pull termy → pasivita. Historie: `vf_blend=0.3` (6db97ed)
    benchmark 89→76 % + VF inversion; `vf_blend=0.5` (mc_return_shaped)
    REJECTED 89→80, 87.5 % remíz.
 
-Klíčová změna od té doby: **fix #1 (524a39f) přesunul `scoringBonus` až ZA
+Klíčová změna od té doby: **fix #1 (69831f5) přesunul `scoringBonus` až ZA
 blend** — ověřeno v worktree (budoucí HEAD)
 `bloodbowl-fixes-20260714/engine/src/macro_mcts.cpp:675-692`:
 `leaf = (1−b)·heuristic + b·vf; return clamp(leaf + scoringBonus)`. Hlavní
@@ -93,7 +93,7 @@ které slouží jako kontrola (vf=0). Nové rameno = jediných N=400 her.
 
 - Podmínka reuse: binár musí být tentýž jako u lane2b ramene (chain skript
   končí na lane2b buildu = dnešní HEAD engine). Před spuštěním ověřit
-  `git rev-parse HEAD` == commit chainu (aktuálně 4af3616 / jeho merge) a že
+  `git rev-parse HEAD` == commit chainu (aktuálně f0037de / jeho merge) a že
   se mezitím nerebuildilo nic jiného. Pokud ne → přeběhnout i kontrolní
   rameno `vf0` (dalších 400 her, stejné seedy).
 - Poznámka k seed panelu: reuse panelu 20260714 je tu záměrný (sdílí
@@ -120,7 +120,7 @@ Dvě otázky najednou:
    v mirroru) a od výsledku 0b ho odečíst — ne proti staré konstantě +7pp,
    ta je z jiného světa (pre-H2-fix).
 
-### 0c — benchmark guard vs random (replikace caa99da signatury bez tréninku)
+### 0c — benchmark guard vs random (replikace 6db97ed signatury bez tréninku)
 
 Historické selhání vf_blend=0.3 se projevilo benchmarkem (89→76 %). Paired
 benchmark: `_benchmark_game` 7-tuple, ramena vf=0.15 vs vf=0.0, N=200,
@@ -305,7 +305,7 @@ BB_VF_BLEND=0.15 setsid nohup python3 run_iteration.py --loop 1 --no-push \
 
 | signál | kde | ČERVENÁ |
 |---|---|---|
-| VF inversion | log, `VF avg: home=…, away=…` (`training_loop.py:438-441`) | WARNING ve ≥2 epochách po sobě (caa99da vzor: epochy 6,7,10) |
+| VF inversion | log, `VF avg: home=…, away=…` (`training_loop.py:438-441`) | WARNING ve ≥2 epochách po sobě (6db97ed vzor: epochy 6,7,10) |
 | benchmark | průběžné checkpointy | pokles ≥5pp proti champion referenci (mc_return_shaped vzor 89→80) NEBO pod BM_FLOOR |
 | self-play remízy | epoch summary | nil-nil setrvale >60 % |
 | gate draws | gate sekce | jen extrém (>15pp od reference) — single-run <10pp je šum |

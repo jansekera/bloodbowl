@@ -13,7 +13,7 @@ Konkrétní situace ze zkušební partie 04.09. ("blitz rovně přes dodge do
 tří tacklezón místo bezpečné cesty") ale potvrdila, že **koncept** (BFS
 cesta vyhýbající se riziku místo hladového `pickApproachStep`) je
 správný — problém byl v **kalibraci** ceny, ne v myšlence. 09.09. opraveny
-tři věci (commit `548696d3`):
+tři věci (commit `ff4de520`):
 
 1. Multiplikátor rizika 6,0 → **4,0**, ukotveno na skutečný běžný případ
    (cíl 4+, P_fail=1/2 → cena 2 pole) — starý multiplikátor vycházel z
@@ -30,7 +30,7 @@ neutrální/pomáhá), ne jen jestli je menší v absolutní hodnotě.
 
 MECHANISMUS: BFS cesta blitzujícího mění bezpečnost PŘIBLÍŽENÍ k cíli (méně
 turnoverů při doběhu do tacklezóny) -- měří se přímo přes `takeBlitzOutcome`
-(`engine/src/action_resolver.cpp`, commit `98db65bf`): kolik blitzů dojde
+(`engine/src/action_resolver.cpp`, commit `f5758419`): kolik blitzů dojde
 k bloku a kolik z nich srazí cíl, podle politiky chůze (BFS vs hladová).
 SANITY-TEST: 2 páry, mode 15, dw-dw -- BFS provedeno 6655, cíl shozen 3239
 (48,7 %); hladová provedeno 6649, cíl shozen 3181 (47,8 %). Obě strany

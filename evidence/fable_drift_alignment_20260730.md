@@ -68,7 +68,7 @@ a trénink jde za tou současnou.
 
 ## Co to znamená pro post-fix běhy
 
-1. **Fix 3df1a6d (untrack pkl) je hygiena, ne game-changer pro drift.** Po vyčištění
+1. **Fix 0e3353a (untrack pkl) je hygiena, ne game-changer pro drift.** Po vyčištění
    živého pkl od 5000 únorových transakcí se směr driftu prakticky nezmění —
    nebyl to únor, kdo ho určoval. Neočekávat skokovou změnu chování kandidátů.
 2. **Posiluje hypotézu „zahazujeme malé reálné zisky" (29.07.).** Konzistentní drift

@@ -3,7 +3,7 @@
 Zadal uživatel 18.08.: *„ještě k tomu blocku na nosiče — zkusit dopočítat,
 kolik dalších volných hráčů máme pak blízko."*
 Nástroj `diag_carrier_block_scramble_20260818.py`, korpus `corpus_baseline_20260817_data`
-(3 000 her, otisk enginu `5e5ab352`), snímek **začátku našeho kola**,
+(3 000 her, otisk enginu `1b0b8415`), snímek **začátku našeho kola**,
 vzdálenost Chebyshev k **poli nosiče** — odtud se míč po sražení rozptyluje.
 
 ## Kolik je vůbec příležitostí

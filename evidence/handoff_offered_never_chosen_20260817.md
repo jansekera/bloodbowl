@@ -4,7 +4,7 @@
 našel příčinu té nuly: **vada exportu logu**, ne chování enginu.
 `bb_module.cpp:325` měl stráž `typeIdx < 21`, zatímco `eventNames` má **22**
 položek ⇒ `HAND_OFF` (index 21) se zapisoval jako `"UNKNOWN"`. Commit
-`3b11d33b` přidal jméno do tabulky a **stráž nezvedl**.
+`3a6db278` přidal jméno do tabulky a **stráž nezvedl**.
 
 **Skutečnost:** v korpusu je **349 událostí `UNKNOWN` na 3 000 her** a všech 349
 jsou hand-offy; **naše strana jich zahrála 130** (109 chyceno, 51 vedlo k TD
@@ -32,7 +32,7 @@ příčiny, proč se nabídka zahazuje, i rozdělení Q1 sweepu na `HAND_OFF`/`P
 ## Otázka
 
 Ve 3 000 hrách korpusu 14.08. je `HAND_OFF` událostí **nula**, přestože
-logování bylo přidáno právě proto (`3b11d33b`) a Q1 sweep dával na postavených
+logování bylo přidáno právě proto (`3a6db278`) a Q1 sweep dával na postavených
 pozicích 18,3 %. Fronta si vymínila ověření *„kdyby nefungovalo, nesmí být
 v baseline"* — neověřilo se. Byla dvě čtení, **obě padla**, a odpověď je třetí.
 
@@ -108,7 +108,7 @@ nezměnila"*).
 ## Co z toho plyne
 
 * **P5 je opravené na úrovni nabídky a mrtvé na úrovni volby.** Tři commity
-  z 14.08. (`38dcad6d`, `4f2c658d`, `3b11d33b`) udělaly svou práci; **zisk
+  z 14.08. (`190ba99b`, `84d8d98f`, `3a6db278`) udělaly svou práci; **zisk
   z nich je zatím nula** a v baseline sedí jako neúčinná změna.
 * **Rozdíl proti postavené pozici je ta informace.** Na planted pozici, kde
   Longbeard nemá nic lepšího na práci, se předání vybere v 18,3 %. V reálném

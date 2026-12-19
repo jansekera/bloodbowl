@@ -177,7 +177,7 @@ rozhodnutí vracejí. Nabízí se memo:
   za skutečný blitz, výkon tam nehraje roli.
 
 ## Konzistence odhadu a exekuce (nepřekročitelná podmínka)
-Commit 23d652a sjednotil odhad a exekuci do jedné funkce, aby se nemohly
+Commit a9b3712 sjednotil odhad a exekuci do jedné funkce, aby se nemohly
 rozejít. **Ať zvítězí kterákoli varianta, musí zůstat jediným zdrojem
 pravdy pro obojí.** U trasového výpočtu to platí i po krocích: optimální
 trasa má optimální podstrukturu, takže exekutor může počítat znovu

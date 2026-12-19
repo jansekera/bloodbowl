@@ -85,7 +85,7 @@ to neprolomí (per-player by pak bylo relevantnější)?
 
 ## ČÁST 3 — Aktuální stav kódu (ověřeno 2026-06-17 proti HEAD)
 
-### Dnešní imitation-only běh (commit `878b795`, `--policy-model=linear`)
+### Dnešní imitation-only běh (commit `b949a7e`, `--policy-model=linear`)
 - iter1: **policy_loss plochý ~2.24** přes 16 epoch; **top1_agreement 27.8 %→38 %** v 1. epoše,
   pak plató ~38 %. Value drží (benchmark 87 %, REJECTED správně). Metrics fix funguje.
 - **Příčina plató u linear:** (a) malá kapacita; (b) **bug #5** — lineární `train_on_decisions`
@@ -132,4 +132,4 @@ to neprolomí (per-player by pak bylo relevantnější)?
 
 ## Doložení (commit hashe k ověření)
 Policy éra: `4364fdc 1c6db16 e0314a5 e2afa6f cbf10d3 66d4e92 c636fbf c59369f`.
-Pivot: `54b9517 dada2656 30685f1`. Migrace: `22ae314 ae26d92`. Dnešek: `878b795 61575b9 8ee3816`.
+Pivot: `54b9517 dada2656 30685f1`. Migrace: `22ae314 ae26d92`. Dnešek: `b949a7e a448fb2 49f9cfb`.

@@ -109,7 +109,7 @@ Stojí tedy na ní pořadí veškeré další práce. Audit našel **čtyři vě
 
 ## (1) Oprava atribuce TD ze 14.08. šla jen do JEDNOHO ze dvou sourozenců
 
-`14c7d035` *(„touchdown patří tomu, kdo ho dal, ne tomu, kdo byl na tahu")*
+`8e9b7460` *(„touchdown patří tomu, kdo ho dal, ne tomu, kdo byl na tahu")*
 sáhla **jen** na `diag_drive_failure`. Tenhle skript dál dělal
 `logs[i]["active_team"] == ours` — a `scored` je přitom **cílová proměnná celé
 regrese**, ne vedlejší statistika.

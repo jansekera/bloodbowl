@@ -60,7 +60,7 @@ fa7698b80a006ecc033e01baedb4e0e7).
 2. **Ověř korektnost obnovy**: je policy v snap e16 identická s tím, co by
    _stash_policy extrahoval z finálního az_train? (az_train na disku je
    po push-resetu stará verze — zdůvodni z kódu/časů.)
-3. Guard UŽ JE IMPLEMENTOVÁN (04.08. večer, commit ee353c8): _stash_policy
+3. Guard UŽ JE IMPLEMENTOVÁN (04.08. večer, commit 1fe8ba9): _stash_policy
    archivuje každou verzi do policy_backups/ (čas+md5, retence 30) a
    _carry_over_policy se z nejnovější zálohy sám hlasitě obnoví. Tvůj úkol
    k tomu: jen REVIEW (stačí guard? edge-cases?) — neimplementuj nic.

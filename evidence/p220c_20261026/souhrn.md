@@ -1,4 +1,4 @@
-# P220 — měření znovu 26.–27. 10. 2026 (po sloučení `035f5af1`)
+# P220 — měření znovu 26.–27. 10. 2026 (po sloučení `e33dbb69`)
 
 Stejná sada jako `evidence/p220b_20261021`: 72 poločasů, elfové + skaveni × trpaslík/ork/člověk,
 útok i obrana, stejná semínka, každý náš tah dvakrát ze stejného stavu (maska 0 × maska 128) a po něm

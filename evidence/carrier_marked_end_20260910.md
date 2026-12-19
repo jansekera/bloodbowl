@@ -1,7 +1,7 @@
 # P42 — NOSIČ NA KONCI NAŠEHO KOLA: OVĚŘENÍ V KÓDU + STROP (10.09.2026)
 
 Skript `diag_carrier_marked_end_20260910.py`, korpus `corpus_m11_20260909_data`
-*(1000 her, engine `cf8634e8`, produkční nastavení)*, **9 496 spárovaných kol**
+*(1000 her, engine `dd239cf0`, produkční nastavení)*, **9 496 spárovaných kol**
 se stojícím nosičem na obou koncích *(z toho trpaslík 6 291)*.
 
 ---
@@ -91,7 +91,7 @@ P38…)*, a navíc **jiný jmenovatel** *(já vyžaduji stojícího nosiče na O
 koncích, aby šel spočítat rozpočet pohybu; 20.08. jen na konci)*.
 ⇒ ⏰ **Otevřená položka: přeměřit 12,3 % na TOMHLE korpusu tímtéž skriptem**,
 než se to číslo někde použije jako strop. Do té doby platí ⭐ **26,2 %
-„zdarma" na `cf8634e8`**, ne 12,3 %.
+„zdarma" na `dd239cf0`**, ne 12,3 %.
 ⛔ **A z toho plyne, že i řetěz `→ 3,0 % kol ≈ 0,74 ztráty na zápas` je
 postavený na jmenovateli, který dnes neplatí** — přepočítat se musí celý, ne
 jen první číslo.
@@ -156,7 +156,7 @@ KAM to neplatí — zákaz tam je, a je i otestovaný:**
 | `macro_actions.cpp:2892-2911` | když žádné takové není, **`ADVANCE` RADĚJI REZIGNUJE** |
 | `engine/tests/test_macro_actions.cpp:1595-1620` | test `AdvanceTargetPulledBackFromEnemyTZ` |
 
-⭐ **A není to čerstvé:** `git log -L` na tu smyčku dává `6531ba00` *(**07.08.**,
+⭐ **A není to čerstvé:** `git log -L` na tu smyčku dává `254e858f` *(**07.08.**,
 „fix: ADVANCE target pulled back from enemy TZ (cage review finding 1)")* — tedy
 **dva týdny PŘED tím, než P42 vznikla (20.08.)**. Položka byla zapsaná jako
 otevřená nad kódem, který už ji plnil.

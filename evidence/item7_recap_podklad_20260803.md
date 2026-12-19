@@ -1,6 +1,6 @@
 # Item 7 — podklad pro rekapitulaci (03.08.2026, 16:00 CEST)
 
-Rekapitulace shipped fixu `3953393` (BLITZ approach: TZ tiebreak) nad konkrétními
+Rekapitulace shipped fixu `4a30902` (BLITZ approach: TZ tiebreak) nad konkrétními
 situacemi z post-fix korpusu `diag_replay_mine_20260730_data/` (24 her, mined po fixu).
 Analýza: rekonstrukce blitz approachů z replay eventů (řetěz MOVE/DODGE/GFI hráče
 zakončený jeho BLOCK eventem) — skript `diag_item7_blitz_dodge_attribution_20260803.py`.

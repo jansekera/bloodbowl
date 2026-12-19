@@ -5,7 +5,7 @@ akci; vstávání na 4+ při MA < 3)* se **akční ekonomika změní**, takže t
 čísla **přestanou platit** — nebudou špatná, budou **z jiného enginu**.
 ⇒ **Proti tomuhle se bude číst, co P45 udělala.**
 
-**Korpus** `corpus_baseline_20260819_data`, 3 000 her, engine `ea6f0a51`.
+**Korpus** `corpus_baseline_20260819_data`, 3 000 her, engine `1748102b`.
 **Kontroly** po čtyřech dnešních opravách *(TD se nevyhazuje · ztráta míče =
 nesplněno · tisk počítadel · rozpad slepeného počítadla)*.
 

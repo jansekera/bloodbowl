@@ -31,7 +31,7 @@
 | ML/RL Architect | VF_BLEND=0.0 je strukturální bug → okamžitě opravit | Neural VF se trénuje ale nikdy nepoužívá v MCTS |
 | Training Loop Expert | Vrátit na 0.0, rampovat až po BM ≥ 85% | Špatná VF síť (před 85%) v MCTS škodí více než pomáhá |
 
-**Aktuální stav: VF_BLEND=0.3** (commit caa99da, 2026-05-20)
+**Aktuální stav: VF_BLEND=0.3** (commit 6db97ed, 2026-05-20)
 **Platný argument Training Experta:** model je aktuálně na 78% → VF pravděpodobně ještě není dostatečně dobrá.
 **Závěr: sledovat výsledky iterací s 0.3 — pokud benchmark neklesne, ponechat.**
 
@@ -120,9 +120,9 @@ Logovat do `epoch_metrics.csv` (přidat sloupce).
 
 ## POŘADÍ IMPLEMENTACE (dohodnuto)
 
-1. **HOTOVO:** ANTI_REGRESSION 0.35→0.50, BM_DROP_LIMIT 0.10→0.05 (commit 2f2380f)
-2. **HOTOVO:** VF_BLEND 0.0→0.3 s dokumentovaným komentářem (commit caa99da)
-3. **HOTOVO:** `carrier_can_score` 0.6→0.8 (trainer.py, commit ee60124)
+1. **HOTOVO:** ANTI_REGRESSION 0.35→0.50, BM_DROP_LIMIT 0.10→0.05 (commit b423472)
+2. **HOTOVO:** VF_BLEND 0.0→0.3 s dokumentovaným komentářem (commit 6db97ed)
+3. **HOTOVO:** `carrier_can_score` 0.6→0.8 (trainer.py, commit a9edc5d)
 4. **ODLOŽENO:** `stall_incentive` — byl součástí 2:1 grind mechaniky (score v 1. poločase, bash + stall).
    Odsunuto dokud AI nedosáhne stabilního 90%+. TODO: navrhnout jako explicitní half-aware reward.
 5. **TODO #3:** GATING_MATCHES 100→200 — zvýšit spolehlivost chess gate

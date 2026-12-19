@@ -18,8 +18,8 @@ This run does both fixes at once.
 ## What changed vs the original run
 
 - **Corpus**: regenerated 150 games (`diag_perplayer_grounding_data/main_postfix/`) on
-  the current engine (both the hasActed fix, commit `0bb378b`, and the throw-in fix,
-  commit `2c4ff02`, are in this build). Same generation script
+  the current engine (both the hasActed fix, commit `761cad7`, and the throw-in fix,
+  commit `cbd54cf`, are in this build). Same generation script
   (`diag_perplayer_grounding.py run main_postfix 150`), same seed base/race cycling as
   the original.
 - **Target**: added a drive-level target T alongside G, reconstructed from the turn

@@ -5,12 +5,12 @@
 20× `macro_mcts` (50 iterací, `weights_best.json`) a 20× `greedy`, každý plán s vlastními kostkami.
 Srovnává se **plán tahu**, ne výsledek partie.
 
-**Na čem.** Engine `4e142640` (jediný, na kterém se log přehraje) + přenesená vazba z `d07d7ed2`,
-worktree `/home/jenda/claude/bb-replay-4e142640`, větev `zkouska-ai-plan-4e142640`. ⚠️ Je to engine **před**
+**Na čem.** Engine `bd54c568` (jediný, na kterém se log přehraje) + přenesená vazba z `a2cb0ae4`,
+worktree `/home/jenda/claude/bb-replay-bd54c568`, větev `zkouska-ai-plan-bd54c568`. ⚠️ Je to engine **před**
 sloučením nového výkopu; čísla patří tomuto stavu, ne dnešnímu `main`.
 
 **Jak to zopakovat.**
-`BB_ROOT=/home/jenda/claude/bb-replay-4e142640 /usr/local/bin/python3.8 bb_zkouska_ai_plan_20261006.py` (~6 min)
+`BB_ROOT=/home/jenda/claude/bb-replay-bd54c568 /usr/local/bin/python3.8 bb_zkouska_ai_plan_20261006.py` (~6 min)
 → `evidence/zkouska_ai_plan_20261006/tabulka_tahu.md` (v gitu) a `tah_NN_*.md` s deskami + `souhrn.json` (mimo git, dají se znovu vyrobit).
 
 ## Kontroly měřidla
@@ -182,7 +182,7 @@ Schváleno uživatelem („1 ano“): makra BLITZ a REPOSITION nevedou přes úh
 míč v posledním kole poločasu; skórující makra strop nemají. Přesun se zastaví před rizikovým krokem (hráč zůstane, kam bezpečně došel),
 u blitzu se bere nejbezpečnější blitzující, jehož doběh přes takový úhyb nevede (jinak se blitz na ten cíl nehraje).
 
-**Párově na pozicích z partie** (engine `4e142640` + oprava, stejná semínka, 160 plánů na řádek):
+**Párově na pozicích z partie** (engine `bd54c568` + oprava, stejná semínka, 160 plánů na řádek):
 
 | | turnover | úhybů 4+ a horších na tah | z toho BLITZ / REPOSITION | aktivováno hráčů | blitz využit | TD | s míčem po tahu |
 |---|---|---|---|---|---|---|---|
@@ -363,7 +363,7 @@ Klec je čistší skoro dvakrát, počet TD se od první části klece nezměnil
 
 - 16 skutečných tahů na stranu je malý vzorek; „1 turnover z 16“ je hrubé číslo. Opírat se dá o rozdíly v obtížnosti úhybů a v počtu aktivací.
 - Pozice jsou z partie člověka proti člověku (uspořádané klece, málo ležících) — AI se do nich sama dostává zřídka.
-- Starý engine (`4e142640`), 50 iterací MCTS.
+- Starý engine (`bd54c568`), 50 iterací MCTS.
 - „Kontakt bez převahy“ a „dosah na nosiče“ počítá zjednodušený nástroj `bb_kontrola_tahu.py` (jeho výhrady jsou v hlavičce souboru).
 
 ## Návrhy oprav AI — k představení, nic neimplementováno

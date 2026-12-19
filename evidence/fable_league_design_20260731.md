@@ -76,7 +76,7 @@ Kandidátní pool (návrh, zdůvodnění níže):
 | kotva | soubor (main root) | éra | pozn. |
 |---|---|---|---|
 | champion | weights_frozen.json (kopie weights_best.json) | 26.–29.06. | už pokrytý self větví — v lize NENÍ |
-| jun16-cert | weights_cert_842c200_20260616.json (99 KB, UNtracked!) | 16.06. | gate-promoted předchůdce; jediná skutečně "gate-ověřená" starší verze |
+| jun16-cert | weights_cert_37d58ed_20260616.json (99 KB, UNtracked!) | 16.06. | gate-promoted předchůdce; jediná skutečně "gate-ověřená" starší verze |
 | jun19 | weights_snap_e8_90pct_+1.3.json (230 KB) | 19.06. | 70f+policy93×64, 55,0 % v turnaji — silná, mírně jiná linie |
 | jul21 | weights_snap_e16_94pct_+2.3.json (238 KB) | 21.07. | 73f, 52,7 % — reprezentant červencového driftu |
 | jul28 | weights_snap_e16_99pct_+2.5.json | 28.07. | 46,9 % (item1 REJECTED sourozenec) — druhá "driftová" kotva, volitelná |
@@ -92,14 +92,14 @@ verze TÉŽE linie. Pokud chceme "slabého sparring partnera" pro diverzitu, mal
 **Stabilita jmen souborů (RIZIKO):** `training_loop.py:641` auto-snapshot
 zapisuje `weights_snap_e{epoch}_{wr}pct_{sd}.json` — jméno NENÍ unikátní v čase
 a budoucí běh může kotvu PŘEPSAT (např. další e16_94pct_+2.3). Navíc
-weights_cert_842c200 je untracked. → Implementace při první aktivaci ligy
+weights_cert_37d58ed je untracked. → Implementace při první aktivaci ligy
 jednorázově zkopíruje každou kotvu na stabilní jméno
 `weights_league_<name>.json` (bootstrap à la weights_anchor_noreset.json
-z commitu 3dcb5b2) a dál používá výhradně stabilní kopie.
+z commitu 7ba5786) a dál používá výhradně stabilní kopie.
 
 ## 4. Návrh designu
 
-### 4.1 Env rozhraní (vzor BB_NO_RESET, commit 3dcb5b2 — off by default, bajtově původní chování)
+### 4.1 Env rozhraní (vzor BB_NO_RESET, commit 7ba5786 — off by default, bajtově původní chování)
 
 - `BB_OPPONENT_LEAGUE=1` — zapne ligu. Vypnuto (default) → run_iteration
   nepřidá žádný nový CLI argument → training_loop jede identickou větví jako dnes.
@@ -210,7 +210,7 @@ Jedna změna najednou: no-reset série doběhne a vyhodnotí se PRVNÍ. Pak:
 ## 8. Implementace (worktree, commit)
 
 - Worktree: `/home/jan/claude/bloodbowl/.claude/worktrees/agent-ae897a8fe179d2dc3`,
-  branch `worktree-agent-ae897a8fe179d2dc3` (base = main repo HEAD 80fe7c3).
+  branch `worktree-agent-ae897a8fe179d2dc3` (base = main repo HEAD e43c697).
 - Commity (NEpushnuto):
   - `713aa49` — docs: tento design dokument (draft).
   - `69c9ee5` — feat(pipeline): BB_OPPONENT_LEAGUE implementace + testy.
@@ -234,7 +234,7 @@ Jedna změna najednou: no-reset série doběhne a vyhodnotí se PRVNÍ. Pak:
   - `python/blood_bowl/train_cli.py` — `--league-opponents`,
     `--league-random-share` (defaulty vypnuto).
   - `run_iteration.py` — env blok `BB_OPPONENT_LEAGUE` / `BB_LEAGUE_ANCHORS` /
-    `BB_LEAGUE_RANDOM_SHARE` (vzor BB_NO_RESET 3dcb5b2), kurátorovaný default
+    `BB_LEAGUE_RANDOM_SHARE` (vzor BB_NO_RESET 7ba5786), kurátorovaný default
     pool, bootstrap + append CLI argů JEN při zapnutém flagu.
   - `python/tests/test_league_pool.py` (NOVÝ) — 17 testů bez enginu: parse,
     determinismus a kvóty rozvrhu, idempotence bootstrapu (přepsaný zdrojový
@@ -256,5 +256,5 @@ Jedna změna najednou: no-reset série doběhne a vyhodnotí se PRVNÍ. Pak:
 3. Spustit až PO vyhodnocení no-reset série; kombinace s BB_NO_RESET je
    technicky nezávislá (dotýkají se různých kroků run_iteration), ale
    metodicky = 2 změny → pořadí dle §7.
-4. `weights_cert_842c200_20260616.json` je untracked — před aktivací ověřit,
+4. `weights_cert_37d58ed_20260616.json` je untracked — před aktivací ověřit,
    že v main rootu stále existuje (bootstrap by jinak spadl s jasnou chybou).

@@ -55,7 +55,7 @@ Kandidátní páky (rozpracovat s odhadem přínosu/nákladu, seřadit):
    levný experiment, ale plateau na 42 % top1 drží už od lineární verze
    (team_neural_policy_brief.md) → samotná kapacita nejspíš nestačí.
 4. **Kvalita tréninkových dat**: self-play s BB_STAGED_PICKUP=1 (item13,
-   wiring 3d6e456 hotov) a výhledově s cage advance (po tempo doktríně) —
+   wiring 497a25f hotov) a výhledově s cage advance (po tempo doktríně) —
    plánovače generují situace, které dnešní self-play neumí zahrát, tj.
    nový signál pro imitaci.
 5. **Rozvrh učení**: imitation-only (16 epoch, blend 0 při tréninku) vs
@@ -99,7 +99,7 @@ s tréninkem), rozpočet ≤150k tokenů.
 - [x] **První ostrá iterace s BB_STAGED_PICKUP=1 (item13 v bráně, noc
       05.→06.08., training_staged_20260805.log): REJECTED 51,7 % < práh
       52,6 %** [46,7–56,8]; selection az_train 60W–38L; benchmark 99,5 %.
-      Wiring 3d6e456 prošel ostrým testem: gate_history má
+      Wiring 497a25f prošel ostrým testem: gate_history má
       gate_staged_pickup=true / frozen_staged_pickup=false, frozen správně
       re-benchmarkován (staleness), stash carry-over proběhl (nová Živá
       7e962a41). → Self-play korpus této iterace = první data se staged
@@ -116,7 +116,7 @@ s tréninkem), rozpočet ≤150k tokenů.
       fallback 0,38) a nepřinesl nic ⇒ není to bug v bráně, je to prázdná
       doktrína. Vezmi to jako varování pro páku 4: „plátek generuje nová
       data" ještě neznamená, že ta data nesou signál.
-- [x] **Roster f7aa61c je OBRANNÝ fix, ne útočný** (párové srovnání ér,
+- [x] **Roster da9b8c9 je OBRANNÝ fix, ne útočný** (párové srovnání ér,
       dw-sk, 400 stejných seedů): chess trpaslíka 0,479 → 0,501
       (+2,1 pp ± 2,0, nevýznamné), ale **TD skavena/hru 0,56 → 0,42
       (−0,14 ± 0,03 = −4,2 SE)** a zároveň TD trpaslíka 0,45 → 0,40

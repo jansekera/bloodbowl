@@ -114,11 +114,11 @@ kontaminace value tréninku 5 měsíců starými hrami jiného enginu. **Fix:** 
 
 ## N4 — BUG/PODEZŘENÍ (champion lineage): současný frozen šampion NENÍ gate-promoted model
 
-- Poslední **promoted** commit šampiona: `842c200` (16.06., n_features=70).
-- Obsah dnešního `weights_best.json` == commit `99a0d1c` (22.07., popisek **"rejected"**), kde se šampion změnil na
+- Poslední **promoted** commit šampiona: `37d58ed` (16.06., n_features=70).
+- Obsah dnešního `weights_best.json` == commit `016efbe` (22.07., popisek **"rejected"**), kde se šampion změnil na
   **úplně jiný 73-featurový net** — n_features, value_W1/b1/W2/b2 i policy_* vše jiné; NENÍ to zero-padding
   migrace (ověřeno numericky: prvních 70 sloupců W1 se neshoduje).
-- NUM_FEATURES 70→73 se změnilo 25.06. (`8658768`); někde mezi 25.06. a 22.07. byl šampion přepsán mimo gate
+- NUM_FEATURES 70→73 se změnilo 25.06. (`1b83c81`); někde mezi 25.06. a 22.07. byl šampion přepsán mimo gate
   (vzor = standalone-guard korupce známá z 29.07.: trénink/skript píšící přímo do weights_best.json) a `_git_push`
   ho pak v rejected commitu zafixoval jako novou baseline.
 

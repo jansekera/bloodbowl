@@ -9,9 +9,9 @@ mc_td_mix 2026-07-13 (600 her: v každé epoše hry 1–20 = mirror kandidát vs
 (600 her New vs Frozen bez šumu).
 
 Srovnávací základ: `evidence/fable_replay_mining_findings.md` (07-02, data z běhu 2026-06-30,
-640 her). Mezi oběma miningy byly opraveny: halfclock reset (676bb50), kicking-team po TD
-(4ec718c), TURNOVER mislabeling (e8e2388), PICKUP step-cap (2899cd5), expandScore hang
-(39f689a), stall-guard blitz-awareness (a88f5e2), blitz follow-up guard (ca297c9).
+640 her). Mezi oběma miningy byly opraveny: halfclock reset (8e94a7d), kicking-team po TD
+(c0d94c6), TURNOVER mislabeling (abc7e84), PICKUP step-cap (6a0baa4), expandScore hang
+(6b4760f), stall-guard blitz-awareness (bee90f8), blitz follow-up guard (8e7a57b).
 
 **Metodika = identická s 07-02** (stejné featury f12/f13/f14 míč, f15 dist-TD, f41/f42
 scoring threat, f59 can-score+GFI, f62 screen, f35 stall, f70–72 loose-ball; indexy ověřeny
@@ -69,7 +69,7 @@ obranu a držení míče, ale útok ne → podíl 0-0 mirror her VZROSTL z 39 % 
   (`macro_actions.cpp:152`), první pohnutí carrierem jiným makrem šanci pro tah maže.
 - Když v top-20 bylo a nezvoleno: průměrná max visit-fraction **0.065** (07-02: 0.061).
 - stall_incentive>0.3 u 60 % nezvolených (07-02: ~84 % — pokles konzistentní se stall-guard
-  fixem a88f5e2, ale stall zůstává zadrátovaný v `expandAdvance`).
+  fixem bee90f8, ale stall zůstává zadrátovaný v `expandAdvance`).
 - Příklady: ep2/g2 dec49 FOUL 0.62 vs SCORE 0.07; dec50 END_TURN 0.50 vs 0.02;
   ep3/g1 dec29 CAGE 0.34 vs 0.02.
 

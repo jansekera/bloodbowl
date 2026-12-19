@@ -1,7 +1,7 @@
 # Proč trpaslík neskóruje proti orkovi (86 TD / 750 her vs 451 proti skavenovi)
 
 **14.08.2026 · Fable analýza.** Korpus `diag_replay_mine_20260813_big_data`
-(3000 her, 750/matchup, brána OFF, HEAD e4b99ee). Definice **importovány**
+(3000 her, 750/matchup, brána OFF, HEAD 4a4d891). Definice **importovány**
 z `diag_drive_failure_20260811.py` (kategorie A/B/C/D1/D2, příčiny ztrát,
 tempo, odpor) a `diag_exposure_scan_20260812.py` (Board, REACH/REACH0/BLZ/
 CCBAD/FB2, assists s Guardem). Očekávání pre-registrována PŘED výpočtem
@@ -107,8 +107,8 @@ naopak: Tackle žne Gutter Runnery a ST4 nepotřebujeme.
 
 Kód potvrzen: nabídka (`macro_actions.cpp getBlockDiceCount`) Dauntless
 nezná, provedení (`block_handler.cpp:386`) ano. Pracovní strom už obsahuje
-nezacommitovanou opravu (`dauntlessInOffer`, HEAD 4c6f1c7 `M
-src/macro_actions.cpp`) — korpus (e4b99ee) je PŘED ní; nic jsem neměnil.
+nezacommitovanou opravu (`dauntlessInOffer`, HEAD 647f445 `M
+src/macro_actions.cpp`) — korpus (4a4d891) je PŘED ní; nic jsem neměnil.
 
 Měření (s4, statické snímky začátku našeho kola = **spodní odhad**, nabídky
 vznikají i uvnitř tahu):

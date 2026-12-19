@@ -1,17 +1,17 @@
 # Staleness audit: per-player brief/Opus results vs HEAD (2026-07-15)
 
 Delta memo k `team1_brief_per_player.md` (06-09) a `team1_results_opus.md` (06-10)
-proti HEAD a9dcaaf (post c7b1ed6 + side-swap d90227b). Jen změny; co tu není,
+proti HEAD b420a54 (post 326fe9f + side-swap 35bc296). Jen změny; co tu není,
 platí beze změny. Autor: Fable 5.
 
 ## 1. 70 vs 73 featur — SKUTEČNÁ ZMĚNA KÓDU, ne chyba v dnešních reportech
 
-Commit **8658768 (2026-06-25)**, „fix #3: +3 loose-ball field-position features
+Commit **1b83c81 (2026-06-25)**, „fix #3: +3 loose-ball field-position features
 (70-72)": `feature_extractor.h:8` i `features.py:9` dnes `NUM_FEATURES = 73`.
 Nové featury: f70 `loose_dist_to_td`, f71 `my_nearest_to_ball`, f72
 `pickup_clear`. **73 je správné číslo v HEAD; „70" v obou červnových docích je
 STALE** (byly napsané 15 dní před změnou). PHP extractor dojel paritu až
-30539d6 (07-13). Kosmetika: stale komentář `policy_trainer.py:19` „70 + 23 = 93"
+e79f321 (07-13). Kosmetika: stale komentář `policy_trainer.py:19` „70 + 23 = 93"
 (skutečnost 73+23=96; kód počítá dynamicky, jen komentář lže). Důsledek pro
 Fázi A: baseline fit je **G ~ f73**, a kandidátní loose-ball featury z briefu se
 částečně překrývají s f70-72 — baseline fit to zaúčtuje automaticky, jen
@@ -23,7 +23,7 @@ Pad-zeros/truncate logika beze změny; posunula se na `trainer.py:416`
 (LinearTrainer) + **nová kopie v NeuralTrainer na :896**; `load_weights`
 zero-pad na :433-441 (Opus psal :236 a ř. 532-541). Warm-start claim
 (inkrementální 73→~150 zachová váhy, nové init 0) **platí a je už produkčně
-prověřený** — přesně tudy proběhla expanze 70→73 v 8658768. Opusova „past"
+prověřený** — přesně tudy proběhla expanze 70→73 v 1b83c81. Opusova „past"
 (tiché zarovnání staré sítě místo failu) platí dál a nově na DVOU místech.
 
 ## 3. Value-target předpoklady — Opusův bod 1 pořadí je MRTVÝ, bod 2 posílen
@@ -36,7 +36,7 @@ within-episode strukturu nevyjádří ani s bohatšími labely. To **posiluje**
 kanál (a) přesně dle roadmapy 07-14 §4; plán featur samotný se nemění. Dílčí
 stav: default target pořád `mc_shaped` (`run_iteration.py:94`), stallIncentive
 NEosekán (`feature_extractor.cpp:236-240` beze změny — otevřená položka mimo
-tento plán; pasivitu mezitím řešil stall-guard a88f5e2 jinou cestou).
+tento plán; pasivitu mezitím řešil stall-guard bee90f8 jinou cestou).
 
 ## 4. vf_blend gate — NOVÁ podmínka, v červnových docích NEEXISTUJE
 
@@ -50,8 +50,8 @@ zlepšuje hlava, kterou hra nečte). Žádný rewrite.
 
 ## 5. C++↔Python parita — bez driftu; Fáze A ji navíc obchází
 
-Obě implementace změněny lockstep v jediném commitu 8658768 (jediná změna obou
-souborů od 06-10); drift měl jen PHP (spraveno 30539d6). Opusův paritní gate
+Obě implementace změněny lockstep v jediném commitu 1b83c81 (jediná změna obou
+souborů od 06-10); drift měl jen PHP (spraveno e79f321). Opusův paritní gate
 platí dál, ale **až od Fáze B**: Fáze A dle roadmapy §4.2 je offline
 (snapshot-persist v `cpp_runner.py` + nový offline skript), produkční
 `features.py` ani C++ se nedotýká → červnový předpoklad „obě strany měnit
@@ -63,7 +63,7 @@ spolu" se na Fázi A nevztahuje. Konzistentní, jen to v červnových docích ne
 `pathfinder.cpp`: **nula commitů** — `PathNode::dodged` pořád mrtvý kód (:11),
 `carrierBlitzable` pořád čistý Chebyshev (`feature_extractor.cpp:359-364`, f63)
 → Opusův nález #3 platí beze změny, zůstává Fáze-B TODO. Fixy od června šly do
-`game_simulator.cpp` (halfclock, kicking-team, kickoff-clock, H2 směr a79d164),
+`game_simulator.cpp` (halfclock, kicking-team, kickoff-clock, H2 směr 96414b5),
 `mcts.cpp` (negamax/backprop/FPU/CAGE), `macro_actions.cpp` (expandScore hang,
 PICKUP cap, stall guard, intercept lane), `action_resolver.cpp` (BLITZ hang) —
 žádný nesahá na BFS reachability / net_st / TZ cesty, kolem kterých plán staví.

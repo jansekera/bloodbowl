@@ -21,4 +21,4 @@ Pozitivní kontrola: čítač „přesun ke zvedači“ **887×** (v 97 ze 140 s
 **Čtení.** Na to, co má krok 3 dělat (snížit šanci soupeře na míč), **účinek nenaměřen** (−0,002 při chybě 0,010).
 Ostatní ukazatele bez směru nad 1,5σ; u lidí opačný směr. Krok 3 je zapnutý a mění tahy, ale soupeřovo zvednutí nesnižuje.
 ⇒ **Nepřijato** (12. 11., uživatel „pokračuj bb“ po návrhu nepřijmout): složitost bez naměřeného přínosu. Kód kroku 3 je
-zachovaný ve větvi **`p302-krok3-zamitnuto`** (commit 9a6e1e08, na GitHubu); main zůstává na kroku 2.
+zachovaný ve větvi **`p302-krok3-zamitnuto`** (commit 3816f0dd, na GitHubu); main zůstává na kroku 2.

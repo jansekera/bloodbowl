@@ -37,7 +37,7 @@ Zadání: evidence/fable_postpromotion_dynamics_20260805.md. Hypotéza uživatel
    soubor (obsahová identita ověřena). `weights_az_train.json` na disku je po
    push-resetu committed verze z Colab commitu 353ebcd — BEZ policy klíčů
    (md5 extrakce = md5 prázdného dictu), takže snap e16 byl jediný a správný
-   zdroj. Guard ee353c8 review: OK, drobné poznámky níže.
+   zdroj. Guard 1fe8ba9 review: OK, drobné poznámky níže.
 5. **Úkol 3 — policy-vs-policy H2H (šampionova promotnutá cd72ed6b vs stash
    s rejected deltou fa7698b8, obě strany value=weights_best, blend 0,2,
    300 side-swapped párů = 600 her): BĚŽÍ, výsledek se doplní po doběhnutí.**
@@ -87,7 +87,7 @@ it#2  04.08.  1.9889     1.998->2.011   42.0%      41.7->40.9%    0.879   +0.67
   17.07. potvrzeno popate); dalsi „schod" z pouheho opakovani iteraci
   necekat. To NENI dukaz hypotezy o navratu k sumu — je to dukaz, ze neni
   co promovat, dokud se nezmeni ucici mechanismus.
-- Pozn.: metrics_archive/ (4c34638) zatim prazdny — plni se az od pristi
+- Pozn.: metrics_archive/ (87a3969) zatim prazdny — plni se az od pristi
   iterace; per-iteracni archiv byl dosud jen u noreset serie.
 
 ### 1c. Fairtest 31.07. (policy-on vs policy-off) — per-race rozpad
@@ -136,7 +136,7 @@ orc-skaven (kontr.)  217       75.9%    0.98/0.40    |   583       44.2%   0.59/
 Hypoteza „kazda promoce jen zvedne latku a vratime se k sumu" potrebuje >=3
 post-promotion body, ktere zatim nejsou. Konkretne:
 
-1. **Absolutni kotvy misto pohyblive latky**: diky 4c34638 (policy_stash_md5
+1. **Absolutni kotvy misto pohyblive latky**: diky 87a3969 (policy_stash_md5
    v gate_history + policy_backups/) lze kdykoli parove zmerit policy(iter N)
    vs policy(iter M). Doporucena instrumentace: po kazde promoci H2H
    novy_sampion vs PREDCHOZI sampion (ne frozen tehoze dne) a 1x tydne vs
@@ -168,8 +168,8 @@ Casova osa 04.08. (vse UTC, z mtimes/reflogu/logu):
 09:12:29      konec epochy 16; zapis weights_snap_e16_99pct_+2.6.json;
               hned pote _stash_policy -> weights_policy.json (log r. 120-121)
 09:12-13:33   gate (600 her; stash gate pouziva jen ke CTENI)
-13:33:54      _git_push: git reset --hard origin/main + commit ef9ad82 + push
-13:37:12      git merge f1-cage-fix (3d01756, ort) + cherry-pick 149b7cc
+13:33:54      _git_push: git reset --hard origin/main + commit f5b3c5c + push
+13:37:12      git merge f1-cage-fix (7b26372, ort) + cherry-pick 149b7cc
 ~13:38-40     cmake build, bb_tests (engine/build), pytest (root),
               git worktree remove x3  [interaktivni session]
 13:42:14      setup ab_run_20260804/: kopie weights_best.json +
@@ -177,7 +177,7 @@ Casova osa 04.08. (vse UTC, z mtimes/reflogu/logu):
               stash) — dle pameti 04.08. stash v rootu v tu chvili UZ CHYBEL
 13:54:05      mtime dnesniho root weights_policy.json = okamzik OBNOVY
               (extrakce ze snap e16; cerstvy zapis, ne cp -p)
-14:18/14:50   guard ee353c8 + metrics/md5 4c34638
+14:18/14:50   guard 1fe8ba9 + metrics/md5 87a3969
 ```
 
 Vylouceni podezrelych (primou evidenci):
@@ -185,7 +185,7 @@ Vylouceni podezrelych (primou evidenci):
 - `git reset --hard` / `merge` / `cherry-pick`: weights_policy.json je
   IGNOROVANY (`/weights*.json` v .gitignore) a nikdy nebyl tracked
   (`git log --all -- weights_policy.json` prazdny) → git ho nemaze ani
-  neprepisuje; merge 3d01756 + cherry-pick 47bbc18 menily jen engine/diag
+  neprepisuje; merge 7b26372 + cherry-pick 45f2361 menily jen engine/diag
   soubory (git show --stat).
 - `git clean`: v reflogu/okoli zadna stopa; nikdo ho nevola ani ze skriptu.
 - pytest: vsechny testy pisi vyhradne do tmp_path/tempfile (proverena cela
@@ -232,7 +232,7 @@ nevstoupila do treninku.
   prazdny dict. Snap e16 (mtime 09:12:29 = finalni epocha) je jediny artefakt
   nesouci dnesni vytrenovanou hlavu → obnova byla korektni i jedina mozna.
 
-### 2.3 Review guardu (ee353c8 + 4c34638) — stačí, s poznámkami
+### 2.3 Review guardu (1fe8ba9 + 87a3969) — stačí, s poznámkami
 
 Silne stranky: zaloha kazde verze s casem+md5 (retence 30), self-healing
 `_restore_policy_from_backup` je HLASITY, md5 stashe nove v gate_history

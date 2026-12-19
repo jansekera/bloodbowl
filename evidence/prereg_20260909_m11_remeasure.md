@@ -10,8 +10,8 @@ mechanismus první, predikce dopředu, sanity-test před čtením.
 vedená jako **⏰ přeměřit, ne odškrtnout**. Od té doby se změnily **dvě** věci,
 které na to můžou sahat:
 * **08.09.** nasazená ramena `M12/(A) sideFree` + `(C) noResign`
-* **09.09.** `movePlayerToward` přepnutý na BFS `nextStepToward` *(`75f9df43`,
-  do produkce `4877198a`)*
+* **09.09.** `movePlayerToward` přepnutý na BFS `nextStepToward` *(`6df7d8ea`,
+  do produkce `155fc620`)*
 
 ⛔ **Tenhle běh je NEUMÍ ROZLIŠIT** a nebude to tvrdit. Ptá se jen na to, na co
 se ledger ptá: **je ta vada pořád živá?** Na to jednoramenný sběr stačí —
@@ -55,7 +55,7 @@ obě nasazené změny na ni nesahají, a patří do KLECE tak, jak ji tam uživa
    Bez tohohle kroku by nové číslo nešlo interpretovat *(neví se, jestli se
    liší kód, nebo skript)*.
 2. ⏰ **Otisk enginu** — `ENGINE_HEAD` čerstvého sběru musí sedět na dnešní
-   `cf8634e8`+. Když ne, sbíralo se jiným enginem, než o kterém se mluví (P22).
+   `dd239cf0`+. Když ne, sbíralo se jiným enginem, než o kterém se mluví (P22).
 
 ## Zadání běhu
 
@@ -72,12 +72,12 @@ zkompilovanou binárku, ne přes binding.
 
 ---
 
-# VÝSLEDEK (10.09.2026) — 1000 her, engine `cf8634e8`
+# VÝSLEDEK (10.09.2026) — 1000 her, engine `dd239cf0`
 
 ## SANITY-TESTY: oba prošly PŘED čtením
 
 1. ✅ měřidlo reprodukovalo baseline *(29,2 % / 0,50 na korpusu 19.08.)*
-2. ✅ `ENGINE_HEAD` = `cf8634e8` — sedí na dnešní engine
+2. ✅ `ENGINE_HEAD` = `dd239cf0` — sedí na dnešní engine
 3. ✅ **tahů na hru identicky 16,00** v obou korpusech ⇒ rozdíly nejsou
    artefakt délky drivů
 

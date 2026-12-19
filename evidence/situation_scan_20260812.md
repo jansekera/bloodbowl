@@ -61,7 +61,7 @@ tahů v kole neřeším); rezerva ≈ 0 čtu jako == 0.
 
 Nejdřív provenience: **96 % / 53 % pochází z korpusu `20260730_data` — n = 53
 volných kol, engine z 30.07.,** před rosterem 07.08., před opravou rozestavení
-41c3570 i před 1kostkovými bloky a788bfb. Reprodukce na starém korpusu: dosah
+ecb4458 i před 1kostkovými bloky e904fe5. Reprodukce na starém korpusu: dosah
 96 %, pokus 51 %. **Na dnešních korpusech (11.08.) díra z větší části
 neexistuje:**
 

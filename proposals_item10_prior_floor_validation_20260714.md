@@ -13,10 +13,10 @@ odvozen proti aktuálnímu kódu, ne rekonstrukce po paměti.
 
 ---
 
-## 0. Stav repa a kotev (ověřeno proti HEAD `251d21b`, 2026-07-14)
+## 0. Stav repa a kotev (ověřeno proti HEAD `098394e`, 2026-07-14)
 
-- `engine/src/macro_actions.cpp`: item 5 (stall-guard) = `a88f5e2`, item 6
-  (blitz follow-up isOnPitch guard) = `ca297c9` — **oba už aplikované**. Master
+- `engine/src/macro_actions.cpp`: item 5 (stall-guard) = `bee90f8`, item 6
+  (blitz follow-up isOnPitch guard) = `8e7a57b` — **oba už aplikované**. Master
   list z 07-10 je v tomhle zastaralý (u 5 i 6 má „NEAPLIKOVÁNO").
 - Items 8 (patch 2a) a 9 (patch 2b) v HEAD **zatím nejsou** (ověřeno obsahem:
   `expandReposition` má stále hardcap 4, Strategy 0.5 v obranném řetězu chybí).
@@ -62,7 +62,7 @@ odvozen proti aktuálnímu kódu, ne rekonstrukce po paměti.
 
 ## 1. Přesný patch v1
 
-### 1.1 Engine diff (`engine/src/macro_mcts.cpp`, proti HEAD `251d21b`; region nedotčen 2a/2b)
+### 1.1 Engine diff (`engine/src/macro_mcts.cpp`, proti HEAD `098394e`; region nedotčen 2a/2b)
 
 ```diff
 --- a/engine/src/macro_mcts.cpp
@@ -111,7 +111,7 @@ odvozen proti aktuálnímu kódu, ne rekonstrukce po paměti.
 ### 1.2 Testovací accessor (podmínka testovatelnosti, čistá addice)
 
 `expand()` je privátní a **žádný existující gtest priory z `expand()` nepokrývá**
-(testy v `test_macro_mcts.cpp` si priory nastavují ručně; CAGE fix `3fd9285` je
+(testy v `test_macro_mcts.cpp` si priory nastavují ručně; CAGE fix `f64f88c` je
 jeden z 8/11 fixů bez C++ regresního testu — nález auditu, item 15). Bez tohohle
 accessoru nejde splnit konvenci negativní kontroly:
 
@@ -224,7 +224,7 @@ soupeř u jednoho hráče ⇒ FOUL kandidát. `onDef=false` ⇒ ani floor, ani c
 `EXPECT_NEAR(prior(REPOSITION), prior(FOUL), 1e-6)` (oba = raw uniform po
 renormu). Přibíjí onDef-gating obou změn.
 
-### Protokol negativní kontroly (vzor `c020212`/`271579e`, závazný)
+### Protokol negativní kontroly (vzor `a7228b1`/`dff39f5`, závazný)
 
 1. Aplikovat **jen** accessor (§1.2) + testy, rebuild, spustit
    `./engine/build/bb_tests --gtest_filter='MacroMCTS.Defensive*:MacroMCTS.Reposition*:MacroMCTS.Offensive*'`
@@ -239,7 +239,7 @@ renormu). Přibíjí onDef-gating obou změn.
 
 ## 3. 7-counter validační plán (definice, prahy, pořadí)
 
-Rozhodující nástroj: **paired-seed A/B přes `diag_utils.py`** (`a3f29dd`,
+Rozhodující nástroj: **paired-seed A/B přes `diag_utils.py`** (`ed1b82d`,
 závazná konvence z `feedback_draw_rate_noise_floor`): candidate =
 HEAD(2a+2b)+item10, reference = HEAD(2a+2b). Mirror konfigurace jako
 `diag_fresh_baseline_20260710.py`, N=150 párů, `base_seed=20260715` (konvence:
@@ -332,7 +332,7 @@ engagement neklesl).
 
 ### C7 — Watchdog + délka her + suita (sanity)
 
-**Co:** watchdog-skip **0/150 v každém rameni** (referenční stav od `ea13fcb`:
+**Co:** watchdog-skip **0/150 v každém rameni** (referenční stav od `32400fe`:
 0/400); průměr akcí/hru v rámci ±20 % baseline ramene (item 10 nemění
 expanze maker, jen priory — na rozdíl od 2a tu není důvod k růstu; >±20 % =
 red flag); žádné MAX_ACTIONS zásahy; plná gtest suita zelená (§2).

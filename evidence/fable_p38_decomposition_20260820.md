@@ -4,7 +4,7 @@ Zadání: `fable_brief_p38_decomposition_20260820.md`. Noc P38 dala **+0,0827 ±
 (12,8σ, dvoustranně)** — rozdělit mezi (A) boční volnost, (B) kritérium klece,
 (C) obejití záložní smyčky (= P39). Skript: `diag_p38_decomposition_20260820.py`
 (python replika `expandAdvance` + `cageScoreForSquare` + `corridorResistance`
-z commitu `74f153f2`), korpus `corpus_baseline_20260819_data` (3 000 her).
+z commitu `2352ba4e`), korpus `corpus_baseline_20260819_data` (3 000 her).
 Noční řádky: `cageadvance_20260819/dw-we_s*/diag_cageadvance_rows.jsonl` (13 600).
 
 **Validace repliky:** (1) IDLE populace trpaslíka sedí přesně na P39

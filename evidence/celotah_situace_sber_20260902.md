@@ -129,7 +129,7 @@ aby uměl sekvence z oddílu 1 ocenit. Zapsáno, aby se to za měsíce neztratil
 | **V02** | **Budoucí nosič stojí tak, aby v 1. kole dosáhl na míč**; **záloha vedle míče PŘED hodem**; a záloha musí být **potenciální NOSIČ** *(Blitzer AG3 MA5)*, ne nejbližší tělo. | ✅ **záloha u míče 22,2 %** kol S5, ale **nikdo neměří, KDO to je** | SPEC S0.4/S0.5 ř. 136-137, 9.6 ř. 981 · FRONTA ř. 55, 200 |
 | **V03** | **Na LOS jen AV9 s Block, ani jeden Runner; Blitzeři na LOS nepatří** — nedat soupeři víc než ~4 bloky v jeho prvním kole. Ve wide zone nikdo na LOS, 2 pole vzad. Rozestavení musí přežít výsledek **Blitz!**. | ✅ kdo stojí na LOS; `T3.5`: **na lajně stojí 4 hráči místo 3** ⇒ blok navíc zdarma; `T1.6`: na lajně má stát tělo, které **není určeným rohem klece** | SPEC S0/S1 ř. 125-152 · FRONTA ř. 56, 166 |
 | **V04** | **Přijímající staví DRUHÝ a vidí formaci kopajícího** ⇒ má zajistit aspoň tolik bloků na LOS, kolik má kopající, a rozdělit tým mezi ochranu míče a bití. | ✅ z rozestavení | `evidence/kickoff_setup_and_blitz_targeting_20260721.md:6-23` |
-| **V05** | **Volba po losu:** křehcí/rychlí volí **ÚTOK**, ostatní včetně trpaslíka **OBRANU** *(2-1 grind; KO mají jen jednu šanci se vrátit)*. | ✅ nasazeno `a78470e7`; dřív se los **neházel vůbec** ⇒ host vyhrával o **+4,9σ** v zrcadlech | FRONTA ř. 247 (T5.5) |
+| **V05** | **Volba po losu:** křehcí/rychlí volí **ÚTOK**, ostatní včetně trpaslíka **OBRANU** *(2-1 grind; KO mají jen jednu šanci se vrátit)*. | ✅ nasazeno `ac63ea7e`; dřív se los **neházel vůbec** ⇒ host vyhrával o **+4,9σ** v zrcadlech | FRONTA ř. 247 (T5.5) |
 
 ## 2B. Klec — tvar, rohy, rozpočet
 

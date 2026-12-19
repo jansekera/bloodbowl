@@ -28,7 +28,7 @@ overlap item 10's (both touch the same prior-renorm pool, though on
 disjoint node types -- PICKUP only exists on `ballOnGround` states, which
 forces `onDef=false`, so items 7 and 10's floors never bind on the same
 node; see proposal section 6.1). Applied and measured AFTER item 10
-(`0f70dab`) was shipped, matching that constraint (deviates from the
+(`ac13c0d`) was shipped, matching that constraint (deviates from the
 proposal's stated master order of 7-before-10, per explicit user direction
 today, but the hard non-overlap rule was respected either way).
 
@@ -51,7 +51,7 @@ green -- item 7 adds at most +1 candidate, well within its margin.
 
 ## Paired-seed A/B with decision-level counters (N=150)
 
-`diag_item7_pickup_top2_ab_20260720.py`, `off` = HEAD (`0f70dab`, item10
+`diag_item7_pickup_top2_ab_20260720.py`, `off` = HEAD (`ac13c0d`, item10
 applied, item7 not -- fresh git worktree) vs `on` = this tree (item7
 applied), same weights, MCTS=100/TV=1200, base_seed=20260720.
 

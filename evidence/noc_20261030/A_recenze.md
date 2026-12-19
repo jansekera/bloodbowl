@@ -1,6 +1,6 @@
 # Recenze úkolu A (partie zed-lide) — 30.10.2026
 
-Recenzent, oddělený průchod. Diff `main...noc-partie-zrcadlo` (commit 5c4b90bc).
+Recenzent, oddělený průchod. Diff `main...noc-partie-zrcadlo` (commit 781d9658).
 
 ## Nálezy
 
@@ -65,7 +65,7 @@ Recenzent, oddělený průchod. Diff `main...noc-partie-zrcadlo` (commit 5c4b90b
 
 ## Kontrola
 
-- `make check` (recenzent, HEAD 5c4b90bc + tento soubor): C++ **1289 tests PASSED**, kouř 6 her bez pádu,
+- `make check` (recenzent, HEAD 781d9658 + tento soubor): C++ **1289 tests PASSED**, kouř 6 her bez pádu,
   **„== check: vše zelené“** (log mimo git v `/tmp/noc_A_recenze/make_check.log`).
 - Strom po všech mutacích shodný s HEAD (`git status`: jen tento soubor + nesledované symlinky).
 

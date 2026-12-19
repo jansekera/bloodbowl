@@ -9,7 +9,7 @@ vzor formátu `proposals_screen_fixes_20260713.md`.
 > ⚠ **Kontext vzniku:** Běží trénink (PID 2474) a ve worktree
 > `/home/jan/claude/bloodbowl-fixes-20260714` se dnes aplikují screen fixy 2a/2b
 > + H2-kickoff fix. Do enginu jsem NIC nezapisoval, nic nebuildil, nic nespouštěl.
-> Všechny diffy jsou kotvené na **worktree HEAD `ca297c9`** (`fix(engine): guard
+> Všechny diffy jsou kotvené na **worktree HEAD `8e7a57b`** (`fix(engine): guard
 > the blitz follow-up loop against an off-pitch blocker`) a ověřené jako stabilní
 > i po aplikaci 2a/2b (viz sekce 0). **Aplikovat až po zavření dnešního
 > screen-fix/H2 okna a po doběhnutí jejich měření.**
@@ -18,11 +18,11 @@ vzor formátu `proposals_screen_fixes_20260713.md`.
 
 ## 0. Ověření kotev proti aktuálnímu stavu
 
-Worktree HEAD: `ca297c9` — tj. **item 6 (blitz follow-up isOnPitch guard) je už
+Worktree HEAD: `8e7a57b` — tj. **item 6 (blitz follow-up isOnPitch guard) je už
 aplikován** (master list z 07-10 má u itemu 6 stále „neaplikováno" — zastaralé,
-při aktualizaci paměti opravit; item 5 = `a88f5e2` byl zastaralý už 07-13).
+při aktualizaci paměti opravit; item 5 = `bee90f8` byl zastaralý už 07-13).
 
-| Kotva | HEAD `ca297c9` | Ověřený obsah | Posun po 2a/2b? |
+| Kotva | HEAD `8e7a57b` | Ověřený obsah | Posun po 2a/2b? |
 |---|---|---|---|
 | PICKUP generace (bestPicker) | `engine/src/macro_actions.cpp:434-475` | `// PICKUP: ball on ground, best player by AG/distance/skills` … jediný `out.push_back({MacroType::PICKUP, bestPicker->id, …})` na :473 | **NE** — 2b vkládá na :513+ a :642+, 2a mění :1085+; PICKUP blok je nad oběma |
 | `isFreeToAct` | `macro_actions.cpp:98-100` | `return p.canAct() && !p.hasMoved;` | ne |
@@ -462,7 +462,7 @@ TEST(MacroMCTS, SecondaryPickupPriorIsHalfOfPrimary) {
 lokální kopii/ekvivalent `countMacroType` — helper žije v anonymním namespacu
 `test_macro_actions.cpp`.)
 
-### Protokol negativní kontroly (třístupňový, rozšíření protokolu z `c020212`/`271579e`)
+### Protokol negativní kontroly (třístupňový, rozšíření protokolu z `a7228b1`/`dff39f5`)
 
 1. Aplikovat **jen testové diffy** (T1-T4), rebuild, spustit filtr
    `--gtest_filter='MacroActions.Pickup*:MacroMCTS.SecondaryPickup*'`:
@@ -498,7 +498,7 @@ Předpoklad: dnešní screen fixy 2a/2b + H2-kickoff fix jsou aplikované a
 
 ### 5.2 Rozhodující měření
 
-**Paired-seed A/B přes `diag_utils.py`** (`a3f29dd`; cross-rebuild režim
+**Paired-seed A/B přes `diag_utils.py`** (`ed1b82d`; cross-rebuild režim
 `save_arm`/`load_arm`): N=150 párů, mirror konfigurace jako
 `diag_fresh_baseline_20260710.py`, side-swap. Draw-rate delta <10pp z jednoho
 N=150 = INCONCLUSIVE (závazná konvence [[feedback_draw_rate_noise_floor]]) —
@@ -587,7 +587,7 @@ filtr `visits > 0` se nemění.
 ### 6.6 Expanze a replay
 
 `expandPickup` (:1026) je čistě per-`playerId` (step-cap `movementRemaining+2`
-z `2899cd5` + stall-aware advance z `a88f5e2` platí pro oba kandidáty shodně).
+z `6a0baa4` + stall-aware advance z `bee90f8` platí pro oba kandidáty shodně).
 `replayToNode` sestupuje po ukazatelích, žádné párování maker podle typu —
 duplicitní typ s jiným `playerId` je bezpečný. Jediné místo generace PICKUP
 je :473 (ověřeno grepem) — žádná sibling cesta k opomenutí (lekce halfclock).
@@ -603,5 +603,5 @@ je :473 (ověřeno grepem) — žádná sibling cesta k opomenutí (lekce halfcl
    negativní kontrolu), message odkázat na tento dokument.
 3. Paired-seed A/B N=150 dle 5.2/5.3, vlastní okno, mining metrik z A/B logů.
 4. Verdikt podle recovery/TD/hru + tripwirů, NE podle draw-rate.
-5. Při aktualizaci paměti: master list item 6 je aplikován (`ca297c9`), item 7
+5. Při aktualizaci paměti: master list item 6 je aplikován (`8e7a57b`), item 7
    → tento návrh.

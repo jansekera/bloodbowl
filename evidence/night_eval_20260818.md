@@ -8,7 +8,7 @@ Předregistrace: `evidence/night_prereg_20260817.md`. Čteno **v pořadí, kter�
 |---|---|---|
 | A/B brána klece s CRN, `dw-we`, 8×750 = **6 000 párů** | ✅ `AB_DONE (8/8)`, `NIGHT_DONE` | `gate_crn_20260817/chain.log` |
 | smoke test seedování (mode 2, 50 párů) | ✅ `+0,0000 ± 0,0000`, `n_nonzero 0` | `gate_crn_20260817/control_mode2/run.log` |
-| korpus baseline 3 000 her | ✅ `COLLECT_DONE`, otisk enginu `5e5ab352` | `corpus_baseline_20260817/chain.log` |
+| korpus baseline 3 000 her | ✅ `COLLECT_DONE`, otisk enginu `1b0b8415` | `corpus_baseline_20260817/chain.log` |
 
 Jediný POKUS, žádný FAIL, žádný restart. Zámek, úklid dětí i preflight ze 17.08. fungovaly.
 
@@ -94,5 +94,5 @@ kontroly a chybějícího výsledku neliší.*
 ## 5. Co se tím odemklo
 
 **Spouštěč P30 je splněn**: `corpus_baseline_20260817_data` (3 000 her, otisk enginu
-`5e5ab352`) existuje ⇒ σ-tabulka, od 17.08. **POZASTAVENÁ**, se smí přepočítat
+`1b0b8415`) existuje ⇒ σ-tabulka, od 17.08. **POZASTAVENÁ**, se smí přepočítat
 a teprve pak zase smí řadit frontu.

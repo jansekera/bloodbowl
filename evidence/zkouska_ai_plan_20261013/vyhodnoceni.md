@@ -1,6 +1,6 @@
 # P205 — zkouška „AI plánuje tah“ na obou odehraných partiích (14.10.2026)
 
-Engine: značka `zkouska-ai-plan-20261013-baze` (`5d7df49d`; main se od ní liší jen knihou úkolů).
+Engine: značka `zkouska-ai-plan-20261013-baze` (`519acaf7`; main se od ní liší jen knihou úkolů).
 V každé pozici na začátku tahu 20 plánů `macro_mcts` (50 iterací, `weights_best.json`) a 20 plánů
 `greedy`, každý s vlastními kostkami (semínko 1000·tah + s). Srovnává se **plán tahu**, ne výsledek
 partie — jakmile AI zahraje jinak, kostky se rozejdou.
@@ -16,7 +16,7 @@ Tabulka tahu po tahu části A: `tabulka_tahu.md`; jednotlivé tahy `tah_NN_*.md
 | A: přehrání logu lidé × orkové | 1:1, 32 tahů, TD lidí 1. pol. kolo 5, orků 2. pol. kolo 7 ✅ |
 | A: odmítnuté řádky logu | 1 — ř. 818 `actions HOME` při čekající otázce kouče; server ho tehdy odmítl stejně |
 | A: pozitivní kontrola (vynechán první `odp`) | přehrání se rozešlo: 0:0, 17 tahů, 745 odmítnutých řádků ✅ |
-| B: pozice ze starého enginu (`4e142640`) složená na dnešním | 32/32 pozic bez neshody, i skilly (podle jména) ✅ |
+| B: pozice ze starého enginu (`bd54c568`) složená na dnešním | 32/32 pozic bez neshody, i skilly (podle jména) ✅ |
 | B: pozitivní kontrola (posunutý hráč) | neshoda nalezena ✅ |
 | přenos zkoušený na části A (přehraná × složená pozice) | nabídka akcí shodná 32/32; posunutý hráč nabídku změní ✅ |
 | `greedy` v části B 06.10. × dnes | turnovery 234/320 a 308/320 v obou během — greedy se od 06.10. neměnil, shoda potvrzuje, že přenesená pozice hraje stejně jako původní |

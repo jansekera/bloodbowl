@@ -2,7 +2,7 @@
 
 `situace.py` (jen náš tah + odpověď soupeře, párově, K = 2): **náš tým skaveni (61) / lesní elfové (66) / lidé (42)**
 × orkové / lidé / trpaslíci, 3 hry × útok/obrana. Situace = náš tah v obraně, soupeř drží míč, na nosiče někdo
-dosáhne. Kód main db8999f3. Rozdíl = vše − rameno bez části (± chyba průměru, σ).
+dosáhne. Kód main f9544bcd. Rozdíl = vše − rameno bez části (± chyba průměru, σ).
 
 | ukazatel | vše | bez e (pořadí, záloha) | bez f (strop úhybu) |
 |---|---|---|---|

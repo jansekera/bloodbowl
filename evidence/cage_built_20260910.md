@@ -6,7 +6,7 @@ nestavíme; tak nemůžeme měřit její posun."*
 
 ⇒ Je to jeho vlastní pravidlo z `celotah_situace.md`: ⛔ **NEMĚŘIT, CO MODEL
 NEUMÍ.** Skript `diag_cage_built_20260910.py`, korpus `corpus_m11_20260909_data`
-*(1000 her, engine `cf8634e8`, produkční nastavení)*. Definice drží
+*(1000 her, engine `dd239cf0`, produkční nastavení)*. Definice drží
 `cageSnapshot` *(`cage_advance.cpp:113-135`)*, ať jsou čísla srovnatelná s tím,
 co engine počítá sám.
 
