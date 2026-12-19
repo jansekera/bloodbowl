@@ -753,9 +753,9 @@ PYBIND11_MODULE(bb_engine, m) {
         const bb::CarrierOutlook o = bb::carrierNextTurnOutlook(s, s.getPlayer(carrierId), maxFail);
         return py::make_tuple(o.tdChance, o.bestDistance);
     }, py::arg("state"), py::arg("carrier_id"), py::arg("max_fail") = 1.0 / 3.0);
-    m.def("take_p381", []() {   // P381 měřidlo: [domácí 6, hosté 6] — tahy, na kraji, v dosahu surfu, nosič na kraji, nosič v dosahu, surfů dostal
-        long v[12]; bb::takeP381(v);
-        return std::vector<long>(v, v + 12);
+    m.def("take_p381", []() {   // P381 měřidlo: [domácí 11, hosté 11] — viz game_simulator.h
+        long v[2 * bb::kP381PerSide]; bb::takeP381(v);
+        return std::vector<long>(v, v + 2 * bb::kP381PerSide);
     });
     m.def("take_p302", []() {   // P302: (obestoupení jinam než na nejbližší pole, obestoupení nenabídnuto); čte a nuluje
         long v[2]; bb::takeP302(v);

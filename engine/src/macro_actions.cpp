@@ -1252,7 +1252,10 @@ static double estimateApproachFailChance(const GameState& state, const Player& m
     // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 4): sousedící = 0 i u ležícího s MA ≤ 3 — po vstání mu nezbude pole
     //   (ř. 690-695) a blok v blitzu stojí jedno (ř. 550) ⇒ GFI, pád = turnover. Hod na vstání (MA < 3) není turnover ⇒
     //   ten v `estimateBlitzOdds` jako ztráta úspěchu.
-    if (mover.position.distanceTo(target) <= 1) return movementAfterStandUp(mover) - 1 < 0 ? 1.0 / 6.0 : 0.0;
+    // OPRAVENO 19.12.2026 (nezávislá kontrola P387, LOW): GFI pevně 1/6 — ve vánici padá na 1–2 (ř. 1701-1703, `gfiTarget`).
+    //   Přehoz (Sure Feet, týmový) se v tomhle odhadu nepočítá nikde (záměrně opatrný odhad), proto ani tady.
+    const double gfiFail = (gfiTarget(state.weather) - 1) / 6.0;
+    if (mover.position.distanceTo(target) <= 1) return movementAfterStandUp(mover) - 1 < 0 ? gfiFail : 0.0;
 
     Position cur = mover.position;
     // The blitz block itself costs 1 MP (CRP) -- reserve it so a
@@ -1327,7 +1330,7 @@ static double estimateApproachFailChance(const GameState& state, const Player& m
             }
         }
         if (moveLeft <= 0) {
-            failChance += (1.0 / 6.0) * (1.0 - failChance);
+            failChance += gfiFail * (1.0 - failChance);
         }
         moveLeft -= 1;
         cur = next;
@@ -2801,7 +2804,9 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 bool anyAllowed = false;
                 for (const Action& a : actions) {
                     if (a.type != ActionType::BLITZ || a.targetId != bestBlocker) continue;
-                    anyAllowed = blitzDiceAllowed(state, state.getPlayer(a.playerId), blocker, true);
+                    // + strop úhybu jako rozbalení (nezávislá kontrola P387 19.12.2026) — jinak nabídka, která se nerozbalí
+                    anyAllowed = blitzDiceAllowed(state, state.getPlayer(a.playerId), blocker, true) &&
+                                 !blitzDodgeCapped(state, state.getPlayer(a.playerId), blocker);
                     if (anyAllowed) break;
                 }
                 if (!anyAllowed) bestBlocker = -1;
@@ -4662,6 +4667,10 @@ static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& m
         const Player& blitzer = state.getPlayer(a.playerId);
         // Tady jde o uvolnění cesty nosiči (odsun stačí), proto dál jen riziko.
         if (!blitzDiceAllowed(state, blitzer, blocker, true)) continue;   // P227
+        // OPRAVENO 19.12.2026 (nezávislá kontrola P387): doběh jde se stropem úhybu (nález 3a), výběr ho ale nehlídal —
+        //   kde cesta pod stropem není, hra blitz týmu označí a pak vrátí neúspěch (action_resolver.cpp), blitz propadl
+        //   (453 × 18 na 2 504 rozbaleních). Týž filtr jako `pickBlitzer`.
+        if (blitzDodgeCapped(state, blitzer, blocker)) continue;
         double fail = estimateBlitzOdds(state, blitzer, blocker).fail;
         bool isCarrier = (a.playerId == carrierId);
         double score = -fail + (isCarrier ? 0.0 : 0.001);
@@ -5556,6 +5565,10 @@ EdgeExposure edgeSurfExposure(const GameState& state, TeamSide side) {
         if (hit) {
             ++e.exposed;
             if (carrier) e.carrierExposed = true;
+            if (p.hasMoved) ++e.exposedMoved;
+            else if (p.hasActed) ++e.exposedActedStill;
+            else if (countTacklezones(state, q, side) > 0) ++e.exposedIdleMarked;
+            else ++e.exposedIdleFree;
         }
     });
     return e;

@@ -753,6 +753,30 @@ TEST(P381Meridlo, EdgeExposureCountsOnlySurfableEdgePlayers) {
     EXPECT_FALSE(e.carrierExposed);
 }
 
+// P381 rozpad (19.12.2026): PROČ hráč v dosahu surfu na kraji stojí — sám tam došel (hasMoved), jednal bez pohybu
+// (blok z místa), nejednal a je v soupeřově zóně (utéct = úhyb), nejednal a byl volný (mohl odejít bez hodu).
+TEST(P381Meridlo, ExposureSplitsByWhyThePlayerStaysOnTheEdge) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::AWAY;
+    placePlayer(gs, 2, {3, 0}, TeamSide::HOME);    // došel
+    placePlayer(gs, 3, {9, 0}, TeamSide::HOME);    // blokoval z místa
+    placePlayer(gs, 4, {15, 0}, TeamSide::HOME);   // nejednal, v zóně hosta 14
+    placePlayer(gs, 5, {21, 0}, TeamSide::HOME);   // nejednal, volný
+    placePlayer(gs, 12, {3, 3}, TeamSide::AWAY);
+    placePlayer(gs, 13, {9, 3}, TeamSide::AWAY);
+    placePlayer(gs, 14, {15, 1}, TeamSide::AWAY);
+    placePlayer(gs, 15, {21, 3}, TeamSide::AWAY);
+    gs.getPlayer(2).hasMoved = gs.getPlayer(2).hasActed = true;
+    gs.getPlayer(3).hasActed = true;
+    const EdgeExposure e = edgeSurfExposure(gs, TeamSide::HOME);
+    EXPECT_EQ(e.exposed, 4);
+    EXPECT_EQ(e.exposedMoved, 1);
+    EXPECT_EQ(e.exposedActedStill, 1);
+    EXPECT_EQ(e.exposedIdleMarked, 1);
+    EXPECT_EQ(e.exposedIdleFree, 1);
+}
+
 // ───────────── Nezávislá kontrola A4 + P380 (19.12.2026): nálezy 1–4 v odhadu blitzu ─────────────
 #include <random>
 // Nález 1: přehrání „dojde“ i s vyčerpaným pohybem i GFI — blok v blitzu stojí pole (ř. 550), hra ho nehodí.
@@ -807,6 +831,11 @@ TEST(KontrolaBlitzu, ProneNextToTheTargetStandsAndGoesForIt) {
         const double knock = 3.0 / 6.0;   // Defender Down, Stumbles, Both Down (obránce bez Block padá)
         const double blockThrown = ma == 2 ? 15.0 / 36.0 : ma == 3 ? 30.0 / 36.0 : 1.0;
         EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(1), gs.getPlayer(12)), blockThrown * knock, 1e-9) << "MA " << ma;
+        // Nezávislá kontrola P387 (LOW): ve vánici GFI padá na 1–2 (ř. 1701-1703) — dřív pevně 1/6.
+        gs.weather = Weather::BLIZZARD;
+        const double blockThrownBlizzard = ma == 2 ? 12.0 / 36.0 : ma == 3 ? 24.0 / 36.0 : 1.0;
+        EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(1), gs.getPlayer(12)), blockThrownBlizzard * knock, 1e-9)
+            << "vánice, MA " << ma;
     }
 }
 
@@ -856,4 +885,90 @@ TEST(KontrolaBlitzu, DiceThresholdReplaysWithTheSameDodgeCapAsTheGame) {
         EXPECT_EQ(blitzDiceAllowed(gs, gs.getPlayer(1), gs.getPlayer(12), false), pNo) << "it " << it;
     }
     EXPECT_GE(found, 1) << "pozitivní kontrola: hledání našlo situaci, kde strop mění výrok prahu";
+}
+
+// Nezávislá kontrola P382+P387 (19.12.2026): oprava 3a pustila BLITZ_AND_SCORE doběh se stropem úhybu, ale výběr
+// blitzujícího strop nehlídal (`pickBlitzer` ano, `blitzDodgeCapped`) ⇒ kde cesta pod stropem není, hra vrátí neúspěch
+// až po označení blitzu týmu (action_resolver.cpp) a blitz propadne: 453 × 18 „bez cesty“ na 2 504 rozbaleních.
+// Požadavek: strop úhybu nesmí přidat propadlé blitzy — stejné pozice se stropem a bez něj.
+namespace {
+long basWastedNoPath(bool capOn) {
+    setDodgeCapEnabled(capOn);
+    std::mt19937 rng(4242);
+    auto R = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
+    auto put = [](GameState& gs, int id, Position p, int ma, int st, int ag) {
+        Player& q = gs.getPlayer(id);
+        q.state = PlayerState::STANDING; q.position = p;
+        q.stats = {(int8_t)ma, (int8_t)st, (int8_t)ag, 8}; q.movementRemaining = (int8_t)ma; q.cost = 50;
+    };
+    long wasted = 0;
+    for (int it = 0; it < 120; ++it) {
+        GameState gs; gs.phase = GamePhase::PLAY; gs.activeTeam = TeamSide::HOME;
+        gs.getTeamState(TeamSide::HOME).turnNumber = 3;
+        bool occ[26][15] = {};
+        auto freeSq = [&](int x, int y) { return x >= 0 && x < 26 && y >= 0 && y < 15 && !occ[x][y]; };
+        const int cx = R(17, 22), cy = R(2, 12);
+        put(gs, 1, {(int8_t)cx, (int8_t)cy}, 6, 3, 3); occ[cx][cy] = true;
+        gs.ball = BallState::carried({(int8_t)cx, (int8_t)cy}, 1);
+        for (int id = 2; id <= 6; ++id) { int x, y; do { x = cx + R(-5, 3); y = cy + R(-4, 4); } while (!freeSq(x, y)); occ[x][y] = true; put(gs, id, {(int8_t)x, (int8_t)y}, R(4, 8), R(2, 4), R(2, 4)); }
+        for (int id = 12; id <= 18; ++id) { int x, y; do { x = cx + R(-2, 4); y = cy + R(-4, 4); } while (!freeSq(x, y)); occ[x][y] = true; put(gs, id, {(int8_t)x, (int8_t)y}, 6, R(2, 4), 3); }
+        for (int id = 12; id <= 18; ++id) {
+            const Player& d = gs.getPlayer(id);
+            if (!(d.position.x > cx && std::abs(d.position.y - cy) <= 2 && std::abs(d.position.x - cx) <= 2)) continue;
+            GameState s = gs.clone();
+            DiceRoller dice(1000 + it * 31 + id);
+            long w[6]; takeBlitzWastedBreakdown(w);
+            Macro m; m.type = MacroType::BLITZ_AND_SCORE; m.playerId = 1; m.targetId = id;
+            greedyExpandMacro(s, m, dice);
+            takeBlitzWastedBreakdown(w);
+            wasted += w[0];
+        }
+    }
+    setDodgeCapEnabled(true);
+    return wasted;
+}
+}  // namespace
+
+// Nabídka: BLITZ_AND_SCORE se nabízí, jen když na blokujícího smí aspoň jeden blitzující — i pod stropem úhybu, jinak
+// je v nabídce makro, které se nerozbalí do blitzu. Na stejných náhodných pozicích každé nabízené musí blitz obsahovat.
+TEST(KontrolaBlitzu, OfferedBlitzAndScoreAlwaysBlitzes) {
+    std::mt19937 rng(4242);
+    auto R = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
+    auto put = [](GameState& gs, int id, Position p, int ma, int st, int ag) {
+        Player& q = gs.getPlayer(id);
+        q.state = PlayerState::STANDING; q.position = p;
+        q.stats = {(int8_t)ma, (int8_t)st, (int8_t)ag, 8}; q.movementRemaining = (int8_t)ma; q.cost = 50;
+    };
+    int offered = 0, withoutBlitz = 0;
+    for (int it = 0; it < 80; ++it) {
+        GameState gs; gs.phase = GamePhase::PLAY; gs.activeTeam = TeamSide::HOME;
+        gs.getTeamState(TeamSide::HOME).turnNumber = 3;
+        bool occ[26][15] = {};
+        auto freeSq = [&](int x, int y) { return x >= 0 && x < 26 && y >= 0 && y < 15 && !occ[x][y]; };
+        const int cx = R(17, 22), cy = R(2, 12);
+        put(gs, 1, {(int8_t)cx, (int8_t)cy}, 6, 3, 3); occ[cx][cy] = true;
+        gs.ball = BallState::carried({(int8_t)cx, (int8_t)cy}, 1);
+        for (int id = 2; id <= 6; ++id) { int x, y; do { x = cx + R(-5, 3); y = cy + R(-4, 4); } while (!freeSq(x, y)); occ[x][y] = true; put(gs, id, {(int8_t)x, (int8_t)y}, R(4, 8), R(2, 4), R(2, 4)); }
+        for (int id = 12; id <= 18; ++id) { int x, y; do { x = cx + R(-2, 4); y = cy + R(-4, 4); } while (!freeSq(x, y)); occ[x][y] = true; put(gs, id, {(int8_t)x, (int8_t)y}, 6, R(2, 4), 3); }
+        std::vector<Macro> macros;
+        getAvailableMacros(gs, macros);
+        for (const Macro& m : macros) {
+            if (m.type != MacroType::BLITZ_AND_SCORE) continue;
+            ++offered;
+            GameState s = gs.clone();
+            DiceRoller dice(7 + it);
+            const MacroExpansionResult r = greedyExpandMacro(s, m, dice);
+            bool blitz = false;
+            for (const Action& a : r.actions) blitz = blitz || a.type == ActionType::BLITZ;
+            if (!blitz) ++withoutBlitz;
+        }
+    }
+    EXPECT_GT(offered, 20);   // pozitivní kontrola: makro se v těchto pozicích nabízí
+    EXPECT_EQ(withoutBlitz, 0) << "z " << offered << " nabízených";
+}
+
+TEST(KontrolaBlitzu, BlitzAndScoreDodgeCapAddsNoWastedBlitz) {
+    const long withCap = basWastedNoPath(true);
+    const long noCap = basWastedNoPath(false);
+    EXPECT_LE(withCap, noCap) << "se stropem " << withCap << ", bez stropu " << noCap;
 }

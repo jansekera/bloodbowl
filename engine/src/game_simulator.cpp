@@ -542,10 +542,10 @@ void rollMatchWeather(GameState& state, DiceRollerBase& dice) {
 // P381 měřidlo (uživatel 16.12.2026: „nezapomeň i na druhou stranu na obranu před surfem“): po stranách [domácí, hosté]
 //   — tahy ukončené ve hře, hráči na kraji na konci tahu, z nich v dosahu soupeřova blitzu do davu, nosič na kraji,
 //   nosič v dosahu, surfy dostané (přímo blokovaný v davu, jen skutečná hra — rozdíl kolem executeAction).
-thread_local long g_p381[2][6] = {};
-void takeP381(long out[12]) {
+thread_local long g_p381[2][kP381PerSide] = {};
+void takeP381(long out[2 * kP381PerSide]) {
     for (int k = 0; k < 2; ++k)
-        for (int i = 0; i < 6; ++i) { out[6 * k + i] = g_p381[k][i]; g_p381[k][i] = 0; }
+        for (int i = 0; i < kP381PerSide; ++i) { out[kP381PerSide * k + i] = g_p381[k][i]; g_p381[k][i] = 0; }
 }
 static void executeMeasured(GameState& state, const Action& a, DiceRollerBase& dice) {
     const TeamSide before = state.activeTeam;
@@ -562,6 +562,11 @@ static void executeMeasured(GameState& state, const Action& a, DiceRollerBase& d
     c[2] += e.exposed;
     c[3] += e.carrierOnEdge ? 1 : 0;
     c[4] += e.carrierExposed ? 1 : 0;
+    c[6] += e.exposedMoved;
+    c[7] += e.exposedActedStill;
+    c[8] += e.exposedIdleMarked;
+    c[9] += e.exposedIdleFree;
+    if (a.type != ActionType::END_TURN) c[10] += e.exposed;   // tah skončil jinou akcí než END_TURN = turnover
 }
 
 GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
