@@ -61,7 +61,7 @@ for ($g = 0; $g < $numMatches; $g++) {
     $homeAi = createAI($homeAiType);
     $awayAi = createAI($awayAiType);
     $dice = bbDice($g);
-    $rules = new RulesEngine();
+    $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 
     $homePlayers = getRaceRoster(TeamSide::HOME, 'Human');
     $awayPlayers = getRaceRoster(TeamSide::AWAY, 'Human');
