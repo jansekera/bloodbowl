@@ -77,6 +77,9 @@ void rollMatchWeather(GameState& state, DiceRollerBase& dice);
 using ActionSelector = std::function<Action(const GameState&)>;
 
 // Run a complete game with action selectors for each team (výkop: resolveKickoff, jediná cesta)
+// P381 měřidlo: po stranách [domácí 6, hosté 6] — tahy, hráči na kraji na konci tahu, z nich v dosahu blitzu do davu,
+// nosič na kraji, nosič v dosahu, surfy dostané ve hře. Čte a nuluje. Jen simulateGame.
+void takeP381(long out[12]);
 GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
                         ActionSelector homePolicy, ActionSelector awayPolicy,
                         DiceRollerBase& dice);

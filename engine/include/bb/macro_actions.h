@@ -56,7 +56,9 @@ bool hitAllowed(const GameState& state, const Player& attacker, int dice);
 int safetyDepthX(const GameState& state, TeamSide mySide);
 // P227: smí AI poslat `blitzer` blitzem na `target`? Ne, když obránce volí ze 3+ kostek, ze 2 jen na
 // soupeřova nosiče (kostky z pole, odkud hra bude blokovat). Vypínač kP227BlitzDice. Definice a důvod v .cpp.
-bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target);
+// `macroDodgeCap`: doběh se přehraje se stropem úhybu makro AI (`blitzDodgeCapValue`, jak ho nastaví rozbalení
+// BLITZ / BLITZ_AND_SCORE); greedyPolicy hraje blitz bez stropu ⇒ false (nález 3 kontroly 19.12.2026).
+bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target, bool macroDodgeCap);
 
 // Kolik hráčů strany v tomto tahu ještě může začít aktivaci (kdo nehrál ani se nepohnul a smí hrát).
 int activationsStillAvailable(const GameState& state, TeamSide side, int excludePlayerId = -1);
@@ -494,6 +496,11 @@ long takeStandOfferedNextToHitterInSearch();
 // Testovací přístup k šanci blitzu srazit cíl nebo mu vzít míč (estimateBlitzOdds.success) — hlídá, že odhad čte
 // stejná rozhodnutí o Wrestle jako resolver (SSOT 5.11.2026).
 double blitzKnockOddsForTest(const GameState& state, const Player& blitzer, const Player& target);
+// P381 měřidlo (obrana před surfem, uživatel 16.12.2026): stojící hráči strany `side` na krajní řadě / sloupci (`onEdge`)
+// a z nich ti, které stojící soupeř dosáhne blitzem a rána z pole dopadu je pošle do davu (`exposed`; čte se jako výběr
+// cíle blitzu — `blitzSurfLanding`). Volat na začátku tahu soupeře (jeho pohyb už obnoven).
+struct EdgeExposure { int onEdge = 0; int exposed = 0; bool carrierOnEdge = false; bool carrierExposed = false; };
+EdgeExposure edgeSurfExposure(const GameState& state, TeamSide side);
 double blitzApproachRiskForTest(const GameState& state, const Player& mover,
                                 const Player& target);
 // Kde se makrova chuze vzdava: [nenasel, obchazka, smycka, stoji, limit].

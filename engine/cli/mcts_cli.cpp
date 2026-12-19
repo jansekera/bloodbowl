@@ -186,5 +186,12 @@ int main(int argc, char* argv[]) {
     std::cout << "P379 surf: follow-up vynechán " << surf[0] << ", blitz na pole rány do davu " << surf[1]
               << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
 
+    // P381: obrana před surfem — na konci tahu strany: hráči na kraji, z nich v dosahu soupeřova blitzu do davu; surfy dostané.
+    long p381[12]; takeP381(p381);
+    for (int k = 0; k < 2; ++k)
+        std::cout << "P381 " << (k == 0 ? "domácí" : "hosté") << ": tahů " << p381[6 * k] << ", na kraji " << p381[6 * k + 1]
+                  << ", v dosahu surfu " << p381[6 * k + 2] << ", nosič na kraji " << p381[6 * k + 3] << ", nosič v dosahu "
+                  << p381[6 * k + 4] << ", surfů dostal " << p381[6 * k + 5] << "\n";
+
     return 0;
 }

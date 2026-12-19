@@ -729,3 +729,131 @@ TEST(BlitzZPoleDopadu, JuggernautPreviewFromTheLandingSquare) {
     ASSERT_TRUE(blockPushesIntoCrowd(at, landing, {12, 0})) << "fixture: z pole dopadu do davu";
     EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)), 2.0 / 6.0, 1e-9);
 }
+
+// ───────────── P381 měřidlo (obrana před surfem): pozitivní kontrola ─────────────
+// Domácí 2 na krajní řadě (12,0), domácí 3 uvnitř (12,5); hosté na tahu: 12 na (12,3) dojde k (12,1) a rána z něj
+// pošle domácího 2 do davu. Stand Firm (bez Juggernautu soupeře) surf zastaví ⇒ na kraji, ale ne v dosahu.
+TEST(P381Meridlo, EdgeExposureCountsOnlySurfableEdgePlayers) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::AWAY;
+    placePlayer(gs, 2, {12, 0}, TeamSide::HOME);
+    placePlayer(gs, 3, {12, 5}, TeamSide::HOME);
+    placePlayer(gs, 12, {12, 3}, TeamSide::AWAY);
+    gs.ball = BallState::carried({12, 0}, 2);
+    EdgeExposure e = edgeSurfExposure(gs, TeamSide::HOME);
+    EXPECT_EQ(e.onEdge, 1);
+    EXPECT_EQ(e.exposed, 1);
+    EXPECT_TRUE(e.carrierExposed);
+    gs.getPlayer(2).skills.add(SkillName::StandFirm);
+    e = edgeSurfExposure(gs, TeamSide::HOME);
+    EXPECT_EQ(e.onEdge, 1);
+    EXPECT_EQ(e.exposed, 0);
+    EXPECT_TRUE(e.carrierOnEdge);
+    EXPECT_FALSE(e.carrierExposed);
+}
+
+// ───────────── Nezávislá kontrola A4 + P380 (19.12.2026): nálezy 1–4 v odhadu blitzu ─────────────
+#include <random>
+// Nález 1: přehrání „dojde“ i s vyčerpaným pohybem i GFI — blok v blitzu stojí pole (ř. 550), hra ho nehodí.
+// Domácí 1 (5,2) MA4 Block + Dodge na hosta 12 (0,3); host 13 na (4,2), domácí na (1,0), (0,1), (0,2): hra jde obchůzkou
+// (6,3) … (1,3) s oběma GFI a blok nehodí.
+TEST(KontrolaBlitzu, ArrivingWithoutMovementLeftThrowsNoBlock) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {5, 2}, TeamSide::HOME, 4, 4, 4, 8);
+    gs.getPlayer(1).skills.add(SkillName::Block);
+    gs.getPlayer(1).skills.add(SkillName::Dodge);
+    placePlayer(gs, 12, {0, 3}, TeamSide::AWAY);
+    placePlayer(gs, 13, {4, 2}, TeamSide::AWAY);
+    placePlayer(gs, 2, {1, 0}, TeamSide::HOME);
+    placePlayer(gs, 3, {0, 1}, TeamSide::HOME);
+    placePlayer(gs, 4, {0, 2}, TeamSide::HOME);
+    Position landing;
+    EXPECT_FALSE(blitzLandingSquare(gs, gs.getPlayer(1), {0, 3}, landing)) << "bez pohybu na blok = nedojde";
+    EXPECT_DOUBLE_EQ(blitzKnockOddsForTest(gs, gs.getPlayer(1), gs.getPlayer(12)), 0.0);
+}
+
+// Nález 2: kde hra k cíli nedojde, odhad dával úspěch z pole hladové cesty (0,347). Domácí 1 (22,14) MA5 ST4 Block +
+// Tackle na hosta 12 (15,12); hosté (16,13), (19,13), (19,9), (20,7).
+TEST(KontrolaBlitzu, UnreachableTargetHasNoSuccess) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {22, 14}, TeamSide::HOME, 5, 4, 3, 8);
+    gs.getPlayer(1).skills.add(SkillName::Block);
+    gs.getPlayer(1).skills.add(SkillName::Tackle);
+    placePlayer(gs, 12, {15, 12}, TeamSide::AWAY);
+    placePlayer(gs, 13, {16, 13}, TeamSide::AWAY);
+    placePlayer(gs, 14, {19, 13}, TeamSide::AWAY);
+    placePlayer(gs, 15, {19, 9}, TeamSide::AWAY);
+    placePlayer(gs, 16, {20, 7}, TeamSide::AWAY);
+    Position landing;
+    ASSERT_FALSE(blitzLandingSquare(gs, gs.getPlayer(1), {15, 12}, landing)) << "fixture: hra nedojde";
+    EXPECT_DOUBLE_EQ(blitzKnockOddsForTest(gs, gs.getPlayer(1), gs.getPlayer(12)), 0.0);
+}
+
+// Nález 4: ležící vedle cíle s MA 2 / 3 — vstání (MA < 3: hod 4+, ř. 690-695) a blok za GFI (ř. 550). Hra hodí blok
+// v 15/36 (MA 2), 30/36 (MA 3); dřív odhad bez obojího. Domácí 1 (10,7) ST3 proti hostovi 12 (11,7) ST3: 1 kostka.
+TEST(KontrolaBlitzu, ProneNextToTheTargetStandsAndGoesForIt) {
+    for (int ma : {2, 3, 4}) {
+        GameState gs;
+        gs.phase = GamePhase::PLAY;
+        gs.activeTeam = TeamSide::HOME;
+        placePlayer(gs, 1, {10, 7}, TeamSide::HOME, ma, 3, 3, 8);
+        gs.getPlayer(1).state = PlayerState::PRONE;
+        placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+        const double knock = 3.0 / 6.0;   // Defender Down, Stumbles, Both Down (obránce bez Block padá)
+        const double blockThrown = ma == 2 ? 15.0 / 36.0 : ma == 3 ? 30.0 / 36.0 : 1.0;
+        EXPECT_NEAR(blitzKnockOddsForTest(gs, gs.getPlayer(1), gs.getPlayer(12)), blockThrown * knock, 1e-9) << "MA " << ma;
+    }
+}
+
+// Nález 3b: práh kostek P227 (`blitzDiceAllowed`) přehrával doběh bez stropu úhybu, makro hraje se stropem
+// (`expandBlitz`). Deterministické hledání (pevné semínko) situace, kde strop změní pole dopadu a s ním výrok prahu;
+// výrok makra musí odpovídat poli se stropem, greedy (bez stropu) poli bez stropu.
+TEST(KontrolaBlitzu, DiceThresholdReplaysWithTheSameDodgeCapAsTheGame) {
+    std::mt19937 rng(20261219);
+    auto R = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
+    auto passes = [](const GameState& s, const Player& b, const Player& t, Position at) {
+        GameState o = s;
+        o.getPlayer(b.id).position = at;
+        return blockDiceCount(o, o.getPlayer(b.id), o.getPlayer(t.id)) > -2;   // bez Horns / Dauntless (nikdo je nemá)
+    };
+    int found = 0;
+    for (int it = 0; it < 4000 && found < 1; ++it) {
+        GameState gs;
+        gs.phase = GamePhase::PLAY;
+        gs.activeTeam = TeamSide::HOME;
+        gs.getTeamState(TeamSide::HOME).turnNumber = 3;
+        auto free = [&](Position p) { return gs.getPlayerAtPosition(p) == nullptr; };
+        const Position t{static_cast<int8_t>(R(1, 24)), static_cast<int8_t>(R(0, 14))};
+        placePlayer(gs, 12, t, TeamSide::AWAY, 6, R(2, 4), 3, 8);
+        Position b;
+        do {
+            b = {static_cast<int8_t>(std::clamp(t.x + R(-6, 6), 0, 25)), static_cast<int8_t>(std::clamp(t.y + R(-6, 6), 0, 14))};
+        } while (!free(b) || b.distanceTo(t) <= 1);
+        placePlayer(gs, 1, b, TeamSide::HOME, R(5, 8), 3, R(2, 4), 8);
+        for (int k = 0; k < R(3, 9); ++k) {
+            const Position p{static_cast<int8_t>(std::clamp(t.x + R(-4, 4), 0, 25)), static_cast<int8_t>(std::clamp(t.y + R(-4, 4), 0, 14))};
+            if (!free(p)) continue;
+            const bool own = R(0, 1) == 1;
+            placePlayer(gs, own ? 2 + k : 13 + k, p, own ? TeamSide::HOME : TeamSide::AWAY);
+        }
+        placePlayer(gs, 11, {static_cast<int8_t>(t.x > 12 ? 0 : 25), static_cast<int8_t>(t.y > 7 ? 0 : 14)}, TeamSide::HOME);
+        gs.ball = BallState::carried(gs.getPlayer(11).position, 11);
+        setDodgeCapEnabled(true);
+        const int cap = activationsStillAvailable(gs, TeamSide::HOME, 1) > 0 ? 4 : 0;   // dodgeCapFor (cíl nenese míč)
+        if (cap == 0) continue;
+        Position withCap, noCap;
+        if (!blitzLandingSquare(gs, gs.getPlayer(1), t, withCap, cap) || !blitzLandingSquare(gs, gs.getPlayer(1), t, noCap, 0)) continue;
+        const bool pCap = passes(gs, gs.getPlayer(1), gs.getPlayer(12), withCap);
+        const bool pNo = passes(gs, gs.getPlayer(1), gs.getPlayer(12), noCap);
+        if (pCap == pNo) continue;
+        ++found;
+        EXPECT_EQ(blitzDiceAllowed(gs, gs.getPlayer(1), gs.getPlayer(12), true), pCap) << "it " << it;
+        EXPECT_EQ(blitzDiceAllowed(gs, gs.getPlayer(1), gs.getPlayer(12), false), pNo) << "it " << it;
+    }
+    EXPECT_GE(found, 1) << "pozitivní kontrola: hledání našlo situaci, kde strop mění výrok prahu";
+}
