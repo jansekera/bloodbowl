@@ -15,13 +15,13 @@ Nahrazuje `fix_queue_20260812.md` — ten měl chybu, viz ⚠️ níže.
 
 **1. `fix_queue_20260812.md` má chybné P0.** Uvedl jsem *„rozestavení podle
 ROLE, ne podle pořadí v rosteru"* jako otevřené. **Není** — shipnuto
-11.08. commitem **`41c3570`**, a má první důkaz účinku: **nosič je Runner
+11.08. commitem **`ecb4458`**, a má první důkaz účinku: **nosič je Runner
 v 79–89 % kol** proti **47 %** před opravou. Z P0 zbývají jen dvě věci
 (záloha u míče = potenciální nosič, ověřit bránu přihrávek) a jedno měření.
 ⇒ Přesně ta chyba, kterou audit vytkl ČÁSTI 6. Udělal jsem ji dneska znovu.
 
 **2. Uživatelovo pravidlo R1 je z velké části UŽ NAPROGRAMOVANÉ.** Commit
-**`c085331`** („exposure klece": nosič a rohy nekončí v TZ, když to nic
+**`a633ed5`** („exposure klece": nosič a rohy nekončí v TZ, když to nic
 nestojí) je totéž pravidlo, jen z druhé strany. **Není živé** — sedí za
 vypnutou bránou `cageAdvance`.
 
@@ -32,8 +32,8 @@ vypnutou bránou `cageAdvance`.
 **Za vypnutou bránou `cageAdvance=false` leží hotová, otestovaná a nikdy
 nezměřená práce, která míří přesně na naše hlavní číslo.**
 
-Uvnitř brány: `c085331` exposure klece (= R1) · `cd2d98c` cage-fill ·
-`dda0cdd` „jeď co můžeš" · `1445bd3` oprava rohu s GFI.
+Uvnitř brány: `a633ed5` exposure klece (= R1) · `f1e5e75` cage-fill ·
+`bc7aa85` „jeď co můžeš" · `2a6f728` oprava rohu s GFI.
 
 Změřeno 11.08. při zapnuté bráně:
 
@@ -105,9 +105,9 @@ a *„pak teprve budou na řadě úkoly plánované z dřívějška"*.
 | # | co | zdroj |
 |---|---|---|
 | **T3.1** | ⭐ **brána klece — opce b) veto jen když `achievable == 0`** + **cage-fill jako minimum**. Míří přímo na těch 48 % TEMPO_INSUFFICIENT. Opce a) grind vyzkoušena = nula; c) eskalace nevyzkoušena. | 05.08., nedodělané |
-| T3.2 | **[1] kontrola `c085331`** — přeměřit K7 na korpusu vyrobeném AŽ PO opravě klece (dnešní korpusy jsou baseline) | [1] |
+| T3.2 | **[1] kontrola `a633ed5`** — přeměřit K7 na korpusu vyrobeném AŽ PO opravě klece (dnešní korpusy jsou baseline) | [1] |
 | T3.3 | **[2] tempo — cílit na 3,14, ne 2,61**; první kola drivu mají jet rychlostí klece, ne mletí (`cage_advance.cpp`, `achievablePace`) | [2] |
-| T3.4 | **[3] změřit `41c3570`** párovým srovnáním ér — první kolo s míčem (dnes 4,1), podíl kol s Longbeardem | [3] |
+| T3.4 | **[3] změřit `ecb4458`** párovým srovnáním ér — první kolo s míčem (dnes 4,1), podíl kol s Longbeardem | [3] |
 | T3.5 | **[5] na lajně stojí 4 hráči místo 3** — dává soupeři blok navíc; je to v poli formace, ne v přiřazení | [5] |
 
 > ⚠️ **Poznámka k pořadí, ne námitka.** T1 je konverzace, T3 je strojový čas —
@@ -146,7 +146,7 @@ nulovou hypotézou.
 
 | dřívější pořadí | nové | proč |
 |---|---|---|
-| P0 „rozestavení podle role" nahoře | **zrušeno** | shipnuto `41c3570`, 47 % → 79–89 % |
+| P0 „rozestavení podle role" nahoře | **zrušeno** | shipnuto `ecb4458`, 47 % → 79–89 % |
 | brána klece = „rozcestí k rozhodnutí" | **T3.1, největší položka fronty** | není to rozcestí, je to **nedodělaný úkol z 05.08.** s hotovým kódem a smíšeným (ne zamítnutým) A/B |
 | N2 rozhodčí v „ČÁSTI 7, krok 1" | **T2.1** | pořád první v měřicím aparátu, ale repertoár jde před ním (zadání uživatele) |
 | audit A1/A2 | **T1.1, T1.2** | beze změny — nejlevnější a největší přírůstek repertoáru |
@@ -191,7 +191,7 @@ projdou i váženě, wood-elf 0,206 zřetelně ne. Zapsáno jako podmíněná
 příležitost, nezařazeno k práci.
 
 ## ✅ Vedlejší nález Fable → OPRAVENO TÝŽ DEN
-**Stand Firm se neptal v řetězu** (`0ec69f3`). A pod tím starší a horší chyba:
+**Stand Firm se neptal v řetězu** (`74a3813`). A pod tím starší a horší chyba:
 **follow-up nekontroloval, jestli obránce pole vůbec opustil** — blok na Stand
 Firm hráče srazil útočníka NA NĚJ. Wood Elf TV1200 má Treemana se Stand Firm,
 takže obojí bylo **živé v dw-we**. 528 testů zelených.
@@ -212,8 +212,8 @@ takže obojí bylo **živé v dw-we**. 528 testů zelených.
 
 | položka | stav |
 |---|---|
-| **T5.7 Dauntless** | ✅ `9f98070` — řeší se PŘED asistencemi, jak žádá CRP |
-| **Stand Firm v řetězu + follow-up** | ✅ `0ec69f3` — nebylo ve frontě, vyplynulo z Fableho nálezu; a pod ním starší chyba: útočník šlapal na pole, které obránce neopustil |
+| **T5.7 Dauntless** | ✅ `c78a53d` — řeší se PŘED asistencemi, jak žádá CRP |
+| **Stand Firm v řetězu + follow-up** | ✅ `74a3813` — nebylo ve frontě, vyplynulo z Fableho nálezu; a pod ním starší chyba: útočník šlapal na pole, které obránce neopustil |
 | **T4.4 chain push** | ✅ rozhodnuto Fablem — únik zavřen, tempo pod branou ⇒ **neimplementovat** |
 | **T1 repertoár** | ✅ **ČÁST 10 spec: Big Guy soupeře** — S-BG.1–6, Z15, Z16, žebříček „koho srazit ≠ koho faulovat", potvrzeno webem |
 | ~~T5.7 Dauntless jako parita~~ | uzavřeno |
@@ -243,7 +243,7 @@ nechat běžet vedle sebe.
 
 `diag_rules_checks_20260812.py` — R1–R4 poprvé **změřené**, ne jen zapsané.
 Korpus 120 her / 1761 našich kol. Zapsáno i do spec jako **ČÁST 11**.
-⚠️ Baseline: korpus je **před** `c085331` a s **vypnutou** bránou.
+⚠️ Baseline: korpus je **před** `a633ed5` a s **vypnutou** bránou.
 
 | kontrola | výsledek |
 |---|---|

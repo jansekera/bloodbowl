@@ -1,6 +1,6 @@
 # P5 — HAND-OFF: STROP SPOČÍTÁN PŘED BĚHEM (19.08.2026)
 
-První měření na korpusu, který **má opravu exportu** `HAND_OFF` (`c943e8b8`).
+První měření na korpusu, který **má opravu exportu** `HAND_OFF` (`e7133380`).
 `corpus_baseline_20260819_data`, 3 000 her, 48 000 našich kol.
 Skript `diag_handoff_choice_20260819.py`.
 
@@ -50,6 +50,6 @@ nosičem není)* — ta má 2,5× větší množinu a spadá pod tutéž chyběj
 
 ## ⭐ Vedlejší nález: O8 se povedla
 
-Nosičem je Runner v **83,5 %** kol. Oprava rozestavení z 11.08. (`41c3570`,
+Nosičem je Runner v **83,5 %** kol. Oprava rozestavení z 11.08. (`ecb4458`,
 *„proč Longbeard bere míč = ROZESTAVENÍ"*) tedy **drží** — problém „nese špatné
 tělo" je dnes 16,5 %, ne většina.

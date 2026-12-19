@@ -3,14 +3,14 @@
 ## CO PŘESNĚ SE ŘEŠÍ (a nic jiného)
 Item14 = **výběr dvojice blitzer+cíl** v `expandBlitz` (macro_actions.cpp).
 Před fixem: výběr ignoroval riziko PŘÍSTUPOVÉ CESTY blitzera (bral nejbližšího/
-nejsilnějšího). Fix `2ff47ca` (29.07.): kandidáti se hodnotí přes
+nejsilnějšího). Fix `3f17e64` (29.07.): kandidáti se hodnotí přes
 `estimateBlitzFailChance` — odhad rizika celé cesty k cíli.
 MIMO scope dnešní rekapitulace: acceptance blitzu (MR-A série), exekuce kroků
 (item7, uzavřeno), asistenti (item13 krok 2), účely blitzu (taxonomie).
 
 ## Co fix dělá a jak je ukotvený
 - `estimateBlitzFailChance` modeluje approach STEJNOU chůzí, jakou pak provede
-  exekutor — po `23d652a` (30.07.) sdílejí `pickApproachStep` (helpers.cpp),
+  exekutor — po `a9b3712` (30.07.) sdílejí `pickApproachStep` (helpers.cpp),
   odhad a exekuce se nemohou rozjet; estimátor zná obsazenost, vrací 1.0 kde
   by exekutor selhal.
 - Regresní test: `MacroExpansion.BlitzSelectsBestBlitzer`

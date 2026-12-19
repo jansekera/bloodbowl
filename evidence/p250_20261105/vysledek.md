@@ -2,7 +2,7 @@
 
 `situace.py` (jen náš tah + odpověď soupeře, párově, K = 2): **náš tým skaveni (61) / lesní elfové (60) / lidé (39)**
 × orkové / lidé / trpaslíci, 3 hry × útok/obrana. Situace = náš tah v obraně, soupeř drží míč, na nosiče někdo
-dosáhne (stejné jako P249e/f). Kód main 3e325fb3. Běh 15:11–19:10 (po restartu notebooku znovu od začátku).
+dosáhne (stejné jako P249e/f). Kód main 760ca121. Běh 15:11–19:10 (po restartu notebooku znovu od začátku).
 Rozdíl = vše − rameno bez části (± chyba průměru, σ).
 
 | ukazatel | vše | bez a (zvedač) | bez b (obestoupit) | bez c (odtlačit) | bez P250 |

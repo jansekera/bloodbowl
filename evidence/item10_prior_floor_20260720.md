@@ -25,7 +25,7 @@ Per the proposal's own hard sequencing (section 5 checklist): items 8+9
 and kept first, since item10's binding thresholds and expected effect size
 were designed assuming defensive REPOSITION actually arrives somewhere
 useful (2a: real movement budget; 2b: intercept-lane targets). Confirmed
-today: both are already applied and pushed (commits `bd21d4a`, `9baeb04`,
+today: both are already applied and pushed (commits `7f2667f`, `02dfe21`,
 ancestors of current HEAD). Item 7 (PICKUP top-2, shares the same
 prior-renorm pool) confirmed NOT applied, satisfying the non-overlap
 requirement — deviates from the proposal's stated master order (7 before
@@ -47,7 +47,7 @@ Post-patch, all 4 pass.
 
 ## Paired-seed A/B with decision-level counters (N=150)
 
-`diag_item10_prior_floor_ab_20260720.py`, `off` = HEAD (a5dd758, pre-patch,
+`diag_item10_prior_floor_ab_20260720.py`, `off` = HEAD (1f196af, pre-patch,
 reused git worktree from today's SCORE-availability measurement) vs `on` =
 this tree (item10 applied), same weights, MCTS=100/TV=1200,
 base_seed=20260720. Counter-worker attributes each decision by

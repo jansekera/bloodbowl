@@ -1,6 +1,6 @@
 # σ-TABULKA 19.08.2026 — nový korpus, dvě nové veličiny
 
-Korpus `corpus_baseline_20260819_data`, **3 000 her**, engine `ea6f0a51`,
+Korpus `corpus_baseline_20260819_data`, **3 000 her**, engine `1748102b`,
 **5 031 plných drivů** (≥7 našich kol), z toho **835 se skórováním**.
 Surový výstup `evidence/sigma_table_20260819.txt`.
 

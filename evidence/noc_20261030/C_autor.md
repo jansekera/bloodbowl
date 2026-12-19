@@ -46,7 +46,7 @@
   - Mutace `divingCatchJumps` = vždy AI (stará mechanika, nová infrastruktura): **10 z 14 spadne**; projdou 4 strážné
     (AI beze změny, 2 kandidáti, odraz, výkop „ne“/AI) — ty mají projít i na staré mechanice.
   - Mutace přehrání (zapsané hody se nevrátí): spadnou 4 (ano/ne/uložení/orchestrátor).
-- Commit části (1): `590893aa` (make check zelená: PHPUnit 1564, C++ 1297, kouř 6 her), pushnuto.
+- Commit části (1): `5fc10460` (make check zelená: PHPUnit 1564, C++ 1297, kouř 6 her), pushnuto.
 - Frontend: `frontend/src/ui/DivingCatchModal.ts` (+ `DivingCatchModal.test.ts`, 3 testy vitest), typ `PendingDivingCatch`,
   `match.ts`: dialog má přednost před ostatními (stav před akcí může nést jiné čekající volby), i po obnovení stránky;
   odpověď `resolve_diving_catch` `{use}`.
@@ -95,6 +95,6 @@
 ## Kontrola a commity
 - `make check` (části 2) ⇒ **„== check: vše zelené“** (PHPUnit 1578 OK, vitest 98, C++ 1308 PASSED, kouř 6 her; log mimo git `/tmp/c_scratch/check2.log`).
 - Python `python/tests/test_coach_choice.py`: 18 passed (`check-py` celé nespuštěno).
-- Commity: `590893aa` (část 1), další commit části 2 + tento zápis; větev pushnuta na origin/oprava-grab-dc.
+- Commity: `5fc10460` (část 1), další commit části 2 + tento zápis; větev pushnuta na origin/oprava-grab-dc.
 
 HOTOVO

@@ -1,6 +1,6 @@
 # P233 v běžných hrách po zúžení řetězu (29. 10. 2026)
 
-Knihovna: zmrazená kopie commitu 43e08d71 (řetězové odtlačení jen směrem od klece).
+Knihovna: zmrazená kopie commitu cd5c04da (řetězové odtlačení jen směrem od klece).
 Hry: 9 dvojic (undead|nurgle|chaos × human|skaven|wood-elf), N=6, soupeř kope, 16 tahů.
 Ramena ze stejného stavu a semínka: `vse` (0) a `bez_p233` (131072). Po rameni jen odpověď soupeře.
 

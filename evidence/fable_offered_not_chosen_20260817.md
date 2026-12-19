@@ -1,7 +1,7 @@
 # FABLE 17.08. — NABÍDNUTO vs ZAHRÁNO: KTERÁ MAKRA JSOU MRTVÁ, A KDE
 
 *(Fable 5, 17.08.2026; korpus `diag_replay_mine_20260814_dauntless_data/`,
-3 000 her, engine e273a369, DAUNTLESS=1, CAGE_GATE=0; oba týmy `macro_mcts`,
+3 000 her, engine df12ee51, DAUNTLESS=1, CAGE_GATE=0; oba týmy `macro_mcts`,
 100 iterací, policy net načtená, `policy_blend=0.0` ⇒ heuristické priory.
 Skripty: `diag_fable_offered_played_20260817.py`,
 `diag_fable_deadmacro_detail_20260817.py`.)*
@@ -9,9 +9,9 @@ Skripty: `diag_fable_offered_played_20260817.py`,
 ## ⛔ NÁLEZ Č. 0, KTERÝ MĚNÍ ZADÁNÍ: „0 hand-offů za 3 000 her" JE ARTEFAKT LOGU
 
 `bb_module.cpp:325` serializuje event stráží `typeIdx < 21`, ale pole
-`eventNames` má **22 položek** — `HAND_OFF` na indexu 21. Commit `3b11d33b`
+`eventNames` má **22 položek** — `HAND_OFF` na indexu 21. Commit `3a6db278`
 (14.08., „a hand-off leaves a trace of its own") přidal jméno do pole, **ale
-nezvedl stráž** (`499b8508` ji předtím zvedal z 20 na 21 kvůli EJECTED).
+nezvedl stráž** (`1c497798` ji předtím zvedal z 20 na 21 kvůli EJECTED).
 ⇒ **Každý hand-off se do python logu zapisuje jako `"UNKNOWN"`.**
 
 V korpusu je **349 UNKNOWN událostí / 3 000 her** a všech 349 má vzdálenost

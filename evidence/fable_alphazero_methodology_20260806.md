@@ -4,7 +4,7 @@
 
 - **Report post-promotion dynamiky UŽ EXISTUJE: evidence/fable_postpromotion_report_20260805.md — POVINNÉ čtení.** Klíčové: skok promoce 03.08. vznikl v asymetrickém gate (kandidát policy 0,2 vs frozen 0,0) = jednorázový přínos zapnutí policy, ne přírůstek učení; per-epoch policy metriky ploché napříč 5 iteracemi; stash ztráta není systemická. Otázku 5 formuluj S TÍMTO nálezem.
 - **A3-2 kotevní měření běží DNES V NOCI** (výsledky až po tvém reportu): kotva jul28 == před-promoční šampion == md5 b426c64d (TENTÝŽ soubor — weights_best se 22.07.→03.08. neměnil, vše REJECTED). Harness diag_a3_2_anchor_20260805.py: 6 ramen (control/noreset1-4/champion s policy 0,2) × 300 side-swapped párů vs kotva, pre-reg v docstringu. U doporučení ke kotvám/lize proto řekni, KTERÁ tvá doporučení zítřejší čísla potvrdí/vyvrátí a jak je číst.
-- Stav fronty se od sepsání posunul: item13 wiring SHIPPED (3d6e456, env BB_STAGED_PICKUP, trénink čeká na GO); F1 cage advance A/B smíšený (adoption 0,34–0,66/g; jen dwarf-skaven +6,75pp prošel pre-reg; default zůstává OFF, adoption brzdí TEMPO_INSUFFICIENT 68 % + DICEY koridor).
+- Stav fronty se od sepsání posunul: item13 wiring SHIPPED (497a25f, env BB_STAGED_PICKUP, trénink čeká na GO); F1 cage advance A/B smíšený (adoption 0,34–0,66/g; jen dwarf-skaven +6,75pp prošel pre-reg; default zůstává OFF, adoption brzdí TEMPO_INSUFFICIENT 68 % + DICEY koridor).
 
 **SROVNÁVACÍ BOD (ujasněno uživatelem): DeepMindí AlphaZero 2017 — to, co
 vyhrává šachy proti všem a trénovalo čistě hraním obrovského množství her

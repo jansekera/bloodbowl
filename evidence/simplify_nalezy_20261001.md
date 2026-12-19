@@ -1,4 +1,4 @@
-# Simplify dávky P68–P97 (rozsah `3d90cc6d..c5c6cdb8`) — nálezy 01.10.2026, ZATÍM NEAPLIKOVÁNO
+# Simplify dávky P68–P97 (rozsah `c3d2371b..c8929ebe`) — nálezy 01.10.2026, ZATÍM NEAPLIKOVÁNO
 
 Čtyři kontroly (reuse, zjednodušení, efektivita, výška opravy). Uživatel 01.10. přednostně P98–P111
 (nálezy z turniketu) ⇒ tahle dávka čeká. Nic z toho nemění chování; ověřovat testy + **stejné zápasy se

@@ -10,7 +10,7 @@ a `research_fable_20260709.md`; master apply-order `project_bloodbowl_fable_queu
 > žádné simulace. Všechny diffy jsou kotvené **obsahem na worktree
 > `/home/jan/claude/bloodbowl-fixes-20260714/engine/src`** (= budoucí HEAD: obsahuje
 > H2-kickoff fix, REPOSITION step-cap 2a, intercept lane 2b i blitz follow-up guard
-> ca297c9). Čísla řádků platí pro worktree; při aplikaci na jiný stav usadí diff
+> 8e7a57b). Čísla řádků platí pro worktree; při aplikaci na jiný stav usadí diff
 > `git apply --recount` / `patch -F3` podle kontextu.
 
 ---
@@ -408,7 +408,7 @@ Poznámky:
   je bezpečná.
 - Hunk 4 (`expandBlitz`): přepočítává can-score čerstvě z aktuálního stavu — nutné,
   protože expanze běží open-loop v in-tree replayích na jiných stavech, než pro
-  které se makro generovalo (idiom `expandScore` guardu z 39f689a). Krajní případ:
+  které se makro generovalo (idiom `expandScore` guardu z 6b4760f). Krajní případ:
   carrier je jediný možný blitzer → `found=false` → prázdný result (promarněné
   rozhodnutí, stejná třída jako existující „can't blitz, abort" `:954`); search to
   vidí jako nízké Q, žádný hang.
@@ -550,7 +550,7 @@ kandidáty v can-score stavech — test hlídá horní mez, pokles je v pořádk
 ## 5. Zamítnuté varianty (a proč)
 
 1. **Změna f59 na `movementRemaining`/hasActed** — f59 je vstup natrénovaných
-   73-dim value vah a PHP feature parity (30539d6); změna sémantiky = tichá
+   73-dim value vah a PHP feature parity (e79f321); změna sémantiky = tichá
    invalidace champion vah. Nesoulad řešit v miningu (L0), ne ve featuře.
 2. **Generovat SCORE i po `hasActed`** — porušuje pravidla (1 aktivace/hráč/tah);
    expanze by stejně nic legálního nesložila.
@@ -580,7 +580,7 @@ z jednoho N=150 je INCONCLUSIVE, `feedback_draw_rate_noise_floor`).
    - **SCORE chosen v can-score stavech** (correctly spočtených z movementRemaining,
      viz L0): 7.7 % → očekávám >30 % (Patch A samotný), safe-walk-in podmnožina >50 %.
    - podíl can-score rozhodnutí, kde SCORE není kandidátem (L1b): má klesnout po B.
-3. **Rozhodující měření: paired-seed A/B** přes `diag_utils.py` (a3f29dd) — pozor,
+3. **Rozhodující měření: paired-seed A/B** přes `diag_utils.py` (ed1b82d) — pozor,
    policy path (`weights_policy.json`) je pro aktivaci floors POVINNÁ (viz Patch A
    pozn.); diag_utils ji předává standardně.
    - **f41 šance/hru a f41 konverze** (turn-level mining z epoch logů):

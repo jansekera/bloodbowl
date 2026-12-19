@@ -2,7 +2,7 @@
 
 **14.08.2026 · Fable analýza.** Korpus `diag_replay_mine_20260813_big_data`
 (3000 her, trpaslík vs human/orc/skaven/wood-elf, brána klece OFF, HEAD
-e4b99ee, 44 177 našich kol). Definice rohů/špinavosti/zámků/Δx **importovány**
+4a4d891, 44 177 našich kol). Definice rohů/špinavosti/zámků/Δx **importovány**
 z `diag_rules_checks_20260812.py` a `diag_exposure_scan_20260812.py` (jediná
 definice, dvě použití). Očekávání pre-registrována PŘED výpočtem
 (`scratchpad/dirty_corner_chain_20260814/PREREG.md`); část C dopsána do
@@ -262,5 +262,5 @@ vysvětlená hustotou — skutečný, na hustotě nezávislý účet je v TĚLEC
 * σ z výběru (Welch / Fisherova z); u efektů 2–4σ navíc bootstrap po hrách
   (400 resamplů) — kola v téže hře nejsou nezávislá; per-race okamžitá
   splatnost tím spadla na 1,1–2,4σ a podle toho je i formulovaná.
-* Korpus je z jednoho HEAD (e4b99ee, brána OFF) — čísla popisují chování
+* Korpus je z jednoho HEAD (4a4d891, brána OFF) — čísla popisují chování
   DNEŠNÍ AI; po změně priority blitzu/bloku je nutné přeměřit (A/B).

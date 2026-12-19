@@ -3,7 +3,7 @@
 Zadání: `evidence/fable_tempo_doctrine_20260810.md` (dispatch předsunut na
 06.08.). Stav: **FINÁLNÍ (06.08. ~14:30 UTC)** — všechna měření doběhla
 (session-nezávislý řetěz `run_tempo_measure_20260806.sh`, ALL_DONE 14:18);
-kód sondy a A/B commitnut (41fd8c5). Report začal původní Fable agent
+kód sondy a A/B commitnut (fe9d02f). Report začal původní Fable agent
 (do ~09:30, konec tokenů), dokončil navazující agent.
 
 ## Závěry napřed
@@ -62,7 +62,7 @@ kód sondy a A/B commitnut (41fd8c5). Report začal původní Fable agent
   asistence, zvolí okamžik) — cenit se musí to, co soupeř MŮŽE příští
   tah udělat, ne statické porovnání statů při stavbě.
 
-## 0. Co je hotovo / infrastruktura (commit 41fd8c5, testy 493/493)
+## 0. Co je hotovo / infrastruktura (commit fe9d02f, testy 493/493)
 
 - **Sonda `diag_f1_adoption_probe.cpp` rozšířena** (bez změny chování hry):
   - `[TEMPO]` řádek za každé TEMPO_INSUFFICIENT veto: vzdálenost do endzóny,
@@ -540,7 +540,7 @@ budget modulu (sekce 4), ne jako další lokální heuristika klece.
 - 08:24 UTC: run_iteration.py běží (PID 115687), verdikt ~13:30 UTC — těžká
   měření odložena; šampion md5 17578260… ověřen, nedotčen.
 - 08:30: engine + sonda + harness upraveny, build OK, testy 493/493,
-  commit 41fd8c5 pushnut.
+  commit fe9d02f pushnut.
 - 08:36: smoke výsledky viz sekce 0.
 - 08:50: sekce 3/3b/4 nadraftovány.
 - 09:05: změna plánu (koordinátor): měření sbírá session-nezávislý řetěz
@@ -579,7 +579,7 @@ budget modulu (sekce 4), ne jako další lokální heuristika klece.
 
 Noční běh 06.→07.08. (run_grind_confirm_20260806.sh, 400 párů = 800 her,
 seedy 37M+idx, nadmnožina first-readu). Data: tempo_measure_20260806/ab400_m0/.
-⚠️ **Měřeno na STARÉM rosteru** (před doktrinálními změnami f7aa61c/2e5b7b7)
+⚠️ **Měřeno na STARÉM rosteru** (před doktrinálními změnami da9b8c9/b3fb3d2)
 — slouží jako baseline staré éry pro srovnání; re-run na novém rosteru
 naplánován na noc 07.→08.08.
 

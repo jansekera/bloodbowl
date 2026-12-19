@@ -2,7 +2,7 @@
 
 `situace.py` (jen náš tah + odpověď soupeře, párově, K = 3): lesní elfové (lovec Wardancer AG 4 + Strip Ball +
 Wrestle) × orkové / lidé / skaveni / trpaslíci, 3 hry × útok/obrana; situace = náš tah, kde se plán s P248 a bez něj
-liší. **74 situací** (51 v obraně). Kód: main 64e8161b (P249 zapnuté v obou ramenech). Rozdíl = zap − vyp.
+liší. **74 situací** (51 v obraně). Kód: main 0099c32a (P249 zapnuté v obou ramenech). Rozdíl = zap − vyp.
 
 | ukazatel | vyp | zap − vyp | |
 |---|---|---|---|

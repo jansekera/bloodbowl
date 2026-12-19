@@ -203,7 +203,7 @@ T_t = clip( α·G_t + (1−α)·H̃(s_t), −1, 1 ),   H̃ = clamp(heuristic+sco
 
 **Rizika.**
 - **Teacher ceiling**: V distilované k H nemůže být lepší než H; dědí známé
-  patologie heuristiky (stall sklony — částečně fixnuté stall-guardem a88f5e2;
+  patologie heuristiky (stall sklony — částečně fixnuté stall-guardem bee90f8;
   SCORE-availability díra z re-miningu 07-14 — pozor, H tu díru MÁ, viz
   `proposals_score_availability_20260714.md`). Mitigace: α-mix (ne čistá
   distilace) — outcome složka drží V ukotvenou na výsledku; ceiling řešit až to

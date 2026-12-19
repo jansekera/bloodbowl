@@ -396,7 +396,7 @@ klece, a to byla třetina kol). Platí i pro kontroly, které teprve vzniknou.
 | **X3** | **záměr vs. výsledek** — proč se nesebralo | nelogujeme deklarovaná makra | `TurnLog`: `vector<MacroRecord>{type, playerId, order}` |
 | **X4** | **pořadí rizika** (S2.14) | žádný index aktivace | plyne z X3 (`order`) |
 | **X5** | **byl sběr vůbec legální?** | neznáme množinu legálních maker | `TurnLog`: bitmaska dostupných typů maker na začátku kola |
-| ~~**X6**~~ | ✅ **Z ~80 % HOTOVO** (audit 12.08.) — commit `31efa93` přidal `TurnPlanRecord` (`engine/include/bb/turn_plan_record.h`), navěšený na `game_simulator.h:78`: `goal`, `verdict`, `adopted`, `distToEndzone`, `turnsLeft`, `requiredPace`, `achievablePace`, `step`, **`resistance`**, `filledCorners`, `openCorners`, `carrierGfi`, `exposure`. ⇒ **vstupy pro K9b už jsou k dispozici.** Chybí jen `resistanceIds[]` — máme počet, ne kdo. | doplnit jen ID |
+| ~~**X6**~~ | ✅ **Z ~80 % HOTOVO** (audit 12.08.) — commit `5e70559` přidal `TurnPlanRecord` (`engine/include/bb/turn_plan_record.h`), navěšený na `game_simulator.h:78`: `goal`, `verdict`, `adopted`, `distToEndzone`, `turnsLeft`, `requiredPace`, `achievablePace`, `step`, **`resistance`**, `filledCorners`, `openCorners`, `carrierGfi`, `exposure`. ⇒ **vstupy pro K9b už jsou k dispozici.** Chybí jen `resistanceIds[]` — máme počet, ne kdo. | doplnit jen ID |
 | **X7** | **GFI bez důvodu** (Z6) | GFI eventy jsou, ale ne „bylo to nutné“ | plyne z X6 (kvóta) |
 
 ⭐ **X6 je nejlevnější a nejcennější:** ta čísla se **už počítají**, jen se
@@ -457,7 +457,7 @@ takže vzniká baseline. N1 je jen zpřesnění. N5 je jediná změna chování.
 | # | otázka | proč teď nejde uzavřít |
 |---|---|---|
 | **O1** | ⭐ **kopat, nebo přijímat?** `[web]` říká, že mlátící tým chce kopat první (2-1 grind, „15 kol klece“). **My volbu vůbec nemodelujeme.** | vyžaduje modelovat celý zápas, ne drive; ale je to potenciálně větší páka než cokoli uvnitř kola |
-| **O2** | ⚠️ **FAKTICKY ZODPOVĚZENO, zbývá zapsat jako povinnost.** 11.08.: odpověď je **„skoro nikdy"** — předávat až když nutné tempo přeroste ~3 pole/kolo; do té doby je pomalý nosič uvnitř celé klece lepší než rychlý s dírou v rohu. 12.08. doplněno: **záloha u míče musí být potenciální NOSIČ** (Blitzer AG3 MA5). A `41c3570` mezitím zvedl podíl kol s Runnerem na 79–89 % ⇒ premisa „ve 44 % nese Longbeard" už neplatí. | zbývá formulace, ne rozhodnutí |
+| **O2** | ⚠️ **FAKTICKY ZODPOVĚZENO, zbývá zapsat jako povinnost.** 11.08.: odpověď je **„skoro nikdy"** — předávat až když nutné tempo přeroste ~3 pole/kolo; do té doby je pomalý nosič uvnitř celé klece lepší než rychlý s dírou v rohu. 12.08. doplněno: **záloha u míče musí být potenciální NOSIČ** (Blitzer AG3 MA5). A `ecb4458` mezitím zvedl podíl kol s Runnerem na 79–89 % ⇒ premisa „ve 44 % nese Longbeard" už neplatí. | zbývá formulace, ne rozhodnutí |
 | ~~**O3**~~ | ✅ **UZAVŘENO 11.08.** rozhodnutím uživatele: **tlačíme k LAJNĚ** (lajna nahrazuje těla, Slayeři s Frenzy trestají neopatrnost). Viz REVIZE 1 / R2. | — |
 | ~~**O4**~~ | ✅ **UZAVŘENO 11.08.**: tvar zůstává stejný, **rohy = LONGBEARDI**, jakmile jsou kolem markeři; Slayer je špatný roh (AV8 + povinný Frenzy ho z rohu vytáhne), Blitzer je blitzovací rameno. Identita rohu je funkcí fáze. | — |
 | ~~**O5**~~ | ✅ **UZAVŘENO 11.08.** (REVIZE 1 / R5b): není to doktrína, je to **výpočet** `hodnota(T) = díra(T) × P(sražení T)`; díra se měří v tackle zónách a průchodem, prahy 3 a 5 polí, jednopolová díra je past. | — |
@@ -1145,13 +1145,13 @@ Nástroj `diag_rules_checks_20260812.py`, korpus `diag_replay_mine_20260811b_dat
 (120 her), **1761 našich kol**, 104 kol vyřazeno kvůli TD/poločasu mezi snímky.
 
 ⚠️ **Je to BASELINE, ne hodnocení.** Korpus vznikl **před** opravou klece
-`c085331` a s **vypnutou bránou** `cageAdvance`. Slouží k pozdějšímu srovnání.
+`a633ed5` a s **vypnutou bránou** `cageAdvance`. Slouží k pozdějšímu srovnání.
 
 ⚠️⚠️ **ČÍSLA PŘEPOČÍTÁNA 13.08.** Audit měřicího aparátu našel, že šest
 kontrol měřilo něco jiného, než čím se hlásily: kontrola vydávala jediné
 procento **bez jmenovatele** a **predikát nad prázdnou množinou se počítal
 jako splněný**. Původní hodnoty jsou v závorkách a **neplatí**. Oprava
-`dd295e5` (povinná trojice `Check(ok, n, deg)` + `N/A`).
+`b476914` (povinná trojice `Check(ok, n, deg)` + `N/A`).
 
 | kontrola | výsledek | *(bylo)* |
 |---|---|---|
@@ -2367,7 +2367,7 @@ přesně ta věta, kterou dnešní filtr nemá (**P5**).
   Obojí se smí v témž kole.
 * ⚠️ **Engine je do 17.08.2026 sdílel** (`passUsedThisTurn`) ⇒ přihrávka
   a předání byly vzájemně **výlučné** a `CHAIN_SCORE` se rozbíjel na kroku 2.
-  **Opraveno `f5998575`** *(„the hand-off has its own action allowance, and
+  **Opraveno `a900c899`** *(„the hand-off has its own action allowance, and
   always did")*. ⇒ **Doktrína níž smí kombinaci použít; do 17.08. nesměla.**
 * Riziko není souměrné: **hand-off ~83 %** *(prostý catch)*, **přihrávka AG2
   na dálku ~33 %**. Selhání obojího je **turnover**, tedy celý drive.
@@ -2411,7 +2411,7 @@ chyba i tehdy, když míč zvedne.
 tvrdila *„0 odehraných hand-offů ve 3 000 hrách"*. **To číslo bylo staženo
 17.08.** — byla to **vada exportu logu**, ne vlastnost hry: `bb_module.cpp` měl
 stráž `typeIdx < 21` proti 22 jménům, takže `HAND_OFF` (index 21) se ukládal
-jako `UNKNOWN`. Opraveno `c943e8b8`.
+jako `UNKNOWN`. Opraveno `e7133380`.
 
 | | |
 |---|---|
@@ -2422,8 +2422,8 @@ jako `UNKNOWN`. Opraveno `c943e8b8`.
 
 ⛔⛔ **A DRUHÁ, HORŠÍ VĚC: NÁŠ DNEŠNÍ KORPUS TU OPRAVU NEMÁ.**
 `corpus_baseline_20260817_data` se začal sbírat 17.08. v **10:15**, oprava
-exportu je z **11:59** téhož dne (ověřeno 18.08.: `c943e8b8` **není** předkem
-`5e5ab352`, na kterém korpus běžel). ⇒ **V dnešní baseline jsou hand-offy pořád
+exportu je z **11:59** téhož dne (ověřeno 18.08.: `e7133380` **není** předkem
+`1b0b8415`, na kterém korpus běžel). ⇒ **V dnešní baseline jsou hand-offy pořád
 uložené jako `UNKNOWN` a JAKÉKOLI měření hand-offu nad ní neplatí.**
 *(Ostatní dnešní měření to nezasahuje — σ-tabulka, odsuny, blitzy i rohy stojí
 na `BLOCK`/`PUSH`/pozicích, ne na `HAND_OFF`.)*
@@ -2445,7 +2445,7 @@ přestává stát na nule.
 |---|---|
 | Runner 3,41 vs Longbeard 1,50 pole/kolo | ✅ |
 | hand-off 10,4 nabídek/zápas vs **130 odehraných** (0,043/zápas) | ⚠️ z korpusu **PŘED** opravou exportu; poměr 1 : 240 platí, absolutní počty se musí přeměřit |
-| pass/hand-off mají od `f5998575` vlastní povolenky | ✅ ověřeno v kódu 18.08. |
+| pass/hand-off mají od `a900c899` vlastní povolenky | ✅ ověřeno v kódu 18.08. |
 | **jak často situace H1 vůbec nastane** *(nosič ≠ Runner a vedle volný Runner)* | ⛔ **BLOKOVÁNO na novém korpusu** — dnešní baseline exportuje `HAND_OFF` jako `UNKNOWN` |
 | **cena H2 proti prostému dodge** — 17 % vs ~50 %, ale neměřeno na reálných pozicích | ⛔ NEZMĚŘENO |
 | **`CHAIN_SCORE` po opravě povolenek** — příčina pryč, účinek nezměřen (P4) | ⛔ NEZMĚŘENO |

@@ -1,6 +1,6 @@
 # Item13 KROK 2 — „sebrat + poposunout + postavit klec okolo" v jednom tahu
 Design 06.08. (příprava bez buildu — iterace #2 běžela); implementace 07.08.
-Navazuje: item13 krok 1 (turn_planner.cpp, wiring 3d6e456), cage-corner
+Navazuje: item13 krok 1 (turn_planner.cpp, wiring 497a25f), cage-corner
 staging design 29.07., závazné vstupy uživatele 05.08.
 
 ## Vyřešené otázky z 05.08. (ověřeno čtením kódu 06.08.)

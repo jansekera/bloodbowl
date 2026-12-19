@@ -5,7 +5,7 @@ vidím správnou odezvu“* ⇒ očekávání: a pomáhá nejvíc elfům, pak sk
 
 `situace.py … 40 2` s `NASI=woodelf,skaven RAMENA=vse,bez_a` (jen náš tah + odpověď soupeře, párově, **K = 2**):
 lesní elfové (86) / skaveni (145) × orkové / lidé / trpaslíci, 40 her × útok/obrana = 480 her. Situace jako P250b
-(volný míč na začátku našeho tahu, ne tah 0). Kód main 824c497e. Běh 15:18–23:37.
+(volný míč na začátku našeho tahu, ne tah 0). Kód main 9bc5f7d2. Běh 15:18–23:37.
 
 | ukazatel | vše | vše − bez a |
 |---|---|---|

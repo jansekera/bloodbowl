@@ -74,7 +74,7 @@ seznam — nedá se podle něj plánovat.
 
 ## ⚠️ N4 — X-SEZNAM JE TAKÉ ZASTARALÝ: X6 Z VELKÉ ČÁSTI PŘISTÁL
 
-Commit `31efa93` („record what the turn planner decided") přidal
+Commit `5e70559` („record what the turn planner decided") přidal
 `TurnPlanRecord` (`engine/include/bb/turn_plan_record.h`), navěšený na
 `game_simulator.h:78`. Obsahuje `goal`, `verdict`, `adopted`,
 `distToEndzone`, `turnsLeft`, `requiredPace`, `achievablePace`, `step`,

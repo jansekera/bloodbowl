@@ -7,12 +7,12 @@ Stav: **FINÁLNÍ**
 
 | Commit | Datum | Obsah |
 |---|---|---|
-| f615e65 | 03.08. 11:21 | F1 CAGE_ADVANCE staged plán (config-gated, default off) |
-| 3e04189 | 04.08. 08:47 | MA strop kroku, carrier GFI emergency, **Manhattan tiebreak v scoreMoveAction (GLOBÁLNÍ)**, gfiAllowance v expandReposition |
-| a5634c7 | 04.08. 08:53 | Klec from-scratch na cílovém poli carriera |
-| 0dfd11b | 04.08. 09:33 | Bank-while-clear, MA-aware výběr rohů, **TZ/sideline výjimka na cílovém poli chůze (GLOBÁLNÍ)** |
-| 0fc28e7 | 04.08. 10:23 | Substituce rohu (volné tělo > marked kandidát) |
-| 47bbc18 | 04.08. 12:15 | Jen diagnostika (DICEY dumpy) — bez vlivu na chování |
+| 93838c9 | 03.08. 11:21 | F1 CAGE_ADVANCE staged plán (config-gated, default off) |
+| a76ee8e | 04.08. 08:47 | MA strop kroku, carrier GFI emergency, **Manhattan tiebreak v scoreMoveAction (GLOBÁLNÍ)**, gfiAllowance v expandReposition |
+| 25cc8d5 | 04.08. 08:53 | Klec from-scratch na cílovém poli carriera |
+| bf07084 | 04.08. 09:33 | Bank-while-clear, MA-aware výběr rohů, **TZ/sideline výjimka na cílovém poli chůze (GLOBÁLNÍ)** |
+| 2f6aaa0 | 04.08. 10:23 | Substituce rohu (volné tělo > marked kandidát) |
+| 45f2361 | 04.08. 12:15 | Jen diagnostika (DICEY dumpy) — bez vlivu na chování |
 
 Klíčový kontext gatingu (ověřeno v engine/include/bb/mcts.h:30-31):
 - **Cage advance samotný je za `config.cageAdvance` = default OFF** (grind `cageGrind` dtto) — cage-lokální nálezy se v produkci projeví až při zapnutí.
@@ -24,7 +24,7 @@ Klíčový kontext gatingu (ověřeno v engine/include/bb/mcts.h:30-31):
 
 **Kde:** engine/src/macro_actions.cpp:58-61 (výjimka cílového pole) × macro_actions.cpp:1020-1028 (expandAdvance volí cíl čistě aritmeticky).
 
-**Mechanismus:** Výjimka z 0dfd11b: cílové pole chůze se nepenalizuje za TZ/sideline — „makro, které cíl vybralo, vlastní risk a proby ho ocení". To platí pro cage advance (má MC proby). **Neplatí pro ADVANCE**: cíl = `x + směr·kroky` (stall-aware banka) + Y ke středu, **bez pohledu na soupeře**. Padne-li cíl do tackle zóny, nikdo to neocení.
+**Mechanismus:** Výjimka z bf07084: cílové pole chůze se nepenalizuje za TZ/sideline — „makro, které cíl vybralo, vlastní risk a proby ho ocení". To platí pro cage advance (má MC proby). **Neplatí pro ADVANCE**: cíl = `x + směr·kroky` (stall-aware banka) + Y ke středu, **bez pohledu na soupeře**. Padne-li cíl do tackle zóny, nikdo to neocení.
 
 **Selhávací scénář:** HOME dwarf Runner (carrier) na (10,7), kroky=3 → cíl (13,7); soupeřův lineman na (14,7).
 - Před 04.08.: skóre (13,7) = 0·10+20 (vstup do TZ z bezpečí) = 20 > (12,7) = 10 → carrier zastavil na (12,7) MIMO dosah.
@@ -58,7 +58,7 @@ Bez akce; uvést v paměti — vysvětluje případné posuny ve skórovacích m
 
 ### NÁLEZ 5 — BEZ NÁLEZU (ověřeno analýzou mezí): Manhattan tiebreak je bezpečně ohraničený
 
-**Kde:** macro_actions.cpp:62-70 (`score += min(manhattan − chebyshev, 9)`), commit 3e04189.
+**Kde:** macro_actions.cpp:62-70 (`score += min(manhattan − chebyshev, 9)`), commit a76ee8e.
 
 Meze vůči všem složkám skóre: vzdálenost — cap 9 < 10/pole, nikdy nepřebije kratší pole ✓; TZ — rozdíl surplusu mezi sousedními kandidáty ≤ 2 < 12/20, nezatáhne chodce do TZ ✓; sideline — ≤ 2 < 6 ✓; GFI (8) — vlastnost hráče v kroku, konstantní přes kandidáty, bez interakce ✓. Selhávací scénář nelze zkonstruovat. Kosmetika: pro vzdálené diagonální cíle (min(|dx|,|dy|) ≥ 9) cap saturuje a tiebreak je inertní (staré pořadí adjacency) — není regrese.
 
@@ -66,11 +66,11 @@ Pozn.: pickApproachStep (blitz přiblížení, engine/src/helpers.cpp:33-51) je 
 
 ## 3) Testovací mezery
 
-1. **Obě globální změny jsou testovány výhradně přes cage testy.** Nové testy z 0dfd11b/3e04189 jsou jen v engine/tests/test_cage_advance.cpp (BankWhileClearRevertsToSchedule…, FasterCornerPreferred…). Žádný test nepinuje NE-cage chování:
+1. **Obě globální změny jsou testovány výhradně přes cage testy.** Nové testy z bf07084/a76ee8e jsou jen v engine/tests/test_cage_advance.cpp (BankWhileClearRevertsToSchedule…, FasterCornerPreferred…). Žádný test nepinuje NE-cage chování:
    - chybí test „ADVANCE s cílem v enemy TZ" (zachytil by NÁLEZ 1 a pinoval budoucí fix),
    - chybí test „SCORE do bráněné endzóny projde" (pinoval by pozitivní NÁLEZ 3, dnes nechráněný proti regresi),
    - chybí přímý unit test Manhattan tiebreaku v scoreMoveAction (rovná trasa při stejné Chebyshev vzdálenosti; existující testy ho kryjí jen nepřímo přes cage).
-2. Existující `ScoreAvoidsEnemyTZ` (test_macro_actions.cpp:1172-1209) asserted jen `!result.actions.empty()` — neověřuje ani trasu, ani cílové pole; změnu z 0dfd11b by nezachytil v žádné variantě.
+2. Existující `ScoreAvoidsEnemyTZ` (test_macro_actions.cpp:1172-1209) asserted jen `!result.actions.empty()` — neověřuje ani trasu, ani cílové pole; změnu z bf07084 by nezachytil v žádné variantě.
 3. Cage feasibility (NÁLEZ 2): žádný test nepokrývá „soupeři na obou předních slotech" — testy staví jen prázdné/spoluhráčské sloty.
 
 ## 4) Sekundární témata (prošlo bez nálezu + úklid)
@@ -78,13 +78,13 @@ Pozn.: pickApproachStep (blitz přiblížení, engine/src/helpers.cpp:33-51) je 
 - **GFI prahy SAFE_PTO_GFI1=0.25 / GFI2=0.40** (cage_advance.cpp:484-486, konstanty cage_advance.h:146-156): matematika sedí — teoretické fail raty 1 GFI ≈ 0,167 / 2 GFI ≈ 0,306, sd MC odhadu při K=48 ≈ 0,054-0,067, prahy ≈ +1,5 sd. Ceiling se aplikuje jen na makro s `gfiAllowance` > 0 a to nastavuje výhradně carrier leg plánovače (cage_advance.cpp:442) — únik do běžných REPOSITION makro nehrozí (brace-init bez gfiAllowance). Drobná známá tolerance: ~+9pp skrytého rizika navíc (např. jediný 6+/AG5 dodge) může pod GFI2 stropem prošumět — v mezích designové filozofie 1,5 sd, bez akce.
 - **Dependency sort** (cage_advance.cpp:446-474): stabilní, řetězy A→B→C řadí správně (kontrola proti AKTUÁLNÍM pozicím neumístěných moverů; carrier je v seznamu, stayPut hráči na cizí cíle geometricky nemohou). Cyklus (vzájemný swap) → fallback na base order → chodec nedojde → probe/exec fáze plán shodí do DICEY (miss > allowed, :520-524) → fallback na search. Žádné tiché selhání.
 - **Vacate-fix** (carrierBlocker, cage_advance.cpp:85-99 a :249-277): korektní; blocker bez slotu = plán infeasible (konzervativní). Latentní drobnost k úklidu: `dest->needsGfi = gfi` na řádku :269 mutuje needsGfi i na kandidátním slotu, který je pak nahrazen bližším — zbylý slot má playerId=-1, takže se nikdy neemituje ani nezapočítá (dnes neškodné), ale při budoucím čtení slots[] to může překvapit.
-- **From-scratch feasibility** (cage_advance.cpp:313-317, a5634c7): „no minimum on already-built corners" je konzistentní s uživatelským standardem; pojistka nedegradace (minFilled = min(built,3), :289) funguje. Jediný reálný defekt je NÁLEZ 2 (front/back nevážení). Pozn.: `built` počítá i skill-neeligible rohy (Ogre) → jen konzervativnější, bez scénáře selhání.
+- **From-scratch feasibility** (cage_advance.cpp:313-317, 25cc8d5): „no minimum on already-built corners" je konzistentní s uživatelským standardem; pojistka nedegradace (minFilled = min(built,3), :289) funguje. Jediný reálný defekt je NÁLEZ 2 (front/back nevážení). Pozn.: `built` počítá i skill-neeligible rohy (Ogre) → jen konzervativnější, bez scénáře selhání.
 
 **Úklid dokumentace (není nález):**
-- cage_advance.h:161-163 — **potvrzený zastaralý komentář**: „valid=false unless … >= TRIGGER_MIN_CORNERS diagonal corners STAND around the carrier" — od a5634c7 se minimum už-postavených rohů nevyžaduje; TRIGGER_MIN_CORNERS platí pro sloty NAPLNĚNÉ po přesunu.
-- cage_advance.h:93 — `int step … (1..2)` — zastaralé, strop je teď MA+2 (3e04189).
+- cage_advance.h:161-163 — **potvrzený zastaralý komentář**: „valid=false unless … >= TRIGGER_MIN_CORNERS diagonal corners STAND around the carrier" — od 25cc8d5 se minimum už-postavených rohů nevyžaduje; TRIGGER_MIN_CORNERS platí pro sloty NAPLNĚNÉ po přesunu.
+- cage_advance.h:93 — `int step … (1..2)` — zastaralé, strop je teď MA+2 (a76ee8e).
 - cage_advance.h:112-113 — „carrier LAST" popisuje jen base order; dependency sort může pořadí změnit.
-- cage_advance.h:60-63 — „REPOSITION … deliberately never GFIs (expandReposition caps at movementRemaining)" — od 3e04189 platí jen pro makra bez gfiAllowance; doplnit zmínku o výjimce.
+- cage_advance.h:60-63 — „REPOSITION … deliberately never GFIs (expandReposition caps at movementRemaining)" — od a76ee8e platí jen pro makra bez gfiAllowance; doplnit zmínku o výjimce.
 
 ## 5) Doporučení
 

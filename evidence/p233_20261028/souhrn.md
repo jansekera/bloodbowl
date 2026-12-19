@@ -5,7 +5,7 @@ hráče s asistenty na 2 kostky naše, pak rány dovnitř; klec se to kolo nepoh
 (prolomení zdi) nemá žádnou dovolenou ránu (žádný blok rohem ani blitz na 2+ kostky).
 
 Měřeno párově (tentýž stav a semínko, jen náš tah + odpověď soupeře), zmrazená knihovna `zmrazeno_p233`
-(commit 8fa3c1db). Týmy bez Block (nemrtví, Nurgle, Chaos) × člověk, skaven, lesní elf, 10 pozic na dvojici =
+(commit 8f587406). Týmy bez Block (nemrtví, Nurgle, Chaos) × člověk, skaven, lesní elf, 10 pozic na dvojici =
 90 pozic, pozice z `../p230_20261027/cilene.py`. Ramena: vše / bez P233 / bez P233 ani P230.
 
 ## Výsledek: P233 se v těchto pozicích nezapnulo ani jednou
@@ -25,8 +25,8 @@ v hrách jako u P232); nastane-li, měřit párově na těch tazích.
 
 ## Konkrétní situace × předchozí commit (29.10., `situace_p233.py`)
 
-Zombíci (MA 4, ST 3, bez Block) v kleci kolem (12,7), zeď beastmenů chaosu (MA 6, ST 3) na x = 14; P233 (8fa3c1db)
-proti předchozímu commitu 407527c6 (`../p230_20261027/zmrazeno_p232`), 5 semínek, náš tah + odpověď.
+Zombíci (MA 4, ST 3, bez Block) v kleci kolem (12,7), zeď beastmenů chaosu (MA 6, ST 3) na x = 14; P233 (8f587406)
+proti předchozímu commitu eea11184 (`../p230_20261027/zmrazeno_p232`), 5 semínek, náš tah + odpověď.
 
 | situace | předchozí commit | P233 |
 |---|---|---|
@@ -40,4 +40,4 @@ Odpověď soupeře: nosič sražen 0/5 u obou v S1; hrozba (carrier_blitz_threat
 
 Uživatel 29.10.: „jsem pro pohyb do boku“ — když po blitzu další rána na 2 kostky nejde, klec smí uhnout do boku k otevřenému kraji (tak to P233 v S1 dělá) ⇒ beze změny.
 
-Uživatel 29.10.: „řetězový blok jen směrem od klece“, „pozor na sidestep“ ⇒ commit 43e08d71 (větev p231-zaloha): rána u klece (P233 i P229) se hraje, jen když nikdo kromě útočníka nově nestojí vedle nosiče — přehráno nanečisto (previewPushBack), Side Step obránce i řetězu jako nejhorší volba, kontrola znovu těsně před ranou. Mutace 8/8 zabity, make check zelený.
+Uživatel 29.10.: „řetězový blok jen směrem od klece“, „pozor na sidestep“ ⇒ commit cd5c04da (větev p231-zaloha): rána u klece (P233 i P229) se hraje, jen když nikdo kromě útočníka nově nestojí vedle nosiče — přehráno nanečisto (previewPushBack), Side Step obránce i řetězu jako nejhorší volba, kontrola znovu těsně před ranou. Mutace 8/8 zabity, make check zelený.

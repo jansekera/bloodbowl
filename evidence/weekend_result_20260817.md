@@ -14,7 +14,7 @@ Běh doběhl **celý** v so 15.08. v 07:06 UTC a **od té doby ležel nevyhodnoc
 | dw-sk *(pravý null)* | **NE — 0× v 6 000 hrách** | +2,28 pp | 0,98 | +2,3 |
 | orc-sk *(A/A null)* | **NE — 0× v 6 000 hrách** | −1,30 pp | 0,91 | −1,4 |
 
-3 000 párů na matchup, 4 shardy × 750, mode 4, HEAD `1dc9ecd2`.
+3 000 párů na matchup, 4 shardy × 750, mode 4, HEAD `048db851`.
 Předregistrovaný práh: **PROŠLO**, když je trpasličí rameno ≥ +0,02 a žádné < 0.
 **dw-orc +4,08 pp, dw-sk +2,28 pp, kontrola orc-sk uvnitř 2 SE ⇒ PROŠLO.**
 
@@ -59,17 +59,17 @@ Druhá povinná metrika („měna drivů", rozklad A/B/C/D1/D2 proti
 
 | | korpus 14.08. | baseline 13.08. |
 |---|---|---|
-| HEAD | `1dc9ecd2` | `e4b99ee` |
-| **poslední commit do `engine/`** | **`e273a369`** | **`9f98070c`** |
+| HEAD | `048db851` | `4a4d891` |
+| **poslední commit do `engine/`** | **`df12ee51`** | **`c78a53d7`** |
 
 Mezi nimi je **šest commitů do enginu**, z toho **čtyři mění chování**:
 
-* `38dcad6d` hand-off se oceňuje jako hand-off, ne jako přihrávka **(P5)**
-* `4f2c658d` hand-off vyžaduje, aby byl **nosič špatný** **(P5)**
-* `eb231c5c` **odmítnutí darovaného TD** v `block_handler` **(P9a)**
-* `e273a369` + `e7d93ed1` čítače *(inertní, dokud je rameno vypnuté)*
+* `190ba99b` hand-off se oceňuje jako hand-off, ne jako přihrávka **(P5)**
+* `84d8d98f` hand-off vyžaduje, aby byl **nosič špatný** **(P5)**
+* `db152b04` **odmítnutí darovaného TD** v `block_handler` **(P9a)**
+* `df12ee51` + `95e379f7` čítače *(inertní, dokud je rameno vypnuté)*
 
-Navíc rozklad drivů běžel s opravou atribuce TD (`14c7d035`), kterou baseline
+Navíc rozklad drivů běžel s opravou atribuce TD (`8e9b7460`), kterou baseline
 neměla — proto má baseline sekci **ANOMÁLIE (9 řádků)** a nový korpus **nulu**.
 
 ⇒ **Kategorie A vzrostla 17 % → 21 % (plné drivy) a C klesla 41 % → 37 %, ale
@@ -91,7 +91,7 @@ doběhlém korpusu — kdyby nefungovalo, nesmí být v baseline."*
 
 Události ve 3 000 hrách: `BLOCK` 44,7/hru · `PUSH` 40,2 · `PASS` 0,30 ·
 `CATCH` 1,97 · **`HAND_OFF` 0,00**. Přitom logování hand-offu bylo přidáno
-právě proto (`3b11d33b`) a Q1 sweep dává na postavených pozicích **18,3 %**.
+právě proto (`3a6db278`) a Q1 sweep dává na postavených pozicích **18,3 %**.
 
 Dvě čtení, obě levně rozhodnutelná a **obě nutná před dalším nasazením P5**:
 * **(a)** situace *„Longbeard nese a vedle stojí volný Runner"* je v reálné hře

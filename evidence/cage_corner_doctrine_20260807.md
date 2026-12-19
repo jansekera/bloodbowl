@@ -2,7 +2,7 @@
 
 Závazný design vstup uživatele (expert na Blood Bowl). Zdroj pro planner-side
 implementaci (feasibility slotů klece — fix nálezu 2 technické cage review,
-probed exposure) a pro TV1200 roster úpravy (commity f7aa61c dwarf, 2e5b7b7 orc).
+probed exposure) a pro TV1200 roster úpravy (commity da9b8c9 dwarf, b3fb3d2 orc).
 
 ## Obecná pravidla (přes skilly/staty, NE přes rasu — F5 princip)
 
@@ -36,15 +36,15 @@ probed exposure) a pro TV1200 roster úpravy (commity f7aa61c dwarf, 2e5b7b7 orc
 
 | Rasa | Stav |
 |---|---|
-| dwarf | ✅ f7aa61c: rohy Guard+Tackle; ball-hunter vypadl; Guard jen 2 Longbeardům; ~TV1240 |
-| orc | ✅ 2e5b7b7: Black Orc +Block (držící zeď/pomalá klec; MA4 = ne rohy pohyblivé klece); ~TV1280 |
+| dwarf | ✅ da9b8c9: rohy Guard+Tackle; ball-hunter vypadl; Guard jen 2 Longbeardům; ~TV1240 |
+| orc | ✅ b3fb3d2: Black Orc +Block (držící zeď/pomalá klec; MA4 = ne rohy pohyblivé klece); ~TV1280 |
 | human | OK bez úprav: 2× Blitzer +Guard (MA7, Block) |
 | skaven | 1× Guard (Blitzer); klec není skaven styl — bez úprav |
 | wood-elf | ⏳ ODLOŽENO, VE FRONTĚ: 2 pohybliví nositelé Guardu pro protilehlé rohy (pravidlo 5); dnes Guard jen Treeman (MA2, TakeRoot) a Tackle nemá nikdo; s kompenzací, až po dwarf pracích |
 
 ## Poznámky k měření
 
-Roster změny f7aa61c/2e5b7b7 = **nová měřicí éra** dwarf/orc matchupů: šampion,
+Roster změny da9b8c9/b3fb3d2 = **nová měřicí éra** dwarf/orc matchupů: šampion,
 kotvy A3-2 i grind400 data (06.08. večer) vznikly na starých rosterech —
 per-race čísla před/po nesrovnávat naslepo; GO rozhodnutí (grind default)
 re-validovat na nových rosterech.

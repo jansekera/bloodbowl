@@ -17,7 +17,7 @@ doběhnutí (~2 dny) a po jejím vyhodnocení. Navazuje na: `evidence/fable_pipe
    Power: 99 % pro skutečný efekt +6 pp, 80 % pro +4 pp.
 2. **Teprve při úspěchu kroku 1**: env-gated aktivace blendu v measurement path (gate kandidátní strana +
    benchmark + selection), `BB_GATE_POLICY_BLEND` default 0.0 = bajtově původní chování (vzor BB_NO_RESET,
-   3dcb5b2). Součástí MUSÍ být promotion snapshot policy (`weights_best_policy.json`) — jinak gate výsledek
+   7ba5786). Součástí MUSÍ být promotion snapshot policy (`weights_best_policy.json`) — jinak gate výsledek
    znehodnotí pozdější drift stash policy pod šampionem.
 3. **Aktivace policy v SELF-PLAY inferenci (oprava mrtvého epoch_blend) až PO vyčištění imitačních dat
    (A3-1 league mix)** — blend v tréninku vytváří zpětnovazební smyčku policy→search→visits→imitace a 50 %
@@ -51,7 +51,7 @@ Vše níže znovu ověřeno čtením zdrojáků dnes (ne jen převzato z auditů
   nullptr`), ale NIKDY `policy_blend` → binding default 0.0 → **naučený obsah se nečte**
   (`macro_mcts.cpp:358` čte síť jen při `config_.policyBlend > 0.0f`; blend na :553–:566:
   `prior = (1-b)·heuristic + b·policy`, pak renormalizace).
-- **Binding už umí férovou asymetrii** (ea92bd0): `simulate_game_logged(..., policy_blend=, 
+- **Binding už umí férovou asymetrii** (30f2bae): `simulate_game_logged(..., policy_blend=, 
   away_policy_weights_path=, away_policy_blend=)`; `away_policy_weights_path=''` = away sdílí home síť →
   prior floors symetricky aktivní na obou stranách, blend nastavitelný per-strana. Přesně tak to používá
   `diag_policy_fairtest_20260730.py:41–48`.
@@ -197,7 +197,7 @@ Nerozhoduje o kroku 2 (primární je replika A2-1), ale předpoví, jak se blend
 
 ## 4. Krok 2 — env-gated aktivace v measurement path (připravit, implementovat až po úspěchu kroku 1)
 
-### 4.1 Přesné změny (vzor BB_NO_RESET, 3dcb5b2: default = bajtově identické chování)
+### 4.1 Přesné změny (vzor BB_NO_RESET, 7ba5786: default = bajtově identické chování)
 
 Vše v `run_iteration.py`, jediný nový env `BB_GATE_POLICY_BLEND` (default 0.0 = dnešní stav):
 

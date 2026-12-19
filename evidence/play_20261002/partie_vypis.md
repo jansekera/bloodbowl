@@ -1,7 +1,7 @@
 # Živá partie 02.–03.10.2026 — úplný výpis
 
 Trpaslíci (HOME, uživatel) × wood-elf (AWAY, Claude). **Výsledek 2:0 pro trpaslíky** (TD: 1. pol. H:8 DR4; 2. pol. H:8 DR4).
-Vygenerováno přehráním `prikazy.log` (semínko 20261002). **Báze přehrání: engine na commitu `4e142640`** (repo `645213dc`); po sloučení větve výkopu se přehrání rozejde (jiný výkop ⇒ jiné kostky).
+Vygenerováno přehráním `prikazy.log` (semínko 20261002). **Báze přehrání: engine na commitu `bd54c568`** (repo `bb7219d3`); po sloučení větve výkopu se přehrání rozejde (jiný výkop ⇒ jiné kostky).
 Rerolly: engine je bral sám a výpis ukazuje jen hod PO přehozu (P130); řádek `REROLL` níž = úbytek týmových rerollů při akci.
 
 Hráči: trpaslíci 1–3, 10, 11 Blocker (DL) · 4, 5 Runner (DR) · 8, 9 Blitzer (DBG) · 6, 7 Troll Slayer (DTG) · elfové 12–16, 18, 25 Lineman (WL) · 17 strom (WTRG) · 19, 20 Catcher (WC) · 21, 22 Wardancer (WW).

@@ -7,7 +7,7 @@ dojít a dát TD“):
 - hrozba na nosiče platí i po tahu: přesuny, které by ji zvedly, se nehrají.
 
 Měřeno párově: tentýž stav i semínko, jen náš tah + jedna odpověď soupeře. Zmrazená knihovna `zmrazeno_p232` (commit
-407527c6). Bylo 8 dvojic × 6 her, soupeř kope. Výsledek je 311 tahů s míčem (`tabulka.txt`).
+eea11184). Bylo 8 dvojic × 6 her, soupeř kope. Výsledek je 311 tahů s míčem (`tabulka.txt`).
 
 | na 100 tahů s míčem (posun = pole za tah) | vše | bez P232 | rozdíl ± SE |
 |---|---:|---:|---:|

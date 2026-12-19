@@ -1,8 +1,8 @@
-# Gating side-swap patch (d90227b): tier (b) empirical null-gate validation
+# Gating side-swap patch (35bc296): tier (b) empirical null-gate validation
 
-**Datum:** 2026-07-15 (Fable 5) · **Patch pod testem:** `d90227b` (fix(gate):
-side-swap orientation in gating + benchmark), commit navazuje na `c7b1ed6`.
-**Nástroj:** `diag_sideswap_null_20260715.py` (nový, commit `a9dcaaf` spolu
+**Datum:** 2026-07-15 (Fable 5) · **Patch pod testem:** `35bc296` (fix(gate):
+side-swap orientation in gating + benchmark), commit navazuje na `326fe9f`.
+**Nástroj:** `diag_sideswap_null_20260715.py` (nový, commit `b420a54` spolu
 s malou úpravou `diag_utils.run_arm` — tally teď rozpozná i 3-tuple
 `(cs, fs, cand_is_away)` side-swap gate výsledek, ne jen legacy 2-tuple).
 **Data:** `arm_sideswap_null_20260715.json` (N=300, base_seed=20260715,
@@ -65,7 +65,7 @@ v návrhu. Patch je bezpečný k pushnutí/nasazení z hlediska tohoto testu.
    rozsah v paměti projektu) — to je očekávaná seed-batch/N variance
    zdokumentovaná v `feedback_draw_rate_noise_floor.md` (±8-11pp šumové
    dno), NENÍ součástí side-swap kritéria a nemění PASS verdikt výše.
-4. Patch `d90227b` je tímto empiricky ověřen tier (b) ze svého vlastního
+4. Patch `35bc296` je tímto empiricky ověřen tier (b) ze svého vlastního
    proposalu, navazuje na tier (a) offline stub testy
    (`python/tests/test_gate_sideswap.py`, zelené) a plnou test suite
    (Python 151/151, C++ 414/414). Tier (c) — kontrola `Side audit:` řádku

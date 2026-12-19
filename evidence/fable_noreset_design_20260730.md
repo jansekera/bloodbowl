@@ -107,7 +107,7 @@ BB_NO_RESET=1 BB_GATE=900 setsid nohup python3 run_iteration.py --loop 6 --no-pu
 | PROMOTED | run_iteration.py:734 (gate_path→best) | **vypnuto patchem (D)** |
 | REJECTED | run_iteration.py:741 (frozen→best) | **vypnuto patchem (D)** |
 | `_git_push`: `git reset --hard origin/main` + přepis best | run_iteration.py:793, 798–804 | **vypnuto `--no-push`** (guard ř. 766) — proto je `--no-push` POVINNÉ, ne volitelné |
-| training_loop "New best!" | training_loop.py:670–674 | **vypnuto standalone guardem** (commit 7d29fc1 ověřen: `standalone = weights_path.resolve() == best_path.resolve()`, ř. 669; trénujeme na weights_az_train → False). Pozn.: `_git_push_weights_best` je beztak no-op (training_loop.py:854–856) |
+| training_loop "New best!" | training_loop.py:670–674 | **vypnuto standalone guardem** (commit 7717604 ověřen: `standalone = weights_path.resolve() == best_path.resolve()`, ř. 669; trénujeme na weights_az_train → False). Pozn.: `_git_push_weights_best` je beztak no-op (training_loop.py:854–856) |
 | training_loop auto-revert | training_loop.py:680–698 | standalone-only + zapisuje jen weights_path (az_train), best nikdy |
 
 Jiné zápisové cesty na weights_best v python/blood_bowl ani v run_iteration nejsou

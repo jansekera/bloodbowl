@@ -47,7 +47,7 @@ Sonda `ab_m14b_20260909_probe/` byla předregistrována a přečtena JEN podle
 `chess` delty (win-rate) — −0,0250 ± 0,0235 SE, nerozhodnuto. Uživatel
 upozornil, že tohle měří důsledek o tři vrstvy dál, ne to, co M14b mění
 (bezpečnost přiblížení blitzujícího). Teprve dodatečně přidán čítač
-`takeBlitzOutcome` (`engine/src/action_resolver.cpp`, commit `98db65bf`):
+`takeBlitzOutcome` (`engine/src/action_resolver.cpp`, commit `f5758419`):
 kolik blitzů dojde k bloku a kolik z nich srazí cíl, rozdělené podle
 POLITIKY chůze (BFS/M14b vs hladová) — přesně věc, kterou M14b mění.
 Sanity test na 2 párech dal smysluplné nenulové číslo pro obě politiky

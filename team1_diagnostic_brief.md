@@ -81,7 +81,7 @@ code is the source of truth and tell us.
 - `measure_ceiling1_entropy.py`, `measure_ceiling1b_priors.py`,
   `measure_ceiling1c_evalconfig.py`, `measure_ceiling3_mcts.py`,
   `measure_ceiling4_vfblend.py`, `measure_C_policy_strength.py`
-- Engine support (commit `9f01091`): `simulate_game_logged` exposes
+- Engine support (commit `06f5214`): `simulate_game_logged` exposes
   `dirichlet_alpha` + `exploration_c` so configs can be measured directly.
 
 ### Exact training command used for the run in §3
@@ -118,7 +118,7 @@ cannot corrupt value through a shared trunk. Dead end.
 `run_iteration.py` copied the value-only `best` weights into the training file
 each iteration; the loader's legacy branch then started the policy *from scratch*
 every iteration, so nothing accumulated. Fixed via `_carry_over_policy` /
-`_stash_policy` (commits `8da15f7`; plus hidden-size 32→64 fix `13799c2`).
+`_stash_policy` (commits `d6f5f6c`; plus hidden-size 32→64 fix `8046e2d`).
 Verified mechanically: policy head L2(in→out) = 0.33 (not reset), trainer persists
 across all 16 epochs. **top1_agree stayed flat ~38% anyway.**
 
@@ -134,7 +134,7 @@ Offline forensics on 4110 logged decisions found the smoking gun: in **49.7% of
 decisions the best action had an IDENTICAL 15-dim action vector as a worse
 action** (only 59.8% of action vectors were unique). The 15 features encoded move
 *category* but not *identity* (which player, target x/y). → **Phase 1** expanded
-action features 15→23 with move identity (commit `f1cadb4`); collisions dropped
+action features 15→23 with move identity (commit `2c9b6d8`); collisions dropped
 87.5%→0%, unique-vector ratio 0.36→1.00. A short (16 games/epoch) test *appeared*
 to show top1 climbing 23→39%. **The full run (40 games/epoch) revealed that climb
 was a warm-up artifact** — policy_loss is perfectly flat ~2.24 over all 16 epochs

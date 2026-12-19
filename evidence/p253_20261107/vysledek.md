@@ -3,7 +3,7 @@
 Uživatel 7.11.: „spusť měření“. `situace.py … 16 1` (jen náš tah + odpověď soupeře, párově, K = 1): skaveni (262) /
 lesní elfové (253) / lidé (168) × orkové / lidé / trpaslíci, 16 her × útok/obrana = 128 her. Situace = náš tah, míč
 drží náš hráč a stojící spoluhráč je 1–10 polí od něj blíž k endzóně. Ramena: vše · bez (vypínač `kP253PassPricing`).
-P247 (engine přehazuje i nepřesnou přihrávku) platí v obou ramenech. Kód main 97afec8a + vypínač. Běh 01:25–05:57.
+P247 (engine přehazuje i nepřesnou přihrávku) platí v obou ramenech. Kód main 0ce2c7eb + vypínač. Běh 01:25–05:57.
 
 | ukazatel | vše | vše − bez |
 |---|---|---|

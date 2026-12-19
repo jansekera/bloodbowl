@@ -1,10 +1,10 @@
 # Kde navázat — Blood Bowl odložen 17.10.2026 ve 22:10
 
-Uživatel: „zastav pak práci na bb a odlož na další dny“. Všechno je commitnuté a pushnuté (poslední `de49e2f4`).
+Uživatel: „zastav pak práci na bb a odlož na další dny“. Všechno je commitnuté a pushnuté (poslední `e471de1a`).
 
 ## Stav
 
-- **P159 odklad riskantních akcí** — přepsán `220095ce`, zapnutý pro **všechny** týmy.
+- **P159 odklad riskantních akcí** — přepsán `2e6939f5`, zapnutý pro **všechny** týmy.
   - Riziko akce se **počítá přímo z hodů** (`macroDirectRisk` v `engine/src/macro_actions.cpp`): úhyby, GFI a kostky bloku dohromady. Žádné zkušební hry.
   - Stupně podle celkové pravděpodobnosti selhání (uživatel 17.10.):
 
@@ -16,7 +16,7 @@ Uživatel: „zastav pak práci na bb a odlož na další dny“. Všechno je co
 
   - Zvednutí míče se **nepočítá**, jen cesta k němu („i Khemri musí zkusit zvednout míč a jít s ním do TD zóny“).
   - Vypnout pro měření: `risk_deferral=False` v `ai_plan_turn`.
-- **Měření P159 běží** v `evidence/p159c_20261017/` (180 párů, worktree `../bb-p159` na `220095ce`). Konec zhruba v 01:00–02:00 18.10.; v `beh.log` bude `HOTOVO`.
+- **Měření P159 běží** v `evidence/p159c_20261017/` (180 párů, worktree `../bb-p159` na `2e6939f5`). Konec zhruba v 01:00–02:00 18.10.; v `beh.log` bude `HOTOVO`.
 
 ## Pořadí po návratu
 
@@ -24,8 +24,8 @@ Uživatel: „zastav pak práci na bb a odlož na další dny“. Všechno je co
    - Rozhoduje **čas na tah** (má být zhruba jako bez odkladu; dřív skaveni 12 → 23 s) a **propadlé aktivace** po turnoveru (víkend: −24 %).
    - TD jen s výhradou (180 párů je na TD málo).
    - Výsledek zapsat do knihy `evidence/task_queue.md`, řádek P159.
-2. ✅ (19.10.: P213c — obě části zvlášť horší/neprokázané, turnovery +3σ a +2,3σ ⇒ čeká na rozhodnutí uživatele, zda vypnout; dříve 18.10.: napsáno `b77b8c55`, měření `evidence/p213b_20261018/` běží od 13:14, ~3,5 h → `vyhodnoceni_noc.py`) **P213 útěk nosiče:** útěk smí použít i GFI a úhyb, spočítaný podle dosahu soupeřů. Pak změřit verzi `2bfe769a` (útěk před TD předávkou) proti noci 16.10. (`evidence/p213_20261016/`).
-3. ✅ (19.10.: P216b záloha — TD předávkou +2σ, nic horší ⇒ zapnuto; dříve 18.10.: jednotahová část `eba21a2b`; měření `evidence/p216_20261018/` naváže samo po P213b) **P216:** připravený hráč nesmí stát v obklíčení; slabší tým se připravuje vždy („slabší tým musí být rychlejší“).
+2. ✅ (19.10.: P213c — obě části zvlášť horší/neprokázané, turnovery +3σ a +2,3σ ⇒ čeká na rozhodnutí uživatele, zda vypnout; dříve 18.10.: napsáno `82d0e558`, měření `evidence/p213b_20261018/` běží od 13:14, ~3,5 h → `vyhodnoceni_noc.py`) **P213 útěk nosiče:** útěk smí použít i GFI a úhyb, spočítaný podle dosahu soupeřů. Pak změřit verzi `868e1bf8` (útěk před TD předávkou) proti noci 16.10. (`evidence/p213_20261016/`).
+3. ✅ (19.10.: P216b záloha — TD předávkou +2σ, nic horší ⇒ zapnuto; dříve 18.10.: jednotahová část `c2cbba5d`; měření `evidence/p216_20261018/` naváže samo po P213b) **P216:** připravený hráč nesmí stát v obklíčení; slabší tým se připravuje vždy („slabší tým musí být rychlejší“).
 4. ✅ (18.10.: ověřeno čtením — cíl úhybu = 7 − AG − 1 + zóny v cílovém poli (`calculateDodgeTarget`), AG4 do dvou zón = 4+ ⇒ strop `dodgeCapFor` ho zakáže; výjimky jen poslední aktivace tahu / míč v 8. kole / skórující makra = „když není méně riskantní možnost“; AG2 do prázdna je týž cíl 4+ a hlídá ho test `DodgeCap.RepositionDoesNotDodgeOnFourPlus`) **Strop úhybu P149** (`macro_actions.cpp:45`, úhyb na 4+ se nehraje): ověřit, že AG4 do dvou zón pustí jen tehdy, když není méně riskantní možnost.
 5. ✅ (19.10.: audit parity bez nové mezery `audit_parity_20261019.md`; npm fix 6 z 9, zbylé 3 jen `--force`; `make check-all` zelené, `composer audit` čisté, `npm audit` 9 nálezů jen ve vite/vitest (dev) — `npm audit fix` čeká na souhlas; audit parity + P210 čeká) **Pondělní kontroly 19.10.:** audit parity PHP × C++ od 16.10., `composer audit` + `npm audit`, `make check-all`.
 

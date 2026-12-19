@@ -1,6 +1,6 @@
 # Noc 30.10.2026 — úkol C: recenze (oddělený průchod)
 
-Rozsah: `git diff main...oprava-grab-dc` (590893aa Grab B&C, ed780a67 Diving Catch). Pravidla: `rules_bb2016.txt` (main checkout).
+Rozsah: `git diff main...oprava-grab-dc` (5fc10460 Grab B&C, f685dc2d Diving Catch). Pravidla: `rules_bb2016.txt` (main checkout).
 
 ## Ověření „test bez opravy spadne“ (vlastní běh)
 - PHP Grab: odstraněna podmínka spoluhráče v `BlockHandler::grabSquares` ⇒ spadnou 3:
@@ -68,6 +68,6 @@ Nesplněné body zadání: žádné jsem nenašel. Nepravdivá tvrzení v zápis
 testů sedí; tvrzení „žádná předvolba partie nemá hráče s Diving Catch“ jsem neověřoval). Žádný HIGH/MEDIUM nález.
 
 ## Kontrola
-- `make check` na HEAD (ed780a67) + tento soubor: **„== check: vše zelené“** (log mimo git `/tmp/c_recenze_scratch/check.log`).
+- `make check` na HEAD (f685dc2d) + tento soubor: **„== check: vše zelené“** (log mimo git `/tmp/c_recenze_scratch/check.log`).
 
 HOTOVO

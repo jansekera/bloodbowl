@@ -40,7 +40,7 @@ time it was actually executed.
 
 ## Game-level paired-seed A/B (primary metric)
 
-N=150 pairs, `off` = HEAD (a5dd758, pre-patch, git worktree build) vs
+N=150 pairs, `off` = HEAD (1f196af, pre-patch, git worktree build) vs
 `on` = this tree (patches applied), same weights, same MCTS=100/TV=1200,
 base_seed=20260720 (`diag_score_availability_ab_20260720.py`,
 `arm_scoreavail_ab_{off,on}_20260720.json`).

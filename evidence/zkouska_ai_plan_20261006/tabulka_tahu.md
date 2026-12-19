@@ -1,6 +1,6 @@
 # Zkouška režimu „AI plánuje tah“ na partii 02.–03.10. — tabulka tahů
 
-Engine `4e142640` + vazba z `d07d7ed2`; v každé pozici 20 plánů macro_mcts (50 iterací, `weights_best.json`) a 20 plánů greedy, každý s vlastními kostkami. Přehrání ověřeno: 534 akcí shodně s `partie_vypis.md`, skóre 2:0.
+Engine `bd54c568` + vazba z `a2cb0ae4`; v každé pozici 20 plánů macro_mcts (50 iterací, `weights_best.json`) a 20 plánů greedy, každý s vlastními kostkami. Přehrání ověřeno: 534 akcí shodně s `partie_vypis.md`, skóre 2:0.
 
 Sloupce plánu: turnover / TD / s míčem na konci (z 20) · průměr polí do TD · rohy klece · kolik soupeřů dosáhne na nosiče · blitz a faul (z 20). „—“ = tým na konci tahu míč nedrží.
 

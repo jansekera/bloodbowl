@@ -10,7 +10,7 @@ revize item7, uzavřena) — tři podmínky k VYHODNOCENÍ, ne k předpokladu:
 ## Dnešní stav (ověřeno v kódu 07.08.)
 `pickApproachStep` (helpers.cpp:33-51), sdílená exekutorem
 (`action_resolver.cpp:98`) i odhadem (`macro_actions.cpp:186`,
-`estimateApproachFailChance`) — sjednoceno commitem 23d652a, takže odhad
+`estimateApproachFailChance`) — sjednoceno commitem a9b3712, takže odhad
 a exekuce nemůžou tvrdit každý něco jiného. **Tuhle vlastnost musí každá
 změna zachovat.**
 
@@ -191,7 +191,7 @@ spočítat současně riziko trasy tam a skutečné kostky Z TOHO pole, vybrat
 nejlepší kombinaci, vrátit `{finální pole, riziko cesty, kostky, celkové
 selhání}` — a tímtéž výsledkem krmit generaci, výběr blitzera, exekutor
 i rozhodnutí o asistentovi. Je to táž úloha jako sjednocení odhadu a
-exekuce trasy (23d652a), jen o patro výš.
+exekuce trasy (a9b3712), jen o patro výš.
 Pozn.: volba finálního pole je tím pádem SPOLEČNÁ optimalizace (cesta ×
 kostky), ne dvě nezávislá rozhodnutí — naměřená varianta B2 („optimum přes
 všechna sousední pole") je její poloviny, chybí jí jen člen kostek.

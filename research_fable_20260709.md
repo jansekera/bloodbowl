@@ -18,7 +18,7 @@ nebude informativní — candidate a frozen jsou pořád mechanisticky identičt
 Sledovat z dnešního běhu má smysl jen watchdog-skip% a draw-rate telemetrii (to je
 skutečný účel tohoto běhu), NE promote/reject výrok samotný.
 
-**Proč (kód, HEAD `39f689a`):**
+**Proč (kód, HEAD `6b4760f`):**
 - Value váhy se sice per-side předávají (`run_iteration.py:216` →
   `bb_module.cpp:416-427`), ale `valueFn_` se použije jen když
   `config_.vfBlend > 0.0f` (`macro_mcts.cpp:680`) — a gate pořád jede s
@@ -38,7 +38,7 @@ skutečný účel tohoto běhu), NE promote/reject výrok samotný.
   byl šum.
 
 **Gating redesign (2026-06-15 plán) — implementován, ale řeší jiný problém.**
-Commit `ead2a21` (2026-06-16, dual-signal σ-rule) + `46c5691` je živý v
+Commit `2d263ac` (2026-06-16, dual-signal σ-rule) + `0b640ab` je živý v
 `run_iteration.py:71-76,500-546`. Opravil STATISTIKU verdiktu (práh mimo šum),
 ne CO se měří — oba vstupní signály (HtH i benchmark) jsou pořád weight-blind.
 Redesign predchází null-test nálezu o ~2.5 týdne, nemohl ho předjímat.
@@ -113,7 +113,7 @@ enginovým invariantem "ball.isHeld ⇒ carrier on-pitch" (`simulate()` own-carr
 větev, `macro_mcts.cpp:502-508` — nekonzistence: opponent-carrier větev
 `isOnPitch()` kontroluje, own-carrier ne, ale je to jen aritmetika, ne smyčka).
 **Žádný další unbounded-loop-on-sentinel bug nenalezen v macro_actions.cpp,
-macro_mcts.cpp, ani ttm_handler.cpp po commitu 39f689a.**
+macro_mcts.cpp, ani ttm_handler.cpp po commitu 6b4760f.**
 
 **Navržené opravy (priorita, žádná teď — až po dnešním běhu):**
 1. **`expandBlitzAndScore` blocker guard** (jediný reálný nález) —
@@ -137,12 +137,12 @@ pickup commity opravily něco jiného.
 
 **3a. Stall-guard (blitz-risk-blind pacing) — PLATÍ, mírně ROZŠÍŘENÝ.**
 Logika ("dorazit přesně poslední tah") byla přejmenovaná/vytažená do
-`carrierStallAwareSteps()` (`macro_actions.cpp:798-815`, commit 2af4252) a teď
+`carrierStallAwareSteps()` (`macro_actions.cpp:798-815`, commit c440494) a teď
 se používá na DVOU místech (ADVANCE i post-pickup) — pořád nulová znalost
 soupeřovy hrozby (žádný scan TZ/blitzability). Engine PŘITOM signál už počítá
 jinam — feature f63 `carrier_blitzable` (`feature_extractor.cpp:356-365`) —
 ale macro-expanze ho nikdy nekonzultuje.
-- Half-clock fix (676bb50) opravil `turnsRemaining` (dřív se po každém gólu
+- Half-clock fix (8e94a7d) opravil `turnsRemaining` (dřív se po každém gólu
   falešně nafukoval zpět na ~8) → závažnost stallingu naměřená na 06-30 datech
   je pravděpodobně nadhodnocená pro dnešní build, ale mechanismus je nedotčený.
 - Navržený fix (~10 řádků): v `carrierStallAwareSteps` přidat blitzability
@@ -157,7 +157,7 @@ se obránce skutečně dostane mezi nosiče a endzónu:
 - Zainteresovaní hráči (v TZ) nedostanou žádnou REPOSITION macro (`:548-559`)
   — přesně ti nejblíž nosiči jsou vyloučení.
 - `expandReposition` má hard-cap 4 kroky (`:1067-1072`) bez ohledu na MA/
-  vzdálenost — stejná třída bugu jako PICKUP step-cap (2899cd5), tady
+  vzdálenost — stejná třída bugu jako PICKUP step-cap (6a0baa4), tady
   neopravená.
 - Screen je nejnižší priorita v obranném žebříčku (za cage-tag/safety/marker/
   endzone-guard), fixní Y souřadnice {3,5,7,9,11} — nosič sprintující po
@@ -172,8 +172,8 @@ se obránce skutečně dostane mezi nosiče a endzónu:
 
 **4. Pickup priority (multi-candidate pickers) — STÁLE OTEVŘENÉ, jiné 2 commity
 řešily něco jiného.** Generace pořád vybírá jen JEDNOHO `bestPicker`
-(`macro_actions.cpp:434-475`) a emituje přesně jednu PICKUP macro. `2af4252`
-opravil throttling PO úspěšném pickupu, `2899cd5` opravil step-cap PŘI cestě
+(`macro_actions.cpp:434-475`) a emituje přesně jednu PICKUP macro. `c440494`
+opravil throttling PO úspěšném pickupu, `6a0baa4` opravil step-cap PŘI cestě
 k míči — ani jeden se netýká toho, kolik kandidátů se vůbec generuje. Navržený
 fix: sesbírat top-2/3 skórovaných pickerů (místo jednoho `bestPicker`) a
 emitovat PICKUP macro pro každého, ať MCTS arbitruje — zrcadlí, jak už BLITZ
@@ -212,10 +212,10 @@ vždycky 0 bez ohledu na nastavení `--policy-blend`.
 | 5 | Lineární trainer ignoroval `passes` | **BEZPŘEDMĚTNÉ** — přešlo se na neural |
 | 6 | hidden>64 se tiše ořízne | **STÁLE PŘÍTOMNÝ v C++**, ale neškodí — produkce sedí přesně na capu (64) |
 
-**"VF inversion" historie (2026-05-20, `caa99da`→`06c9283`):** `vf_blend 0→0.3`,
+**"VF inversion" historie (2026-05-20, `6db97ed`→`d8a8b6a`):** `vf_blend 0→0.3`,
 benchmark 88%→76%, both-side-positive VF perspective inversion v epochách
 6/7/10 — stalo se to I S aktivním rampem. Mechanismus (scoringBonus ředěný
-blendem) byl od té doby **strukturálně odstraněn** (`524a39f`, 2026-06-24:
+blendem) byl od té doby **strukturálně odstraněn** (`69831f5`, 2026-06-24:
 scoringBonus teď mimo blend). Ale **value-target flatness root cause zůstává
 neopravený** (gamma-discounted terminal broadcast, skoro nulový signál na
 ~45% remízových her) — takže i nový pokus s vf_blend má tlumená očekávání.
@@ -246,8 +246,8 @@ očekávání na velký zisk z blendu.
   (`training_loop.py:409-428`). Abort při jediném inversion warningu nebo
   benchmark poklesu >5%.
 
-Plný file:line index a git historie (`caa99da`, `54b9517`, `9f01091`,
-`bb198b1`, `524a39f`, `d589c6d`) v transkriptu agenta, k dispozici na dotaz.
+Plný file:line index a git historie (`6db97ed`, `54b9517`, `06f5214`,
+`02304ac`, `69831f5`, `d98353e`) v transkriptu agenta, k dispozici na dotaz.
 
 ---
 
@@ -292,7 +292,7 @@ NEROZLIŠITELNÉ, stejně jako v `diag_null_weights.py`. Navíc při n=48 je
 stderr binomického podílu ~7,3 pp — pozorovaný rozdíl 15 % vs 27 % (12 pp) je
 cca 1,6 stderr, tedy sugestivní, ale NE průkazný. Možné vysvětlení kromě
 "skutečné regrese": šum při malém n, nebo vedlejší efekt dormantních
-policy-prior floors (`d589c6d`, zmíněné v sekci 1/4 — ty se aktivují podle
+policy-prior floors (`d98353e`, zmíněné v sekci 1/4 — ty se aktivují podle
 PŘÍTOMNOSTI policy souboru, ne podle blendu, takže by teoreticky mohly
 rozlišovat i při vf_blend=0). **Doporučení: neuzavírat, přeměřit na N=150
 před jakýmkoli závěrem o regresi.** Matchup A (vs `learning`) je čistší
@@ -350,7 +350,7 @@ plošinu neprolomil — jsou to opravy integrity, ne draw-páky.
   pod rozlišovací schopností použité metody (nezpochybňuje to bezpečnost
   fixů, jen draw-rate delty mezi nimi jako signál).
 - Matchup B z úkolu 5 (15%W/27%L vs starší frozen) protiřečí null-testu —
-  buď šum, nebo dormant prior floors (d589c6d) vytváří nekvantifikovaný
+  buď šum, nebo dormant prior floors (d98353e) vytváří nekvantifikovaný
   kanál citlivosti i při blendu 0.
 - Opus (pickup miss = dominuje kostka) vs. mining data (search aktivně
   downweightuje PICKUP) — nerozhodnutelné bez per-roll logu.

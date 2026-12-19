@@ -1,6 +1,6 @@
 # σ-TABULKA PŘEPOČÍTÁNA — P30 (18.08.2026)
 
-Spouštěč splněn: `corpus_baseline_20260817_data`, **3 000 her**, otisk enginu `5e5ab352`.
+Spouštěč splněn: `corpus_baseline_20260817_data`, **3 000 her**, otisk enginu `1b0b8415`.
 Nástroj `diag_drive_predictors_20260813.py`. Stará tabulka stála na **120 hrách**
 (195 drivů / 35 s TD) a byla od 17.08. **POZASTAVENÁ**, protože na jiném korpusu
 téže velikosti nevycházela.
