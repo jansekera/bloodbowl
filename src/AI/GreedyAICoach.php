@@ -11,6 +11,7 @@ use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\BombTarget;
 use App\Engine\Action\BlitzHandler;
+use App\Engine\Action\BlockHandler;
 use App\Engine\StrengthCalculator;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
@@ -21,11 +22,16 @@ use App\ValueObject\Position;
 /** @phpstan-import-type MoveTarget from \App\Engine\RulesEngine */
 final class GreedyAICoach implements AICoachInterface
 {
-    /** P379b: stupně cíle blitzu (uživatel 16. 12. 2026) — nosič > surf jiného > ostatní; surf nosiče jen při shodě kostek. */
+    /**
+     * P379b: stupně cíle blitzu (uživatel 16. 12. 2026) — nosič > surf jiného > ostatní. Uvnitř stupně kostky × 30 (nejvýš
+     * 90 < odstup 200), u nosiče šance srazit × 90 (P379c); surf nosiče jen při shodě šance (0,01 < nejmenší rozdíl
+     * dvou šancí × 90 ≈ 0,4).
+     */
     private const int BLITZ_STUPEN_NOSIC = 500;
     private const int BLITZ_STUPEN_SURF = 300;
     private const int BLITZ_STUPEN_OSTATNI = 100;
-    private const int BLITZ_SURF_NOSICE = 10;
+    private const int BLITZ_SANCE_NOSICE = 90;
+    private const float BLITZ_SURF_NOSICE = 0.01;
 
     private readonly StrengthCalculator $strCalc;
 
@@ -500,14 +506,9 @@ final class GreedyAICoach implements AICoachInterface
 
             // ⭐ P379b (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného hráče > vše ostatní“): stupně,
             //   kostky (nejvýš 3 × 30) je nepřeskočí. Surf = rána z pole dopadu pošle cíl do davu (ř. 639, 650-651,
-            //   `BlitzHandler::blitzPosleDoDavu`). U nosiče rozhodnou kostky (šance srazit), surf jen při shodě (+10 < 30).
+            //   `BlitzHandler::blitzPosleDoDavu`). U nosiče rozhoduje šance srazit (P379c), surf jen při shodě.
             //   Dřív 500 nosič / 100 ostatní a surf se neznal: cíl se dvěma kostkami předběhl soupeře, který jde do davu.
             $surf = BlitzHandler::blitzPosleDoDavu($state, $player, $enemy, $dopad);
-            if ($ball->isHeld() && $ball->getCarrierId() === $enemy->getId()) {
-                $score = self::BLITZ_STUPEN_NOSIC + ($surf ? self::BLITZ_SURF_NOSICE : 0);
-            } else {
-                $score = $surf ? self::BLITZ_STUPEN_SURF : self::BLITZ_STUPEN_OSTATNI;
-            }
 
             // Bonus for favorable strength -- OPRAVENO 29.10.2026 (P227): kostky z pole dopadu a s Horns,
             //   dřív z pole, kde hráč stojí (asistence obránce se počítají kolem pole bloku, ř. 1662-1669).
@@ -520,7 +521,18 @@ final class GreedyAICoach implements AICoachInterface
                 $dopad,
                 $player->hasSkill(SkillName::Horns) ? 1 : 0,
             )['signed'];
-            $score += max(0, $dice) * 30;
+            if ($ball->isHeld() && $ball->getCarrierId() === $enemy->getId()) {
+                // OPRAVENO 19.12.2026 (P379c) -- šance srazit se odhadovala jen počtem kostek (× 30) a surf +10 pak
+                //   rozhodl i proti blitzujícímu, který srazí častěji (Tackle proti Dodge, ř. 8566-8571). Teď skutečná
+                //   šance srazit nebo vyrazit míč z pole dopadu (`BlockHandler::sanceSrazitNeboVyrazit`).
+                $naDopadu = $player->withPosition($dopad);
+                $sance = BlockHandler::sanceSrazitNeboVyrazit($state->withPlayer($naDopadu), $naDopadu, $enemy, true, $dice, static fn(GameState $s): bool => $surf);
+                //   Kostky proti (volí obránce; P227 je pouští jen na nosiče) dál bez bonusu jako dřív (× max(0, kostky)) —
+                //   jinak by blitz 2 proti (500 + k²·90) předběhl blok nosiče 2 pro (300 + 200), review P379c.
+                $score = self::BLITZ_STUPEN_NOSIC + ($dice > 0 ? $sance * self::BLITZ_SANCE_NOSICE : 0.0) + ($surf ? self::BLITZ_SURF_NOSICE : 0.0);
+            } else {
+                $score = ($surf ? self::BLITZ_STUPEN_SURF : self::BLITZ_STUPEN_OSTATNI) + max(0, $dice) * 30;
+            }
 
             if ($score > $bestScore) {
                 $bestScore = $score;

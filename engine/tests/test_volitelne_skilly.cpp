@@ -512,6 +512,24 @@ TEST(PripravaDavu, BlitzerWhoSurfsIsPicked) {
     EXPECT_EQ(whoBlitzed(gs), 2);
 }
 
+// P379c (nezávislá kontrola P379b 19.12.2026, situace S6/S6b; uživatel 18.12.: „surf protihráče před sražením — souhlasím“):
+// na ne-nosiče má přednost blitzující, který ho pošle do davu (domácí 3 z (12,1), 1 kostka, surf 4/6), před tím, kdo ho
+// spíš srazí, ale do davu nepošle (domácí 2 stojí vedle na (11,0) ⇒ odtlačí ho podél lajny; ST 4 = 2 kostky, ST 7 = 3 kostky).
+TEST(PripravaDavu, SurfOfOtherPlayerBeatsLikelierKnockdown) {
+    for (int8_t st : {int8_t{4}, int8_t{7}}) {
+        GameState gs = surfPickState(false);
+        gs.getPlayer(2).position = {11, 0};
+        gs.getPlayer(2).stats.strength = st;
+        gs.getPlayer(3).stats.strength = 2;   // domácí 3: ST 2 ⇒ 1 kostka, surf 4/6
+        ASSERT_GT(blitzKnockOddsForTest(gs, gs.getPlayer(2), gs.getPlayer(12)),
+                  blitzKnockOddsForTest(gs, gs.getPlayer(3), gs.getPlayer(12)))
+            << "situace musí stavět vyšší šanci sražení proti surfu (ST " << int{st} << ")";
+        FixedDiceRoller dice(std::vector<int>(40, 4));
+        greedyExpandMacro(gs, Macro{MacroType::BLITZ, -1, 12, {-1, -1}}, dice);
+        EXPECT_NE(gs.getPlayer(3).position, (Position{15, 3})) << "blitzuje ten, kdo surfuje (ST " << int{st} << ")";
+    }
+}
+
 // P379b: v obraně nabídka BLITZ (dva cíle) v pořadí nosič > surf jiného hráče > ostatní. Host 15 (ST 2, 2 kostky, u kraje
 // na (17,2)) dřív předběhl hosta 12, kterého domácí 3 z (12,1) pošle do davu. Domácí 4 sousedí s nosičem (blok zdarma
 // ⇒ P249 nabídku nezužuje jen na nosiče).
