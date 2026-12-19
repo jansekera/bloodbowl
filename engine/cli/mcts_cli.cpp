@@ -187,11 +187,14 @@ int main(int argc, char* argv[]) {
               << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
 
     // P381: obrana před surfem — na konci tahu strany: hráči na kraji, z nich v dosahu soupeřova blitzu do davu; surfy dostané.
-    long p381[12]; takeP381(p381);
-    for (int k = 0; k < 2; ++k)
-        std::cout << "P381 " << (k == 0 ? "domácí" : "hosté") << ": tahů " << p381[6 * k] << ", na kraji " << p381[6 * k + 1]
-                  << ", v dosahu surfu " << p381[6 * k + 2] << ", nosič na kraji " << p381[6 * k + 3] << ", nosič v dosahu "
-                  << p381[6 * k + 4] << ", surfů dostal " << p381[6 * k + 5] << "\n";
+    long p381[2 * kP381PerSide]; takeP381(p381);
+    for (int k = 0; k < 2; ++k) {
+        const long* v = p381 + kP381PerSide * k;
+        std::cout << "P381 " << (k == 0 ? "domácí" : "hosté") << ": tahů " << v[0] << ", na kraji " << v[1]
+                  << ", v dosahu surfu " << v[2] << " (došel " << v[6] << ", jednal bez pohybu " << v[7] << ", nejednal v zóně "
+                  << v[8] << ", nejednal volný " << v[9] << "; po turnoveru " << v[10] << "), nosič na kraji " << v[3]
+                  << ", nosič v dosahu " << v[4] << ", surfů dostal " << v[5] << "\n";
+    }
 
     return 0;
 }

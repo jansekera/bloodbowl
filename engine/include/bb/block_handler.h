@@ -169,10 +169,10 @@ long takeStandFirmDeclinedForFrenzy();
 // P377: kolikrát AI obránce odmítl Dodge proti Defender Stumbles kvůli hrozbě davu (čte a nuluje).
 long takeDodgeDeclinedForSurf();
 // P379: [follow-up vynechán kvůli ráně do davu, blitz na pole rány do davu] (čte a nuluje).
-void takeSurfSetups(long out[4]);
+void takeSurfSetups(long out[4]);   // P379 follow-up vynechán, blitz na pole rány do davu; P379b surfy bloku / blitzu
 // P381 měřidlo: přímo blokovaní obránci strany `victim` v davu, kumulativně (tiká i v hledání MCTS ⇒ simulateGame bere
 // rozdíl kolem executeAction skutečné hry).
-long crowdSurfsTotalOf(TeamSide victim);   // P379 follow-up vynechán, blitz na pole rány do davu; P379b surfy bloku / blitzu
+long crowdSurfsTotalOf(TeamSide victim);
 void noteSurfBlitzSquare();
 
 // Ruční volba útočícího kouče pro živou partii s člověkem (02.10.2026):

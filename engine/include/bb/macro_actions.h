@@ -499,7 +499,12 @@ double blitzKnockOddsForTest(const GameState& state, const Player& blitzer, cons
 // P381 měřidlo (obrana před surfem, uživatel 16.12.2026): stojící hráči strany `side` na krajní řadě / sloupci (`onEdge`)
 // a z nich ti, které stojící soupeř dosáhne blitzem a rána z pole dopadu je pošle do davu (`exposed`; čte se jako výběr
 // cíle blitzu — `blitzSurfLanding`). Volat na začátku tahu soupeře (jeho pohyb už obnoven).
-struct EdgeExposure { int onEdge = 0; int exposed = 0; bool carrierOnEdge = false; bool carrierExposed = false; };
+// P381 rozpad (19.12.2026): v dosahu surfu podle toho, proč tam hráč na konci tahu stojí — sám došel (hasMoved),
+//   jednal bez pohybu, nejednal v soupeřově zóně (utéct = úhyb), nejednal volný.
+struct EdgeExposure {
+    int onEdge = 0; int exposed = 0; bool carrierOnEdge = false; bool carrierExposed = false;
+    int exposedMoved = 0; int exposedActedStill = 0; int exposedIdleMarked = 0; int exposedIdleFree = 0;
+};
 EdgeExposure edgeSurfExposure(const GameState& state, TeamSide side);
 double blitzApproachRiskForTest(const GameState& state, const Player& mover,
                                 const Player& target);

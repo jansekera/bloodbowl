@@ -78,8 +78,10 @@ using ActionSelector = std::function<Action(const GameState&)>;
 
 // Run a complete game with action selectors for each team (výkop: resolveKickoff, jediná cesta)
 // P381 měřidlo: po stranách [domácí 6, hosté 6] — tahy, hráči na kraji na konci tahu, z nich v dosahu blitzu do davu,
-// nosič na kraji, nosič v dosahu, surfy dostané ve hře. Čte a nuluje. Jen simulateGame.
-void takeP381(long out[12]);
+// nosič na kraji, nosič v dosahu, surfy dostané ve hře; rozpad v dosahu (19.12.): sám došel, jednal bez pohybu,
+// nejednal v zóně, nejednal volný; v dosahu po turnoveru. Čte a nuluje. Jen simulateGame.
+constexpr int kP381PerSide = 11;
+void takeP381(long out[2 * kP381PerSide]);
 GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
                         ActionSelector homePolicy, ActionSelector awayPolicy,
                         DiceRollerBase& dice);
