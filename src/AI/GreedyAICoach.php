@@ -131,10 +131,13 @@ final class GreedyAICoach implements AICoachInterface
         $bestScore = -1;
         $bestAction = null;
         $bestPoradi = PHP_INT_MAX;
-        // P382 (uživatel 19.12.2026 „přednost má klec“): blitzy se mezi sebou řadí klíčem `klic` (stupně cíle, pruh klece);
-        //   s ostatními akcemi soutěží jen nejlepší z nich svým `score`, na svém místě v pořadí nabídky (shoda = dřívější).
+        // P382 (uživatel 19.12.2026 „přednost má klec“): KOHO blitzovat určuje klíč `klic` (stupně cíle, pruh klece);
+        //   ZDA blitzovat jako dřív nejvyšší `score` blitzu na jeho místě v pořadí nabídky (shoda = dřívější) — nezávislá
+        //   kontrola 19.12.: se skóre cíle z klíče blitz v S10 vůbec nepadl.
         $nejBlitz = null;
-        $nejBlitzPoradi = PHP_INT_MAX;
+        $maxBlitzScore = -1;
+        $maxBlitzPoradi = PHP_INT_MAX;
+        $maxBlitzHrac = null;
         $fallbackPlayerId = null;
 
         foreach ($actions as $poradi => $action) {
@@ -167,7 +170,11 @@ final class GreedyAICoach implements AICoachInterface
                 if ($scored['action'] === ActionType::BLITZ) {
                     if ($nejBlitz === null || ($scored['klic'] ?? $scored['score']) > ($nejBlitz['klic'] ?? $nejBlitz['score'])) {
                         $nejBlitz = $scored;
-                        $nejBlitzPoradi = $poradi;
+                    }
+                    if ($scored['score'] > $maxBlitzScore) {
+                        $maxBlitzScore = $scored['score'];
+                        $maxBlitzPoradi = $poradi;
+                        $maxBlitzHrac = $playerId;
                     }
                 } elseif ($scored['score'] > $bestScore) {
                     $bestScore = $scored['score'];
@@ -186,8 +193,11 @@ final class GreedyAICoach implements AICoachInterface
             }
         }
 
-        if ($nejBlitz !== null && ($nejBlitz['score'] > $bestScore || ((float) $nejBlitz['score'] === (float) $bestScore && $bestAction !== null && $nejBlitzPoradi < $bestPoradi))) {
-            return ['action' => $nejBlitz['action'], 'params' => $nejBlitz['params']];
+        if ($nejBlitz !== null && ($maxBlitzScore > $bestScore || ((float) $maxBlitzScore === (float) $bestScore && $bestAction !== null && $maxBlitzPoradi < $bestPoradi))) {
+            $vyhrazeni = array_values(array_filter([Raw::nullableInt($nejBlitz['params'], 'playerId'), $maxBlitzHrac], static fn(?int $id): bool => $id !== null));
+
+            return CoachHeuristics::napredPomocnikKBlitzu($this->strCalc, $rules, $state, $side, $actions, $vyhrazeni)
+                ?? ['action' => $nejBlitz['action'], 'params' => $nejBlitz['params']];
         }
         if ($bestAction !== null) {
             return $bestAction;
@@ -493,8 +503,8 @@ final class GreedyAICoach implements AICoachInterface
         $ball = $state->getBall();
         $enemies = $state->getPlayersOnPitch($side->opponent());
 
-        $bestScore = -1;
         $bestKlic = -1;
+        $maxScore = -1;
         $bestTargetId = null;
         $dopady = $rules->blitzLandingSquares($state, $playerId, $enemies);
 
@@ -550,11 +560,12 @@ final class GreedyAICoach implements AICoachInterface
             }
             // P382 (N2 z C++, uživatel 19.12.2026 „přednost má klec“): soupeř v pruhu postupu klece má mezi blitzy přednost
             //   před surfem (klíč `klic`); proti pohybu a jiným akcím soutěží blitz svým `score` jako dřív.
-            $klic = $score + (CoachHeuristics::vPruhuKlece($state, $enemy, $side) ? self::BLITZ_STUPEN_NOSIC : 0);
+            //   P388 (uživatel 19.12.2026): jen na 2+ kostky — na 1 kostku napřed pomocník (`decideAction`), jinak surf a dál.
+            $klic = $score + (CoachHeuristics::vPruhuKlece($state, $enemy, $side) && $dice >= 2 ? self::BLITZ_STUPEN_NOSIC : 0);
+            $maxScore = max($maxScore, $score);   // proti jiným akcím nejlepší cíl, jako před P382
 
             if ($klic > $bestKlic) {
                 $bestKlic = $klic;
-                $bestScore = $score;
                 $bestTargetId = $enemy->getId();
             }
         }
@@ -566,7 +577,7 @@ final class GreedyAICoach implements AICoachInterface
         return [
             'action' => ActionType::BLITZ,
             'params' => ['playerId' => $playerId, 'targetId' => $bestTargetId],
-            'score' => $bestScore,
+            'score' => $maxScore,
             'klic' => $bestKlic,
         ];
     }
