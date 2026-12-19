@@ -4535,7 +4535,13 @@ static bool pickBlitzer(const GameState& state, const Macro& macro, const std::v
     //   a Blockem sám padal málokdy, ale málokdy i srazil (p156b: 177 z 551 blitzů skavenů).
     // P379b (uživatel 16.12.2026: „sražení nosiče > surf nosiče“): při shodě napřed ten, kdo cíl pošle do davu (u ne-nosiče
     //   je surf už v `success`, tady rozhodne jen u nosiče), pak kdo méně riskuje.
-    std::stable_sort(ranked.begin(), ranked.end(), [](const auto& x, const auto& y) {
+    // ⛔ OPRAVENO 19.12.2026 (P379c, nezávislá kontrola P379b, situace S6/S6b): u ne-nosiče se řadilo jen podle
+    //   `success`, takže sražení jiného hráče na 2–3 kostkách (0,75 / 0,875) přebilo surf jiného na 1 kostce (0,667).
+    //   Uživatel 18.12.: „dáváš přednost surf protihráče před sražením — souhlasím“ ⇒ u ne-nosiče napřed kdo surfuje,
+    //   pak šance; u nosiče napřed šance srazit, surf jen při shodě.
+    const bool carrierTarget = state.ball.isHeld && state.ball.carrierId == target.id;
+    std::stable_sort(ranked.begin(), ranked.end(), [carrierTarget](const auto& x, const auto& y) {
+        if (!carrierTarget && x.first.surf != y.first.surf) return x.first.surf;
         if (std::abs(x.first.success - y.first.success) > 1e-9) return x.first.success > y.first.success;
         if (x.first.surf != y.first.surf) return x.first.surf;
         return x.first.fail < y.first.fail;

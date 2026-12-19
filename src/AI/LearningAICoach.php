@@ -11,6 +11,7 @@ use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
 use App\Engine\BombTarget;
 use App\Engine\Action\BlitzHandler;
+use App\Engine\Action\BlockHandler;
 use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
@@ -85,7 +86,23 @@ final class LearningAICoach implements AICoachInterface
      */
     private const float P240_GUARD_BONUS = 0.3;
 
-    /** P379b: stupně cíle blitzu (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného > vše ostatní“). */
+    /**
+     * P379b: stupně cíle blitzu (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného > vše ostatní“).
+     * OPRAVENO 19.12.2026 (P379c) -- bonusy 1,5 / 1,0 / 0,1 stupně netvořily: hodnota kostek (`BLOCK_DICE_VALUE`
+     * −3,0 až 1,2) je přeskočila (surf jiného na 3 kostkách předběhl nosiče na 1, sražení jiného na 3 kostkách surf
+     * na 1). Teď stupeň × 10 v klíči `klic`, který obsahuje i riziko cesty (0 až 1,5 + 2,0 = 3,5): ostatní nejvýš 1,2 + Guard
+     * 0,3 + kraj 0,4 + koncová zóna 0,2 = 2,1 < surf jiného nejméně −3,0 + 10 − 3,5 = 3,5; surf jiného nejvýš 10 + 1,2 + 0,3
+     * = 11,5 < nosič nejméně 2 × 10 − 3,5 = 16,5. Review P379c: se stupněm 5,5 riziko cesty (a Dauntless, který
+     * `oceneniBloku` nezná, −3,0) stupně prolomilo. U nosiče uvnitř stupně šance srazit nebo vyrazit míč (0–1, nejmenší
+     * rozdíl dvou šancí ≈ 0,0046) minus riziko cesty, surf nosiče +0,001.
+     */
+    private const float P379C_STUPEN = 10.0;
+    private const float P379C_SURF_NOSICE = 0.001;
+
+    /**
+     * P379c: stupně výše jen ŘADÍ blitzy (cíl i blitzujícího, `klic`); skóre akce proti jiným akcím (tah, přihrávka…) zůstává
+     * ve velikosti P379b — stupeň by jinak blitz povýšil nad ostatní akce, což zadání nechtělo (bonusy P379b).
+     */
     private const float P379B_NOSIC = 1.5;
     private const float P379B_SURF_JINEHO = 1.0;
     private const float P379B_SURF_NOSICE = 0.1;
@@ -784,6 +801,10 @@ final class LearningAICoach implements AICoachInterface
             return ['action' => $pick['action'], 'params' => $pick['params']];
         }
 
+        // P379c: z blitzů (jeden za kolo) zůstane ten s nejvyšším `klic` — stupně cíle i blitzujícího (sražení nosiče >
+        //   surf nosiče > surf jiného > ostatní); proti ostatním akcím pak soutěží svým `score` jako dřív.
+        $candidates = self::jedenBlitzPodleKlice($candidates);
+
         // Pick the highest-scored candidate
         $bestScore = -PHP_FLOAT_MAX;
         $bestAction = $candidates[0];
@@ -1444,7 +1465,29 @@ final class LearningAICoach implements AICoachInterface
     }
 
     /**
-     * @return array{action: ActionType, params: array<string, mixed>, score: float}|null
+     * P379c: ze všech kandidátů BLITZ ponechá jeden s nejvyšším `klic` (při shodě prvního); ostatní kandidáti beze změny.
+     *
+     * @param list<array{action: ActionType, params: array<string, mixed>, score: float, klic?: float}> $kandidati
+     * @return list<array{action: ActionType, params: array<string, mixed>, score: float, klic?: float}>
+     */
+    private static function jedenBlitzPodleKlice(array $kandidati): array
+    {
+        $nej = null;
+        foreach ($kandidati as $i => $k) {
+            if ($k['action'] === ActionType::BLITZ && ($nej === null || ($k['klic'] ?? $k['score']) > ($kandidati[$nej]['klic'] ?? $kandidati[$nej]['score']))) {
+                $nej = $i;
+            }
+        }
+
+        return array_values(array_filter(
+            $kandidati,
+            static fn(array $k, int $i): bool => $k['action'] !== ActionType::BLITZ || $i === $nej,
+            ARRAY_FILTER_USE_BOTH,
+        ));
+    }
+
+    /**
+     * @return array{action: ActionType, params: array<string, mixed>, score: float, klic: float}|null
      */
     private function buildBlitzAction(GameState $state, RulesEngine $rules, int $playerId, TeamSide $side, float $baseScore): ?array
     {
@@ -1460,6 +1503,7 @@ final class LearningAICoach implements AICoachInterface
 
         $ball = $state->getBall();
         $bestScore = -PHP_FLOAT_MAX;
+        $bestSkore = -PHP_FLOAT_MAX;
         $bestTarget = $enemies[0];
         // ⭐ VYKON (review): pathfinder je pro daneho hrace a stav TOTOZNY pro
         //   vsechny cile -- volal se ale pro kazdeho soupere zvlast (zmereno
@@ -1486,11 +1530,6 @@ final class LearningAICoach implements AICoachInterface
                 continue;
             }
 
-            // ⛔ Blitz je TYZ blok, jen s rozbehem -- oceni se stejne,
-            //   a nevyhodny dostane zapornou hodnotu. Navic je blitz JEDEN ZA KOLO,
-            //   takze ho utratit za spatne kostky je drazsi nez u bloku.
-            $ocena = $this->oceneniBloku($state, $player, $enemy, $dopad, $player->hasSkill(SkillName::Horns) ? 1 : 0);
-
             // ⛔⛔ RIZIKO CESTY K CILI (13.09.2026). Blitz je blok S ROZBEHEM,
             //   jenze `buildBlitzAction` vybira SOUPERE, ne policko -- o ceste
             //   k nemu tedy nevedel nic. Kouc si vybral krasny trikostkovy
@@ -1506,27 +1545,38 @@ final class LearningAICoach implements AICoachInterface
                 $riziko += self::RISK_REFUSE_PENALTY;
             }
 
-            $score = $baseScore + $ocena - $riziko;
+            $score = $baseScore - $riziko;
             // ⭐ P379b (uživatel 16. 12. 2026: „sražení nosiče > surf nosiče > surf jiného hráče > vše ostatní“): rána z pole
-            //   dopadu pošle cíl do davu (ř. 639, 650-651, `BlitzHandler::blitzPosleDoDavu`). Stupně při stejné ceně rány
-            //   a cesty: ostatní nejvýš Guard 0,3 + kraj 0,4 + koncová zóna 0,2 = 0,9 < surf jiného 1,0 (bonus za kraj místo
-            //   něj nedostane), surf jiného s Guardem 1,3 < nosič 1,5; surf nosiče jen +0,1 (rozhoduje šance srazit v `ocena`).
+            //   dopadu pošle cíl do davu (ř. 639, 650-651, `BlitzHandler::blitzPosleDoDavu`). Stupně (`P379C_STUPEN`) při
+            //   stejné ceně cesty; uvnitř stupně jiného hráče ocenění kostek, Guard a kraj, u nosiče šance srazit.
             //   OPRAVENO 16. 12. — nosič měl +0,8 a cíl u kraje s Guardem (0,9) ho předběhl; surf se neznal, jen řada cíle.
-            $nosic = $ball->isHeld() && $ball->getCarrierId() === $enemy->getId();
             $surf = BlitzHandler::blitzPosleDoDavu($state, $player, $enemy, $dopad);
+            $horns = $player->hasSkill(SkillName::Horns) ? 1 : 0;
+            $nosic = $ball->isHeld() && $ball->getCarrierId() === $enemy->getId();
+            $ocena = $this->oceneniBloku($state, $player, $enemy, $dopad, $horns);
+            $skore = $this->skoreBlitzuP379b($baseScore - $riziko, $ocena, $enemy, $nosic, $surf);
             if ($nosic === true) {
-                $score += self::P379B_NOSIC + ($surf ? self::P379B_SURF_NOSICE : 0.0);
-            } elseif ($surf === true) {
-                $score += self::P379B_SURF_JINEHO;
+                // OPRAVENO 19.12.2026 (P379c) -- u nosiče rozhodoval počet kostek (`oceneniBloku`) a surf +0,1, takže
+                //   surf předběhl blitzujícího, který srazí častěji (Tackle proti Dodge, ř. 8566-8571). Teď skutečná šance
+                //   srazit nebo vyrazit míč z pole dopadu (`BlockHandler::sanceSrazitNeboVyrazit`).
+                $naDopadu = $player->withPosition($dopad);
+                $kostky = CoachHeuristics::kostkyBloku($this->strCalc, $state, $player, $enemy, 0, $dopad, $horns)['signed'];
+                $sance = BlockHandler::sanceSrazitNeboVyrazit($state->withPlayer($naDopadu), $naDopadu, $enemy, true, $kostky, static fn(GameState $s): bool => $surf);
+                $score += 2 * self::P379C_STUPEN + $sance + ($surf ? self::P379C_SURF_NOSICE : 0.0);
+            } else {
+                // ⛔ Blitz je TYZ blok, jen s rozbehem -- oceni se stejne,
+                //   a nevyhodny dostane zapornou hodnotu. Navic je blitz JEDEN ZA KOLO,
+                //   takze ho utratit za spatne kostky je drazsi nez u bloku.
+                $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0);
             }
 
-            if ($enemy->hasSkill(SkillName::Guard) === true) {
+            if ($nosic === false && $enemy->hasSkill(SkillName::Guard) === true) {
                 $score += self::P240_GUARD_BONUS;
             }
 
             // Sideline surfing bonus (higher for blitz — it's a scarce resource); P379b: skutečný surf jiného hráče ho nahrazuje
             $enemyPos = $enemy->getPosition();
-            if ($enemyPos !== null && ($surf === false || $nosic)) {
+            if ($enemyPos !== null && $nosic === false && $surf === false) {
                 $ey = $enemyPos->getY();
                 if ($ey === 0 || $ey === 14) {
                     $score += 0.4;
@@ -1542,6 +1592,7 @@ final class LearningAICoach implements AICoachInterface
 
             if ($score > $bestScore) {
                 $bestScore = $score;
+                $bestSkore = $skore;
                 $bestTarget = $enemy;
             }
         }
@@ -1557,8 +1608,31 @@ final class LearningAICoach implements AICoachInterface
         return [
             'action' => ActionType::BLITZ,
             'params' => ['playerId' => $playerId, 'targetId' => $bestTarget->getId()],
-            'score' => $bestScore,
+            'score' => $bestSkore,
+            'klic' => $bestScore,
         ];
+    }
+
+    /**
+     * P379c: skóre blitzu jako akce (proti jiným akcím) ve velikosti P379b: cesta, ocenění kostek, Guard, kraj (jen bez
+     * surfu jiného hráče), bonus nosič 1,5 (+0,1 surf) / surf jiného 1,0. Pořadí blitzů mezi sebou dává `klic`.
+     */
+    private function skoreBlitzuP379b(float $zaklad, float $ocena, MatchPlayerDTO $cil, bool $nosic, bool $surf): float
+    {
+        $skore = $zaklad + $ocena + ($cil->hasSkill(SkillName::Guard) ? self::P240_GUARD_BONUS : 0.0)
+            + ($nosic ? self::P379B_NOSIC + ($surf ? self::P379B_SURF_NOSICE : 0.0) : ($surf ? self::P379B_SURF_JINEHO : 0.0));
+        $pos = $cil->getPosition();
+        if ($pos === null || ($surf && $nosic === false)) {
+            return $skore;
+        }
+        $y = $pos->getY();
+        $x = $pos->getX();
+
+        return $skore + match (true) {
+            $y === 0 || $y === 14 => 0.4,
+            $y === 1 || $y === 13 => 0.15,
+            default => 0.0,
+        } + ($x === 0 || $x === 25 ? 0.2 : 0.0);
     }
 
     /**
