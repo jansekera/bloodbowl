@@ -64,7 +64,7 @@ $availableRaces = array_keys(RACE_ROSTERS);
 function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool $verbose, ?GameLogger $logger, string $homeRace = 'Human', string $awayRace = 'Human', int $tv = 1000): array
 {
     $dice = new RandomDiceRoller();
-    $rules = new RulesEngine();
+    $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 
     // Build initial state
     if ($tv >= 1500) {

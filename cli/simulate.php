@@ -65,7 +65,7 @@ $availableRaces = array_keys(RACE_ROSTERS);
 function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool $verbose, ?GameLogger $logger, string $homeRace = 'Human', string $awayRace = 'Human', int $tv = 1000, int $gameIndex = 0): array
 {
     $dice = bbDice($gameIndex);
-    $rules = new RulesEngine();
+    $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 
     // Build initial state
     if ($tv >= 1500) {
@@ -186,7 +186,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
             $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
             $state = $tdResult['state'];
 
-            $postResult = $gameFlow->resolvePostTouchdown($state);
+            $postResult = $gameFlow->resolvePostTouchdown($state, $scoringTeam);
             $state = $postResult['state'];
             $turnActions = 0;
 

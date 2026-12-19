@@ -160,7 +160,7 @@ for ($g = 0; $g < $games; $g++) {
     $awayRace = $races[mt_rand(0, count($races) - 1)];
 
     $dice  = new RandomDiceRoller();
-    $rules = new RulesEngine();
+    $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
     $homeAi = $makeCoach();
     $awayAi = $makeCoach();
 

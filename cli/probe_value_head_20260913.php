@@ -55,7 +55,7 @@ if ($hodnotaA !== 0.0 || $hodnotaB === 0.0) {
 
 // (b) umí čítač vůbec najít rozdíl? Kouč proti sobě s epsilon = 1 (náhodný výběr).
 $nahodny = new LearningAICoach(__DIR__ . '/../weights.json', 1.0);
-$rules = new RulesEngine();
+$rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 $rozdilKontrola = 0;
 for ($i = 0; $i < 40; $i++) {
     $a = $A->decideAction($stav, $rules);
