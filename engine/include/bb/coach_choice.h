@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bb/enums.h"
+#include "bb/position.h"
 #include <exception>
 #include <vector>
 
@@ -100,7 +101,20 @@ enum class CoachQuestion : int {
     // 15.12.2026 (P376): pole výkopu (ř. 261-264 „the coach of the kicking team places the ball in any square in the
     // opponent's half“). Pole se zadá předem `setManualKickTarget` (příkaz partie); bez něj otázka: target = pole, které
     // by zvolil engine (x*100+y). Odpověď 0 = vzít pole enginu.
-    KICK_TARGET = 29
+    KICK_TARGET = 29,
+    // P385 A4 (uživatel 19.12.2026 „doplň otázky kouči“) — tři volby, které PHP web už má (P372, P367):
+    // Touchback (ř. 280-282 „the receiving coach … must give the ball to any player in his team“). playerId = -1,
+    // roll = počet kandidátů (touchbackCandidates, seřazení od volby AI), target = 1 (doporučení AI = první).
+    // Odpověď 0 = volba AI, i = i-tý kandidát. Jediný kandidát ⇒ bez otázky. Odmítnout nejde.
+    TOUCHBACK_PLAYER = 30,
+    // Pass Block (ř. 8338-8342 „is allowed to move up to three squares“) — kam hráč půjde. playerId = hráč s Pass
+    // Block, otherId = házeč, roll = počet cílů (passBlockTargets, od nejlepšího pro AI, nejvýš 30; pole v
+    // CoachChoicePending::squares), target = doporučení AI (1 = první cíl, 0 = zůstat). Odpověď 0 = zůstat, i = i-tý cíl
+    // nejbezpečnější cestou. Bez legálního cíle bez otázky.
+    PASS_BLOCK_TARGET = 31,
+    // Natočení šablony Ball & Chain (ř. 7810-7812 „the coach … places the throw-in template“) před každým krokem.
+    // playerId = B&C, target = směr AI (1..4 = ballAndChainDirections), roll = 4. Odpověď 0 = směr AI, i = i-tý směr.
+    BNC_ORIENTATION = 32
 };
 
 namespace CoachAnswer {
@@ -116,8 +130,9 @@ struct CoachChoicePending : std::exception {
     int roll;      // co padlo (u bloku kostky po 3 bitech jako v události BLOCK)
     int target;    // potřeba (u bloku počet kostek)
     int options;   // bitová maska povolených odpovědí: 1 << CoachAnswer
-    CoachChoicePending(CoachQuestion q, int p, int o, int r, int t, int opts)
-        : question(q), playerId(p), otherId(o), roll(r), target(t), options(opts) {}
+    std::vector<Position> squares;   // nabízená pole, když je otázka nese (PASS_BLOCK_TARGET); jinak prázdné
+    CoachChoicePending(CoachQuestion q, int p, int o, int r, int t, int opts, std::vector<Position> sq = {})
+        : question(q), playerId(p), otherId(o), roll(r), target(t), options(opts), squares(std::move(sq)) {}
     const char* what() const noexcept override { return "coach choice pending"; }
 };
 
@@ -127,7 +142,8 @@ bool coachDecides(TeamSide side);
 bool coachModeOn();
 // Vrátí další odpověď z fronty; je-li prázdná, vyhodí CoachChoicePending.
 // Odpověď mimo `options` = std::invalid_argument.
-int askCoach(CoachQuestion q, int playerId, int otherId, int roll, int target, int options);
+int askCoach(CoachQuestion q, int playerId, int otherId, int roll, int target, int options,
+             std::vector<Position> squares = {});
 
 class CoachChoiceScope {
 public:

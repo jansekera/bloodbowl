@@ -1,4 +1,5 @@
 #include "bb/ball_and_chain_handler.h"
+#include "bb/coach_choice.h"
 #include "bb/helpers.h"
 #include "bb/injury.h"
 #include "bb/ball_handler.h"
@@ -6,6 +7,8 @@
 #include <algorithm>
 
 namespace bb {
+
+const Position kBallAndChainDirections[4] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 namespace {
 
@@ -22,10 +25,9 @@ struct Orientation {
 };
 
 Orientation chooseOrientationScored(const GameState& state, const Player& bcp) {
-    static const Position dirs[4] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    Position best = dirs[0];
+    Position best = kBallAndChainDirections[0];
     double bestScore = -1e9;
-    for (const Position& dir : dirs) {
+    for (const Position& dir : kBallAndChainDirections) {
         double score = 0.0;
         for (int d6 : {1, 3, 5}) {
             const Position sq = templateStep(bcp.position, dir, d6);
@@ -99,7 +101,14 @@ ActionResult resolveBallAndChain(GameState& state, int playerId,
                 return ActionResult::turnovr();
             }
         }
-        const Position dir = chooseOrientation(state, bcp);
+        Position dir = chooseOrientation(state, bcp);
+        // P385 A4 (uživatel 19.12.2026): šablonu natáčí kouč (ř. 7810-7812); dřív AI i za člověka (PHP `natoceni` ptal).
+        if (coachDecides(bcp.teamSide)) {
+            const int ai = static_cast<int>(std::find(std::begin(kBallAndChainDirections), std::end(kBallAndChainDirections), dir) -
+                                            std::begin(kBallAndChainDirections)) + 1;
+            const int a = askCoach(CoachQuestion::BNC_ORIENTATION, playerId, -1, 4, ai, 0x1F);
+            if (a > 0) dir = kBallAndChainDirections[a - 1];
+        }
         const Position target = templateStep(bcp.position, dir, dice.rollD6());
 
         // Mimo hriste: dav ho zbije jako vytlaceneho (r. 7835-7837) -- hod na

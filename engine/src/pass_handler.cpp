@@ -170,10 +170,16 @@ double passBlockDodgeChance(const GameState& state, const Player& p, Position z,
     return p.hasSkill(SkillName::Dodge) && !p.dodgeRerollUsedThisTurn ? 1 - (1 - c) * (1 - c) : c;
 }
 
-std::vector<Position> passBlockPath(const GameState& state, const Player& p, Position from, Position to) {
+} // namespace
+
+// P385 A4: dřív `passBlockPath` rovnou vracel nejlepší cestu AI (max. přes všechny cesty v·c − pád·(1−c)). Pro pevný cíl
+//   výraz roste s c ⇒ vítězí nejbezpečnější cesta do cíle; nabídka kouči proto drží pro každý cíl tu nejbezpečnější
+//   (shoda = dřív nalezená) a AI bere maximum přes cíle se shodou podle pořadí nalezení — tentýž výběr jako dřív.
+PassBlockTargets passBlockTargets(const GameState& state, const Player& p, Position from, Position to) {
     struct Node { Position at; std::vector<Position> path; double chance; };
-    std::vector<Position> best;
-    double bestValue = std::max(0.0, passBlockValue(state, p, p.position, from, to));
+    struct Found { PassBlockTarget t; int order; };
+    std::vector<Found> found;
+    int order = 0;
     std::vector<Node> frontier{{p.position, {}, 1.0}};
     for (int step = 0; step < 3; ++step) {
         std::vector<Node> next;
@@ -186,16 +192,28 @@ std::vector<Position> passBlockPath(const GameState& state, const Player& p, Pos
                 std::vector<Position> path = n.path;
                 path.push_back(q);
                 const double v = passBlockValue(state, p, q, from, to);
-                const double expected = v * c - PB_FALL * (1 - c);
-                if (v > 0 && expected > bestValue) { best = path; bestValue = expected; }
+                if (v > 0) {
+                    const double expected = v * c - PB_FALL * (1 - c);
+                    auto it = std::find_if(found.begin(), found.end(), [&](const Found& f) { return f.t.at == q; });
+                    if (it == found.end()) found.push_back({{q, path, c, expected}, order});
+                    else if (c > it->t.chance) *it = {{q, path, c, expected}, order};
+                    ++order;
+                }
                 next.push_back({q, std::move(path), c});
             }
         }
         frontier = std::move(next);
     }
-    return best;
+    std::stable_sort(found.begin(), found.end(), [](const Found& a, const Found& b) {
+        if (a.t.expected != b.t.expected) return a.t.expected > b.t.expected;
+        return a.order < b.order;
+    });
+    PassBlockTargets out;
+    for (size_t i = 0; i < found.size() && i < 30; ++i) out.targets.push_back(std::move(found[i].t));
+    const double stay = std::max(0.0, passBlockValue(state, p, p.position, from, to));
+    out.aiMoves = !out.targets.empty() && out.targets[0].expected > stay;
+    return out;
 }
-} // namespace
 
 bool resolvePassBlock(GameState& state, const Player& passer, Position target, DiceRollerBase& dice,
                       std::vector<GameEvent>* events, int blockerId) {
@@ -208,7 +226,20 @@ bool resolvePassBlock(GameState& state, const Player& passer, Position target, D
     for (int id : ids) {
         const Player& p = state.getPlayer(id);
         if (p.state != PlayerState::STANDING) continue;
-        for (const Position& q : passBlockPath(state, p, from, target)) {
+        const PassBlockTargets offer = passBlockTargets(state, p, from, target);
+        if (offer.targets.empty()) continue;
+        size_t pick = offer.aiMoves ? 1 : 0;   // 0 = zůstat, i = i-tý cíl
+        // P385 A4 (uživatel 19.12.2026): dřív volila cíl AI i za kouče-člověka (PHP P367 už ptal, „smí“ ⇒ i zůstat).
+        if (coachDecides(p.teamSide)) {
+            const int n = static_cast<int>(offer.targets.size());
+            std::vector<Position> squares;
+            for (const PassBlockTarget& t : offer.targets) squares.push_back(t.at);
+            pick = static_cast<size_t>(askCoach(CoachQuestion::PASS_BLOCK_TARGET, id, passer.id, n,
+                                                static_cast<int>(pick), static_cast<int>((1u << (n + 1)) - 1u),
+                                                std::move(squares)));
+        }
+        if (pick == 0) continue;
+        for (const Position& q : offer.targets[pick - 1].path) {
             const FreeStepResult r = resolveFreeStep(state, id, q, dice, events);
             if (r == FREE_STEP_HELD) break;
             if (r == FREE_STEP_FELL) {

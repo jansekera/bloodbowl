@@ -39,21 +39,37 @@ int randomIndex(DiceRollerBase& dice, int n) {
     }
 }
 
+} // anonymous namespace
+
 // Touchback, ř. 281-283: „the receiving coach is awarded a 'touchback' and must give the ball to
 // ANY PLAYER IN HIS TEAM“. Kterému, to je volba trenéra: dáváme ho nejhlubšímu stojícímu hráči
 // (přednostně se Sure Hands), tedy tomu, kdo je nejdál od LoS a nejméně ohrožený. No Hands míč
 // nést nesmí (ř. 8318-8320). Převzato ze `simpleKickoff` — plná cesta dřív dávala míč nejbližšímu
 // k místu dopadu, i hráči bez rukou.
-void awardTouchback(GameState& state, TeamSide receiving, DiceRollerBase& dice,
-                    std::vector<GameEvent>* events) {
+std::vector<int> touchbackCandidates(const GameState& state, TeamSide receiving) {
     const int kickLos = losXOf(opponent(receiving));
-    Player* pick = nullptr;
-    int bestScore = -1;
+    std::vector<std::pair<int, int>> scored;   // (klíč AI, id) v pořadí forEachOnPitch
     state.forEachOnPitch(receiving, [&](const Player& p) {
         if (p.state != PlayerState::STANDING || p.hasSkill(SkillName::NoHands)) return;
-        const int score = std::abs(p.position.x - kickLos) + (p.hasSkill(SkillName::SureHands) ? 100 : 0);
-        if (score > bestScore) { bestScore = score; pick = &state.getPlayer(p.id); }
+        scored.emplace_back(std::abs(p.position.x - kickLos) + (p.hasSkill(SkillName::SureHands) ? 100 : 0), p.id);
     });
+    std::stable_sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::vector<int> ids;
+    for (const auto& [score, id] : scored) ids.push_back(id);
+    return ids;
+}
+
+void awardTouchback(GameState& state, TeamSide receiving, DiceRollerBase& dice,
+                    std::vector<GameEvent>* events) {
+    const std::vector<int> cands = touchbackCandidates(state, receiving);
+    size_t idx = 0;
+    // P385 A4 (uživatel 19.12.2026 „doplň otázky kouči“): dřív volila AI i za kouče-člověka (PHP P372 už ptal).
+    if (cands.size() > 1 && coachDecides(receiving)) {
+        const int n = static_cast<int>(std::min<size_t>(cands.size(), 30));
+        const int a = askCoach(CoachQuestion::TOUCHBACK_PLAYER, -1, -1, n, 1, static_cast<int>((1u << (n + 1)) - 1u));
+        if (a > 0) idx = static_cast<size_t>(a - 1);
+    }
+    Player* pick = cands.empty() ? nullptr : &state.getPlayer(cands[idx]);
     if (pick) {
         state.ball = BallState::carried(pick->position, pick->id);
     } else {
@@ -64,6 +80,8 @@ void awardTouchback(GameState& state, TeamSide receiving, DiceRollerBase& dice,
         if (state.getPlayerAtPosition(mid)) resolveBounce(state, mid, dice, 0, events);
     }
 }
+
+namespace {
 
 // Dopad, ř. 274-283: dopad mimo hřiště nebo do kopající poloviny = touchback; na prázdné pole ⇒
 // odraz o jedno pole; na hráče ⇒ ten musí chytat (kterýkoli tým; ležící chytat nesmí, ř. 857-858

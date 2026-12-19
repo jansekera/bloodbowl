@@ -109,7 +109,7 @@ TEST(BallAndChainHandler, P320LiveGameAsksTheStrongerSidesCoachForTheFace) {
     makeBnC(gs, 1, {10, 7}, 1, 7);                  // ST7 proti ST3 = 3 kostky, volí B&C
     placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
     FixedDiceRoller dice({3, 1, 1, 6, 1, 1, 1, 1});
-    CoachChoiceScope scope(TeamSide::HOME, {});
+    CoachChoiceScope scope(TeamSide::HOME, {0});   // P385 A4: natočení šablony = AI (0)
     try {
         resolveBallAndChain(gs, 1, dice, nullptr);
         FAIL() << "otázka BLOCK_FACE nepřišla";
@@ -127,7 +127,7 @@ TEST(BallAndChainHandler, P320CoachsFaceIsApplied) {
     makeBnC(gs, 1, {10, 7}, 1, 7);
     placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
     FixedDiceRoller dice({3, 1, 1, 6, 1, 1, 1, 1, 1, 1});
-    CoachChoiceScope scope(TeamSide::HOME, {static_cast<int>(BlockDiceFace::ATTACKER_DOWN)});
+    CoachChoiceScope scope(TeamSide::HOME, {0, static_cast<int>(BlockDiceFace::ATTACKER_DOWN)});
     auto r = resolveBallAndChain(gs, 1, dice, nullptr);
     EXPECT_TRUE(r.turnover) << "sražený B&C při bloku = turnover (ř. 368)";
     EXPECT_EQ(gs.getPlayer(12).state, PlayerState::STANDING);
@@ -284,7 +284,7 @@ TEST(BallAndChainHandler, P222PushingAProneOccupantIsNotABlockSoNoGrab) {
 TEST(BallAndChainHandler, P222LiveGameAsksTheCoachAboutGrab) {
     auto gs = fanaticBlocksFixture(true);
     FixedDiceRoller dice(std::vector<int>(30, 3));
-    CoachChoiceScope scope(TeamSide::HOME, {});
+    CoachChoiceScope scope(TeamSide::HOME, {0});   // P385 A4: natočení = AI
     try {
         resolveBallAndChain(gs, 1, dice, nullptr);
         FAIL() << "otázka USE_GRAB nepřišla";
@@ -327,7 +327,7 @@ TEST(BallAndChainHandler, LiveGameDoesNotAskAboutGrabAgainstATeammate) {
     auto gs = fanaticBlocksTeammateFixture();
     FixedDiceRoller dice(std::vector<int>(30, 3));
     // P366a (14.12.): po krocích MA otázka na GFI (USE_BNC_GFI) — odpověď 0 = konec pohybu (vědomě doplněno).
-    CoachChoiceScope scope(TeamSide::HOME, {0});
+    CoachChoiceScope scope(TeamSide::HOME, {0, 0});   // P385 A4: natočení = AI, GFI ne
     // Recenze 30.10. C/4: dřív `catch` přijal JAKOUKOLI jinou otázku a nic dál nekontroloval. Teď kouč
     // nedostane žádnou otázku a B&C musí dojít ke spoluhráči a odtlačit ho jako bez kouče. Přibude-li
     // jiná otázka (třeba natočení), test spadne a odpověď se do scope doplní vědomě.
@@ -485,7 +485,7 @@ TEST(BallAndChainGfi, CoachIsAskedAndMayStop) {
     {
         auto gs = gfiFixture(true);   // AI by nešla — kouče se ptá stejně
         FixedDiceRoller dice({3});
-        CoachChoiceScope scope(TeamSide::HOME, {});
+        CoachChoiceScope scope(TeamSide::HOME, {0});   // P385 A4: natočení = AI
         try {
             resolveBallAndChain(gs, 1, dice, nullptr);
             FAIL() << "čekala se otázka";
@@ -496,7 +496,7 @@ TEST(BallAndChainGfi, CoachIsAskedAndMayStop) {
     }
     auto gs = gfiFixture();
     FixedDiceRoller dice({3});
-    CoachChoiceScope scope(TeamSide::HOME, {0});
+    CoachChoiceScope scope(TeamSide::HOME, {0, 0});   // P385 A4: natočení = AI, GFI ne
     std::vector<GameEvent> ev;
     resolveBallAndChain(gs, 1, dice, &ev);
     EXPECT_EQ(gfiCount(ev), 0);
