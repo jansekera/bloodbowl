@@ -2081,18 +2081,8 @@ ActionResult resolveMultipleBlock(GameState& state, int attackerId,
     // Resolve first block (defender gets +2 ST, no follow-up)
     {
         Player& def1 = state.getPlayer(target1Id);
-
-        // FoulAppearance check
-        if (def1.hasSkill(SkillName::FoulAppearance)) {
-            int faRoll = dice.rollD6();
-            if (faRoll == 1) {
-                // Skip this block (action wasted on this target)
-                emitEvent(events, {GameEvent::Type::SKILL_USED, def1.id, att.id, {}, {},
-                                  static_cast<int>(SkillName::FoulAppearance), true});
-                goto second_block;
-            }
-        }
-
+        // OPRAVENO 19.12.2026 (audit parity, nález 1): tady se Foul Appearance házel podruhé — `resolveBlock` ho hází
+        //   sám (ř. 8127-8133: jeden hod na ránu; zmařená rána tam vrací fail, ne turnover ⇒ druhá rána běží dál).
         {
             // Temporarily add +2 ST to defender
             int8_t origST = def1.stats.strength;
@@ -2115,24 +2105,12 @@ ActionResult resolveMultipleBlock(GameState& state, int attackerId,
         }
     }
 
-second_block:
     // Reset hasActed so 2nd block can proceed
     att.hasActed = false;
 
     // Resolve second block (same rules)
     {
-        Player& def2 = state.getPlayer(target2Id);
-
-        // FoulAppearance check
-        if (def2.hasSkill(SkillName::FoulAppearance)) {
-            int faRoll = dice.rollD6();
-            if (faRoll == 1) {
-                att.hasActed = true;
-                emitEvent(events, {GameEvent::Type::SKILL_USED, def2.id, att.id, {}, {},
-                                  static_cast<int>(SkillName::FoulAppearance), true});
-                return ActionResult::ok();
-            }
-        }
+        Player& def2 = state.getPlayer(target2Id);   // Foul Appearance hází `resolveBlock` (viz první rána)
 
         // Temporarily add +2 ST to defender
         int8_t origST = def2.stats.strength;
