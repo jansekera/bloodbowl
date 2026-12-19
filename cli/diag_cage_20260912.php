@@ -194,7 +194,7 @@ $klecCelaAPosun = 0; // a k tomu postup vpřed
 for ($g = 0; $g < $games; $g++) {
     $homeRace = $races[mt_rand(0, count($races) - 1)];
     $awayRace = $races[mt_rand(0, count($races) - 1)];
-    $dice = new RandomDiceRoller(); $rules = new RulesEngine();
+    $dice = new RandomDiceRoller(); $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
     $bal = new \App\Engine\BallResolver($dice, new \App\Engine\TacklezoneCalculator(), new \App\Engine\ScatterCalculator());
     $mk = static fn(): AICoachInterface => match ($coachName) {
         'greedy' => new GreedyAICoach(),
