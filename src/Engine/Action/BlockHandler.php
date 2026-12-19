@@ -537,7 +537,7 @@ final class BlockHandler implements ActionHandlerInterface
     }
 
     /** Strip Ball útočníka vyrazí nosiči míč, nemá-li Sure Hands (ř. 8517-8521, 8545-8546). */
-    private function stripBallVyrazi(MatchPlayerDTO $utocnik, MatchPlayerDTO $nosic): bool
+    private static function stripBallVyrazi(MatchPlayerDTO $utocnik, MatchPlayerDTO $nosic): bool
     {
         // „blocks an OPPONENT with the ball“ (ř. 8517-8519) — spoluhráč jen z bloku Ball & Chain (P366b)
         return $utocnik->hasSkill(SkillName::StripBall) && $nosic->hasSkill(SkillName::SureHands) === false
@@ -1794,7 +1794,7 @@ final class BlockHandler implements ActionHandlerInterface
         //   to“ = pole, kde stojí. Odraz až po follow-upu (P198), jako u odtlačeného.
         if ($odtlaceniPadlo && $defenderPushed === false && $defenderDown === false
             && $currentState->getBall()->getCarrierId() === $defender->getId()
-            && $this->stripBallVyrazi($attacker, $defender)
+            && self::stripBallVyrazi($attacker, $defender)
         ) {
             $events[] = GameEvent::ballStripped($defender->getId());
             $currentState = $currentState->withBall(BallState::onGround($defenderPos));
@@ -2167,7 +2167,7 @@ final class BlockHandler implements ActionHandlerInterface
         //   Pravidla ř. 8545-8546: "the Strip Ball skill will not work against a player
         //   with this skill" (totéž ř. 973-976).
         if ($state->getBall()->getCarrierId() === $kdo->getId()) {
-            if ($utocnik !== null && $this->stripBallVyrazi($utocnik, $kdo)) {
+            if ($utocnik !== null && self::stripBallVyrazi($utocnik, $kdo)) {
                 $events[] = GameEvent::ballStripped($kdo->getId());
                 $state = $state->withBall(BallState::onGround($pushTo));
                 if ($this->odlozitPoFollowUp === true) {   // i nanečisto: `odtlacitNanecisto` odkládá vždy
@@ -2259,7 +2259,7 @@ final class BlockHandler implements ActionHandlerInterface
      * Není to akce Pass ⇒ nezávisí na tom, jestli jeho tým přihrával. OPRAVENO 9.12.2026 (P339, mutační test) -- obě
      * kopie (blok, Multiple Block) chtěly `isPassUsedThisTurn() === false` týmu obránce, a ten příznak je z jeho
      * minulého tahu (nuluje se až na začátku vlastního) ⇒ kdo ve svém tahu přihrával, v soupeřově Dump-Off neměl.
-     * C++ Dump-Off zatím nemá (P311).
+     * C++ protějšek `resolveDumpOff` (pass_handler.cpp, P375 — dřív P311 „C++ Dump-Off nemá“).
      *
      * @param list<GameEvent> $events
      * @return array{0: GameState, 1: list<GameEvent>}
@@ -2321,7 +2321,7 @@ final class BlockHandler implements ActionHandlerInterface
         $kostky = $this->strCalc->getBlockDiceInfo($att, $def);
         $padaStran = 1 + (($nosic->hasSkill(SkillName::Dodge) === false || $utocnik->hasSkill(SkillName::Tackle)) ? 1 : 0)
             + ($nosic->hasSkill(SkillName::Block) ? 0 : 1)
-            + ($this->stripBallVyrazi($utocnik, $nosic) ? 2 : 0);
+            + (self::stripBallVyrazi($utocnik, $nosic) ? 2 : 0);
         $q = $padaStran / 6;
         $ztrataBlokem = $kostky['attackerChooses'] ? 1 - (1 - $q) ** $kostky['count'] : $q ** $kostky['count'];
 
@@ -2458,7 +2458,7 @@ final class BlockHandler implements ActionHandlerInterface
         //   Drive jen proti nosici s Blockem. Tataz podminka v C++ (`block_handler.cpp`).
         // P312 (uživatel 20.11.: „ano“): kouč-člověk volí sám (`Coach::wrestle`), AI podle pravidel výš. Pořadí jako
         //   C++ (`USE_WRESTLE`): napřed obránce, útočníka se ptá, jen když Wrestle obránce už oba nepoložil.
-        $defWants = $this->obranceSmiWrestle($attacker, $defender, $isBlitz)
+        $defWants = self::obranceSmiWrestle($attacker, $defender, $isBlitz)
             && $this->coach->wrestle($defender->getTeamSide(), $defender->getId(), $attacker->getId(), $defHasBlock === false || $attHasBlock, $state);
 
         return $defWants || ($attacker->hasSkill(SkillName::Wrestle)
@@ -2470,7 +2470,7 @@ final class BlockHandler implements ActionHandlerInterface
      * Wrestle skills against blocks"). P309: dřív tu podmínka chyběla -- nevadilo to, dokud Juggernaut převáděl Both
      * Down vždy (sem se nedošlo); C++ `defenderWouldWrestle`.
      */
-    private function obranceSmiWrestle(MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz): bool
+    private static function obranceSmiWrestle(MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz): bool
     {
         return $defender->hasSkill(SkillName::Wrestle) && ($isBlitz && $attacker->hasSkill(SkillName::Juggernaut)) === false;
     }
@@ -2506,9 +2506,23 @@ final class BlockHandler implements ActionHandlerInterface
     /**
      * P309 (uživatel 20.11.2026): volba AI u Juggernautu na jednom místě (C++ `aiJuggernautFace`). Both Down v blitzu
      * smí brát jako Pushed (ř. 8191-8195 "may choose"); AI ho nechá, má-li útočník Block a obránce ne (srazí jen
-     * obránce, jeho Wrestle je zrušen), jinak převede. Vrací stěnu, jak ji AI vyhodnotí.
+     * obránce, jeho Wrestle je zrušen), jinak převede. Vrací stěnu, jak ji AI vyhodnotí. Surf odtlačení počítá
+     * `odtlacitNanecisto` (uvnitř odtlačení ne — nanečisto se vždy odkládá).
      */
     private function aiJuggernautFace(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, ?GameState $state = null): BlockDiceFace
+    {
+        return self::aiJuggernautStena($face, $attacker, $defender, $isBlitz, $state, fn(GameState $s): ?bool => $this->odlozitPoFollowUp
+            ? null
+            : $this->odtlacitNanecisto($s, $attacker, $defender, true, null, null)->getPlayer($defender->getId())?->getPosition() === null);
+    }
+
+    /**
+     * Volba AI u Juggernautu (`aiJuggernautFace`) bez instance: `$doDavu` řekne, zda odtlačení pošle obránce do davu
+     * (`null` = nepočítat). P379c: sdílí ji odhad šance srazit pro kouče AI (`sanceSrazitNeboVyrazit`).
+     *
+     * @param \Closure(GameState): ?bool $doDavu
+     */
+    public static function aiJuggernautStena(BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, ?GameState $state, \Closure $doDavu): BlockDiceFace
     {
         if ($face !== BlockDiceFace::BOTH_DOWN || $isBlitz === false || $attacker->hasSkill(SkillName::Juggernaut) === false) {
             return $face;
@@ -2516,7 +2530,7 @@ final class BlockHandler implements ActionHandlerInterface
         if ($attacker->hasSkill(SkillName::Block) && $defender->hasSkill(SkillName::Block) === false) {
             return BlockDiceFace::BOTH_DOWN;
         }
-        if ($attacker->hasSkill(SkillName::Wrestle) && $this->juggernautWrestleNechaBothDown($state, $attacker, $defender)) {
+        if ($attacker->hasSkill(SkillName::Wrestle) && self::juggernautWrestleNechaBothDown($state, $attacker, $defender, $doDavu)) {
             return BlockDiceFace::BOTH_DOWN;
         }
 
@@ -2527,21 +2541,20 @@ final class BlockHandler implements ActionHandlerInterface
      * P323 (uživatel 23.11.2026: „sedí, neber v úvahu kdo vstane dříve“): útočník s Wrestle, kterému by Both Down sám
      * nic nedal, volí mezi Pushed (Juggernaut) a Wrestle (oba leží, bez brnění): 1) odtlačení by obránce poslalo do
      * davu ⇒ Pushed; 2) obránce nese míč ⇒ Wrestle; 3) jinak Wrestle, jen je-li obránce rychlejší (vyšší MA).
-     * Útočník s míčem vždy Pushed. Bez stavu (nebo uvnitř odtlačení) se surf a míč nepočítají. C++ juggernautWrestleKeepsBothDown.
+     * Útočník s míčem vždy Pushed. Bez stavu se surf a míč nepočítají, surf ani když `$doDavu` vrátí `null` (uvnitř
+     * odtlačení). C++ juggernautWrestleKeepsBothDown.
+     *
+     * @param \Closure(GameState): ?bool $doDavu
      */
-    private function juggernautWrestleNechaBothDown(?GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender): bool
+    private static function juggernautWrestleNechaBothDown(?GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, \Closure $doDavu): bool
     {
         if ($state !== null) {
             $nosic = $state->getBall()->getCarrierId();
             if ($nosic === $attacker->getId()) {
                 return false;
             }
-            if ($this->odlozitPoFollowUp === false) {   // ne uvnitř odtlačení (nanečisto se vždy odkládá)
-                $po = $this->odtlacitNanecisto($state, $attacker, $defender, true, null, null);
-                $odtlaceny = $po->getPlayer($defender->getId());
-                if ($odtlaceny === null || $odtlaceny->getPosition() === null) {
-                    return false;   // surf
-                }
+            if ($doDavu($state) === true) {
+                return false;   // surf
             }
             if ($nosic === $defender->getId()) {
                 return true;
@@ -2566,7 +2579,7 @@ final class BlockHandler implements ActionHandlerInterface
         $attBlock = $attacker->hasSkill(SkillName::Block);
         $defBlock = $defender->hasSkill(SkillName::Block);
         $attWrestle = $attacker->hasSkill(SkillName::Wrestle) && ($attBlock === false || $defBlock);
-        $defWrestle = $this->obranceSmiWrestle($attacker, $defender, $isBlitz) && ($defBlock === false || $attBlock);
+        $defWrestle = self::obranceSmiWrestle($attacker, $defender, $isBlitz) && ($defBlock === false || $attBlock);
 
         return match ($face) {
             BlockDiceFace::DEFENDER_DOWN => 100,
@@ -2596,18 +2609,57 @@ final class BlockHandler implements ActionHandlerInterface
         if ($attacker->getTeamSide() === $defender->getTeamSide()) {
             return false;   // P366b: na spoluhráče (blok B&C) nejmírnější kostka, přehoz nic nezlepší
         }
-        $naNosice = $state->getBall()->getCarrierId() === $defender->getId();   // blokuje se vždy soupeř
-        $nevyrazi = $naNosice && $this->stripBallVyrazi($attacker, $defender) === false;
+        $face = $this->aiJuggernautFace($face, $attacker, $defender, $isBlitz, $state);
 
-        return match ($this->aiJuggernautFace($face, $attacker, $defender, $isBlitz, $state)) {
-            BlockDiceFace::ATTACKER_DOWN => true,
-            BlockDiceFace::BOTH_DOWN => $attacker->hasSkill(SkillName::Block) === false
-                || ($naNosice && $defender->hasSkill(SkillName::Block) && $attacker->hasSkill(SkillName::Wrestle) === false
-                    && $this->obranceSmiWrestle($attacker, $defender, $isBlitz) === false),
-            BlockDiceFace::PUSHED => $nevyrazi,
-            BlockDiceFace::DEFENDER_STUMBLES => $nevyrazi && $defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false,
-            BlockDiceFace::DEFENDER_DOWN => false,
+        return $face === BlockDiceFace::ATTACKER_DOWN
+            || ($face === BlockDiceFace::BOTH_DOWN && $attacker->hasSkill(SkillName::Block) === false)
+            || ($state->getBall()->getCarrierId() === $defender->getId() && self::stenaSraziNeboVyrazi($state, $face, $attacker, $defender, $isBlitz) === false);
+    }
+
+    /**
+     * P379c: SSOT „stěna srazí obránce nebo vyrazí nosiči míč“ (C++ `blockFaceDownsOrStrips`); `$face` už po volbě
+     * Juggernautu (`aiJuggernautStena`). Defender Down vždy; Stumbles ne proti Dodge bez Tackle (ř. 8566-8571), leda
+     * Strip Ball; Pushed jen Strip Ball na nosiče bez Sure Hands (ř. 8517-8521); Both Down při Wrestle kohokoli (oba
+     * k zemi, ř. 8670-8676), jinak padá obránce bez Blocku; Attacker Down nikdy. Wrestle volí AI jako `wrestleUsed`.
+     */
+    public static function stenaSraziNeboVyrazi(GameState $state, BlockDiceFace $face, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz): bool
+    {
+        $strip = $state->getBall()->getCarrierId() === $defender->getId() && self::stripBallVyrazi($attacker, $defender);
+        $attBlock = $attacker->hasSkill(SkillName::Block);
+        $defBlock = $defender->hasSkill(SkillName::Block);
+
+        return match ($face) {
+            BlockDiceFace::DEFENDER_DOWN => true,
+            BlockDiceFace::DEFENDER_STUMBLES => $strip || ($defender->hasSkill(SkillName::Dodge) && $attacker->hasSkill(SkillName::Tackle) === false) === false,
+            BlockDiceFace::PUSHED => $strip,
+            BlockDiceFace::BOTH_DOWN => ($attacker->hasSkill(SkillName::Wrestle)
+                    && ($attBlock === false || ($state->getBall()->getCarrierId() !== $attacker->getId() && $defBlock)))
+                || (self::obranceSmiWrestle($attacker, $defender, $isBlitz) && ($defBlock === false || $attBlock))
+                || $defBlock === false,
+            BlockDiceFace::ATTACKER_DOWN => false,
         };
+    }
+
+    /**
+     * P379c: šance, že blok srazí obránce nebo vyrazí nosiči míč (C++ `estimateBlitzOdds`): `k` = podíl stěn kostky
+     * (ř. 511-533: Pushed na dvou), které to dokážou (`stenaSraziNeboVyrazi`, napřed AI volba Juggernautu); na `n`
+     * kostek vybírá útočník 1 − (1 − k)^n, volí-li obránce k^n. `$kostky` znaménkově (kladné = vybírá útočník),
+     * útočník ve `$state` stojí na poli rány; `$doDavu` jako u `aiJuggernautStena`.
+     *
+     * @param \Closure(GameState): ?bool $doDavu
+     */
+    public static function sanceSrazitNeboVyrazit(GameState $state, MatchPlayerDTO $attacker, MatchPlayerDTO $defender, bool $isBlitz, int $kostky, \Closure $doDavu): float
+    {
+        $stran = 0;
+        foreach ([BlockDiceFace::ATTACKER_DOWN, BlockDiceFace::BOTH_DOWN, BlockDiceFace::PUSHED, BlockDiceFace::PUSHED,
+            BlockDiceFace::DEFENDER_STUMBLES, BlockDiceFace::DEFENDER_DOWN] as $stena) {
+            $stena = self::aiJuggernautStena($stena, $attacker, $defender, $isBlitz, $state, $doDavu);
+            $stran += self::stenaSraziNeboVyrazi($state, $stena, $attacker, $defender, $isBlitz) ? 1 : 0;
+        }
+        $k = $stran / 6;
+        $n = max(1, abs($kostky));
+
+        return $kostky > 0 ? 1 - (1 - $k) ** $n : $k ** $n;
     }
 
     /**
