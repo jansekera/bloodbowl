@@ -1567,7 +1567,10 @@ final class LearningAICoach implements AICoachInterface
                 // ⛔ Blitz je TYZ blok, jen s rozbehem -- oceni se stejne,
                 //   a nevyhodny dostane zapornou hodnotu. Navic je blitz JEDEN ZA KOLO,
                 //   takze ho utratit za spatne kostky je drazsi nez u bloku.
-                $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0);
+                // P382 (N2 z C++, uživatel 19.12.2026 „přednost má klec“): soupeř v pruhu postupu klece = stupeň nad surfem
+                //   (jako soupeřův nosič v obraně; v útoku ho nikdo nenese). Jen v klíči — skóre proti tahu beze změny.
+                $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0)
+                    + (CoachHeuristics::vPruhuKlece($state, $enemy, $side) ? 2 * self::P379C_STUPEN : 0.0);
             }
 
             if ($nosic === false && $enemy->hasSkill(SkillName::Guard) === true) {

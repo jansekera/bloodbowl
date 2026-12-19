@@ -217,4 +217,59 @@ final class SurfBlitzCileTest extends TestCase
         // zbylý blitz nese své `score` 1 (klíč 12 ho nezvedá) ⇒ proti tahu (3) prohraje v argmaxu `decideAction`
         self::assertSame([$tah, $a], $zbyle, 'zůstane blitz s vyšším klíčem, tah i skóre beze změny');
     }
+
+    /**
+     * P382 (N2 z C++, uživatel 25.11.: „vyhodnocení blitzu pro klec má vždy přednost“; 19.12.: „postup klece má přednost
+     * před ostatním blitzem“, „přednost má klec“): v útoku má soupeř v pruhu postupu klece (1–3 sloupce před naším
+     * nosičem ve směru útoku, řady ±2) přednost před každým jiným cílem blitzu, i před surfem. Situace S10 kontroly P379b:
+     * náš nosič 5 na (8,7), host 15 (ST 2) na (10,9) v pruhu; host 12 na lajně (12,0) by šel do davu.
+     */
+    private static function pruhKlece(bool $sSurfem = true, int $nosicX = 8): GameState
+    {
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 15, 3, id: 1)
+            ->addPlayer(TeamSide::HOME, $nosicX, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15);
+        if ($sSurfem === true) {
+            $b = $b->addPlayer(TeamSide::AWAY, 12, 0, id: 12);
+        }
+
+        return $b->withBallCarried(5)->build();
+    }
+
+    public function testPruhKlecePredSurfem(): void
+    {
+        foreach ($this->cilBlitzu(self::pruhKlece()) as $kouc => $cil) {
+            self::assertSame(15, $cil, "{$kouc}: soupeř v pruhu klece před surfem");
+        }
+    }
+
+    /**
+     * „Přednost má klec“ (19.12.): stupeň pruhu řadí jen blitzy mezi sebou (`klic`); skóre proti pohybu a jiným akcím
+     * (`score`) zůstává jako bez pruhu. Pozitivní kontrola: klíč se mezi nosičem na (8,7) a na (3,7) (pruh 7 sloupců
+     * daleko = mimo) liší.
+     */
+    public function testPruhKleceNemeniSkoreProtiJinymAkcim(): void
+    {
+        $rules = PravidlaHry::nove();
+        $hodnoty = function (GameState $state) use ($rules): array {
+            $l = (new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction'))
+                ->invoke(new LearningAICoach(null, 0.0), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME, 0.0);
+            $g = (new \ReflectionMethod(GreedyAICoach::class, 'scoreAction'))
+                ->invoke(new GreedyAICoach(), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME);
+            $vyber = static function (mixed $r): array {
+                $akce = Raw::toMap($r, 'akce');
+
+                return [Raw::toFloat($akce['score'] ?? null, 'score'), Raw::toFloat($akce['klic'] ?? $akce['score'] ?? null, 'klic')];
+            };
+
+            return ['Learning' => $vyber($l), 'Greedy' => $vyber($g)];
+        };
+        $vPruhu = $hodnoty(self::pruhKlece(false, 8));
+        $mimo = $hodnoty(self::pruhKlece(false, 3));
+        foreach (['Learning', 'Greedy'] as $kouc) {
+            self::assertEqualsWithDelta($mimo[$kouc][0], $vPruhu[$kouc][0], 1e-9, "{$kouc}: skóre proti jiným akcím beze změny");
+            self::assertGreaterThan($mimo[$kouc][1], $vPruhu[$kouc][1], "{$kouc}: klíč pruhu výš");
+        }
+    }
 }
