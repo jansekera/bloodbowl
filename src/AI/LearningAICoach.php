@@ -801,11 +801,30 @@ final class LearningAICoach implements AICoachInterface
             return ['action' => $pick['action'], 'params' => $pick['params']];
         }
 
-        // P379c: z blitzů (jeden za kolo) zůstane ten s nejvyšším `klic` — stupně cíle i blitzujícího (sražení nosiče >
-        //   surf nosiče > surf jiného > ostatní); proti ostatním akcím pak soutěží svým `score` jako dřív.
+        return $this->vyberZKandidatu($state, $rules, $candidates);
+    }
+
+    /**
+     * Výběr z ohodnocených kandidátů: z blitzů jeden podle klíče (P379c), pak nejvyšší `score`; padne-li blitz a je pomocník
+     * k blitzu do pruhu, táhne napřed on (P388).
+     *
+     * @param non-empty-list<array{action: ActionType, params: array<string, mixed>, score: float, klic?: float}> $candidates
+     * @return array{action: ActionType, params: array<string, mixed>}
+     */
+    private function vyberZKandidatu(GameState $state, RulesEngine $rules, array $candidates): array
+    {
+        // P379c: z blitzů (jeden za kolo) zůstane ten s nejvyšším `klic` — stupně cíle i blitzujícího (pruh klece na 2+ kostky
+        //   > sražení nosiče > surf nosiče > surf jiného > ostatní); P388: proti ostatním akcím soutěží skóre nejlepšího blitzu.
+        $vyhrazeni = [];   // P388: hráči, jejichž blitz rozhodl, ŽE se blitzuje — pomocníkem být nesmí
+        $maxSkore = -PHP_FLOAT_MAX;
+        foreach ($candidates as $k) {
+            if ($k['action'] === ActionType::BLITZ && $k['score'] > $maxSkore) {
+                $maxSkore = $k['score'];
+                $vyhrazeni[0] = Raw::int($k['params'], 'playerId');
+            }
+        }
         $candidates = self::jedenBlitzPodleKlice($candidates);
 
-        // Pick the highest-scored candidate
         $bestScore = -PHP_FLOAT_MAX;
         $bestAction = $candidates[0];
         foreach ($candidates as $candidate) {
@@ -813,6 +832,13 @@ final class LearningAICoach implements AICoachInterface
                 $bestScore = $candidate['score'];
                 $bestAction = $candidate;
             }
+        }
+
+        if ($bestAction['action'] === ActionType::BLITZ) {
+            $vyhrazeni[] = Raw::int($bestAction['params'], 'playerId');
+
+            return CoachHeuristics::napredPomocnikKBlitzu($this->strCalc, $rules, $state, $state->getActiveTeam(), $rules->getAvailableActions($state), $vyhrazeni)
+                ?? ['action' => $bestAction['action'], 'params' => $bestAction['params']];
         }
 
         return ['action' => $bestAction['action'], 'params' => $bestAction['params']];
@@ -1473,10 +1499,22 @@ final class LearningAICoach implements AICoachInterface
     private static function jedenBlitzPodleKlice(array $kandidati): array
     {
         $nej = null;
+        $maxSkore = -PHP_FLOAT_MAX;
         foreach ($kandidati as $i => $k) {
-            if ($k['action'] === ActionType::BLITZ && ($nej === null || ($k['klic'] ?? $k['score']) > ($kandidati[$nej]['klic'] ?? $kandidati[$nej]['score']))) {
+            if ($k['action'] !== ActionType::BLITZ) {
+                continue;
+            }
+            $maxSkore = max($maxSkore, $k['score']);
+            if ($nej === null || ($k['klic'] ?? $k['score']) > ($kandidati[$nej]['klic'] ?? $kandidati[$nej]['score'])) {
                 $nej = $i;
             }
+        }
+        // P388 (uživatel 19.12.2026: „místo zahození blitzu“): zbylý blitz nese skóre NEJLEPŠÍHO blitzu — ZDA blitzovat
+        //   rozhoduje nejlepší blitz, KOHO klíč. Dřív (P379c) vlastní skóre a slabý blitz s vyšším klíčem blitz zahodil.
+        if ($nej !== null) {
+            $zbyly = $kandidati[$nej];
+            $zbyly['score'] = $maxSkore;
+            $kandidati[$nej] = $zbyly;
         }
 
         return array_values(array_filter(
@@ -1569,8 +1607,10 @@ final class LearningAICoach implements AICoachInterface
                 //   takze ho utratit za spatne kostky je drazsi nez u bloku.
                 // P382 (N2 z C++, uživatel 19.12.2026 „přednost má klec“): soupeř v pruhu postupu klece = stupeň nad surfem
                 //   (jako soupeřův nosič v obraně; v útoku ho nikdo nenese). Jen v klíči — skóre proti tahu beze změny.
-                $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0)
-                    + (CoachHeuristics::vPruhuKlece($state, $enemy, $side) ? 2 * self::P379C_STUPEN : 0.0);
+                //   P388 (uživatel 19.12.2026): jen na 2+ kostky — na 1 kostku napřed pomocník (`decideAction`), jinak surf a dál.
+                $pruh = CoachHeuristics::vPruhuKlece($state, $enemy, $side)
+                    && CoachHeuristics::kostkyBloku($this->strCalc, $state, $player, $enemy, 0, $dopad, $horns)['signed'] >= 2;
+                $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0) + ($pruh ? 2 * self::P379C_STUPEN : 0.0);
             }
 
             if ($nosic === false && $enemy->hasSkill(SkillName::Guard) === true) {
@@ -1593,9 +1633,9 @@ final class LearningAICoach implements AICoachInterface
                 }
             }
 
+            $bestSkore = max($bestSkore, $skore);   // P388 (kontrola 19.12.): ZDA blitzovat = nejlepší cíl, KOHO = klíč
             if ($score > $bestScore) {
                 $bestScore = $score;
-                $bestSkore = $skore;
                 $bestTarget = $enemy;
             }
         }

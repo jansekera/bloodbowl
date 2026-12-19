@@ -92,12 +92,180 @@ final class CoachHeuristics
         $nosic = $nosicId === null ? null : $state->getPlayer($nosicId);
         $n = $nosic?->getPosition();
         $s = $souper->getPosition();
-        if ($nosic === null || $nosic->getTeamSide() !== $side || $n === null || $s === null) {
+        // stojící soupeř jako C++ `inCageLane` (nezávislá kontrola P382: dřív to hlídali jen volající)
+        if ($nosic === null || $nosic->getTeamSide() !== $side || $n === null || $s === null || $souper->getState() !== PlayerState::STANDING) {
             return false;
         }
         $dx = ($s->getX() - $n->getX()) * ($side === TeamSide::HOME ? 1 : -1);
 
         return $dx >= 1 && $dx <= 3 && abs($s->getY() - $n->getY()) <= 2;
+    }
+
+    /**
+     * P388 (uživatel 19.12.2026: „pokud je na jednu kostku — přidejme útočníkovi pomocníka, ať jsou ty kostky dvě —
+     * stále chci preferovat podporu pohybu klece kupředu před surfem“): blitz do pruhu klece má přednost jen na 2+ kostky
+     * (`blitzDoPruhuNaDveKostky`). Nemá-li je žádný blitzující, hledá se pomocník: náš stojící hráč, který ještě nejednal,
+     * není nosič, roh klece ani vyhrazený (`$vyhrazeni` = jehož blitz rozhodl, ŽE se blitzuje — kontrola 19.12.: jinak blitz
+     * propadl) a dojde BEZ HODU (bez úhybu i GFI) na volné pole vedle soupeře v pruhu, ne vedle nosiče, odkud blitz z pole
+     * dopadu dostane 2+ kostky (asistence ř. 1662-1669, nebo pomocník drží v zóně soupeřova asistenta, ř. 1666-1667).
+     * Obdoba C++ N1d (one_cage.cpp, uživatel 29.11.). Pořadí: víc kostek, pak kratší cesta pomocníka.
+     * Výkon (kontrola 19.12.: medián 4,7 s): pole dopadu a cesta jednou na blitzujícího; znovu jen když pomocník stojí na
+     * cestě nebo dopadu; vítěz se nakonec ověří plným výpočtem (`kostkyBlitzu` v desce s pomocníkem).
+     *
+     * @param list<int> $blitzujici kdo smí blitz vyhlásit (z nabídky akcí)
+     * @param list<int> $vyhrazeni
+     * @return array{pomocnik: int, x: int, y: int, cil: int}|null
+     */
+    public static function pomocnikKBlitzuDoPruhu(StrengthCalculator $str, RulesEngine $rules, GameState $state, TeamSide $side, array $blitzujici, array $vyhrazeni = []): ?array
+    {
+        $nosic = self::nosic($state, $side);
+        $np = $nosic?->getPosition();
+        if ($nosic === null || $np === null || $state->getTeamState($side)->isBlitzUsedThisTurn() === true) {
+            return null;
+        }
+        $vPruhu = array_values(array_filter(
+            $state->getPlayersOnPitch($side->opponent()),
+            static fn(MatchPlayerDTO $e): bool => self::vPruhuKlece($state, $e, $side),
+        ));
+        if ($vPruhu === [] || self::blitzDoPruhuNaDveKostky($str, $rules, $state, $side, $blitzujici) === true) {
+            return null;   // bez pruhu nic, s 2+ kostkami se blitzuje rovnou
+        }
+        $blitzujici = array_values(array_filter($blitzujici, static fn(int $id): bool => $id !== $nosic->getId()));
+
+        // dopad a cesta každého blitzujícího na každého soupeře v pruhu (v desce bez pomocníka)
+        $dopady = [];   // [bId][eId] => [dopad, set "x,y" polí cesty]
+        foreach ($blitzujici as $bId) {
+            $b = $state->requirePlayer($bId);
+            $cesty = null;
+            foreach ($rules->blitzLandingSquares($state, $bId, $vPruhu) as $eId => $dopad) {
+                // jeden pomocník zvedne kostky o jeden stupeň (asistence útočníka, nebo drží soupeřova asistenta v zóně) ⇒
+                //   2 kostky jen z 1 kostky; kdo na 1 nemá, pomocníka nedostane (vítěze stejně ověří plný výpočet níž)
+                if ($dopad === null || self::blitzKostkamiPovolen($str, $state, $b, $state->requirePlayer($eId), $dopad) === false
+                    || self::kostkyBloku($str, $state, $b, $state->requirePlayer($eId), 0, $dopad, $b->hasSkill(SkillName::Horns) ? 1 : 0)['signed'] !== 1) {
+                    continue;
+                }
+                if ($cesty === null) {
+                    $cesty = [];
+                    foreach ($rules->getValidMoveTargets($state, $bId) as $t) {
+                        $cesty[$t['x'] . ',' . $t['y']] = array_map(static fn(array $k): string => $k['x'] . ',' . $k['y'], $t['path']);
+                    }
+                }
+                $klic = $dopad->getX() . ',' . $dopad->getY();
+                $dopady[$bId][$eId] = [$dopad, array_flip([...($cesty[$klic] ?? []), $klic])];
+            }
+        }
+        if ($dopady === []) {
+            return null;
+        }
+
+        $kandidati = [];
+        foreach ($state->getPlayersOnPitch($side) as $h) {
+            $hp = $h->getPosition();
+            if ($hp === null || $h->getId() === $nosic->getId() || in_array($h->getId(), $vyhrazeni, true)
+                || $h->getState() !== PlayerState::STANDING || $h->hasActed() === true || $h->canMove() === false
+                || self::jeRohKlece($np, $hp) === true) {
+                continue;
+            }
+            $dosah = $h->getMovementRemaining() + 1;   // bez GFI: pole vedle soupeře nejvýš o MA + 1 dál
+            if (array_filter($vPruhu, static fn(MatchPlayerDTO $e): bool => $hp->distanceTo($e->requirePosition()) <= $dosah) === []) {
+                continue;
+            }
+            foreach ($rules->getValidMoveTargets($state, $h->getId()) as $t) {
+                if ($t['dodges'] !== 0 || $t['gfis'] !== 0) {
+                    continue;
+                }
+                $pole = new Position($t['x'], $t['y']);
+                if ($pole->distanceTo($np) <= 1) {
+                    continue;
+                }
+                $sim = null;
+                foreach ($vPruhu as $e) {
+                    if ($pole->distanceTo($e->requirePosition()) !== 1) {
+                        continue;
+                    }
+                    $sim ??= $state->withPlayer($h->withPosition($pole)->withHasActed(true));
+                    $eSim = $sim->requirePlayer($e->getId());
+                    foreach ($dopady as $bId => $naCile) {
+                        if ($bId === $h->getId() || isset($naCile[$e->getId()]) === false) {
+                            continue;
+                        }
+                        [$dopad, $cesta] = $naCile[$e->getId()];
+                        $b = $sim->requirePlayer($bId);
+                        $kostky = isset($cesta[$t['x'] . ',' . $t['y']])
+                            ? self::kostkyBlitzu($str, $rules, $sim, $bId, $eSim)   // pomocník na cestě / dopadu ⇒ znovu
+                            : (self::blitzKostkamiPovolen($str, $sim, $b, $eSim, $dopad)
+                                ? self::kostkyBloku($str, $sim, $b, $eSim, 0, $dopad, $b->hasSkill(SkillName::Horns) ? 1 : 0)['signed'] : null);
+                        if ($kostky !== null && $kostky >= 2) {
+                            $kandidati[] = ['klic' => [$kostky, -count($t['path'])], 'sim' => $sim, 'b' => $bId,
+                                'tah' => ['pomocnik' => $h->getId(), 'x' => $t['x'], 'y' => $t['y'], 'cil' => $e->getId()]];
+                        }
+                    }
+                }
+            }
+        }
+        usort($kandidati, static fn(array $x, array $y): int => $y['klic'] <=> $x['klic']);
+        foreach ($kandidati as $k) {
+            // ověření plným výpočtem (uvolněné pole pomocníka může cestu blitzujícího změnit)
+            if ((self::kostkyBlitzu($str, $rules, $k['sim'], $k['b'], $k['sim']->requirePlayer($k['tah']['cil'])) ?? 0) >= 2) {
+                return $k['tah'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * P388: kouč se rozhodl blitzovat — je-li pomocník k blitzu do pruhu (`pomocnikKBlitzuDoPruhu`), táhne napřed on
+     * (blitz zůstane na další rozhodnutí, kdy už má pruh 2 kostky). Jinak null a hraje se zvolený blitz.
+     *
+     * @param list<array{type: string, playerId?: int}> $nabidka `RulesEngine::getAvailableActions`
+     * @param list<int> $vyhrazeni hráči, jejichž blitz rozhodl, ŽE se blitzuje (zvolený blitz a blitz s nejvyšším skóre)
+     * @return array{action: ActionType, params: array<string, mixed>}|null
+     */
+    public static function napredPomocnikKBlitzu(StrengthCalculator $str, RulesEngine $rules, GameState $state, TeamSide $side, array $nabidka, array $vyhrazeni): ?array
+    {
+        $blitzujici = [];
+        foreach ($nabidka as $a) {
+            if ($a['type'] === ActionType::BLITZ->value && ($a['playerId'] ?? null) !== null) {
+                $blitzujici[] = $a['playerId'];
+            }
+        }
+        $p = self::pomocnikKBlitzuDoPruhu($str, $rules, $state, $side, $blitzujici, $vyhrazeni);
+
+        return $p === null ? null : ['action' => ActionType::MOVE, 'params' => ['playerId' => $p['pomocnik'], 'x' => $p['x'], 'y' => $p['y']]];
+    }
+
+    /**
+     * P388: má některý blitzující blitz na soupeře v pruhu klece na 2+ kostky (z pole dopadu, s Horns, v prahu P227)?
+     *
+     * @param list<int> $blitzujici
+     */
+    public static function blitzDoPruhuNaDveKostky(StrengthCalculator $str, RulesEngine $rules, GameState $state, TeamSide $side, array $blitzujici): bool
+    {
+        foreach ($state->getPlayersOnPitch($side->opponent()) as $e) {
+            if (self::vPruhuKlece($state, $e, $side) === false) {
+                continue;
+            }
+            foreach ($blitzujici as $bId) {
+                if (self::jeNosic($state, $bId) === false && (self::kostkyBlitzu($str, $rules, $state, $bId, $e) ?? 0) >= 2) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Kostky blitzu `$bId` na `$cil` z pole dopadu (se znaménkem), null = nedojde nebo práh P227 nepustí. */
+    public static function kostkyBlitzu(StrengthCalculator $str, RulesEngine $rules, GameState $state, int $bId, MatchPlayerDTO $cil): ?int
+    {
+        $b = $state->requirePlayer($bId);
+        $dopad = $rules->blitzLandingSquares($state, $bId, [$cil])[$cil->getId()] ?? null;
+        if ($dopad === null || self::blitzKostkamiPovolen($str, $state, $b, $cil, $dopad) === false) {
+            return null;
+        }
+
+        return self::kostkyBloku($str, $state, $b, $cil, 0, $dopad, $b->hasSkill(SkillName::Horns) ? 1 : 0)['signed'];
     }
 
     /** Kolik poli zbyva do souperovy koncove zony. */

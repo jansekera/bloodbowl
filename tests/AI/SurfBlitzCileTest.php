@@ -203,22 +203,6 @@ final class SurfBlitzCileTest extends TestCase
     }
 
     /**
-     * P379c: Learning nechá z blitzů jen ten s nejvyšším klíčem stupňů; proti jiným akcím pak soutěží svým `score` (velikost
-     * P379b) — stupeň nesmí blitz povýšit nad tah. Blitz A: klíč 12 (nosič), skóre 1; blitz B: klíč 2, skóre 5; tah skóre 3.
-     */
-    public function testJedenBlitzPodleKliceSkoreProtiTahuBezStupne(): void
-    {
-        $m = new \ReflectionMethod(LearningAICoach::class, 'jedenBlitzPodleKlice');
-        $a = ['action' => ActionType::BLITZ, 'params' => ['playerId' => 1], 'score' => 1.0, 'klic' => 12.0];
-        $b = ['action' => ActionType::BLITZ, 'params' => ['playerId' => 2], 'score' => 5.0, 'klic' => 2.0];
-        $tah = ['action' => ActionType::MOVE, 'params' => ['playerId' => 3], 'score' => 3.0];
-        $zbyle = $m->invoke(null, [$b, $tah, $a]);
-
-        // zbylý blitz nese své `score` 1 (klíč 12 ho nezvedá) ⇒ proti tahu (3) prohraje v argmaxu `decideAction`
-        self::assertSame([$tah, $a], $zbyle, 'zůstane blitz s vyšším klíčem, tah i skóre beze změny');
-    }
-
-    /**
      * P382 (N2 z C++, uživatel 25.11.: „vyhodnocení blitzu pro klec má vždy přednost“; 19.12.: „postup klece má přednost
      * před ostatním blitzem“, „přednost má klec“): v útoku má soupeř v pruhu postupu klece (1–3 sloupce před naším
      * nosičem ve směru útoku, řady ±2) přednost před každým jiným cílem blitzu, i před surfem. Situace S10 kontroly P379b:
@@ -271,5 +255,181 @@ final class SurfBlitzCileTest extends TestCase
             self::assertEqualsWithDelta($mimo[$kouc][0], $vPruhu[$kouc][0], 1e-9, "{$kouc}: skóre proti jiným akcím beze změny");
             self::assertGreaterThan($mimo[$kouc][1], $vPruhu[$kouc][1], "{$kouc}: klíč pruhu výš");
         }
+    }
+
+    /**
+     * Nezávislá kontrola P382 (19.12.): Greedy po pruhu v S10 blitz vůbec nehrál — klíč vybral cíl v pruhu a s ostatními
+     * akcemi soutěžil jeho nižším skóre (roh klece 200 > blitz 160, ač surf 300+). „Přednost má klec“ = O TOM, ZDA se
+     * blitzuje, rozhoduje nejvyšší skóre blitzu jako dřív; pruh mění jen KOHO.
+     */
+    public function testGreedyVPruhuBlitzujeJakoBezPruhuJenJinyCil(): void
+    {
+        $tah = (new GreedyAICoach())->decideAction(self::pruhKlece(), PravidlaHry::nove());
+        self::assertSame(ActionType::BLITZ, $tah['action'], 'blitz se hraje jako bez pruhu');
+        self::assertSame(15, Raw::nullableInt(Raw::map($tah, 'params'), 'targetId'), 'na soupeře v pruhu');
+
+        $skore = static fn(GameState $state): float => Raw::toFloat(Raw::toMap((new \ReflectionMethod(GreedyAICoach::class, 'scoreAction'))
+            ->invoke(new GreedyAICoach(), $state, PravidlaHry::nove(), ActionType::BLITZ, 1, TeamSide::HOME), 'akce')['score'] ?? null, 'score');
+        self::assertEqualsWithDelta($skore(self::pruhKlece(true, 3)), $skore(self::pruhKlece(true, 8)), 1e-9, 'skóre blitzu = nejlepší cíl (surf), i když se jde na pruh');
+    }
+
+    /** Nezávislá kontrola P382 (LOW): ležící soupeř v pruhu není cíl blitzu (C++ `inCageLane` bere jen stojící). */
+    public function testVPruhuKleceJenStojiciSouper(): void
+    {
+        $stav = self::pruhKlece(false);
+        self::assertTrue(CoachHeuristics::vPruhuKlece($stav, $stav->requirePlayer(15), TeamSide::HOME), 'stojící v pruhu');
+        $lezi = $stav->withPlayer($stav->requirePlayer(15)->withState(\App\Enum\PlayerState::PRONE));
+        self::assertFalse(CoachHeuristics::vPruhuKlece($lezi, $lezi->requirePlayer(15), TeamSide::HOME), 'ležící ne');
+    }
+
+    /**
+     * P388 (uživatel 19.12.2026: „pokud je na jednu kostku — přidejme útočníkovi pomocníka, ať jsou ty kostky dvě — stále
+     * chci preferovat podporu pohybu klece kupředu před surfem — pokud však ten blitz nevyjde, tak jsem pro surf a další cíle
+     * podle priorit — místo zahození blitzu“). Náš nosič 5 na (8,7); host 15 (ST 3) na (10,7) v pruhu = 1 kostka.
+     * Blitzující 1 z (15,3); host 12 na lajně (12,0) jde do davu. `$pomocnik`: domácí 6 na (13,10) dojde bez hodu
+     * na (11,8) vedle hosta 15 (asistence, ř. 1662-1669) ⇒ 2 kostky.
+     */
+    private static function pruhNaJednuKostku(bool $pomocnik): GameState
+    {
+        return self::pruhSPomocnikem($pomocnik ? [13, 10, 6] : null);
+    }
+
+    /**
+     * @param array{0: int, 1: int, 2: int}|null $pomocnik x, y, pohyb domácího 6 (null = bez něj)
+     */
+    private static function pruhSPomocnikem(?array $pomocnik, int $silaCile = 3, bool $hostUPomocnika = false): GameState
+    {
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 15, 3, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 7, strength: $silaCile, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 0, id: 12);
+        if ($pomocnik !== null) {
+            $b = $b->addPlayer(TeamSide::HOME, $pomocnik[0], $pomocnik[1], movement: $pomocnik[2], id: 6);
+            if ($hostUPomocnika === true) {
+                $b = $b->addPlayer(TeamSide::AWAY, $pomocnik[0] + 1, $pomocnik[1] + 1, id: 16);
+            }
+        }
+        $stav = $b->withBallCarried(5)->build();
+
+        // nosič už táhl (klec postoupila) — na řadě je blitz; Learning by jinak napřed táhl nosičem
+        return $stav->withPlayer($stav->requirePlayer(5)->withHasActed(true)->withHasMoved(true));
+    }
+
+    /** Pruh na 1 kostku bez pomocníka: přednost nemá, blitz jde na surf (nezahodí se). */
+    public function testPruhNaJednuKostkuBezPomocnikaSurf(): void
+    {
+        foreach ($this->cilBlitzu(self::pruhNaJednuKostku(false)) as $kouc => $cil) {
+            self::assertSame(12, $cil, "{$kouc}: pruh na 1 kostku bez pomoci ⇒ surf");
+        }
+    }
+
+    /**
+     * Pruh na 1 kostku s pomocníkem k ruce: kouč, který se rozhodl blitzovat, táhne napřed pomocníkem vedle cíle (bez hodu),
+     * pak blitz do pruhu na 2 kostky. Greedy celou cestou `decideAction`; Learning výběrem z kandidátů (`vyberZKandidatu`),
+     * kde vyhrává blitz — v téhle pozici by Learning sám blitz nezvolil (táhne klec), a pomocník se volá jen k blitzu.
+     */
+    public function testPruhNaJednuKostkuNapredPomocnik(): void
+    {
+        $rules = PravidlaHry::nove();
+        $learning = new LearningAICoach(null, 0.0);
+        $vyber = new \ReflectionMethod(LearningAICoach::class, 'vyberZKandidatu');
+        $rozhodni = [
+            'Learning' => static fn(GameState $s): array => Raw::toMap($vyber->invoke($learning, $s, $rules, [
+                ['action' => ActionType::MOVE, 'params' => ['playerId' => 1, 'x' => 14, 'y' => 3], 'score' => 0.5],
+                ['action' => ActionType::BLITZ, 'params' => ['playerId' => 1, 'targetId' => 12], 'score' => 1.0, 'klic' => 6.0],
+            ]), 'tah'),
+            'Greedy' => static fn(GameState $s): array => (new GreedyAICoach())->decideAction($s, $rules),
+        ];
+        foreach ($rozhodni as $kouc => $ai) {
+            $stav = self::pruhNaJednuKostku(true);
+            $tah = $ai($stav);
+            self::assertSame(ActionType::MOVE, $tah['action'], "{$kouc}: napřed pomocník");
+            $p = Raw::map($tah, 'params');
+            self::assertSame(6, Raw::int($p, 'playerId'), "{$kouc}: pomocník 6");
+            $pole = new \App\ValueObject\Position(Raw::int($p, 'x'), Raw::int($p, 'y'));
+            self::assertSame(1, $pole->distanceTo(new \App\ValueObject\Position(10, 7)), "{$kouc}: pomocník vedle cíle v pruhu");
+
+            $poPomoci = $stav->withPlayer($stav->requirePlayer(6)->withPosition($pole)->withHasActed(true)->withHasMoved(true));
+            self::assertSame(15, $this->cilBlitzu($poPomoci)[$kouc], "{$kouc}: pak blitz do pruhu na 2 kostky");
+        }
+        $blitz = (new GreedyAICoach())->decideAction(self::pruhNaJednuKostku(true)->withPlayer(
+            self::pruhNaJednuKostku(true)->requirePlayer(6)->withPosition(new \App\ValueObject\Position(11, 8))->withHasActed(true)->withHasMoved(true),
+        ), $rules);
+        self::assertSame(ActionType::BLITZ, $blitz['action'], 'Greedy: po pomocníkovi blitz');
+        self::assertSame(15, Raw::nullableInt(Raw::map($blitz, 'params'), 'targetId'), 'Greedy: do pruhu');
+        self::assertSame(['action' => ActionType::BLITZ, 'params' => ['playerId' => 1, 'targetId' => 12]], ($rozhodni['Learning'])(self::pruhNaJednuKostku(false)), 'Learning bez pomocníka: zvolený blitz (surf)');
+    }
+
+    /** Learning: blitz se nezahodí — blitz s nejvyšším klíčem soutěží s ostatními akcemi skóre nejlepšího blitzu. */
+    public function testJedenBlitzPodleKliceNesePrinejlepsimSkore(): void
+    {
+        $m = new \ReflectionMethod(LearningAICoach::class, 'jedenBlitzPodleKlice');
+        $a = ['action' => ActionType::BLITZ, 'params' => ['playerId' => 1], 'score' => 1.0, 'klic' => 12.0];
+        $b = ['action' => ActionType::BLITZ, 'params' => ['playerId' => 2], 'score' => 5.0, 'klic' => 2.0];
+        $tah = ['action' => ActionType::MOVE, 'params' => ['playerId' => 3], 'score' => 3.0];
+        $zbyle = $m->invoke(null, [$b, $tah, $a]);
+
+        $ocekavany = $a;
+        $ocekavany['score'] = 5.0;
+        self::assertSame([$tah, $ocekavany], $zbyle, 'zůstane blitz s vyšším klíčem se skóre nejlepšího blitzu');
+    }
+
+    /**
+     * P388 omezení pomocníka (nezávislá kontrola 19.12.: mutanty přežily). Výchozí `pruhNaJednuKostku(true)` pomocníka má;
+     * každá varianta ho musí vyloučit. `$vyhrazeni` = hráči, jejichž blitz rozhodl, že se blitzuje (pomocníkem být nesmí).
+     *
+     * @param list<int> $vyhrazeni
+     */
+    private static function pomocnik(GameState $stav, array $vyhrazeni = []): ?int
+    {
+        $rules = PravidlaHry::nove();
+        $p = CoachHeuristics::pomocnikKBlitzuDoPruhu(new StrengthCalculator(), $rules, $stav, TeamSide::HOME, [1, 6], $vyhrazeni);
+
+        return $p['pomocnik'] ?? null;
+    }
+
+    public function testPomocnikJenBezHoduMimoRohKleceAMimoNosice(): void
+    {
+        // blitzuje 1 (vyhrazený); pomocníkem smí být jen 6
+        self::assertSame(6, self::pomocnik(self::pruhSPomocnikem([13, 10, 6]), [1]), 'pozitivní kontrola: pomocník 6');
+        self::assertNotSame(6, self::pomocnik(self::pruhSPomocnikem([13, 10, 6]), [6]), 'vyhrazený hráč (jeho blitz rozhodl) pomocníkem není');
+        // host 16 na (14,11) drží pomocníka v zóně ⇒ každý krok je úhyb
+        self::assertNull(self::pomocnik(self::pruhSPomocnikem([13, 10, 6], hostUPomocnika: true), [1]), 'pomocník jen bez úhybu');
+        // jediný kandidát na rohu klece (7,6); z (6,5) mimo roh by na (11,6) došel bez hodu
+        self::assertSame(6, self::pomocnik(self::pruhSPomocnikem([6, 5, 6]), [1]), 'pozitivní kontrola: z (6,5) mimo roh dojde');
+        self::assertNull(self::pomocnik(self::pruhSPomocnikem([7, 6, 6]), [1]), 'roh klece pomocníkem není');
+        // jediný kandidát (MA 1) z (8,5) dojde vedle cíle jen na (9,6) — to je vedle nosiče
+        self::assertNull(self::pomocnik(self::pruhSPomocnikem([8, 5, 1]), [1]), 'pomocník se nestaví vedle nosiče');
+        // MA 1 z (13,10): (11,8) jen přes GFI
+        self::assertNull(self::pomocnik(self::pruhSPomocnikem([13, 10, 1]), [1]), 'pomocník jen bez GFI');
+    }
+
+    /** Má-li už některý blitzující do pruhu 2+ kostky, pomocník se nehledá (blitzuje se rovnou). */
+    public function testPomocnikNeniKdyzUzJsouDveKostky(): void
+    {
+        self::assertSame(6, self::pomocnik(self::pruhSPomocnikem([13, 10, 6]), [1]), 'pozitivní kontrola');
+        // host 15 se silou 2 ⇒ blitzující 1 (ST 3) má 2 kostky i bez pomoci
+        self::assertNull(self::pomocnik(self::pruhSPomocnikem([13, 10, 6], silaCile: 2), [1]), '2+ kostky už jsou');
+    }
+
+    /**
+     * P388 (nezávislá kontrola 19.12., nález 2): i JEDEN blitzující nese proti ostatním akcím skóre nejlepšího cíle, ne cíle
+     * s nejvyšším klíčem — jinak Learning blitz zahodil („místo zahození blitzu“). Pruh na 2 kostky + surf (nosič na x 8)
+     * proti témuž bez pruhu (nosič na x 3): skóre stejné, klíč v pruhu vyšší.
+     */
+    public function testJedenBlitzujiciNeseSkoreNejlepsihoCile(): void
+    {
+        $rules = PravidlaHry::nove();
+        $hodnota = static function (GameState $state) use ($rules): array {
+            $l = Raw::toMap((new \ReflectionMethod(LearningAICoach::class, 'buildScoredAction'))
+                ->invoke(new LearningAICoach(null, 0.0), $state, $rules, ActionType::BLITZ, 1, TeamSide::HOME, 0.0), 'akce');
+
+            return [Raw::toFloat($l['score'] ?? null, 'score'), Raw::toFloat($l['klic'] ?? null, 'klic')];
+        };
+        [$skorePruh, $klicPruh] = $hodnota(self::pruhKlece(true, 8));
+        [$skoreBez, $klicBez] = $hodnota(self::pruhKlece(true, 3));
+        self::assertEqualsWithDelta($skoreBez, $skorePruh, 1e-9, 'Learning: skóre = nejlepší cíl (surf)');
+        self::assertGreaterThan($klicBez, $klicPruh, 'pozitivní kontrola: klíč pruhu vyšší');
     }
 }
