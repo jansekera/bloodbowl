@@ -36,7 +36,8 @@ check-lint:
 
 check-cpp:
 	$(MAKE) -C engine/build -j$(JOBS) bb_tests mcts_cli bb_engine_py
-	engine/build/bb_tests --gtest_brief=1
+	@# R42 (19.12.2026): náhodné pořadí testů (skrytá závislost); semínko vypíše gtest ("Note: Randomizing tests' orders with a seed of N")
+	engine/build/bb_tests --gtest_brief=1 --gtest_shuffle
 
 # R11 (6.12.2026): ASan + UBSan nad C++ testy ve zvláštním buildu engine/build-asan (vytíží stroj; ne během A/B běhů).
 #   Spouští se ručně v sobotu / měsíčně, není součástí `check`.

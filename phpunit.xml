@@ -3,7 +3,16 @@
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="tests/bootstrap.php"
          colors="true"
-         cacheDirectory=".phpunit.cache">
+         cacheDirectory=".phpunit.cache"
+         executionOrder="random"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         beStrictAboutOutputDuringTests="true"
+         beStrictAboutTestsThatDoNotTestAnything="true">
+    <!-- R41 + R42 (19.12.2026, evidence/pravidla_a_postupy_20261205.md): riskantní test / varování / deprecation / výstup
+         = chyba; náhodné pořadí testů (skrytá závislost). Změřeno před zapnutím: 2325 testů OK, seed 1797675546. -->
     <testsuites>
         <testsuite name="default">
             <directory>tests</directory>
