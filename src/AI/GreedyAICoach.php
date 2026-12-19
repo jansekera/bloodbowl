@@ -130,9 +130,14 @@ final class GreedyAICoach implements AICoachInterface
         //   s jedinym resenim.
         $bestScore = -1;
         $bestAction = null;
+        $bestPoradi = PHP_INT_MAX;
+        // P382 (uživatel 19.12.2026 „přednost má klec“): blitzy se mezi sebou řadí klíčem `klic` (stupně cíle, pruh klece);
+        //   s ostatními akcemi soutěží jen nejlepší z nich svým `score`, na svém místě v pořadí nabídky (shoda = dřívější).
+        $nejBlitz = null;
+        $nejBlitzPoradi = PHP_INT_MAX;
         $fallbackPlayerId = null;
 
-        foreach ($actions as $action) {
+        foreach ($actions as $poradi => $action) {
             $type = ActionType::from($action['type']);
             $playerId = $action['playerId'] ?? null;
 
@@ -159,9 +164,15 @@ final class GreedyAICoach implements AICoachInterface
 
             $scored = $this->scoreAction($state, $rules, $type, $playerId, $side);
             if ($scored !== null) {
-                if ($scored['score'] > $bestScore) {
+                if ($scored['action'] === ActionType::BLITZ) {
+                    if ($nejBlitz === null || ($scored['klic'] ?? $scored['score']) > ($nejBlitz['klic'] ?? $nejBlitz['score'])) {
+                        $nejBlitz = $scored;
+                        $nejBlitzPoradi = $poradi;
+                    }
+                } elseif ($scored['score'] > $bestScore) {
                     $bestScore = $scored['score'];
                     $bestAction = ['action' => $scored['action'], 'params' => $scored['params']];
+                    $bestPoradi = $poradi;
                 }
                 continue;
             }
@@ -175,6 +186,9 @@ final class GreedyAICoach implements AICoachInterface
             }
         }
 
+        if ($nejBlitz !== null && ($nejBlitz['score'] > $bestScore || ((float) $nejBlitz['score'] === (float) $bestScore && $bestAction !== null && $nejBlitzPoradi < $bestPoradi))) {
+            return ['action' => $nejBlitz['action'], 'params' => $nejBlitz['params']];
+        }
         if ($bestAction !== null) {
             return $bestAction;
         }
@@ -233,7 +247,7 @@ final class GreedyAICoach implements AICoachInterface
     }
 
     /**
-     * @return array{action: ActionType, params: array<string, mixed>, score: int|float}|null
+     * @return array{action: ActionType, params: array<string, mixed>, score: int|float, klic?: int|float}|null
      */
     private function scoreAction(
         GameState $state,
@@ -463,7 +477,7 @@ final class GreedyAICoach implements AICoachInterface
     }
 
     /**
-     * @return array{action: ActionType, params: array<string, mixed>, score: int|float}|null
+     * @return array{action: ActionType, params: array<string, mixed>, score: int|float, klic?: int|float}|null
      */
     private function scoreBlitz(
         GameState $state,
@@ -480,6 +494,7 @@ final class GreedyAICoach implements AICoachInterface
         $enemies = $state->getPlayersOnPitch($side->opponent());
 
         $bestScore = -1;
+        $bestKlic = -1;
         $bestTargetId = null;
         $dopady = $rules->blitzLandingSquares($state, $playerId, $enemies);
 
@@ -533,8 +548,12 @@ final class GreedyAICoach implements AICoachInterface
             } else {
                 $score = ($surf ? self::BLITZ_STUPEN_SURF : self::BLITZ_STUPEN_OSTATNI) + max(0, $dice) * 30;
             }
+            // P382 (N2 z C++, uživatel 19.12.2026 „přednost má klec“): soupeř v pruhu postupu klece má mezi blitzy přednost
+            //   před surfem (klíč `klic`); proti pohybu a jiným akcím soutěží blitz svým `score` jako dřív.
+            $klic = $score + (CoachHeuristics::vPruhuKlece($state, $enemy, $side) ? self::BLITZ_STUPEN_NOSIC : 0);
 
-            if ($score > $bestScore) {
+            if ($klic > $bestKlic) {
+                $bestKlic = $klic;
                 $bestScore = $score;
                 $bestTargetId = $enemy->getId();
             }
@@ -548,6 +567,7 @@ final class GreedyAICoach implements AICoachInterface
             'action' => ActionType::BLITZ,
             'params' => ['playerId' => $playerId, 'targetId' => $bestTargetId],
             'score' => $bestScore,
+            'klic' => $bestKlic,
         ];
     }
 

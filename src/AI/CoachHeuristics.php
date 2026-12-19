@@ -80,6 +80,26 @@ final class CoachHeuristics
         return $side === TeamSide::HOME ? 25 : 0;
     }
 
+    /**
+     * P382 (N2 z C++ `inCageLane`, macro_actions.cpp; uživatel 25.11.2026 „vyhodnocení blitzu pro klec má vždy přednost“,
+     * 19.12.2026 „přednost má klec“): je `$souper` v pruhu postupu klece strany `$side`? Míč drží hráč `$side`, soupeř
+     * stojí 1–3 sloupce před ním ve směru útoku a nejvýš 2 řady vedle.
+     */
+    public static function vPruhuKlece(GameState $state, MatchPlayerDTO $souper, TeamSide $side): bool
+    {
+        $ball = $state->getBall();
+        $nosicId = $ball->isHeld() ? $ball->getCarrierId() : null;
+        $nosic = $nosicId === null ? null : $state->getPlayer($nosicId);
+        $n = $nosic?->getPosition();
+        $s = $souper->getPosition();
+        if ($nosic === null || $nosic->getTeamSide() !== $side || $n === null || $s === null) {
+            return false;
+        }
+        $dx = ($s->getX() - $n->getX()) * ($side === TeamSide::HOME ? 1 : -1);
+
+        return $dx >= 1 && $dx <= 3 && abs($s->getY() - $n->getY()) <= 2;
+    }
+
     /** Kolik poli zbyva do souperovy koncove zony. */
     public static function doKoncoveZony(TeamSide $side, int $x): int
     {
