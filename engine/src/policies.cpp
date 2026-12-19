@@ -110,7 +110,7 @@ Action greedyPolicy(const GameState& state, DiceRollerBase& dice) {
     for (auto& a : actions) {
         if (a.type != ActionType::BLITZ || a.targetId <= 0) continue;   // P156: ohlášení bez cíle ne
         // P227: ne do kostek, kde volí obránce ze 3+ (ze 2 mimo nosiče) — greedy hraje i makro AI jako záchranu
-        if (!blitzDiceAllowed(state, state.getPlayer(a.playerId), state.getPlayer(a.targetId))) continue;
+        if (!blitzDiceAllowed(state, state.getPlayer(a.playerId), state.getPlayer(a.targetId), false)) continue;
         return a;
     }
 

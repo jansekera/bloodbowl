@@ -4995,6 +4995,9 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalk) {
             if (!r.success || wb.position == before || wb.state != PlayerState::STANDING) { reached = false; break; }
             if (!btBefore && wb.breakTackleUsedThisTurn) btDodge = true;
         }
+        // Kontrola 19.12.2026 (nález 1): „došel“ = hra ještě hodí blok — blok v blitzu stojí pole (ř. 550), bez pohybu i GFI
+        //   ho nehodí; přehrání doběhu teď hlásí dosah jen tehdy.
+        if (reached && wb.movementRemaining + maxGfiSquares(wb) < 1) reached = false;
         ++checked;
         if (btDodge) ++withBreakTackleDodge;
         if (predReaches != reached || (reached && predicted != wb.position)) ++mismatches;
@@ -5044,6 +5047,9 @@ TEST(DodgeCap, BlitzLandingMatchesTheRealWalkThroughGfi) {
             auto r = resolveMoveStep(w, 1, nx, dice, nullptr);
             if (!r.success || wb.position == before || wb.state != PlayerState::STANDING) { reached = false; break; }
         }
+        // Kontrola 19.12.2026 (nález 1): „došel“ = hra ještě hodí blok — blok v blitzu stojí pole (ř. 550), bez pohybu i GFI
+        //   ho nehodí; přehrání doběhu teď hlásí dosah jen tehdy.
+        if (reached && wb.movementRemaining + maxGfiSquares(wb) < 1) reached = false;
         ++checked;
         if (reached && wb.movementRemaining < -1) ++withGfi;   // aspoň dvě GFI
         if (predReaches != reached || (reached && predicted != wb.position)) ++mismatches;
@@ -5654,9 +5660,9 @@ TEST(MacroActions, P227DiceAreCountedFromTheLandingSquareNotTheStart) {
     ASSERT_NE(landing, s.getPlayer(1).position);
     ASSERT_EQ(landing.distanceTo(Position{13, 7}), 1) << "fixtura: dopad vedle asistujícího 15";
     ASSERT_EQ(blockDiceCount(s, s.getPlayer(1), s.getPlayer(13)), 1) << "fixtura: ze startu 1 pro nás";
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "z dopadu 3 proti 4 ⇒ 2 proti mimo nosiče";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "z dopadu 3 proti 4 ⇒ 2 proti mimo nosiče";
     s.getPlayer(15).position = {20, 2};
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "pozitivní kontrola: bez asistence 1 kostka";
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "pozitivní kontrola: bez asistence 1 kostka";
 }
 
 // Guard (ř. pravidel Guard): náš 2 asistuje, i když ho markuje soupeř 16 ⇒ 3+1 proti 4 = 1 kostka.
@@ -5665,18 +5671,18 @@ TEST(MacroActions, P227GuardAssistInAnOpponentsZoneCounts) {
     GameState s = p227OffCarrier(3, 4);
     p227Put(s, 2, TeamSide::HOME, {15, 6}, {6, 3, 3, 8});
     p227Put(s, 16, TeamSide::AWAY, {16, 5}, {6, 3, 3, 8});
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "bez Guard asistence neplatí ⇒ 2 proti";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "bez Guard asistence neplatí ⇒ 2 proti";
     s.getPlayer(2).skills.add(SkillName::Guard);
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "s Guard 4 proti 4 ⇒ 1 kostka";
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "s Guard 4 proti 4 ⇒ 1 kostka";
 }
 
 // Horns (+1 síla při blitzu): 3 proti 4 je 2 proti, s Horns 4 proti 4 = 1 kostka.
 TEST(MacroActions, P227HornsTurnTwoAgainstIntoOne) {
     P227Off on(0);
     GameState s = p227OffCarrier(3, 4);
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13)));
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true));
     s.getPlayer(1).skills.add(SkillName::Horns);
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13)));
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true));
 }
 
 // Dauntless (ř. 8023-8033): D6 + síla > síla soupeře ⇒ stejná síla. Uživatel 26.10.: povolit, když se
@@ -5684,18 +5690,18 @@ TEST(MacroActions, P227HornsTurnTwoAgainstIntoOne) {
 TEST(MacroActions, P227DauntlessAllowsTheBlitzWithinTwoStrength) {
     P227Off on(0);
     GameState s = p227OffCarrier(3, 5);                       // 3 proti 5 ⇒ 2 proti, rozdíl 2 (šance 4/6)
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "pozitivní kontrola: bez Dauntless ne";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "pozitivní kontrola: bez Dauntless ne";
     s.getPlayer(1).skills.add(SkillName::Dauntless);
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "Dauntless 4/6 ⇒ 5 proti 5";
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "Dauntless 4/6 ⇒ 5 proti 5";
 }
 
 TEST(MacroActions, P227DauntlessBeyondTwoStrengthStaysForbidden) {
     P227Off on(0);
     GameState s = p227OffCarrier(2, 5);                       // rozdíl 3 ⇒ šance 3/6 < 2/3
     s.getPlayer(1).skills.add(SkillName::Dauntless);
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13)));
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true));
     s.getPlayer(13).stats.strength = 4;                       // rozdíl 2 ⇒ šance 4/6
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "pozitivní kontrola hranice";
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "pozitivní kontrola hranice";
 }
 
 // Horns vstupuje i do rozdílu sil u Dauntless (review 26.10.): 2 + Horns proti 5 = rozdíl 2 ⇒ smí;
@@ -5704,9 +5710,9 @@ TEST(MacroActions, P227DauntlessGapCountsHorns) {
     P227Off on(0);
     GameState s = p227OffCarrier(2, 5);
     s.getPlayer(1).skills.add(SkillName::Dauntless);
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "pozitivní kontrola: bez Horns rozdíl 3";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "pozitivní kontrola: bez Horns rozdíl 3";
     s.getPlayer(1).skills.add(SkillName::Horns);
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13)));
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true));
 }
 
 // Dauntless vyrovná jen sílu, asistence zůstávají: 2 proti 4 + asistence = 2 proti 5 ⇒ 3 proti (víc než
@@ -5716,11 +5722,11 @@ TEST(MacroActions, P227DauntlessMustAlsoPassTheThresholdAfterSuccess) {
     GameState s = p227OffCarrier(2, 4);
     p227Put(s, 15, TeamSide::AWAY, {13, 7}, {6, 3, 3, 8});
     s.ball = BallState::carried({14, 7}, 13);
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "pozitivní kontrola: bez Dauntless 3 proti";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "pozitivní kontrola: bez Dauntless 3 proti";
     s.getPlayer(1).skills.add(SkillName::Dauntless);
-    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "na nosiče: po úspěchu 2 proti smí";
+    EXPECT_TRUE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "na nosiče: po úspěchu 2 proti smí";
     s.ball = BallState::carried({24, 13}, 12);
-    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13))) << "mimo nosiče: po úspěchu 2 proti nesmí";
+    EXPECT_FALSE(blitzDiceAllowed(s, s.getPlayer(1), s.getPlayer(13), true)) << "mimo nosiče: po úspěchu 2 proti nesmí";
 }
 
 // Záchrana makro AI (greedyPolicy) a 2 proti MIMO nosiče (review M1: dosud jen 3 proti).

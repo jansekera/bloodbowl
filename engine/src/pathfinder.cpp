@@ -569,7 +569,11 @@ static ApproachEnd replayBlitzApproach(const GameState& state, const Player& pla
         if (!nextStepTowardAdjacentImpl(sim, w, target, next, /*countDiag=*/false, dodgeCap)) return ApproachEnd::NoPath;
         if (!step(next)) return ApproachEnd::Stopped;
     }
-    return w.position.distanceTo(target) == 1 ? ApproachEnd::Reached : ApproachEnd::NoPath;
+    // OPRAVENO 19.12.2026 (nezávislá kontrola A4+P380, nález 1): „dojde“ hlásilo i doběh s vyčerpaným pohybem i GFI —
+    //   blok v blitzu stojí jedno pole (ř. 550; block_handler „No movement and no GFI left: no block is thrown“), hra
+    //   tam blok nehodí. Teď Reached jen s rozpočtem aspoň na jeden krok (pohyb + zbylé GFI).
+    if (w.position.distanceTo(target) != 1) return ApproachEnd::NoPath;
+    return w.movementRemaining + maxGfiSquares(w) >= 1 ? ApproachEnd::Reached : ApproachEnd::NoPath;
 }
 
 thread_local int g_blitzDodgeCap = 0;

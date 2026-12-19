@@ -1249,7 +1249,10 @@ static Position nearestSquareOutOfContact(const GameState& state, Position aroun
 static double estimateApproachFailChance(const GameState& state, const Player& mover,
                                           Position target, Position* landingOut = nullptr) {
     if (landingOut) *landingOut = mover.position;
-    if (mover.position.distanceTo(target) <= 1) return 0.0;
+    // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 4): sousedící = 0 i u ležícího s MA ≤ 3 — po vstání mu nezbude pole
+    //   (ř. 690-695) a blok v blitzu stojí jedno (ř. 550) ⇒ GFI, pád = turnover. Hod na vstání (MA < 3) není turnover ⇒
+    //   ten v `estimateBlitzOdds` jako ztráta úspěchu.
+    if (mover.position.distanceTo(target) <= 1) return movementAfterStandUp(mover) - 1 < 0 ? 1.0 / 6.0 : 0.0;
 
     Position cur = mover.position;
     // The blitz block itself costs 1 MP (CRP) -- reserve it so a
@@ -1483,16 +1486,16 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
                                    const Player& target, bool count = true) {
     // Risk estimate and feature extraction keep the raw strengths: they describe
     // the block as thrown, not whether to offer it.
-    Position greedyLanding{-1, -1};
-    double approachFail = estimateApproachFailChance(state, blitzer, target.position,
-                                                     &greedyLanding);
+    double approachFail = estimateApproachFailChance(state, blitzer, target.position);
     // ⛔ OPRAVENO 19.12.2026 (P380): kostky (asistence obránce u útočníka) i náhled odtlačení stěn se brali z pole, kam
     //   dojde hladová cesta výš — hra jde `blitzLandingSquare` (P379 pole rány do davu), S13 nezávislé kontroly 0,444
     //   místo 4/6. Teď z pole dopadu hry; kde hra nedojde, zůstává pole hladové cesty (blitz tam nabídka nepustí, P149).
     //   Riziko doběhu `approachFail` dál z hladové cesty — viz kniha P380.
     Position landing;
     const bool reached = blitzLanding(state, blitzer, target, landing);
-    if (!reached) landing = greedyLanding;
+    // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 2): kde hra nedojde (nebo dojde bez pohybu na blok), úspěch 0 —
+    //   dřív pole hladové cesty a úspěch > 0 (P149 dosah hlídá jen se stropem ≠ 0). Zbývá riziko doběhu.
+    if (!reached) return {approachFail, 0.0, false};
     int diceCount = getBlockDiceCount(state, blitzer, target, true, false,
                                       landing);   // P35: VZDY z ciloveho pole
     // B2: obráncův Wrestle se do ceny promítne jen POD RAMENEM, aby šel rozdíl
@@ -1524,6 +1527,12 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
     // P211c (15.10.2026): Wild Animal po ohlášení blitzu hází k6 +2, na 1 akce propadá
     // (ř. 8666-8669) — není to turnover, ale blitz se nestane. Dřív tu hod chyběl.
     const double wildFail = blitzer.hasSkill(SkillName::WildAnimal) ? 1.0 / 6.0 : 0.0;
+    // Nález 4 kontroly 19.12.2026: ležící s MA < 3 (bez Jump Up) vstává hodem (ř. 690-695); nevyjde ⇒ blitz se nestane,
+    //   turnover to není (jako Wild Animal výš).
+    const double standFail = blitzer.state == PlayerState::PRONE && !blitzer.hasSkill(SkillName::JumpUp) &&
+                                     blitzer.movementRemaining < 3
+                                 ? std::clamp((standUpTarget(state, blitzer) - 1) / 6.0, 0.0, 1.0)
+                                 : 0.0;
     GameState occ = state;   // P380: stěny jako resolver z pole rány (Juggernaut + Wrestle náhled odtlačení)
     occ.getPlayer(blitzer.id).position = landing;
     double k = blockDieKnockFraction(occ, occ.getPlayer(blitzer.id), occ.getPlayer(target.id));
@@ -1541,7 +1550,7 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
                        : diceCount > 0 ? 1.0 - std::pow(1.0 - k, n)   // vybíráme my: stačí jedna
                                        : std::pow(k, n);              // vybírá soupeř: musí všechny
     return {1.0 - (1.0 - blockFail) * (1.0 - approachFail),
-            (1.0 - approachFail) * (1.0 - wildFail) * knock, surf};
+            (1.0 - approachFail) * (1.0 - wildFail) * (1.0 - standFail) * knock, surf};
 }
 
 // ⭐ P227 (uživatel 21.10.2026: „Tři proti nedává smysl ani proti nosiči“; ke dvěma proti „3b“ = jen na
@@ -1553,9 +1562,9 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
 //   JEDINÉ místo pravidla — volá ho výběr blitzujícího (pickBlitzer, tím i nabídka BLITZ přes P196),
 //   skóre cíle v nabídce BLITZ, BLITZ_AND_SCORE (nabídka i rozbalení) a greedyPolicy (policies.cpp —
 //   hraje ji i makro AI jako záchranu, GREEDY_FALLBACK; sonda tudy našla blitz 2 proti mimo nosiče).
-//   ⛔ Pole dopadu NE z estimateBlitzOdds: ta chodí starou hladovou cestou (pickApproachStep), ne cestou
-//     hry — první verze se o ni opřela a sonda našla 8 blitzů 2 proti mimo nosiče (předpovězený dopad
-//     jinde než skutečný, evidence/p227_20261021).
+//   Pole dopadu = přehrání chůze hry (`blitzLandingSquare`; P380 19.12.2026 tak počítá i estimateBlitzOdds).
+//     První verze se opřela o hladovou cestu `pickApproachStep` a sonda našla 8 blitzů 2 proti mimo nosiče
+//     (předpovězený dopad jinde než skutečný, evidence/p227_20261021).
 //   ⛔ Netýká se ohlášení blitzu bez cíle (Wild Animal, P156) — tam se žádné kostky nehází.
 //   Kdo k cíli nedojde, toho pravidlo nesoudí (blitz stejně nejde — hlídá to nabídka hry a P149).
 //   ⭐ Dauntless (uživatel 26.10.2026 „2 ano“ — varianta „c: podle šance“ z 23.10.): blitz, který
@@ -1563,10 +1572,13 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
 //     úspěchu práh projdou. Pravidla ř. 8023-8033: D6 + síla > síla soupeře (obě před asistencemi,
 //     po ostatních úpravách — tedy i s Horns) ⇒ stejná síla; šance (6 − rozdíl) / 6 ≥ 2/3 ⇔ rozdíl ≤ 2.
 //     Dřív se Dauntless v prahu nepočítal vůbec (kostky bez něj).
-bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target) {
+bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target, bool macroDodgeCap) {
     if (!extraFeatureOn(kP227BlitzDice)) return true;
     Position landing;
-    if (!blitzLandingSquare(state, blitzer, target.position, landing)) return true;
+    // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 3b): přehrání bez stropu, i když makro hraje se stropem
+    //   (`expandBlitz`) ⇒ práh četl kostky z jiného pole, než ze kterého hra bije.
+    if (!blitzLandingSquare(state, blitzer, target.position, landing,
+                            macroDodgeCap ? blitzDodgeCapValue(state, blitzer, target) : 0)) return true;
     const bool onCarrier = state.ball.isHeld && state.ball.carrierId == target.id;
     auto passes = [&](int dice) { return dice > -2 || (dice == -2 && onCarrier); };
     if (passes(getBlockDiceCount(state, blitzer, target, true, false, landing))) return true;
@@ -2641,7 +2653,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 // P227: dvojice, kde by kostky volil obránce ze 3+ (ze 2 mimo nosiče), se do skóre cíle
                 // nezapočítá. Kostky z pole dopadu jako ve výběru blitzujícího (pickBlitzer); počítá se
                 // jen u dvojice, která by skóre cíle zvedla.
-                if (score > targetBestScore && !blitzDiceAllowed(state, blitzer, def)) return;
+                if (score > targetBestScore && !blitzDiceAllowed(state, blitzer, def, true)) return;
 
                 if (score > targetBestScore) {
                     targetBestScore = score;
@@ -2789,7 +2801,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 bool anyAllowed = false;
                 for (const Action& a : actions) {
                     if (a.type != ActionType::BLITZ || a.targetId != bestBlocker) continue;
-                    anyAllowed = blitzDiceAllowed(state, state.getPlayer(a.playerId), blocker);
+                    anyAllowed = blitzDiceAllowed(state, state.getPlayer(a.playerId), blocker, true);
                     if (anyAllowed) break;
                 }
                 if (!anyAllowed) bestBlocker = -1;
@@ -4585,7 +4597,7 @@ static bool pickBlitzer(const GameState& state, const Macro& macro, const std::v
             // Blitz nosiče se skórováním je samostatné makro BLITZ_AND_SCORE, to se netýká.
             if (state.ball.isHeld && state.ball.carrierId == a.playerId) continue;
             if ((pass == 0) == isCageCorner(cand) && macro.playerId <= 0) continue;
-            if (!blitzDiceAllowed(state, cand, target)) continue;   // P227
+            if (!blitzDiceAllowed(state, cand, target, true)) continue;   // P227
             if (blitzDodgeCapped(state, cand, target)) { if (count) ++g_dodgeCapStops[1]; continue; }
             // P248: lovec blitzuje jiného než nosiče jen s revanší pod mezí na poli, odkud blokuje.
             if (extraFeatureOn(kP248HunterGuard) && carrierHunter(cand) &&
@@ -4649,7 +4661,7 @@ static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& m
         if (a.targetId != macro.targetId) continue;
         const Player& blitzer = state.getPlayer(a.playerId);
         // Tady jde o uvolnění cesty nosiči (odsun stačí), proto dál jen riziko.
-        if (!blitzDiceAllowed(state, blitzer, blocker)) continue;   // P227
+        if (!blitzDiceAllowed(state, blitzer, blocker, true)) continue;   // P227
         double fail = estimateBlitzOdds(state, blitzer, blocker).fail;
         bool isCarrier = (a.playerId == carrierId);
         double score = -fail + (isCarrier ? 0.0 : 0.001);
@@ -4662,8 +4674,13 @@ static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& m
 
     if (!foundBlitz) return result; // can't blitz, abort
 
-    // Execute the blitz
-    if (executeAndRecord(state, bestBlitz, dice, result)) return result;
+    // Execute the blitz. OPRAVENO 19.12.2026 (kontrola A4+P380, nález 3a): doběh se stropem úhybu jako `expandBlitz` —
+    //   odhad i P227 počítají pole dopadu se stropem, chůze šla bez něj (blitzující (0,6) → cíl (0,9): odhad 1 kostka
+    //   z (1,9), hra −2 z (0,8)).
+    setBlitzDodgeCap(blitzDodgeCapValue(state, state.getPlayer(bestBlitz.playerId), blocker));
+    const bool blitzTurnover = executeAndRecord(state, bestBlitz, dice, result);
+    setBlitzDodgeCap(0);
+    if (blitzTurnover) return result;
 
     // After blitz, continue with any follow-up moves/blocks from the blitz action
     // The blitz action may generate further MOVE/BLOCK actions
@@ -5520,6 +5537,28 @@ bool carrierBlitzOdds(const GameState& state, double& fail, double& success) {
     const BlitzOdds o = estimateBlitzOdds(state, state.getPlayer(a.playerId), *c, /*count=*/false);
     fail = o.fail; success = o.success;
     return true;
+}
+
+EdgeExposure edgeSurfExposure(const GameState& state, TeamSide side) {
+    EdgeExposure e;
+    state.forEachOnPitch(side, [&](const Player& p) {
+        if (p.state != PlayerState::STANDING) return;
+        const Position q = p.position;
+        if (q.x > 0 && q.x < Position::PITCH_WIDTH - 1 && q.y > 0 && q.y < Position::PITCH_HEIGHT - 1) return;
+        const bool carrier = state.ball.isHeld && state.ball.carrierId == p.id;
+        ++e.onEdge;
+        if (carrier) e.carrierOnEdge = true;
+        bool hit = false;
+        state.forEachOnPitch(opponent(side), [&](const Player& o) {
+            Position from;
+            if (!hit && o.state == PlayerState::STANDING && blitzSurfLanding(state, o, p, from)) hit = true;
+        });
+        if (hit) {
+            ++e.exposed;
+            if (carrier) e.carrierExposed = true;
+        }
+    });
+    return e;
 }
 
 double blitzKnockOddsForTest(const GameState& state, const Player& blitzer, const Player& target) {

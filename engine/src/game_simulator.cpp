@@ -1,5 +1,6 @@
 #include "bb/macro_actions.h"
 #include "bb/game_simulator.h"
+#include "bb/block_handler.h"
 #include <set>
 #include "bb/cage_advance.h"
 #include "bb/action_resolver.h"
@@ -538,6 +539,31 @@ void rollMatchWeather(GameState& state, DiceRollerBase& dice) {
     state.weather = weatherFromRoll(dice.roll2D6());
 }
 
+// P381 měřidlo (uživatel 16.12.2026: „nezapomeň i na druhou stranu na obranu před surfem“): po stranách [domácí, hosté]
+//   — tahy ukončené ve hře, hráči na kraji na konci tahu, z nich v dosahu soupeřova blitzu do davu, nosič na kraji,
+//   nosič v dosahu, surfy dostané (přímo blokovaný v davu, jen skutečná hra — rozdíl kolem executeAction).
+thread_local long g_p381[2][6] = {};
+void takeP381(long out[12]) {
+    for (int k = 0; k < 2; ++k)
+        for (int i = 0; i < 6; ++i) { out[6 * k + i] = g_p381[k][i]; g_p381[k][i] = 0; }
+}
+static void executeMeasured(GameState& state, const Action& a, DiceRollerBase& dice) {
+    const TeamSide before = state.activeTeam;
+    const bool inPlay = state.phase == GamePhase::PLAY;
+    const long s0[2] = {crowdSurfsTotalOf(TeamSide::HOME), crowdSurfsTotalOf(TeamSide::AWAY)};
+    executeAction(state, a, dice, nullptr);
+    g_p381[0][5] += crowdSurfsTotalOf(TeamSide::HOME) - s0[0];
+    g_p381[1][5] += crowdSurfsTotalOf(TeamSide::AWAY) - s0[1];
+    if (!inPlay || state.phase != GamePhase::PLAY || state.activeTeam == before) return;
+    const EdgeExposure e = edgeSurfExposure(state, before);
+    long* c = g_p381[before == TeamSide::HOME ? 0 : 1];
+    c[0] += 1;
+    c[1] += e.onEdge;
+    c[2] += e.exposed;
+    c[3] += e.carrierOnEdge ? 1 : 0;
+    c[4] += e.carrierExposed ? 1 : 0;
+}
+
 GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
                         ActionSelector homePolicy, ActionSelector awayPolicy,
                         DiceRollerBase& dice) {
@@ -618,7 +644,7 @@ GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
             // No actions available — force end turn
             Action endTurn;
             endTurn.type = ActionType::END_TURN;
-            executeAction(state, endTurn, dice, nullptr);
+            executeMeasured(state, endTurn, dice);
             totalActions++;
             continue;
         }
@@ -629,7 +655,7 @@ GameResult simulateGame(const TeamRoster& home, const TeamRoster& away,
         Action chosen = policy(state);
 
         // Execute
-        executeAction(state, chosen, dice, nullptr);
+        executeMeasured(state, chosen, dice);
         totalActions++;
     }
 

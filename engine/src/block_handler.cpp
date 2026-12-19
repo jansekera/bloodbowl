@@ -81,6 +81,8 @@ void takeSurfSetups(long out[4]) {
     g_surfFollowHold = 0; g_surfBlitzSquare = 0; g_crowdSurfs[0] = 0; g_crowdSurfs[1] = 0;
 }
 void noteSurfBlitzSquare() { ++g_surfBlitzSquare; }
+thread_local long g_crowdSurfsOf[2] = {0, 0};   // P381: totéž podle strany obránce, kumulativně (nenuluje se)
+long crowdSurfsTotalOf(TeamSide victim) { return g_crowdSurfsOf[victim == TeamSide::HOME ? 0 : 1]; }
 long takeDodgeDeclinedForSurf() {
     long v = g_dodgeDeclinedForSurf; g_dodgeDeclinedForSurf = 0; return v;
 }
@@ -1891,6 +1893,7 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
 
         if (crowdSurf) {
             ++g_crowdSurfs[params.isBlitz ? 1 : 0];
+            ++g_crowdSurfsOf[def.teamSide == TeamSide::HOME ? 0 : 1];
             // Crowd surf. A surfed BALL CARRIER does not just drop the ball
             // at the touchline (rules parity, 2026-08-10). CRP: "If the
             // player who is holding the ball is pushed out of bounds, then
