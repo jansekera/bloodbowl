@@ -2619,6 +2619,8 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 // ⚠️ !hasMoved zustava: kdo se uz hnul, blitz deklarovat nemuze.
                 if (!blitzer.canDeclareAction() || blitzer.hasMoved) return;
                 if (blitzer.hasSkill(SkillName::BallAndChain)) return;
+                // P389: nosič blitz makro nehraje (pickBlitzer, P154) ⇒ ani skóre cíle nedává (plán = exekuce)
+                if (state.ball.isHeld && state.ball.carrierId == blitzer.id) return;
                 // Dosah se zkrati o vstani; pod 3 MA je vstani hod na 4+ a
                 // pohyb pak nula, takze blok plati GFI (r. 690-695).
                 if (blitzer.state == PlayerState::PRONE) {
