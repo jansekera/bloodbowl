@@ -6862,3 +6862,56 @@ TEST(MacroActions, BlitzAndScoreDiceFeatureIsTheBlitzersBlitz) {
     extractMacroFeatures(s, Macro{MacroType::BLITZ_AND_SCORE, 1, 12, {-1, -1}}, f);
     EXPECT_FLOAT_EQ(f[11], 1.0f) << "blitz hráče 2 na 3 kostky";
 }
+
+// Pozice ze 3. kontroly P389: nosič (10,7), hráč 2 (ležící, MA `ma`) na (11,4), asistent (13,5), soupeř 12 na (12,5).
+static GameState proneLaneState(int ma) {
+    GameState s;
+    s.phase = GamePhase::PLAY; s.half = 1; s.activeTeam = TeamSide::HOME;
+    s.homeTeam.turnNumber = 3; s.awayTeam.turnNumber = 3;
+    for (int id = 1; id <= 22; ++id) {
+        Player& p = s.getPlayer(id);
+        p.id = id; p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY;
+        p.state = PlayerState::OFF_PITCH; p.position = {-1, -1};
+    }
+    auto put = [&](int id, int x, int y, int pma, int st) -> Player& {
+        Player& p = s.getPlayer(id);
+        p.position = {static_cast<int8_t>(x), static_cast<int8_t>(y)}; p.state = PlayerState::STANDING;
+        p.stats = {static_cast<int8_t>(pma), static_cast<int8_t>(st), 3, 8};
+        p.movementRemaining = static_cast<int8_t>(pma);
+        return p;
+    };
+    put(1, 10, 7, 6, 3);
+    s.ball = BallState::carried({10, 7}, 1);
+    put(2, 11, 4, ma, 4).state = PlayerState::PRONE;
+    put(3, 13, 5, 6, 3);
+    put(12, 12, 5, 6, 3);
+    put(13, 20, 12, 6, 3);
+    return s;
+}
+
+// P389 (kontrola č. 4, M1 — vlastní jednotka): nosič blitz makro nehraje (`pickBlitzer`, P154), takže jeho dvojice nesmí
+//   dávat skóre cíle. Nosič ST 7 by na cíl 12 o dvě pole dál hodil 3 kostky; blitz tam ale hraje hráč 2 na 1 kostku.
+//   Cíl 13 má hráč 2 na 2 kostky (asistence) a je u kraje. Plán = exekuce ⇒ nabídka jde na 13. Bez pruhu klece (N2 vyp.),
+//   ať rozhoduje jen skóre dvojic.
+TEST(MacroActions, CarrierPairDoesNotScoreABlitzTarget) {
+    GameState s = proneLaneState(6);
+    Player& car = s.getPlayer(1);
+    car.stats = {6, 7, 3, 8};
+    Player& b = s.getPlayer(2);
+    b.position = {14, 9}; b.state = PlayerState::STANDING; b.stats = {6, 3, 3, 8}; b.movementRemaining = 6;
+    Player& a = s.getPlayer(3);
+    a.position = {17, 4}; a.hasMoved = true; a.hasActed = true;   // asistuje na 13, sám neblitzuje
+    s.getPlayer(12).position = {12, 7};
+    s.getPlayer(13).position = {16, 4};
+    ASSERT_EQ(blitzDiceFromLanding(s, car, s.getPlayer(12)), 3) << "nosič by měl 3 kostky";
+    ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(12)), 1) << "hráč 2 na 12: 1 kostka";
+    ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(13)), 2) << "hráč 2 na 13: 2 kostky";
+    setExtraFeaturesOff(kN2CageLaneBlitz);
+    const int offered = offeredBlitzTargetA(s);
+    GameState far = s.clone();   // pozitivní kontrola: hráč 2 má na 12 tytéž 3 kostky jako nosič ⇒ 12
+    far.getPlayer(2).stats.strength = 7;
+    const int offeredStrong = offeredBlitzTargetA(far);
+    setExtraFeaturesOff(0);
+    EXPECT_EQ(offeredStrong, 12) << "pozitivní kontrola: 3 kostky hráče 2 ⇒ 12";
+    EXPECT_EQ(offered, 13) << "nosičovy 3 kostky skóre cíle nedávají";
+}
