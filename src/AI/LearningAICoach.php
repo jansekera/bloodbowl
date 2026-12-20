@@ -9,6 +9,10 @@ use App\Engine\Formation;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
 use App\Engine\RulesEngine;
+use App\Engine\Action\MoveHandler;
+use App\Engine\BigGuyCheckResolver;
+use App\Engine\GfiRoll;
+use App\Engine\Pathfinder;
 use App\Engine\BombTarget;
 use App\Engine\Action\BlitzHandler;
 use App\Engine\Action\BlockHandler;
@@ -158,6 +162,7 @@ final class LearningAICoach implements AICoachInterface
     private readonly \App\Engine\BallResolver $ballResolver;
     private readonly \App\Engine\PassResolver $passResolver;
     private readonly \App\Engine\StrengthCalculator $strCalc;
+    private readonly \App\Engine\TacklezoneCalculator $tzCalc;
     /**
      * ⭐⭐⭐ PHP38 (13.09.): JEDNA CENA TURNOVERU MISTO PETI VAH.
      *
@@ -292,6 +297,7 @@ final class LearningAICoach implements AICoachInterface
         );
         // ⭐ PHP37: jen kvuli `getAccuracyTarget()` -- kostkou se tady nehazi.
         $tz = new \App\Engine\TacklezoneCalculator();
+        $this->tzCalc = $tz;
         $kostky = new \App\Engine\RandomDiceRoller();
         $this->passResolver = new \App\Engine\PassResolver(
             $kostky,
@@ -608,6 +614,84 @@ final class LearningAICoach implements AICoachInterface
         }
 
         return $nej;
+    }
+
+    /**
+     * P389 (kontrola C++ P389 č. 4, L5): šance, že blitz do pruhu klece dojde k ráně — týž výpočet jako C++ `laneTierFor`:
+     * cesta na POLE DOPADU (`BlitzHandler::poleRany`, ne nejlepší pole vedle cíle) se vstáním, úhyby a GFI,
+     * GFI za samotnou ránu, když na ni nezbude pohyb (P82: rána stojí pole), a hod na aktivaci
+     * (`BigGuyCheckResolver::sanceAktivaceBlitzu`).
+     * OPRAVENO 20.12.2026 (kontrola P389 č. 5, M1 + L7): dřív se brala `successChance` nabídky (bez Tentacles, bez
+     *   přehozu z Dodge, zaokrouhlená na procenta) — repro: chapadlák ST 4 u startu, odhad 0,67, ve hře 0,37, a pruh
+     *   přednost dostal. Teď po krocích cesty jako C++ (`DodgeRolls`, `tentaclesEscape`): Tentacles před úhybem i skokem
+     *   (ř. 8586-8591, `MoveHandler::sanceUnikuChapadlum` — týž chapadlák jako hod), přehoz z Dodge jednou za kolo, ne
+     *   proti Tackle (ř. 959-962, 8566-8571), skok bez přehozu z Dodge. Bez Sure Feet a bez týmového přehozu (jako C++;
+     *   Sure Feet v obou enginech řeší P395).
+     * OPRAVENO 20.12.2026 (kontrola P389 č. 6): pohyb cesty se bral jako počet kroků, skok ale stojí 2 pole
+     *   (ř. 8272-8274) ⇒ po skoku na celé MA chyběl GFI za ránu (MA 2 se skokem: odhad 0,500, ve hře 0,41) a skok
+     *   přes dvě pole navíc platil jen jedno GFI. Teď z ceny kroků (`cost`, `leap` z nabídky pohybu).
+     *
+     * @param list<MoveTarget> $moznaPole
+     */
+    private function sanceRanyVPruhu(GameState $state, MatchPlayerDTO $player, Position $dopad, array $moznaPole): float
+    {
+        $sance = Pathfinder::sanceVstani($player, $state);
+        $pohyb = 0;   // pohyb spotřebovaný cestou (skok = 2 pole)
+        if ($player->requirePosition()->equals($dopad) === false) {
+            $cesta = null;
+            foreach ($moznaPole as $t) {
+                if ($t['x'] === $dopad->getX() && $t['y'] === $dopad->getY()) {
+                    $cesta = $t['path'];
+                    break;
+                }
+            }
+            if ($cesta === null) {
+                return 0.0;
+            }
+            $pohyb = $cesta === [] ? 0 : $cesta[array_key_last($cesta)]['cost'];
+            $sance *= $this->sanceKrokuCesty($state, $player, $cesta);
+        }
+        if ($pohyb + 1 > Pathfinder::pohybPoVstani($player)) {
+            $sance *= (7 - GfiRoll::cil($state->getWeather())) / 6.0;
+        }
+
+        return $sance * BigGuyCheckResolver::sanceAktivaceBlitzu($state, $player);
+    }
+
+    /**
+     * Šance (0-1), že hráč projde kroky cesty: úhyby (s přehozem z Dodge), skok, Tentacles a GFI cesty — každé pole
+     * pohybu nad `Pathfinder::pohybPoVstani` je jeden hod (ř. 1701-1703, „each extra square“), i obě pole skoku.
+     *
+     * @param list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int, leap: bool, cost: int}> $cesta
+     */
+    private function sanceKrokuCesty(GameState $state, MatchPlayerDTO $player, array $cesta): float
+    {
+        $smiDodge = $player->hasSkill(SkillName::Dodge) === true && $player->isDodgeUsedThisTurn() === false;
+        $gfi = (7 - GfiRoll::cil($state->getWeather())) / 6.0;
+        $mez = Pathfinder::pohybPoVstani($player);
+        $predtim = 0;    // pohyb spotřebovaný před krokem
+        $zivy = 1.0;     // prošel, přehoz z Dodge ještě má
+        $pouzity = 0.0;  // prošel, přehoz z Dodge už spotřeboval
+        $from = $player->requirePosition();
+        foreach ($cesta as $krok) {
+            if ($krok['dodge'] === true || $krok['leap'] === true) {
+                $unik = MoveHandler::sanceUnikuChapadlum($this->tzCalc, $state, $player, $from);
+                $q = max(0.0, min(1.0, (7 - $krok['dodgeTarget']) / 6.0));
+                if ($krok['dodge'] === true && $smiDodge === true && MoveHandler::tackleRusiDodge($this->tzCalc, $state, $player, $from) === false) {
+                    $pouzity = ($pouzity * $q + $zivy * (1 - $q) * $q) * $unik;
+                } else {
+                    $pouzity *= $q * $unik;
+                }
+                $zivy *= $q * $unik;
+            }
+            $hodu = max(0, $krok['cost'] - max($mez, $predtim));
+            $zivy *= $gfi ** $hodu;
+            $pouzity *= $gfi ** $hodu;
+            $predtim = $krok['cost'];
+            $from = new Position($krok['x'], $krok['y']);
+        }
+
+        return $zivy + $pouzity;
     }
 
     /**
@@ -1608,7 +1692,11 @@ final class LearningAICoach implements AICoachInterface
                 // P382 (N2 z C++, uživatel 19.12.2026 „přednost má klec“): soupeř v pruhu postupu klece = stupeň nad surfem
                 //   (jako soupeřův nosič v obraně; v útoku ho nikdo nenese). Jen v klíči — skóre proti tahu beze změny.
                 //   P388 (uživatel 19.12.2026): jen na 2+ kostky — na 1 kostku napřed pomocník (`decideAction`), jinak surf a dál.
-                $pruh = CoachHeuristics::vPruhuKlece($state, $enemy, $side)
+                //   P389 (uživatel 19.12.2026 „3 ano“): a jen s cestou ≥ 50 % — riskantní blitz přednost pruhu nemá, jde se dál
+                //   podle priorit (surf, ostatní), místo aby převzal skóre bezpečného blitzu.
+                //   Kontrola C++ P389 č. 4 (L5): šance jako C++ `laneTierFor` — pole dopadu, GFI za ránu, hod na aktivaci
+                //   (`sanceRanyVPruhu`); dřív jen nejlepší cesta vedle cíle (`sanceDojitK`).
+                $pruh = CoachHeuristics::vPruhuKlece($state, $enemy, $side) && $this->sanceRanyVPruhu($state, $player, $dopad, $moznaPole) >= 0.5
                     && CoachHeuristics::kostkyBloku($this->strCalc, $state, $player, $enemy, 0, $dopad, $horns)['signed'] >= 2;
                 $score += $ocena + ($surf ? self::P379C_STUPEN : 0.0) + ($pruh ? 2 * self::P379C_STUPEN : 0.0);
             }

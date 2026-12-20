@@ -7,6 +7,7 @@ namespace App\AI;
 use App\DTO\GameState;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
+use App\Engine\BigGuyCheckResolver;
 use App\Engine\RulesEngine;
 use App\Engine\ScatterCalculator;
 use App\Engine\StrengthCalculator;
@@ -109,6 +110,7 @@ final class CoachHeuristics
      * propadl) a dojde BEZ HODU (bez úhybu i GFI) na volné pole vedle soupeře v pruhu, ne vedle nosiče, odkud blitz z pole
      * dopadu dostane 2+ kostky (asistence ř. 1662-1669, nebo pomocník drží v zóně soupeřova asistenta, ř. 1666-1667).
      * Obdoba C++ N1d (one_cage.cpp, uživatel 29.11.). Pořadí: víc kostek, pak kratší cesta pomocníka.
+     * P389 (kontrola C++ P389, H2): pomocník ani nehází na aktivaci (`BigGuyCheckResolver::aktivaceSHodem`).
      * Výkon (kontrola 19.12.: medián 4,7 s): pole dopadu a cesta jednou na blitzujícího; znovu jen když pomocník stojí na
      * cestě nebo dopadu; vítěz se nakonec ověří plným výpočtem (`kostkyBlitzu` v desce s pomocníkem).
      *
@@ -163,7 +165,8 @@ final class CoachHeuristics
             $hp = $h->getPosition();
             if ($hp === null || $h->getId() === $nosic->getId() || in_array($h->getId(), $vyhrazeni, true)
                 || $h->getState() !== PlayerState::STANDING || $h->hasActed() === true || $h->canMove() === false
-                || self::jeRohKlece($np, $hp) === true) {
+                || self::jeRohKlece($np, $hp) === true
+                || BigGuyCheckResolver::aktivaceSHodem($h) === true) {   // P389 (kontrola H2): ani hod na aktivaci
                 continue;
             }
             $dosah = $h->getMovementRemaining() + 1;   // bez GFI: pole vedle soupeře nejvýš o MA + 1 dál

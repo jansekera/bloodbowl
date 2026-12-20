@@ -87,6 +87,41 @@ final class BigGuyCheckResolver
         return null;
     }
 
+    /**
+     * P389 (19.12.2026): hází hráč na začátku akce (Bone-head, Really Stupid, Wild Animal, Take Root, Bloodlust)? Jedno
+     * místo pro AI, které potřebuje akci „bez hodu“ (pomocník k blitzu do pruhu klece, `CoachHeuristics`); C++ obdoba
+     * `activationRolls` (macro_actions.cpp) se stejným výčtem jako `action_resolver.cpp`.
+     */
+    public static function aktivaceSHodem(MatchPlayerDTO $player): bool
+    {
+        return self::hasRerollableCheck($player) || $player->hasSkill(SkillName::TakeRoot)
+            || $player->hasSkill(SkillName::Bloodlust);
+    }
+
+    /**
+     * P389 (kontrola C++ P389 č. 4, L5): šance, že hod na začátku BLITZU akci nezastaví — prahy jako C++
+     * `activationFailChance` (macro_actions.cpp): Bone Head 2+, Really Stupid 4+ a se stojícím spoluhráčem vedle, který
+     * sám Really Stupid není, 2+ (ř. 8393-8395), Wild Animal na blok i blitz D6 + 2, neuspěje na 1-3 ⇒ 2+, Take Root 2+,
+     * dokud nezakořenil. Bloodlust akci nezastaví (kousnutí až potom). Bez přehozů (AI je na velké hráče nebere, P130).
+     * Kontrola s přehozem je jedna (pořadí jako `judgeRerollableCheck`).
+     */
+    public static function sanceAktivaceBlitzu(GameState $state, MatchPlayerDTO $player): float
+    {
+        $sance = 1.0;
+        if ($player->hasSkill(SkillName::BoneHead) === true) {
+            $sance *= 5 / 6;
+        } elseif ($player->hasSkill(SkillName::ReallyStupid) === true) {
+            $sance *= self::hasReallyStupidSupport($state, $player) ? 5 / 6 : 0.5;
+        } elseif ($player->hasSkill(SkillName::WildAnimal) === true) {
+            $sance *= 5 / 6;
+        }
+        if ($player->hasSkill(SkillName::TakeRoot) === true && $player->isRooted() === false) {
+            $sance *= 5 / 6;
+        }
+
+        return $sance;
+    }
+
     /** Má hráč kontrolu před akcí, kterou kouč smí přehodit (Bone Head, Really Stupid, Wild Animal)? */
     private static function hasRerollableCheck(MatchPlayerDTO $player): bool
     {
@@ -110,7 +145,7 @@ final class BigGuyCheckResolver
             $uspech = static fn(): GameEvent => GameEvent::boneHeadPass($player->getId(), $roll);
         } elseif ($player->hasSkill(SkillName::ReallyStupid) === true) {
             $r = $this->resolveReallyStupid($state, $player, $roll);
-            $uspech = fn(): GameEvent => GameEvent::reallyStupidPass($player->getId(), $roll, $this->hasReallyStupidSupport($state, $player));
+            $uspech = fn(): GameEvent => GameEvent::reallyStupidPass($player->getId(), $roll, self::hasReallyStupidSupport($state, $player));
         } else {
             $r = $this->resolveWildAnimal($state, $player, $action, $roll);
             $uspech = static fn(): GameEvent => GameEvent::wildAnimalPass($player->getId(), $roll);
@@ -208,7 +243,7 @@ final class BigGuyCheckResolver
         MatchPlayerDTO $player,
         int $roll,
     ): ?array {
-        $hasAdjacentAlly = $this->hasReallyStupidSupport($state, $player);
+        $hasAdjacentAlly = self::hasReallyStupidSupport($state, $player);
         $threshold = $hasAdjacentAlly ? 2 : 4;
 
         if ($roll >= $threshold && $player->isBigGuyStupefied()) {
@@ -484,7 +519,7 @@ final class BigGuyCheckResolver
      *   o „libovolneho spoluhrace vedle", ale o presne kvalifikovaneho
      *   souseda podle r. 8393-8395. Jediny volajici je Really Stupid.
      */
-    private function hasReallyStupidSupport(GameState $state, MatchPlayerDTO $player): bool
+    private static function hasReallyStupidSupport(GameState $state, MatchPlayerDTO $player): bool
     {
         $pos = $player->getPosition();
         if ($pos === null) {

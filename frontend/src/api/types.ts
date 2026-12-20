@@ -265,6 +265,11 @@ export interface PathStep {
     dodge: boolean;
     gfi: boolean;
     dodgeTarget?: number;
+    /** Skok (Leap): hod na AG, stojí 2 pole (P389). API je posílá vždy; chybí jen u kroku, který si frontend
+     *  staví sám pro kreslení (`drawRerollSituation`). */
+    leap?: boolean;
+    /** Pole pohybu od začátku tohoto pohybu po tento krok včetně (skok = 2), bez polí za vstání (P389) */
+    cost?: number;
 }
 
 /** Move target with risk info */

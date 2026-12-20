@@ -317,14 +317,7 @@ final class MoveHandler implements ActionHandlerInterface
             //   player may only re-roll one failed Dodge roll per turn".
             $skillRerollUsed = false;
             if ($hrac->hasSkill(SkillName::Dodge) && $hrac->isDodgeUsedThisTurn() === false) {
-                $tackleNegatesDodge = false;
-                foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-                    if ($marker->hasSkill(SkillName::Tackle) === true) {
-                        $tackleNegatesDodge = true;
-                        break;
-                    }
-                }
-                if ($tackleNegatesDodge === false) {
+                if (self::tackleRusiDodge($this->tzCalc, $state, $hrac, $from) === false) {
                     $skillRerollUsed = true;
                     $hrac = $hrac->withDodgeUsedThisTurn(true);
                     $state = $state->withPlayer($hrac);
@@ -472,6 +465,56 @@ final class MoveHandler implements ActionHandlerInterface
     }
 
     /**
+     * Soupeř s Tentacles, který zkusí hráče odcházejícího z `$from` chytit, nebo `null`. Zkusit smí jen jeden
+     * (ř. 8592-8595, volí kouč soupeře) — zkouší nejsilnější. Jedno místo pro hod (`chapadlaDrzi`) i odhad AI
+     * (kontrola P389 č. 5, M1: odhad blitzu do pruhu klece Tentacles nepočítal).
+     */
+    public static function chapadlak(TacklezoneCalculator $tz, GameState $state, MatchPlayerDTO $hrac, Position $from): ?MatchPlayerDTO
+    {
+        $grabber = null;
+        foreach ($tz->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
+            if ($marker->hasSkill(SkillName::Tentacles)
+                && ($grabber === null || $marker->getStats()->getStrength() > $grabber->getStats()->getStrength())) {
+                $grabber = $marker;
+            }
+        }
+
+        return $grabber;
+    }
+
+    /**
+     * Šance (0-1), že hráč z `$from` chapadlům unikne: 2D6 + ST hráče − ST chapadláka, 5 a míň = drží (ř. 8588-8591).
+     */
+    public static function sanceUnikuChapadlum(TacklezoneCalculator $tz, GameState $state, MatchPlayerDTO $hrac, Position $from): float
+    {
+        $grabber = self::chapadlak($tz, $state, $hrac, $from);
+        if ($grabber === null) {
+            return 1.0;
+        }
+        $potreba = 6 - $hrac->getStats()->getStrength() + $grabber->getStats()->getStrength();
+        $cest = 0;
+        for ($a = 1; $a <= 6; ++$a) {
+            for ($b = 1; $b <= 6; ++$b) {
+                $cest += $a + $b >= $potreba ? 1 : 0;
+            }
+        }
+
+        return $cest / 36;
+    }
+
+    /** Soupeř s Tackle u `$from` ruší přehoz úhybu z Dodge (ř. 8566-8571). */
+    public static function tackleRusiDodge(TacklezoneCalculator $tz, GameState $state, MatchPlayerDTO $hrac, Position $from): bool
+    {
+        foreach ($tz->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
+            if ($marker->hasSkill(SkillName::Tackle) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Tentacles (`rules_bb2016.txt` ř. 8586-8595): úhyb nebo skok z jeho zóny; 2D6 + ST soupeře − ST chapadláře,
      * 5 a míň = drží (pohyb končí, ne turnover). Z víc chapadlářů zkouší nejsilnější. Vrací true = drží.
      *
@@ -479,13 +522,7 @@ final class MoveHandler implements ActionHandlerInterface
      */
     private function chapadlaDrzi(GameState $state, MatchPlayerDTO $hrac, Position $from, array &$events): bool
     {
-        $grabber = null;
-        foreach ($this->tzCalc->getMarkingPlayers($state, $from, $hrac->getTeamSide()) as $marker) {
-            if ($marker->hasSkill(SkillName::Tentacles)
-                && ($grabber === null || $marker->getStats()->getStrength() > $grabber->getStats()->getStrength())) {
-                $grabber = $marker;
-            }
-        }
+        $grabber = self::chapadlak($this->tzCalc, $state, $hrac, $from);
         if ($grabber === null) {
             return false;
         }
