@@ -537,7 +537,10 @@ static ApproachEnd replayBlitzApproach(const GameState& state, const Player& pla
                                        bool surfSquare = true) {
     steps = 0;
     landing = player.position;
-    if (player.position.distanceTo(target) <= 1) return ApproachEnd::Reached;
+    // OPRAVENO 20.12.2026 (kontrola P389 č. 3, LOW): i hráč už vedle cíle musí mít rozpočet na blok (pole pohybu nebo
+    //   GFI, jako konec funkce) — zakořeněný (MA 0, bez GFI) hlásil „dojde“, hra mu blitz nenabídne a blok nehodí.
+    if (player.position.distanceTo(target) <= 1)
+        return movementAfterStandUp(player) + maxGfiSquares(player) >= 1 ? ApproachEnd::Reached : ApproachEnd::NoPath;
     GameState sim = state.clone();
     Player& w = sim.getPlayer(player.id);
     if (w.state == PlayerState::PRONE) {     // vstání: rozpočet má jedno místo (ř. 690-695)
