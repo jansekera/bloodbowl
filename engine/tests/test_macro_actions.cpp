@@ -6735,3 +6735,47 @@ TEST(MacroActions, N23SearchRootDoesNotHoldTheCarrierAdvance) {
     }
     EXPECT_FALSE(rootHasAdvance()) << "N23: kořen ADVANCE přes 2+ úhyby nedrží, dokud jde rána na markujícího";
 }
+
+// P389 kontrola M3 (19.12.2026; uživatel: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu“): nejhorší
+//   odpověď soupeře čte jeho BLITZ z pole vedle nás, ne z pole, kde soupeř stojí. Náš hráč 1 na (10,7), soupeř 12 (ST 3)
+//   na (14,7) dosáhne blitzem. Náš 2 na (15,7) sousedí se startem soupeře (ze startu by nám dal asistenci ⇒ soupeř −2),
+//   u pole vedle nás ne ⇒ cena stejná jako bez hráče 2.
+TEST(MacroActions, WorstReplyReadsTheOpponentBlitzFromNextToUs) {
+    auto make = [](bool mateAtStart) {
+        GameState s = makeMinimalState();
+        s.getPlayer(12).position = {14, 7};
+        s.ball = BallState::onGround({1, 1});
+        if (mateAtStart) {
+            Player& m = s.getPlayer(2);
+            m.id = 2; m.teamSide = TeamSide::HOME; m.state = PlayerState::STANDING;
+            m.position = {15, 7}; m.stats = {6, 3, 3, 8};
+        }
+        return s;
+    };
+    const GameState clean = make(false), withMate = make(true);
+    ASSERT_EQ(blockDiceCount(withMate, withMate.getPlayer(12), withMate.getPlayer(1)), -2) << "ze startu asistence nám";
+    const double ref = worstReplyCostForTest(clean, clean.getPlayer(1), {10, 7});
+    ASSERT_GT(ref, 0.0) << "pozitivní kontrola: soupeř dosáhne";
+    EXPECT_DOUBLE_EQ(worstReplyCostForTest(withMate, withMate.getPlayer(1), {10, 7}), ref)
+        << "blitz soupeře z pole vedle nás — hráč 2 u jeho startu nic nemění";
+}
+
+// P389 (19.12.2026, starší vada nalezená při M3): `worstReplyCost(p, q)` hodnotí pole `q`, ale kostky počítal s `p` na jeho
+//   současném poli. Soupeř 13 na (9,3) sousedí s `q` = (10,3), ne s (10,7), kde náš 1 stojí ⇒ blok soupeře 12 z (11,3)
+//   na `q` má jeho asistenci (2 kostky), cena vyšší než bez hráče 13.
+TEST(MacroActions, WorstReplyPricesTheSquareBeingJudged) {
+    auto make = [](bool helper) {
+        GameState s = makeMinimalState();
+        s.getPlayer(12).position = {11, 3};
+        s.ball = BallState::onGround({1, 14});
+        if (helper) {
+            Player& h = s.getPlayer(13);
+            h.id = 13; h.teamSide = TeamSide::AWAY; h.state = PlayerState::STANDING;
+            h.position = {9, 3}; h.stats = {6, 3, 3, 8};
+        }
+        return s;
+    };
+    const GameState a = make(false), b = make(true);
+    EXPECT_GT(worstReplyCostForTest(b, b.getPlayer(1), {10, 3}), worstReplyCostForTest(a, a.getPlayer(1), {10, 3}))
+        << "asistence kolem hodnoceného pole se čte";
+}

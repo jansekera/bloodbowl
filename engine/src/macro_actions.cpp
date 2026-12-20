@@ -1102,6 +1102,16 @@ static double worstReplyCost(const GameState& state, const Player& p,
                              Position q, bool standing) {
     const TeamSide mySide = p.teamSide;
     double worst = 0.0;
+    // OPRAVENO 19.12.2026 (P389): kostky se počítaly s `p` na jeho SOUČASNÉM poli, i když se hodnotí pole `q`
+    //   (únik, přesun) — asistence kolem `q` se nečetly. Teď `p` stojí v kopii na `q`.
+    //   Kopie jen když je potřeba (kontrola P389 č. 2, LOW): `p` už na `q` stojí ⇒ bez kopie; jinak až u prvního soupeře
+    //   v dosahu.
+    std::optional<GameState> moved;
+    auto at = [&]() -> const GameState& {
+        if (q == p.position) return state;
+        if (!moved) { moved.emplace(state.clone()); moved->getPlayer(p.id).position = q; }
+        return *moved;
+    };
 
     state.forEachOnPitch(opponent(mySide), [&](const Player& e) {
         if (e.state != PlayerState::STANDING || e.lostTacklezones) return;
@@ -1116,18 +1126,39 @@ static double worstReplyCost(const GameState& state, const Player& p,
             return;
         }
 
-        const int dice = getBlockDiceCount(state, e, p, false, false);
-        const double dmg = knockdownChanceFromDice(dice) * hurtAmplifier(e);
-
         if (d <= 1) {
             // BLOK ZDARMA: neomezeny zdroj, souper za nej neplati nicim.
-            worst = std::max(worst, kBlockWeight * dmg);
+            const GameState& a = at();
+            const int dice = getBlockDiceCount(a, a.getPlayer(e.id), a.getPlayer(p.id), false, false);
+            worst = std::max(worst, kBlockWeight * knockdownChanceFromDice(dice) * hurtAmplifier(e));
         } else if (d <= static_cast<int>(e.stats.movement) + maxGfiSquares(e)) {
             // BLITZ: dosah vcetne GFI (P37), ale jen JEDEN za kolo.
-            worst = std::max(worst, kBlitzWeight * dmg);
+            // OPRAVENO 19.12.2026 (P389, kontrola M3; uživatel: „vždy musí počítat z místa sousedícího s cílem blocku
+            //   při blitzu“): kostky se braly z pole, kde soupeř stojí, a jako blok (bez Horns). Teď se ČTOU z nejlepšího
+            //   volného pole vedle `q` (soupeř si dopad vybere), jako blitz. Bez hledání cesty (nejhorší se čte).
+            const GameState& a = at();
+            const Player& pq = a.getPlayer(p.id);
+            int dice = 0;
+            bool from = false;
+            for (int dx = -1; dx <= 1; ++dx)
+                for (int dy = -1; dy <= 1; ++dy) {
+                    const Position s{static_cast<int8_t>(q.x + dx), static_cast<int8_t>(q.y + dy)};
+                    if ((dx == 0 && dy == 0) || !s.isOnPitch()) continue;
+                    const Player* occ = a.getPlayerAtPosition(s);
+                    if (occ && occ->id != e.id) continue;
+                    const int ds = getBlockDiceCount(a, a.getPlayer(e.id), pq, true, false, s);
+                    dice = from ? std::max(dice, ds) : ds;
+                    from = true;
+                }
+            if (!from) return;   // kolem `q` není volné pole ⇒ blitz nemá odkud
+            worst = std::max(worst, kBlitzWeight * knockdownChanceFromDice(dice) * hurtAmplifier(e));
         }
     });
     return worst;
+}
+
+double worstReplyCostForTest(const GameState& state, const Player& p, Position q) {
+    return worstReplyCost(state, p, q, true);
 }
 
 // ⭐ P211 (uživatel 15.10.2026: „s gutter runnery utéct z dosahu, ať se nenechají mlátit — stejné
