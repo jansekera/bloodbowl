@@ -6779,3 +6779,86 @@ TEST(MacroActions, WorstReplyPricesTheSquareBeingJudged) {
     EXPECT_GT(worstReplyCostForTest(b, b.getPlayer(1), {10, 3}), worstReplyCostForTest(a, a.getPlayer(1), {10, 3}))
         << "asistence kolem hodnoceného pole se čte";
 }
+
+// P389 (uživatel 19.12.2026: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu … v plánu i exekuci“):
+//   příznak kostek blitzu (makro i surová akce) z pole dopadu. Host 13 stojí vedle startu blitzujícího (asistence obránci
+//   na startu, ř. 1662-1669), na poli dopadu u cíle už ne ⇒ ze startu −2, z pole dopadu 1 kostka.
+TEST(MacroActions, BlitzDiceFeatureComesFromTheLandingSquare) {
+    GameState state = makeMinimalState();
+    Player& b = state.getPlayer(1);
+    b.position = {8, 7};
+    Player& t = state.getPlayer(12);
+    t.position = {12, 7};
+    Player& e = state.getPlayer(13);
+    e.id = 13; e.teamSide = TeamSide::AWAY; e.state = PlayerState::STANDING;
+    e.position = {8, 8}; e.stats = {6, 3, 3, 8};
+    state.ball = BallState::onGround({1, 1});
+    ASSERT_EQ(blockDiceCount(state, b, t), -2) << "ze startu asistence obránci";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, t), 1) << "z pole dopadu bez ní";
+
+    float mf[NUM_ACTION_FEATURES] = {};
+    extractMacroFeatures(state, Macro{MacroType::BLITZ, 1, 12, {-1, -1}}, mf);
+    EXPECT_FLOAT_EQ(mf[11], 1.0f / 3.0f) << "makro BLITZ: kostky z pole dopadu";
+    float af[NUM_ACTION_FEATURES] = {};
+    extractActionFeatures(state, Action{ActionType::BLITZ, 1, 12, t.position}, af);
+    EXPECT_FLOAT_EQ(af[11], 1.0f / 3.0f) << "akce BLITZ: kostky z pole dopadu";
+}
+
+namespace {
+int offeredBlitzTargetA(const GameState& s) {
+    std::vector<Macro> macros;
+    getAvailableMacros(s, macros);
+    int n = 0, id = -1;
+    for (const Macro& m : macros)
+        if (m.type == MacroType::BLITZ) { ++n; id = m.targetId; }
+    EXPECT_EQ(n, 1) << "v útoku jediný cíl";
+    return id;
+}
+}  // namespace
+
+// P389 (uživatel 19.12.2026: „toto sjednoť na počítání podle kostek z místa kam dojde v plánu i exekuci“): nabídka cíle
+//   blitzu počítá kostky z pole dopadu. Blitzující 1 (ST 4) na (8,7); host 15 (ST 5) vedle startu dává obránci asistenci
+//   na startu všem cílům stejně. X (12,9): z pole dopadu 2 kostky. Y (12,3, u kraje +1): u jeho pole dopadu stojí
+//   host 14 (ST 5) ⇒ asistence ⇒ 1 kostka. Ze startu oba 1 kostka a vyhrál by Y (kraj); z pole dopadu X.
+TEST(MacroActions, BlitzOfferRanksTargetsByDiceFromTheLandingSquare) {
+    GameState state = makeMinimalState();
+    state.homeTeam.blitzUsedThisTurn = false;
+    state.ball = BallState::onGround({1, 1});
+    Player& b = state.getPlayer(1);
+    b.position = {8, 7};
+    b.stats = {6, 4, 3, 8};
+    auto away = [&](int id, Position p, int st) {
+        Player& q = state.getPlayer(id);
+        q.id = id; q.teamSide = TeamSide::AWAY; q.state = PlayerState::STANDING;
+        q.position = p; q.stats = {6, static_cast<int8_t>(st), 3, 8}; q.movementRemaining = 6;
+    };
+    away(12, {12, 9}, 3);   // X
+    away(13, {12, 3}, 3);   // Y
+    away(14, {12, 5}, 5);   // asistent u pole dopadu na Y
+    away(15, {8, 8}, 5);    // asistent u startu
+    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(12)), 1) << "ze startu X 1 kostka";
+    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(13)), 1) << "ze startu Y 1 kostka";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(12)), 2) << "z pole dopadu X 2 kostky";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(13)), 1) << "z pole dopadu Y 1 kostka";
+    EXPECT_EQ(offeredBlitzTargetA(state), 12) << "nabídka podle kostek z pole dopadu";
+}
+
+// P389 kontrola M3 (19.12.2026): příznak [11] makra BLITZ_AND_SCORE = kostky BLITZU toho, kdo blokaře opravdu blitzuje
+//   (`playerId` makra je nosič). Nosič 1 (ST 3) na (21,7), blitzující 2 (ST 7) vedle blokaře 12 (ST 3) na (20,0):
+//   ST 7 proti 3 = víc než dvojnásobek ⇒ 3 kostky (pravidla ř. 1662-1669). Dřív blok nosiče z jeho pole = 2 kostky
+//   (3 + asistence hráče 2 proti 3).
+TEST(MacroActions, BlitzAndScoreDiceFeatureIsTheBlitzersBlitz) {
+    GameState s = makeMinimalState();
+    s.homeTeam.rerolls = 0;
+    Player& car = s.getPlayer(1);
+    car.position = {21, 7};
+    Player& b = s.getPlayer(2);
+    b.id = 2; b.teamSide = TeamSide::HOME; b.state = PlayerState::STANDING;
+    b.position = {20, 1}; b.stats = {6, 7, 3, 8}; b.movementRemaining = 6;
+    s.getPlayer(12).position = {20, 0};
+    s.ball = BallState::carried({21, 7}, 1);
+    ASSERT_EQ(blockDiceCount(s, car, s.getPlayer(12)), 2) << "nosič by měl 2 kostky (starý příznak 2/3)";
+    float f[NUM_ACTION_FEATURES] = {};
+    extractMacroFeatures(s, Macro{MacroType::BLITZ_AND_SCORE, 1, 12, {-1, -1}}, f);
+    EXPECT_FLOAT_EQ(f[11], 1.0f) << "blitz hráče 2 na 3 kostky";
+}

@@ -1,5 +1,6 @@
 #include "bb/action_features.h"
 #include "bb/helpers.h"
+#include "bb/macro_actions.h"   // P389: kostky blitzu z pole dopadu
 #include <algorithm>
 #include <cmath>
 
@@ -72,27 +73,14 @@ void extractActionFeatures(const GameState& state, const Action& action, float* 
             action.targetId > 0 && action.targetId <= 22) {
             const Player& defender = state.getPlayer(action.targetId);
             if (defender.isOnPitch() && player.isOnPitch()) {
-                int attST = player.stats.strength;
-                int defST = defender.stats.strength;
-
-                // Horns bonus for blitz
-                if (action.type == ActionType::BLITZ && player.hasSkill(SkillName::Horns)) {
-                    attST += 1;
-                }
-
-                // Count assists
-                int attAssists = countAssists(state, defender.position, player.teamSide,
-                                              player.id, defender.id, defender.id);
-                int defAssists = countAssists(state, player.position, defender.teamSide,
-                                              defender.id, player.id, player.id);
-
-                int effectiveAttST = attST + attAssists;
-                int effectiveDefST = defST + defAssists;
-
-                BlockDiceInfo info = getBlockDiceInfo(effectiveAttST, effectiveDefST);
-                float dice = static_cast<float>(info.count);
-                if (!info.attackerChooses) dice = -dice;
-                out[11] = dice / 3.0f;
+                // P389 (uživatel 19.12.2026: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu“): blitz
+                //   z pole dopadu (`blitzDiceFromLanding`, nedojde ⇒ −3); blok z místa. Dřív i blitz z pole startu.
+                //   Surová akce chodí bez stropu úhybu (kontrola P389, M1).
+                int dice = action.type == ActionType::BLITZ
+                               ? blitzDiceFromLanding(state, player, defender, false, /*macroDodgeCap=*/false)
+                                                            : blockDiceCount(state, player, defender);
+                if (dice == kBlitzUnreachable) dice = -3;
+                out[11] = static_cast<float>(dice) / 3.0f;
             }
         }
 

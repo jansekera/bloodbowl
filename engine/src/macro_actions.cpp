@@ -1606,13 +1606,9 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
 //     úspěchu práh projdou. Pravidla ř. 8023-8033: D6 + síla > síla soupeře (obě před asistencemi,
 //     po ostatních úpravách — tedy i s Horns) ⇒ stejná síla; šance (6 − rozdíl) / 6 ≥ 2/3 ⇔ rozdíl ≤ 2.
 //     Dřív se Dauntless v prahu nepočítal vůbec (kostky bez něj).
-bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target, bool macroDodgeCap) {
+// P227 práh z daného pole dopadu (P389: nabídka ho má spočítané — `blitzDiceFromLanding`, nepřehrává chůzi znovu).
+static bool blitzDiceAllowedFrom(const GameState& state, const Player& blitzer, const Player& target, Position landing) {
     if (!extraFeatureOn(kP227BlitzDice)) return true;
-    Position landing;
-    // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 3b): přehrání bez stropu, i když makro hraje se stropem
-    //   (`expandBlitz`) ⇒ práh četl kostky z jiného pole, než ze kterého hra bije.
-    if (!blitzLandingSquare(state, blitzer, target.position, landing,
-                            macroDodgeCap ? blitzDodgeCapValue(state, blitzer, target) : 0)) return true;
     const bool onCarrier = state.ball.isHeld && state.ball.carrierId == target.id;
     auto passes = [&](int dice) { return dice > -2 || (dice == -2 && onCarrier); };
     if (passes(getBlockDiceCount(state, blitzer, target, true, false, landing))) return true;
@@ -1620,6 +1616,35 @@ bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Playe
     const int gap = target.stats.strength - modifiedAttackST(blitzer, true);
     if (gap <= 0 || gap > 2) return false;
     return passes(getBlockDiceCount(state, blitzer, target, true, true, landing, /*countOffer=*/false));   // dotaz prahu, ne nabídka
+}
+
+bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target, bool macroDodgeCap) {
+    if (!extraFeatureOn(kP227BlitzDice)) return true;
+    Position landing;
+    // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 3b): přehrání bez stropu, i když makro hraje se stropem
+    //   (`expandBlitz`) ⇒ práh četl kostky z jiného pole, než ze kterého hra bije.
+    if (!blitzLandingSquare(state, blitzer, target.position, landing,
+                            macroDodgeCap ? blitzDodgeCapValue(state, blitzer, target) : 0)) return true;
+    return blitzDiceAllowedFrom(state, blitzer, target, landing);
+}
+
+// ⭐ P389 (uživatel 19.12.2026: „jak může počítat kostky blitzu z místa startu pohybu při blitz — vždy musí počítat
+//   z místa sousedícího s cílem blocku při blitzu — toto sjednoť na počítání podle kostek z místa kam dojde v plánu
+//   i exekuci“): kostky blitzu z pole dopadu. `macroDodgeCap` = chůze se stropem úhybu jako makro (`expandBlitz`);
+//   surová akce BLITZ (MCTS po akcích, policies) jde bez stropu (kontrola P389, M1: se stropem nesedělo 12 % akcí).
+//   kBlitzUnreachable = hra k cíli nedojde (blitz tam nebije).
+int blitzDiceFromLanding(const GameState& state, const Player& blitzer, const Player& target, bool dauntlessInOffer,
+                         bool macroDodgeCap, Position* landingOut) {
+    // levný předfiltr: mimo dosah pohybu + GFI chůzi nepřehrávat (nabídka volá pro každou dvojici blitzující × cíl)
+    if (blitzer.position.distanceTo(target.position) - 1 > blitzer.movementRemaining + maxGfiSquares(blitzer))
+        return kBlitzUnreachable;
+    Position from = blitzer.position;
+    if (from.distanceTo(target.position) > 1 &&
+        !blitzLandingSquare(state, blitzer, target.position, from,
+                            macroDodgeCap ? blitzDodgeCapValue(state, blitzer, target) : 0))
+        return kBlitzUnreachable;
+    if (landingOut) *landingOut = from;
+    return getBlockDiceCount(state, blitzer, target, true, dauntlessInOffer, from);
 }
 
 // Find nearest free standing teammate to a position (excluding specific player)
@@ -2577,6 +2602,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             bool lane = false;   // N2: v pruhu postupu klece (počítá se i s vypnutým N2 — kvůli čítači)
         };
         std::vector<BlitzCandidate> candidates;
+        std::vector<int> unreachable;   // P389: cíle, ke kterým žádný blitzující nedojde (P157c je zkusí bez stropu)
 
         state.forEachOnPitch(opponent(mySide), [&](const Player& def) {
             if (def.state != PlayerState::STANDING) return;
@@ -2601,7 +2627,15 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                         < blitzer.position.distanceTo(def.position)) return;
                 }
 
-                int dice = getBlockDiceCount(state, blitzer, def, true, dauntlessInOffer);
+                // P389 (uživatel 19.12.2026): kostky z pole, kam blitz dojde (dřív z pole, kde blitzující stojí);
+                //   kam hra nedojde, tam blitz nebije — dvojice se do skóre cíle nepočítá.
+                Position landing{-1, -1};   // jedno pole dopadu pro kostky, surf i práh P227 (chůze jednou)
+                const int dice = blitzDiceFromLanding(state, blitzer, def, dauntlessInOffer, true, &landing);
+                if (dice == kBlitzUnreachable) {
+                    if (std::find(unreachable.begin(), unreachable.end(), def.id) == unreachable.end())
+                        unreachable.push_back(def.id);
+                    return;
+                }
                 int score = dice * 2;
 
                 // Sideline trap: target near sideline = fewer escape routes
@@ -2679,15 +2713,12 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
 
                 // ⭐ P379b: surf jiného hráče než nosiče (rána z pole, kam blitz dojde, ho pošle do davu, ř. 639, 650-651)
                 //   je druhý stupeň — pod nosičem v obraně a pruhem klece v útoku, nad vším ostatním.
-                if (def.id != oppCarrierId) {
-                    Position surfFrom;
-                    if (blitzSurfLanding(state, blitzer, def, surfFrom)) score += kBlitzTierSurf;
-                }
+                if (def.id != oppCarrierId && blitzSurfFrom(state, blitzer, def, landing)) score += kBlitzTierSurf;
 
                 // P227: dvojice, kde by kostky volil obránce ze 3+ (ze 2 mimo nosiče), se do skóre cíle
                 // nezapočítá. Kostky z pole dopadu jako ve výběru blitzujícího (pickBlitzer); počítá se
                 // jen u dvojice, která by skóre cíle zvedla.
-                if (score > targetBestScore && !blitzDiceAllowed(state, blitzer, def, true)) return;
+                if (score > targetBestScore && !blitzDiceAllowedFrom(state, blitzer, def, landing)) return;
 
                 if (score > targetBestScore) {
                     targetBestScore = score;
@@ -2762,12 +2793,16 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             }
         }
         // P157c (uživatel 25.11.: „3 ano“): tah bez blitzu jen kvůli stropu — bez stropu by se nějaký cíl nabídl.
-        if (offered == 0 && !candidates.empty() && g_dodgeCapEnabled) {
+        //   P389: i cíle, které nabídka vyřadila jako nedosažitelné (pole dopadu se stropem úhybu nenašla).
+        if (offered == 0 && (!candidates.empty() || !unreachable.empty()) && g_dodgeCapEnabled) {
             g_dodgeCapEnabled = false;
+            for (const BlitzCandidate& c : candidates)   // kontrola P389 č. 3 (LOW): bez opakování téhož cíle
+                if (std::find(unreachable.begin(), unreachable.end(), c.targetId) == unreachable.end())
+                    unreachable.push_back(c.targetId);
             bool withoutCap = false;
-            for (size_t i = 0; i < candidates.size() && !withoutCap; ++i) {
+            for (size_t i = 0; i < unreachable.size() && !withoutCap; ++i) {
                 Action ignored;
-                withoutCap = pickBlitzer(state, Macro{MacroType::BLITZ, -1, candidates[i].targetId, {-1, -1}},
+                withoutCap = pickBlitzer(state, Macro{MacroType::BLITZ, -1, unreachable[i], {-1, -1}},
                                          actions, ignored, /*count=*/false);
             }
             g_dodgeCapEnabled = true;
@@ -4670,22 +4705,16 @@ static MacroExpansionResult expandBlitz(GameState& state, const Macro& macro,
     return result;
 }
 
-static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& macro,
-                                                  DiceRollerBase& dice) {
-    MacroExpansionResult result;
-
-    // Step 1: Find a blitzer and blitz the blocker out of the way
+// Blitzující pro BLITZ_AND_SCORE (uvolnění cesty nosiči): nejmenší riziko, při shodě ne nosič. P389: jedno místo pro
+//   rozbalení i příznak [11] (kontrola P389, M3 — příznak počítal blok NOSIČE z jeho pole místo blitzu blitzujícího).
+static bool pickBasBlitzer(const GameState& state, const Macro& macro, const std::vector<Action>& actions,
+                           Action& bestBlitz) {
     const Player& blocker = state.getPlayer(macro.targetId);
-    int carrierId = macro.playerId;
-
-    std::vector<Action> actions;
-    getAvailableActions(state, actions);
-
+    const int carrierId = macro.playerId;
     // Find the best blitzer for this target: least likely to fail (block
     // dice + approach path, item 14), tie-broken toward non-carrier so the
     // ball carrier isn't risked on the blitz when an equally-safe teammate
     // is available.
-    Action bestBlitz{};
     bool foundBlitz = false;
     double bestScore = -2.0; // worse than any real -fail (min -1.0)
     // P35 applies here too: BLITZ_AND_SCORE picks a blitzer the same way, so
@@ -4711,6 +4740,23 @@ static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& m
             foundBlitz = true;
         }
     }
+
+    return foundBlitz;
+}
+
+static MacroExpansionResult expandBlitzAndScore(GameState& state, const Macro& macro,
+                                                  DiceRollerBase& dice) {
+    MacroExpansionResult result;
+
+    // Step 1: Find a blitzer and blitz the blocker out of the way
+    const Player& blocker = state.getPlayer(macro.targetId);
+    int carrierId = macro.playerId;
+
+    std::vector<Action> actions;
+    getAvailableActions(state, actions);
+
+    Action bestBlitz{};
+    const bool foundBlitz = pickBasBlitzer(state, macro, actions, bestBlitz);
 
     if (!foundBlitz) return result; // can't blitz, abort
 
@@ -5422,8 +5468,22 @@ void extractMacroFeatures(const GameState& state, const Macro& macro, float* out
         const Player& att = state.getPlayer(macro.playerId);
         const Player& def = state.getPlayer(macro.targetId);
         if (att.isOnPitch() && def.isOnPitch()) {
-            bool isBlitz = (macro.type == MacroType::BLITZ);
-            int dice = getBlockDiceCount(state, att, def, isBlitz, false);
+            // P389: blitz z pole dopadu (nedojde ⇒ nejhorší, −3: blitz tam nebije, je to propadlá akce — kontrola L2).
+            //   BLITZ_AND_SCORE: `playerId` je nosič, blitzuje jiný (`pickBasBlitzer`, týž výběr jako rozbalení);
+            //   nikdo ⇒ −3. Dřív blok nosiče z jeho pole.
+            int dice = kBlitzUnreachable;
+            if (macro.type == MacroType::BLOCK) {
+                dice = getBlockDiceCount(state, att, def, false, false);
+            } else if (macro.type == MacroType::BLITZ) {
+                dice = blitzDiceFromLanding(state, att, def);
+            } else {
+                std::vector<Action> acts;
+                getAvailableActions(state, acts);
+                Action bas{};
+                if (pickBasBlitzer(state, macro, acts, bas))
+                    dice = blitzDiceFromLanding(state, state.getPlayer(bas.playerId), def);
+            }
+            if (dice == kBlitzUnreachable) dice = -3;
             out[11] = static_cast<float>(dice) / 3.0f;
         }
     } else if (macro.type == MacroType::BLITZ && macro.targetId > 0 && macro.playerId <= 0) {

@@ -59,6 +59,13 @@ int safetyDepthX(const GameState& state, TeamSide mySide);
 // `macroDodgeCap`: doběh se přehraje se stropem úhybu makro AI (`blitzDodgeCapValue`, jak ho nastaví rozbalení
 // BLITZ / BLITZ_AND_SCORE); greedyPolicy hraje blitz bez stropu ⇒ false (nález 3 kontroly 19.12.2026).
 bool blitzDiceAllowed(const GameState& state, const Player& blitzer, const Player& target, bool macroDodgeCap);
+// P389 (uživatel 19.12.2026: kostky blitzu vždy z pole sousedícího s cílem, kam blitz dojde — plán i exekuce):
+//   podepsané kostky z pole dopadu (`blitzLanding`, chůze hry se stropem úhybu); kBlitzUnreachable = nedojde.
+constexpr int kBlitzUnreachable = -99;
+//   `macroDodgeCap` = chůze se stropem úhybu (makro BLITZ); surová akce BLITZ jde bez něj.
+//   `landingOut` (volitelně) dostane pole dopadu, ať ho volající nepřehrává znovu.
+int blitzDiceFromLanding(const GameState& state, const Player& blitzer, const Player& target,
+                         bool dauntlessInOffer = false, bool macroDodgeCap = true, Position* landingOut = nullptr);
 
 // Kolik hráčů strany v tomto tahu ještě může začít aktivaci (kdo nehrál ani se nepohnul a smí hrát).
 int activationsStillAvailable(const GameState& state, TeamSide side, int excludePlayerId = -1);
@@ -360,6 +367,9 @@ bool n23DropsCarrierAdvance(const GameState& state, const std::vector<Macro>& pl
 // Times the block offer priced a block at the strength Dauntless would equalise
 // to, per SEARCH EVALUATION, since the last call -- and resets. Only ever
 // non-zero where dauntlessInOffer is set, so it needs no per-side bookkeeping.
+// P389 (19.12.2026): blitz pairs the blitzer cannot reach are no longer priced
+// (blitzDiceFromLanding returns kBlitzUnreachable first), so the blitz part of
+// this count fell; it is not comparable with numbers from before P389.
 long takeDauntlessOfferEvalsInSearch();
 
 // Times a HAND_OFF (a PASS_ACTION macro whose target is adjacent) was put on the
