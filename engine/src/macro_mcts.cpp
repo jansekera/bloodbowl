@@ -1261,9 +1261,12 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
     const bool basPick = (bestMacro.type == MacroType::BLITZ_AND_SCORE);
     if (basPick) ++g_basRealBas;
     const long p220Before = p220StopsTotal();   // P220: zastavení jen ve SKUTEČNÉM tahu (rozdíl kolem rozbalení)
+    long p389Before[kP389Counters];
+    p389Snapshot(p389Before);                    // P389: pomocník k blitzu do pruhu, jen SKUTEČNÝ tah
     setRealExpansionMacro(static_cast<int>(bestMacro.type));   // P157d měřidlo
     auto expansion = greedyExpandMacro(planState, bestMacro, expansionDice_);
     addP220RealStops(p220StopsTotal() - p220Before);
+    addP389Real(p389Before);
     // TD se pozna podle fáze: action_resolver nastavuje TOUCHDOWN, kdyz
     // checkTouchdown() projde (action_resolver.cpp:509-514).
     if (basPick && planState.phase == GamePhase::TOUCHDOWN) ++g_basRealTD;
@@ -1287,7 +1290,9 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
         source = MacroDecisionInfo::Source::SEARCH;
         planState = state.clone();
         setRealExpansionMacro(static_cast<int>(bestMacro.type));
+        p389Snapshot(p389Before);
         expansion = greedyExpandMacro(planState, bestMacro, expansionDice_);
+        addP389Real(p389Before);
     }
 
     // ⭐⭐⭐ KLEC/K6 krok 2 (10.09.2026): PRAZDNE ROZBALENI NESMI PROPADNOUT

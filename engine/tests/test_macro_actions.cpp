@@ -1,4 +1,5 @@
 #include <random>
+#include <optional>
 #include <gtest/gtest.h>
 #include "bb/macro_actions.h"
 #include "bb/macro_mcts.h"     // N23: kořen hledání
@@ -674,48 +675,352 @@ TEST(MacroActions, P211EscapeIsNotOfferedDuringTheTurn) {
 // ⭐ N2 (uživatel 25.11.2026: „1 A - vyhodnocení blitzu pro klec má vždy přednost“). V útoku se nabízí jediný cíl
 //   blitzu. Soupeř v pruhu postupu klece (2 sloupce před nosičem, o řadu vedle) má přednost před soupeřem u lajny
 //   (+3), který stojí mimo pruh. Do 25.11. vyhrával ten u lajny (pruh +2 za vzdálenost 2 < kraj +3; rozbor M11, g0035).
-//   Oba cíle 1 kostka bez asistencí, blitzující dosáhne na oba.
+// ⭐ P388/P389 (uživatel 19.12.2026: „pokud je na jednu kostku -- přidejme útočníkovi pomocníka -- ať jsou ty kostky
+//   dvě … pokud však ten blitz nevyjde tak jsem pro surf a další cíle podle priorit“; „kostky … vždy musí počítat z místa
+//   sousedícího s cílem blocku při blitzu … v plánu i exekuci“): přednost pruhu jen na 2+ kostky z pole dopadu, nebo
+//   s pomocníkem k ruce. Na 1 kostku bez pomoci vyhrává surf soupeře na lajně jako bez N2.
+namespace {
+GameState n2State(int laneStrength, bool helper) {
+    GameState state = makeMinimalState();
+    state.homeTeam.blitzUsedThisTurn = false;
+    Player& car = state.getPlayer(1);
+    car.position = {10, 7};
+    car.stats = {4, 3, 2, 9};
+    state.ball = BallState::carried({10, 7}, 1);
+    Player& mine = state.getPlayer(2);
+    mine.id = 2; mine.teamSide = TeamSide::HOME;
+    mine.state = PlayerState::STANDING; mine.position = {12, 5};
+    mine.stats = {6, 3, 3, 8}; mine.movementRemaining = 6;
+    mine.hasMoved = false; mine.hasActed = false;
+    Player& lane = state.getPlayer(12);
+    lane.position = {12, 8};
+    lane.stats.strength = static_cast<int8_t>(laneStrength);
+    Player& rival = state.getPlayer(13);
+    rival.id = 13; rival.teamSide = TeamSide::AWAY;
+    rival.state = PlayerState::STANDING; rival.position = {12, 0};   // na lajně: rána z (12,1) ho pošle do davu (surf)
+    rival.stats = {6, 3, 3, 8}; rival.movementRemaining = 6;
+    if (helper) {   // pomocník dojde bez hodu na (13,9) vedle cíle v pruhu (ne vedle nosiče) ⇒ asistence
+        Player& h = state.getPlayer(3);
+        h.id = 3; h.teamSide = TeamSide::HOME;
+        h.state = PlayerState::STANDING; h.position = {15, 11};
+        h.stats = {6, 3, 3, 8}; h.movementRemaining = 6;
+        h.hasMoved = false; h.hasActed = false;
+    }
+    return state;
+}
+int offeredBlitzTarget(const GameState& s) {
+    std::vector<Macro> macros;
+    getAvailableMacros(s, macros);
+    int n = 0, id = -1;
+    for (const Macro& m : macros)
+        if (m.type == MacroType::BLITZ) { ++n; id = m.targetId; }
+    EXPECT_EQ(n, 1) << "v útoku jediný cíl";
+    return id;
+}
+}  // namespace
+
 TEST(MacroActions, N2OffenseBlitzGoesToTheOpponentInTheCageLane) {
-    auto build = []() {
-        GameState state = makeMinimalState();
-        state.homeTeam.blitzUsedThisTurn = false;
-        Player& car = state.getPlayer(1);
-        car.position = {10, 7};
-        car.stats = {4, 3, 2, 9};
-        state.ball = BallState::carried({10, 7}, 1);
-        Player& mine = state.getPlayer(2);
-        mine.id = 2; mine.teamSide = TeamSide::HOME;
-        mine.state = PlayerState::STANDING; mine.position = {12, 5};
-        mine.stats = {6, 3, 3, 8}; mine.movementRemaining = 6;
-        mine.hasMoved = false; mine.hasActed = false;
-        Player& lane = state.getPlayer(12);
-        lane.position = {12, 8};
-        Player& rival = state.getPlayer(13);
-        rival.id = 13; rival.teamSide = TeamSide::AWAY;
-        rival.state = PlayerState::STANDING; rival.position = {12, 1};
-        rival.stats = {6, 3, 3, 8}; rival.movementRemaining = 6;
-        return state;
-    };
-    auto offeredTarget = [](const GameState& s) {
-        std::vector<Macro> macros;
-        getAvailableMacros(s, macros);
-        int n = 0, id = -1;
-        for (const Macro& m : macros)
-            if (m.type == MacroType::BLITZ) { ++n; id = m.targetId; }
-        EXPECT_EQ(n, 1) << "v útoku jediný cíl";
-        return id;
-    };
-    const GameState state = build();
+    const GameState state = n2State(2, false);
     ASSERT_EQ(state.getPlayer(12).position.distanceTo(state.getPlayer(1).position), 2) << "cíl v pruhu nesousedí s nosičem";
-    ASSERT_LE(state.getPlayer(13).position.y, 2) << "konkurent má bonus u lajny";
+    ASSERT_EQ(state.getPlayer(13).position.y, 0) << "konkurent na lajně = surf";
     ASSERT_GT(std::abs(state.getPlayer(13).position.y - state.getPlayer(1).position.y), 2) << "konkurent mimo pruh";
-    ASSERT_EQ(blockDiceCount(state, state.getPlayer(2), state.getPlayer(12)), 1);
-    ASSERT_EQ(blockDiceCount(state, state.getPlayer(2), state.getPlayer(13)), 1);
+    ASSERT_EQ(blitzDiceFromLanding(state, state.getPlayer(2), state.getPlayer(12)), 2) << "na cíl v pruhu 2 kostky";
     setExtraFeaturesOff(kN2CageLaneBlitz);
-    const int before = offeredTarget(state);
+    const int before = offeredBlitzTarget(state);
     setExtraFeaturesOff(0);
-    EXPECT_EQ(before, 13) << "pozitivní kontrola: bez N2 vyhrává soupeř u lajny";
-    EXPECT_EQ(offeredTarget(state), 12) << "N2: blitz na soupeře v pruhu klece";
+    EXPECT_EQ(before, 13) << "pozitivní kontrola: bez N2 vyhrává surf";
+    EXPECT_EQ(offeredBlitzTarget(state), 12) << "N2: blitz na soupeře v pruhu klece";
+}
+
+TEST(MacroActions, N2LaneOnOneDieWithoutAHelperHasNoPriority) {
+    const GameState state = n2State(3, false);
+    ASSERT_EQ(blitzDiceFromLanding(state, state.getPlayer(2), state.getPlayer(12)), 1);
+    EXPECT_EQ(offeredBlitzTarget(state), 13) << "pruh na 1 kostku bez pomocníka ⇒ další priority (surf)";
+}
+
+// P389 (kontrola, H1): přednost pruhu platí, jen když ji potvrdí výběr blitzujícího, kterým hra blitz rozbalí. Tady má
+//   2 kostky na soupeře v pruhu jen roh klece (2 na (11,8)), a ten blitz bez jména nehraje (P169) — hrál by hráč 3 na
+//   1 kostku a pomocník není (roh se nepočítá). Nabídka proto musí jít na surf, ne do pruhu.
+TEST(MacroActions, N2LanePriorityNeedsTheBlitzerThatWillActuallyBlitz) {
+    GameState state = n2State(3, false);
+    Player& corner = state.getPlayer(2);
+    corner.position = {11, 8}; corner.stats = {6, 4, 3, 8};
+    Player& other = state.getPlayer(3);
+    other.id = 3; other.teamSide = TeamSide::HOME;
+    other.state = PlayerState::STANDING; other.position = {14, 4};
+    other.stats = {6, 2, 3, 8}; other.movementRemaining = 6;
+    other.hasMoved = false; other.hasActed = false;
+    state.getPlayer(12).stats.strength = 3;
+    state.getPlayer(13).stats.strength = 2;
+    ASSERT_EQ(blitzDiceFromLanding(state, state.getPlayer(2), state.getPlayer(12)), 2) << "roh klece: 2 kostky";
+    ASSERT_EQ(blitzDiceFromLanding(state, state.getPlayer(3), state.getPlayer(12)), 1) << "hráč 3: 1 kostka";
+    ASSERT_EQ(blitzDiceFromLanding(state, state.getPlayer(3), state.getPlayer(13)), 1) << "hráč 3 na surf: 1 kostka";
+    // pozitivní kontrola: když roh klece rohem není (nosič jinde), pruh přednost má
+    GameState free = state.clone();
+    free.getPlayer(1).position = {10, 8}; free.ball = BallState::carried({10, 8}, 1);   // 2 na (11,8) vedle nosiče, ne v rohu
+    ASSERT_TRUE(inCageLaneForTest(free.getPlayer(12), free.getPlayer(1))) << "cíl dál v pruhu";
+    EXPECT_EQ(offeredBlitzTarget(free), 12) << "pozitivní kontrola: blitzující se 2 kostkami ⇒ pruh";
+    EXPECT_EQ(offeredBlitzTarget(state), 13) << "2 kostky jen u rohu klece ⇒ bez přednosti pruhu, surf";
+}
+
+// Kontrola P389 č. 3 (MEDIUM): riziko pruhu počítá i hod na vstání — ležící s MA < 3 vstává na 4+ (pravidla ř. 690-695),
+//   nevyjde ⇒ blitz se nestane. Pozice nezávislé kontroly: nosič (10,7), ležící blitzující MA 2 ST 4 na (11,4), asistent
+//   (13,5), cíl v pruhu (12,5). Chůze sama 1/6 (GFI za blok), s vstáním 1 − 5/6 · 1/2 > 0,5 ⇒ bez přednosti.
+//   Pozitivní kontrola: týž hráč s MA 5 vstane bez hodu ⇒ přednost (Dice).
+static GameState proneLaneState(int ma) {
+    GameState s;
+    s.phase = GamePhase::PLAY; s.half = 1; s.activeTeam = TeamSide::HOME;
+    s.homeTeam.turnNumber = 3; s.awayTeam.turnNumber = 3;
+    for (int id = 1; id <= 22; ++id) {
+        Player& p = s.getPlayer(id);
+        p.id = id; p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY;
+        p.state = PlayerState::OFF_PITCH; p.position = {-1, -1};
+    }
+    auto put = [&](int id, int x, int y, int pma, int st) -> Player& {
+        Player& p = s.getPlayer(id);
+        p.position = {static_cast<int8_t>(x), static_cast<int8_t>(y)}; p.state = PlayerState::STANDING;
+        p.stats = {static_cast<int8_t>(pma), static_cast<int8_t>(st), 3, 8};
+        p.movementRemaining = static_cast<int8_t>(pma);
+        return p;
+    };
+    put(1, 10, 7, 6, 3);
+    s.ball = BallState::carried({10, 7}, 1);
+    put(2, 11, 4, ma, 4).state = PlayerState::PRONE;
+    put(3, 13, 5, 6, 3);
+    put(12, 12, 5, 6, 3);
+    put(13, 20, 12, 6, 3);
+    return s;
+}
+
+TEST(MacroActions, N2LaneRiskCountsTheStandUpRoll) {
+    const GameState slow = proneLaneState(2);
+    ASSERT_GE(blitzDiceFromLanding(slow, slow.getPlayer(2), slow.getPlayer(12)), 2);
+    ASSERT_LE(blitzApproachWalkFail(slow, slow.getPlayer(2), slow.getPlayer(12).position, 0), 0.5) << "chůze sama projde";
+    EXPECT_EQ(laneTierForTest(slow, slow.getPlayer(2), slow.getPlayer(12)), 0) << "vstání na 4+ ⇒ riziko > 0,5";
+    const GameState fast = proneLaneState(5);
+    EXPECT_EQ(laneTierForTest(fast, fast.getPlayer(2), fast.getPlayer(12)), 1) << "MA 5 vstane bez hodu";
+}
+
+// Kontrola P389 č. 3 (LOW): zakořeněný hráč (MA 0, GFI ne, pravidla ř. 8577-8578) vedle cíle blitz nehodí — hra ho
+//   nenabídne, blok v blitzu stojí pole (ř. 550). Dřív přehrání doběhu hlásilo „dojde“ bez kontroly rozpočtu.
+//   Pozitivní kontrola: týž strom nezakořeněný dojde.
+TEST(MacroActions, RootedPlayerNextToTheTargetDoesNotReachForABlitz) {
+    GameState s = proneLaneState(6);
+    Player& t = s.getPlayer(2);
+    t.position = {11, 6}; t.state = PlayerState::STANDING; t.stats = {2, 5, 1, 9};
+    t.skills.add(SkillName::TakeRoot); t.rooted = true; t.movementRemaining = 0;
+    s.getPlayer(12).position = {12, 6};
+    Position landing;
+    EXPECT_FALSE(blitzLandingSquare(s, s.getPlayer(2), s.getPlayer(12).position, landing, 0)) << "nedojde";
+    EXPECT_LT(blitzApproachWalkFail(s, s.getPlayer(2), s.getPlayer(12).position, 0), 0.0) << "riziko: nedojde";
+    EXPECT_EQ(laneTierForTest(s, s.getPlayer(2), s.getPlayer(12)), 0);
+    GameState free = s.clone();
+    free.getPlayer(2).rooted = false; free.getPlayer(2).movementRemaining = 2;
+    EXPECT_TRUE(blitzLandingSquare(free, free.getPlayer(2), free.getPlayer(12).position, landing, 0)) << "dojde";
+    EXPECT_GE(blitzApproachWalkFail(free, free.getPlayer(2), free.getPlayer(12).position, 0), 0.0) << "nezakořeněný dojde";
+}
+
+// Kontrola P389 č. 4 (L2): Tentacles (ř. 8586-8591) drží utíkajícího při úhybu — 2D6 + ST utíkajícího − ST chapadláka,
+//   5 a méně ⇒ stojí, blitz se nestane. Riziko doběhu pro přednost pruhu je dřív nepočítalo (Monte Carlo 0,609 proti
+//   chůzi 0,444). ST 3 proti ST 5: odejde na 2D6 ≥ 8 = 15/36.
+TEST(MacroActions, LaneWalkRiskCountsTentacles) {
+    GameState plain = proneLaneState(6);
+    Player& b = plain.getPlayer(2);
+    b.position = {15, 5}; b.state = PlayerState::STANDING; b.stats = {6, 3, 3, 8}; b.movementRemaining = 6;
+    Player& o = plain.getPlayer(14);
+    o.id = 14; o.teamSide = TeamSide::AWAY; o.state = PlayerState::STANDING; o.position = {16, 5};
+    o.stats = {4, 5, 2, 9}; o.movementRemaining = 4;
+    GameState tent = plain.clone();
+    tent.getPlayer(14).skills.add(SkillName::Tentacles);
+    const Position t = plain.getPlayer(12).position;
+    const double fPlain = blitzApproachWalkFail(plain, plain.getPlayer(2), t, 0);
+    const double fTent = blitzApproachWalkFail(tent, tent.getPlayer(2), t, 0);
+    ASSERT_GT(fPlain, 0.0) << "pozitivní kontrola: doběh začíná úhybem";
+    ASSERT_LE(fPlain, 0.5);
+    EXPECT_NEAR(1.0 - fTent, (1.0 - fPlain) * 15.0 / 36.0, 1e-9) << "úspěch × šance vyprostit se";
+    ASSERT_GE(blitzDiceFromLanding(plain, plain.getPlayer(2), plain.getPlayer(12)), 2);
+    EXPECT_EQ(laneTierForTest(plain, plain.getPlayer(2), plain.getPlayer(12)), 1) << "bez Tentacles přednost";
+    EXPECT_EQ(laneTierForTest(tent, tent.getPlayer(2), tent.getPlayer(12)), 0) << "s Tentacles riziko > 0,5";
+}
+
+// Kontrola P389 č. 4 (L3; oprava z kontroly č. 3): stupeň pruhu v nabídce se počítá z kostek bez Dauntless, jako ho
+//   potvrdí výběr blitzujícího (`laneBlitzerPick`). Dauntless hráč ST 3 na ST 4 s asistencí: s Dauntless 2 kostky,
+//   bez něj 1 — a pomocník není ⇒ přednost nemá ani v nabídce. Pozitivní kontrola: cíl ST 3 ⇒ 2 kostky i bez Dauntless.
+TEST(MacroActions, OfferLaneTierIgnoresDauntlessLikeTheConfirmation) {
+    GameState s = proneLaneState(6);
+    Player& b = s.getPlayer(2);
+    b.position = {12, 2}; b.state = PlayerState::STANDING; b.stats = {6, 3, 3, 8}; b.movementRemaining = 6;
+    b.skills.add(SkillName::Dauntless);
+    s.getPlayer(3).hasMoved = true; s.getPlayer(3).hasActed = true;   // asistuje z (13,5), sám nepomáhá ani neblitzuje
+    s.getPlayer(12).stats.strength = 4;
+    ASSERT_TRUE(inCageLaneForTest(s.getPlayer(12), s.getPlayer(1))) << "cíl v pruhu klece";
+    ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(12), true), 2) << "s Dauntless 2 kostky";
+    ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(12), false), 1) << "bez Dauntless 1";
+    EXPECT_EQ(laneTierForTest(s, s.getPlayer(2), s.getPlayer(12)), 0) << "potvrzení: 1 kostka bez pomocníka";
+    EXPECT_EQ(offerLaneTierForTest(s, s.getPlayer(2), s.getPlayer(12)), 0) << "nabídka jako potvrzení";
+    GameState weak = s.clone();
+    weak.getPlayer(12).stats.strength = 3;
+    EXPECT_EQ(offerLaneTierForTest(weak, weak.getPlayer(2), weak.getPlayer(12)), 1) << "pozitivní kontrola: 2 kostky";
+}
+
+// P389 (kontrola č. 2, nález 1; pozice z jejího generátoru, semínko 363): přednost pruhu dostal blitz, který k bloku
+//   dojde jen asi ve 31 % (2 000 běhů s náhodnými kostkami). Riziko doběhu (0,333) sedí — blitzující 18 má ale Really
+//   Stupid bez spoluhráče vedle (4+), takže polovina blitzů propadne už na aktivaci. Riziko pro přednost pruhu teď
+//   = doběh po chůzi hry × hod na aktivaci; proti „3 ano“ uživatele (riskantní blitz přednost nemá).
+TEST(MacroActions, N2LaneRiskCountsTheActivationRoll) {
+    GameState s;
+    s.phase = GamePhase::PLAY; s.activeTeam = TeamSide::AWAY; s.half = 1;
+    s.homeTeam.turnNumber = 3; s.awayTeam.turnNumber = 3; s.weather = Weather::NICE;
+    s.awayTeam.blitzUsedThisTurn = false;
+    auto put = [&](int id, TeamSide side, Position pos, int ma, int st, int ag, std::initializer_list<SkillName> sk,
+                   bool prone = false, bool moved = false) {
+        Player& q = s.getPlayer(id);
+        q.id = id; q.teamSide = side; q.position = pos;
+        q.state = prone ? PlayerState::PRONE : PlayerState::STANDING;
+        q.stats = {static_cast<int8_t>(ma), static_cast<int8_t>(st), static_cast<int8_t>(ag), 8};
+        q.movementRemaining = static_cast<int8_t>(ma); q.hasMoved = moved; q.hasActed = moved;
+        for (SkillName k : sk) q.skills.add(k);
+    };
+    const TeamSide H = TeamSide::HOME, A = TeamSide::AWAY;
+    put(1, H, {5, 0}, 3, 3, 4, {});
+    put(2, H, {6, 0}, 8, 3, 4, {});
+    put(3, H, {7, 0}, 9, 3, 5, {});
+    put(4, H, {7, 6}, 3, 3, 2, {SkillName::Dodge}, true);
+    put(5, H, {3, 7}, 3, 3, 2, {SkillName::Tackle});
+    put(6, H, {1, 1}, 9, 3, 3, {});
+    put(12, A, {8, 2}, 3, 4, 2, {});
+    put(13, A, {7, 1}, 9, 5, 2, {}, true);
+    put(14, A, {7, 3}, 6, 5, 1, {});
+    put(15, A, {9, 1}, 8, 3, 2, {});
+    put(16, A, {9, 3}, 4, 5, 2, {SkillName::Tackle}, true, true);
+    put(17, A, {12, 1}, 8, 3, 1, {});
+    put(18, A, {2, 6}, 6, 5, 3, {SkillName::Dodge, SkillName::StandFirm, SkillName::ReallyStupid});
+    s.getPlayer(2).skills.add(SkillName::Sprint);
+    s.getPlayer(3).skills.add(SkillName::Guard);
+    s.getPlayer(5).skills.add(SkillName::Sprint);
+    s.getPlayer(13).skills.add(SkillName::BreakTackle);
+    s.getPlayer(14).skills.add(SkillName::TakeRoot);
+    s.getPlayer(16).skills.add(SkillName::ReallyStupid); s.getPlayer(16).skills.add(SkillName::Sprint);
+    s.getPlayer(17).skills.add(SkillName::StandFirm);
+    s.ball = BallState::carried({8, 2}, 12);
+    const Player& b = s.getPlayer(18);
+    const Player& t = s.getPlayer(2);
+    ASSERT_TRUE(inCageLaneForTest(t, s.getPlayer(12))) << "cíl 2 v pruhu klece";
+    ASSERT_EQ(blitzDiceFromLanding(s, b, t), 2) << "2 kostky z pole dopadu";
+    const double walk = blitzApproachWalkFail(s, b, t.position, 0);
+    EXPECT_LE(walk, 0.5) << "doběh sám pod půlkou";
+    // Monte Carlo na chůzi hry: rozbalení blitzu s náhodnými kostkami — jak často se hodí blok
+    int reached = 0;
+    const int runs = 600;
+    for (int k = 0; k < runs; ++k) {
+        GameState sim = s.clone();
+        struct Counting : DiceRollerBase {
+            DiceRoller r;
+            bool block = false;
+            explicit Counting(uint32_t seed) : r(seed) {}
+            int rollD6() override { return r.rollD6(); }
+            int rollD8() override { return r.rollD8(); }
+            BlockDiceFace rollBlockDie() override { block = true; return BlockDiceFace::PUSHED; }
+        } dice(static_cast<uint32_t>(9000 + k));
+        greedyExpandMacro(sim, Macro{MacroType::BLITZ, -1, 2, {-1, -1}}, dice);
+        if (dice.block) ++reached;
+    }
+    const double mcFail = 1.0 - static_cast<double>(reached) / runs;
+    EXPECT_GT(mcFail, 0.5) << "rozbalení: blitz spíš propadne";
+    EXPECT_NEAR(mcFail, 1.0 - (1.0 - walk) * 0.5, 0.08) << "doběh × Really Stupid 4+ sedí na skutečné rozbalení";
+    EXPECT_EQ(laneTierForTest(s, b, t), 0) << "riskantní blitz do pruhu bez přednosti";
+    GameState calm = s.clone();
+    calm.getPlayer(18).skills.remove(SkillName::ReallyStupid);
+    EXPECT_EQ(laneTierForTest(calm, calm.getPlayer(18), calm.getPlayer(2)), 1)
+        << "pozitivní kontrola: bez hodu na aktivaci přednost pruhu (2 kostky)";
+}
+
+TEST(MacroActions, N2LaneOnOneDieWithAHelperFirstBringsTheHelper) {
+    const GameState state = n2State(3, true);
+    EXPECT_EQ(offeredBlitzTarget(state), 12) << "s pomocníkem k ruce má pruh přednost";
+
+    GameState s = state.clone();
+    struct Sixes : DiceRollerBase {
+        int rollD6() override { return 6; }
+        int rollD8() override { return 1; }
+    } dice;
+    long before[kP389Counters], after[kP389Counters];
+    p389Snapshot(before);
+    const MacroExpansionResult r = greedyExpandMacro(s, Macro{MacroType::BLITZ, -1, 12, {-1, -1}}, dice);
+    p389Snapshot(after);
+    EXPECT_EQ(after[0] - before[0], 1) << "čítač: napřed pomocník";
+    EXPECT_EQ(after[3] - before[3], 0) << "čítač pojistky: výběr pomocníka v rozbalení = stupeň pruhu (kontrola č. 6)";
+    ASSERT_FALSE(r.actions.empty());
+    int blitzer = -1;
+    for (const Action& a : r.actions) if (a.type == ActionType::BLITZ) blitzer = a.playerId;
+    ASSERT_GT(blitzer, 0) << "blitz se zahraje";
+    const int helper = blitzer == 2 ? 3 : 2;
+    EXPECT_EQ(r.actions.front().playerId, helper) << "napřed pomocník";
+    EXPECT_EQ(s.getPlayer(helper).position.distanceTo(state.getPlayer(12).position), 1) << "pomocník vedle cíle";
+    EXPECT_GT(s.getPlayer(helper).position.distanceTo(state.getPlayer(1).position), 1) << "ne vedle nosiče";
+    // kostky z pole dopadu s pomocníkem na místě = 2 (týž výpočet jako plán)
+    GameState placed = state.clone();
+    placed.getPlayer(helper).position = s.getPlayer(helper).position;
+    placed.getPlayer(helper).hasMoved = placed.getPlayer(helper).hasActed = true;
+    EXPECT_EQ(blitzDiceFromLanding(placed, placed.getPlayer(blitzer), placed.getPlayer(12)), 2);
+}
+
+// P389 (uživatel 19.12.2026 „3 ano“): riskantní blitz (doběh pod 50 %) přednost pruhu klece nemá — jde se dál podle
+//   priorit (surf). Blitzující 2 z (12,3) v zóně hosta na (13,3): úhyb 3+ (riziko 1/3) — pozitivní kontrola, pruh.
+//   S MA 3 k tomu 2 GFI (jedno na poslední pole, jedno za blok) ⇒ selže v 1 − 2/3 · 25/36 = 0,537 ⇒ bez přednosti, surf.
+//   OPRAVENO 19.12. (kontrola P389 č. 2): dřív hosté na (11,5) a (13,5) a riziko 0,875 z hladové cesty — hra jde jinudy
+//   a úhybům se vyhne (0,167), takže ten blitz riskantní nebyl. Riziko teď z chůze hry (`blitzApproachWalkFail`).
+TEST(MacroActions, N2RiskyApproachToTheLaneHasNoPriority) {
+    auto withMarkers = [](std::initializer_list<Position> ps) {
+        GameState s = n2State(2, false);
+        s.getPlayer(2).position = {12, 3};
+        int id = 14;
+        for (Position p : ps) {
+            Player& e = s.getPlayer(id);
+            e.id = id++; e.teamSide = TeamSide::AWAY; e.state = PlayerState::STANDING;
+            e.position = p; e.stats = {6, 3, 3, 8};
+        }
+        return s;
+    };
+    const GameState safe = withMarkers({{13, 3}});
+    ASSERT_NEAR(blitzApproachWalkFail(safe, safe.getPlayer(2), safe.getPlayer(12).position, 0), 1.0 / 3.0, 1e-9);
+    EXPECT_EQ(offeredBlitzTarget(safe), 12) << "pozitivní kontrola: doběh nad 50 % ⇒ pruh";
+    GameState risky = withMarkers({{13, 3}});
+    risky.getPlayer(2).stats.movement = 3;
+    risky.getPlayer(2).movementRemaining = 3;
+    ASSERT_NEAR(blitzApproachWalkFail(risky, risky.getPlayer(2), risky.getPlayer(12).position, 0),
+                1.0 - (2.0 / 3.0) * (25.0 / 36.0), 1e-9);
+    ASSERT_EQ(blitzDiceFromLanding(risky, risky.getPlayer(2), risky.getPlayer(12)), 2) << "kostky by pruhu stačily";
+    EXPECT_EQ(offeredBlitzTarget(risky), 13) << "doběh pod 50 % ⇒ bez přednosti pruhu, surf";
+    // Hosté na (11,5) a (13,5): hladová cesta mezi nimi hlásí 0,875, hra je obejde (0,306) ⇒ přednost pruhu ano.
+    const GameState around = withMarkers({{11, 5}, {13, 5}});
+    ASSERT_GT(blitzApproachRiskForTest(around, around.getPlayer(2), around.getPlayer(12)), 0.5) << "hladová cesta";
+    ASSERT_LT(blitzApproachWalkFail(around, around.getPlayer(2), around.getPlayer(12).position, 0), 0.5) << "chůze hry";
+    EXPECT_EQ(offeredBlitzTarget(around), 12) << "riziko z chůze hry, ne z hladové cesty ⇒ pruh";
+}
+
+// P389 (uživatel 19.12.2026: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu … v plánu i exekuci“):
+//   příznak kostek blitzu (makro i surová akce) z pole dopadu. Host 13 stojí vedle startu blitzujícího (asistence obránci
+//   na startu, ř. 1662-1669), na poli dopadu u cíle už ne ⇒ ze startu −2, z pole dopadu 1 kostka.
+TEST(MacroActions, BlitzDiceFeatureComesFromTheLandingSquare) {
+    GameState state = makeMinimalState();
+    Player& b = state.getPlayer(1);
+    b.position = {8, 7};
+    Player& t = state.getPlayer(12);
+    t.position = {12, 7};
+    Player& e = state.getPlayer(13);
+    e.id = 13; e.teamSide = TeamSide::AWAY; e.state = PlayerState::STANDING;
+    e.position = {8, 8}; e.stats = {6, 3, 3, 8};
+    state.ball = BallState::onGround({1, 1});
+    ASSERT_EQ(blockDiceCount(state, b, t), -2) << "ze startu asistence obránci";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, t), 1) << "z pole dopadu bez ní";
+
+    float mf[NUM_ACTION_FEATURES] = {};
+    extractMacroFeatures(state, Macro{MacroType::BLITZ, 1, 12, {-1, -1}}, mf);
+    EXPECT_FLOAT_EQ(mf[11], 1.0f / 3.0f) << "makro BLITZ: kostky z pole dopadu";
+    float af[NUM_ACTION_FEATURES] = {};
+    extractActionFeatures(state, Action{ActionType::BLITZ, 1, 12, t.position}, af);
+    EXPECT_FLOAT_EQ(af[11], 1.0f / 3.0f) << "akce BLITZ: kostky z pole dopadu";
 }
 
 TEST(MacroActions, P211OnOffenseTheEscapeGoesOutOfBlitzReach) {
@@ -6736,6 +7041,59 @@ TEST(MacroActions, N23SearchRootDoesNotHoldTheCarrierAdvance) {
     EXPECT_FALSE(rootHasAdvance()) << "N23: kořen ADVANCE přes 2+ úhyby nedrží, dokud jde rána na markujícího";
 }
 
+// P389 (uživatel 19.12.2026: „toto sjednoť na počítání podle kostek z místa kam dojde v plánu i exekuci“): nabídka cíle
+//   blitzu počítá kostky z pole dopadu. Blitzující 1 (ST 4) na (8,7); host 15 (ST 5) vedle startu dává obránci asistenci
+//   na startu všem cílům stejně. X (12,9): z pole dopadu 2 kostky. Y (12,3, u kraje +1): u jeho pole dopadu stojí
+//   host 14 (ST 5) ⇒ asistence ⇒ 1 kostka. Ze startu oba 1 kostka a vyhrál by Y (kraj); z pole dopadu X.
+TEST(MacroActions, BlitzOfferRanksTargetsByDiceFromTheLandingSquare) {
+    GameState state = makeMinimalState();
+    state.homeTeam.blitzUsedThisTurn = false;
+    state.ball = BallState::onGround({1, 1});
+    Player& b = state.getPlayer(1);
+    b.position = {8, 7};
+    b.stats = {6, 4, 3, 8};
+    auto away = [&](int id, Position p, int st) {
+        Player& q = state.getPlayer(id);
+        q.id = id; q.teamSide = TeamSide::AWAY; q.state = PlayerState::STANDING;
+        q.position = p; q.stats = {6, static_cast<int8_t>(st), 3, 8}; q.movementRemaining = 6;
+    };
+    away(12, {12, 9}, 3);   // X
+    away(13, {12, 3}, 3);   // Y
+    away(14, {12, 5}, 5);   // asistent u pole dopadu na Y
+    away(15, {8, 8}, 5);    // asistent u startu
+    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(12)), 1) << "ze startu X 1 kostka";
+    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(13)), 1) << "ze startu Y 1 kostka";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(12)), 2) << "z pole dopadu X 2 kostky";
+    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(13)), 1) << "z pole dopadu Y 1 kostka";
+    EXPECT_EQ(offeredBlitzTarget(state), 12) << "nabídka podle kostek z pole dopadu";
+}
+
+// P389 kontrola H2 (19.12.2026): pomocník „bez hodu“ nesmí házet ani na aktivaci (Bone-head, Really Stupid, Wild Animal,
+//   Take Root, Bloodlust — hody na začátku akce, action_resolver.cpp). Se samými jedničkami nedošel a blitz šel na 1 kostku.
+TEST(MacroActions, N2LaneHelperNeverRollsForItsActivation) {
+    // pomocník = kdo se hnul před blitzem (rozbalení makra na cíl v pruhu); blitzovat smí kdokoli (hod velkého hráče
+    //   u blitzujícího pravidla dovolují), pomocníkem velký hráč nikdy
+    auto helperOf = [](GameState s) {
+        struct Sixes : DiceRollerBase {
+            int rollD6() override { return 6; }
+            int rollD8() override { return 1; }
+        } dice;
+        const MacroExpansionResult r = greedyExpandMacro(s, Macro{MacroType::BLITZ, -1, 12, {-1, -1}}, dice);
+        for (const Action& a : r.actions) {
+            if (a.type == ActionType::BLITZ) return -1;
+            if (a.playerId > 0) return a.playerId;
+        }
+        return -1;
+    };
+    EXPECT_EQ(helperOf(n2State(3, true)), 3) << "pozitivní kontrola: bez dovednosti pomocníkem hráč 3";
+    for (SkillName sk : {SkillName::BoneHead, SkillName::ReallyStupid, SkillName::WildAnimal, SkillName::TakeRoot,
+                         SkillName::Bloodlust}) {
+        GameState s = n2State(3, true);
+        s.getPlayer(3).skills.add(sk);
+        EXPECT_NE(helperOf(s), 3) << "pomocník s hodem na aktivaci (" << static_cast<int>(sk) << ")";
+    }
+}
+
 // P389 kontrola M3 (19.12.2026; uživatel: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu“): nejhorší
 //   odpověď soupeře čte jeho BLITZ z pole vedle nás, ne z pole, kde soupeř stojí. Náš hráč 1 na (10,7), soupeř 12 (ST 3)
 //   na (14,7) dosáhne blitzem. Náš 2 na (15,7) sousedí se startem soupeře (ze startu by nám dal asistenci ⇒ soupeř −2),
@@ -6780,67 +7138,132 @@ TEST(MacroActions, WorstReplyPricesTheSquareBeingJudged) {
         << "asistence kolem hodnoceného pole se čte";
 }
 
-// P389 (uživatel 19.12.2026: „vždy musí počítat z místa sousedícího s cílem blocku při blitzu … v plánu i exekuci“):
-//   příznak kostek blitzu (makro i surová akce) z pole dopadu. Host 13 stojí vedle startu blitzujícího (asistence obránci
-//   na startu, ř. 1662-1669), na poli dopadu u cíle už ne ⇒ ze startu −2, z pole dopadu 1 kostka.
-TEST(MacroActions, BlitzDiceFeatureComesFromTheLandingSquare) {
-    GameState state = makeMinimalState();
-    Player& b = state.getPlayer(1);
-    b.position = {8, 7};
-    Player& t = state.getPlayer(12);
-    t.position = {12, 7};
-    Player& e = state.getPlayer(13);
-    e.id = 13; e.teamSide = TeamSide::AWAY; e.state = PlayerState::STANDING;
-    e.position = {8, 8}; e.stats = {6, 3, 3, 8};
-    state.ball = BallState::onGround({1, 1});
-    ASSERT_EQ(blockDiceCount(state, b, t), -2) << "ze startu asistence obránci";
-    ASSERT_EQ(blitzDiceFromLanding(state, b, t), 1) << "z pole dopadu bez ní";
-
-    float mf[NUM_ACTION_FEATURES] = {};
-    extractMacroFeatures(state, Macro{MacroType::BLITZ, 1, 12, {-1, -1}}, mf);
-    EXPECT_FLOAT_EQ(mf[11], 1.0f / 3.0f) << "makro BLITZ: kostky z pole dopadu";
-    float af[NUM_ACTION_FEATURES] = {};
-    extractActionFeatures(state, Action{ActionType::BLITZ, 1, 12, t.position}, af);
-    EXPECT_FLOAT_EQ(af[11], 1.0f / 3.0f) << "akce BLITZ: kostky z pole dopadu";
-}
-
+// P389 kontrola H1 + M1 (19.12.2026) — vlastnost na náhodných pozicích (generátor nezávislé kontroly):
+//   (1) přednost pruhu ⇒ blitz se hodí na 2+ kostky z pole dopadu (napřed případně pomocník) — dřív nabídka dala přednost
+//       za jednoho blitzujícího a rozbalení hodilo jiným na 1 kostku (6 porušení / 1 050 pozic);
+//   (2) příznak [11] surové akce BLITZ = kostky, ze kterých hra bije (surová akce chodí bez stropu úhybu; dřív 12 % vedle).
 namespace {
-int offeredBlitzTargetA(const GameState& s) {
-    std::vector<Macro> macros;
-    getAvailableMacros(s, macros);
-    int n = 0, id = -1;
-    for (const Macro& m : macros)
-        if (m.type == MacroType::BLITZ) { ++n; id = m.targetId; }
-    EXPECT_EQ(n, 1) << "v útoku jediný cíl";
-    return id;
+GameState p389Random(uint32_t seed) {
+    std::mt19937 rng(seed);
+    auto U = [&](int a, int b) { return std::uniform_int_distribution<int>(a, b)(rng); };
+    auto P = [&](double p) { return std::uniform_real_distribution<double>(0, 1)(rng) < p; };
+    GameState s;
+    s.phase = GamePhase::PLAY; s.activeTeam = TeamSide::HOME; s.half = 1;
+    s.homeTeam.turnNumber = 3; s.homeTeam.rerolls = 0; s.awayTeam.rerolls = 0;
+    s.weather = Weather::NICE;
+    s.homeTeam.blitzUsedThisTurn = false;
+    bool occ[26][15] = {};
+    const int x0 = U(0, 10), y0 = U(0, 4), nh = U(6, 11), na = U(6, 11);
+    for (int id = 1; id <= 22; ++id) {
+        Player& p = s.getPlayer(id);
+        p.id = id; p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY;
+        if ((id <= 11 && id > nh) || (id > 11 && id - 11 > na)) { p.state = PlayerState::OFF_PITCH; p.position = {-1, -1}; continue; }
+        int x, y;
+        do { x = x0 + U(0, 14); y = y0 + U(0, 10); } while (x > 25 || y > 14 || occ[x][y]);
+        occ[x][y] = true;
+        p.position = {static_cast<int8_t>(x), static_cast<int8_t>(y)};
+        p.state = P(0.1) ? PlayerState::PRONE : PlayerState::STANDING;
+        const int st = P(0.6) ? 3 : (P(0.5) ? 4 : (P(0.6) ? 2 : 5));
+        p.stats = {static_cast<int8_t>(U(4, 8)), static_cast<int8_t>(st), static_cast<int8_t>(U(2, 4)), 8};
+        p.movementRemaining = p.stats.movement;
+        p.hasMoved = false; p.hasActed = false;
+        for (SkillName k : {SkillName::Dodge, SkillName::Block, SkillName::Guard, SkillName::Horns, SkillName::BreakTackle,
+                            SkillName::SureFeet, SkillName::Sprint, SkillName::Tackle, SkillName::StandFirm})
+            if (P(0.12)) p.skills.add(k);
+    }
+    for (int t = 0; t < 50; ++t) {
+        const int id = U(1, nh);
+        if (s.getPlayer(id).state == PlayerState::STANDING) { s.ball = BallState::carried(s.getPlayer(id).position, id); return s; }
+    }
+    s.ball = BallState::onGround({0, 0});
+    return s;
 }
+// Kostky hozené při bloku: stav v okamžiku prvního hodu kostkou bloku.
+struct BlockSnap : DiceRollerBase {
+    GameState* st = nullptr;
+    int d6 = 6;
+    std::optional<GameState> snap;
+    int rollD6() override { return d6; }
+    int rollD8() override { return 1; }
+    BlockDiceFace rollBlockDie() override {
+        if (!snap && st) snap = st->clone();
+        return BlockDiceFace::ATTACKER_DOWN;
+    }
+};
 }  // namespace
 
-// P389 (uživatel 19.12.2026: „toto sjednoť na počítání podle kostek z místa kam dojde v plánu i exekuci“): nabídka cíle
-//   blitzu počítá kostky z pole dopadu. Blitzující 1 (ST 4) na (8,7); host 15 (ST 5) vedle startu dává obránci asistenci
-//   na startu všem cílům stejně. X (12,9): z pole dopadu 2 kostky. Y (12,3, u kraje +1): u jeho pole dopadu stojí
-//   host 14 (ST 5) ⇒ asistence ⇒ 1 kostka. Ze startu oba 1 kostka a vyhrál by Y (kraj); z pole dopadu X.
-TEST(MacroActions, BlitzOfferRanksTargetsByDiceFromTheLandingSquare) {
-    GameState state = makeMinimalState();
-    state.homeTeam.blitzUsedThisTurn = false;
-    state.ball = BallState::onGround({1, 1});
-    Player& b = state.getPlayer(1);
-    b.position = {8, 7};
-    b.stats = {6, 4, 3, 8};
-    auto away = [&](int id, Position p, int st) {
-        Player& q = state.getPlayer(id);
-        q.id = id; q.teamSide = TeamSide::AWAY; q.state = PlayerState::STANDING;
-        q.position = p; q.stats = {6, static_cast<int8_t>(st), 3, 8}; q.movementRemaining = 6;
-    };
-    away(12, {12, 9}, 3);   // X
-    away(13, {12, 3}, 3);   // Y
-    away(14, {12, 5}, 5);   // asistent u pole dopadu na Y
-    away(15, {8, 8}, 5);    // asistent u startu
-    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(12)), 1) << "ze startu X 1 kostka";
-    ASSERT_EQ(blockDiceCount(state, b, state.getPlayer(13)), 1) << "ze startu Y 1 kostka";
-    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(12)), 2) << "z pole dopadu X 2 kostky";
-    ASSERT_EQ(blitzDiceFromLanding(state, b, state.getPlayer(13)), 1) << "z pole dopadu Y 1 kostka";
-    EXPECT_EQ(offeredBlitzTargetA(state), 12) << "nabídka podle kostek z pole dopadu";
+TEST(MacroActions, LaneBlitzOfferMatchesTheExpansionOnRandomPositions) {
+    int laneThrown = 0, violations = 0, helpers = 0, rawCompared = 0, rawMismatch = 0;
+    // semínka 1000–1159 + pozice, kde nezávislá kontrola našla porušení H1 (týž generátor jako její gen.h)
+    std::vector<uint32_t> seeds;
+    for (uint32_t k = 1000; k < 1160; ++k) seeds.push_back(k);
+    for (uint32_t k : {1186u, 4196u, 1120u}) seeds.push_back(k);
+    for (const uint32_t seed : seeds) {
+        const GameState s0 = p389Random(seed);
+        std::vector<Macro> ms;
+        getAvailableMacros(s0, ms);
+        for (const Macro& m : ms) {
+            if (m.type != MacroType::BLITZ || m.targetId <= 0 || !s0.ball.isHeld) continue;
+            const Player& car = s0.getPlayer(s0.ball.carrierId);
+            if (car.teamSide != TeamSide::HOME || !inCageLaneForTest(s0.getPlayer(m.targetId), car)) continue;
+            setExtraFeaturesOff(kN2CageLaneBlitz);
+            std::vector<Macro> off;
+            getAvailableMacros(s0, off);
+            setExtraFeaturesOff(0);
+            int offTarget = -1;
+            for (const Macro& q : off) if (q.type == MacroType::BLITZ) { offTarget = q.targetId; break; }
+            if (offTarget == m.targetId) continue;   // cíl vyhrál i bez přednosti pruhu
+            GameState s = s0.clone();
+            BlockSnap r;
+            r.st = &s;
+            long before[kP389Counters], after[kP389Counters];
+            p389Snapshot(before);
+            const MacroExpansionResult res = greedyExpandMacro(s, m, r);
+            p389Snapshot(after);
+            if (after[0] > before[0]) ++helpers;
+            int blitzer = -1;
+            for (const Action& a : res.actions) if (a.type == ActionType::BLITZ && a.targetId > 0) blitzer = a.playerId;
+            if (blitzer < 0 || !r.snap) continue;
+            ++laneThrown;
+            const int thrown = blitzDiceFromLanding(*r.snap, r.snap->getPlayer(blitzer), r.snap->getPlayer(m.targetId));
+            if (thrown < 2) ++violations;
+        }
+        if (seed % 3 != 0) continue;   // surové akce na každé třetí pozici (čas testu)
+        std::vector<Action> acts;
+        getAvailableActions(s0, acts);
+        for (const Action& a : acts) {
+            if (a.type != ActionType::BLITZ || a.targetId <= 0) continue;
+            // Break Tackle: plánovač ho počítá utracený na prvním úhybu, kde platí; při samých šestkách se nevyužije a hra
+            //   jde jinou cestou — hlídá `DodgeCap.BlitzLandingMatchesTheRealWalk` (hází přesně cíl), tady se vynechá.
+            if (s0.getPlayer(a.playerId).hasSkill(SkillName::BreakTackle)) continue;
+            float f[NUM_ACTION_FEATURES] = {};
+            extractActionFeatures(s0, a, f);
+            GameState s = s0.clone();
+            BlockSnap r;
+            r.st = &s;
+            executeAction(s, a, r, nullptr);
+            if (!r.snap) continue;
+            ++rawCompared;
+            const int thrown = blitzDiceFromLanding(*r.snap, r.snap->getPlayer(a.playerId), r.snap->getPlayer(a.targetId));
+            if (static_cast<int>(std::lround(f[11] * 3)) != thrown) {
+                if (++rawMismatch <= 3) {
+                    const Player& b = s0.getPlayer(a.playerId);
+                    const Player& t = s0.getPlayer(a.targetId);
+                    ADD_FAILURE() << "semínko " << seed << " blitzující " << a.playerId << " (" << int(b.position.x) << ","
+                                  << int(b.position.y) << ") na " << a.targetId << " (" << int(t.position.x) << ","
+                                  << int(t.position.y) << "): příznak " << std::lround(f[11] * 3) << ", hra " << thrown
+                                  << " z (" << int(r.snap->getPlayer(a.playerId).position.x) << ","
+                                  << int(r.snap->getPlayer(a.playerId).position.y) << ")";
+                }
+            }
+        }
+    }
+    std::printf("[P389 vlastnost] pruh rozhodl %d, pomocník %d, surových blitzů %d\n", laneThrown, helpers, rawCompared);
+    ASSERT_GT(laneThrown, 20) << "vzorek: blitzy, kde rozhodla přednost pruhu";
+    EXPECT_GT(helpers, 0) << "vzorek: pomocník přišel";
+    EXPECT_EQ(violations, 0) << "přednost pruhu ⇒ 2+ kostky";
+    ASSERT_GT(rawCompared, 1500);
+    EXPECT_EQ(rawMismatch, 0) << "příznak surové akce = hra";
 }
 
 // P389 kontrola M3 (19.12.2026): příznak [11] makra BLITZ_AND_SCORE = kostky BLITZU toho, kdo blokaře opravdu blitzuje
@@ -6863,32 +7286,6 @@ TEST(MacroActions, BlitzAndScoreDiceFeatureIsTheBlitzersBlitz) {
     EXPECT_FLOAT_EQ(f[11], 1.0f) << "blitz hráče 2 na 3 kostky";
 }
 
-// Pozice ze 3. kontroly P389: nosič (10,7), hráč 2 (ležící, MA `ma`) na (11,4), asistent (13,5), soupeř 12 na (12,5).
-static GameState proneLaneState(int ma) {
-    GameState s;
-    s.phase = GamePhase::PLAY; s.half = 1; s.activeTeam = TeamSide::HOME;
-    s.homeTeam.turnNumber = 3; s.awayTeam.turnNumber = 3;
-    for (int id = 1; id <= 22; ++id) {
-        Player& p = s.getPlayer(id);
-        p.id = id; p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY;
-        p.state = PlayerState::OFF_PITCH; p.position = {-1, -1};
-    }
-    auto put = [&](int id, int x, int y, int pma, int st) -> Player& {
-        Player& p = s.getPlayer(id);
-        p.position = {static_cast<int8_t>(x), static_cast<int8_t>(y)}; p.state = PlayerState::STANDING;
-        p.stats = {static_cast<int8_t>(pma), static_cast<int8_t>(st), 3, 8};
-        p.movementRemaining = static_cast<int8_t>(pma);
-        return p;
-    };
-    put(1, 10, 7, 6, 3);
-    s.ball = BallState::carried({10, 7}, 1);
-    put(2, 11, 4, ma, 4).state = PlayerState::PRONE;
-    put(3, 13, 5, 6, 3);
-    put(12, 12, 5, 6, 3);
-    put(13, 20, 12, 6, 3);
-    return s;
-}
-
 // P389 (kontrola č. 4, M1 — vlastní jednotka): nosič blitz makro nehraje (`pickBlitzer`, P154), takže jeho dvojice nesmí
 //   dávat skóre cíle. Nosič ST 7 by na cíl 12 o dvě pole dál hodil 3 kostky; blitz tam ale hraje hráč 2 na 1 kostku.
 //   Cíl 13 má hráč 2 na 2 kostky (asistence) a je u kraje. Plán = exekuce ⇒ nabídka jde na 13. Bez pruhu klece (N2 vyp.),
@@ -6907,27 +7304,76 @@ TEST(MacroActions, CarrierPairDoesNotScoreABlitzTarget) {
     ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(12)), 1) << "hráč 2 na 12: 1 kostka";
     ASSERT_EQ(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(13)), 2) << "hráč 2 na 13: 2 kostky";
     setExtraFeaturesOff(kN2CageLaneBlitz);
-    const int offered = offeredBlitzTargetA(s);
+    const int offered = offeredBlitzTarget(s);
     GameState far = s.clone();   // pozitivní kontrola: hráč 2 má na 12 tytéž 3 kostky jako nosič ⇒ 12
     far.getPlayer(2).stats.strength = 7;
-    const int offeredStrong = offeredBlitzTargetA(far);
+    const int offeredStrong = offeredBlitzTarget(far);
     setExtraFeaturesOff(0);
     EXPECT_EQ(offeredStrong, 12) << "pozitivní kontrola: 3 kostky hráče 2 ⇒ 12";
     EXPECT_EQ(offered, 13) << "nosičovy 3 kostky skóre cíle nedávají";
 }
 
-// Kontrola P389 č. 3 (LOW): zakořeněný hráč (MA 0, GFI ne, pravidla ř. 8577-8578) vedle cíle blitz nehodí — hra ho
-//   nenabídne, blok v blitzu stojí pole (ř. 550). Dřív přehrání doběhu hlásilo „dojde“ bez kontroly rozpočtu.
-//   Pozitivní kontrola: týž strom nezakořeněný dojde.
-TEST(MacroActions, RootedPlayerNextToTheTargetDoesNotReachForABlitz) {
-    GameState s = proneLaneState(6);
-    Player& t = s.getPlayer(2);
-    t.position = {11, 6}; t.state = PlayerState::STANDING; t.stats = {2, 5, 1, 9};
-    t.skills.add(SkillName::TakeRoot); t.rooted = true; t.movementRemaining = 0;
-    s.getPlayer(12).position = {12, 6};
-    Position landing;
-    EXPECT_FALSE(blitzLandingSquare(s, s.getPlayer(2), s.getPlayer(12).position, landing, 0)) << "nedojde";
-    GameState free = s.clone();
-    free.getPlayer(2).rooted = false; free.getPlayer(2).movementRemaining = 2;
-    EXPECT_TRUE(blitzLandingSquare(free, free.getPlayer(2), free.getPlayer(12).position, landing, 0)) << "dojde";
+// P389 kontrola č. 5 (L2): při shodném skóre rozhoduje pořadí vzniku kandidáta (`ord`), i když líné potvrzení pruhu
+//   (`confirmLaneAt`) kandidáta s nepotvrzeným pruhem přesune dozadu — tak jako dychtivé potvrzení všech předem.
+//   Pozice z generátoru kontroly (gen5, semínko 800780): cíle 12 a 13 mají po zrušení stupně pruhu stejné skóre.
+//   Dychtivě i líně 12; bez `ord` (jen stabilní řazení) 13.
+TEST(MacroActions, LaneConfirmationKeepsTheGenerationOrderOnTies) {
+    GameState s;
+    s.phase = GamePhase::PLAY; s.half = 1; s.weather = Weather::POURING_RAIN; s.activeTeam = TeamSide::HOME;
+    s.homeTeam.turnNumber = 2; s.awayTeam.turnNumber = 2; s.homeTeam.rerolls = 2; s.awayTeam.rerolls = 1;
+    s.homeTeam.blitzUsedThisTurn = false; s.awayTeam.blitzUsedThisTurn = false;
+    for (int id = 1; id <= 22; ++id) {
+        Player& p = s.getPlayer(id);
+        p.id = id; p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY; p.state = PlayerState::OFF_PITCH; p.position = {-1, -1};
+    }
+    struct Row { int id, x, y; PlayerState st; PlayerStats stats; bool done; std::vector<SkillName> sk; };
+    const std::vector<Row> rows = {
+        {1, 5, 2, PlayerState::STANDING, {6, 4, 2, 9}, false, {}},
+        {2, 4, 1, PlayerState::STANDING, {8, 4, 2, 9}, false, {}},
+        {3, 6, 1, PlayerState::STANDING, {3, 2, 4, 8}, false, {SkillName::Sprint}},
+        {4, 11, 6, PlayerState::STANDING, {8, 3, 4, 7}, false, {SkillName::Block, SkillName::JumpUp}},
+        {5, 8, 8, PlayerState::STANDING, {5, 3, 4, 10}, true, {SkillName::Block, SkillName::Horns}},
+        {6, 7, 7, PlayerState::PRONE, {5, 2, 2, 10}, false, {}},
+        {12, 7, 2, PlayerState::STANDING, {7, 3, 4, 10}, false, {SkillName::DivingTackle}},
+        {13, 7, 1, PlayerState::STANDING, {8, 3, 3, 9}, false, {SkillName::Tentacles, SkillName::DivingTackle}},
+        {14, 8, 0, PlayerState::STANDING, {7, 3, 3, 10}, false, {SkillName::Guard, SkillName::Tackle}},
+        {15, 8, 4, PlayerState::STANDING, {6, 2, 4, 9}, false,
+         {SkillName::StandFirm, SkillName::PrehensileTail, SkillName::Tentacles, SkillName::DivingTackle}},
+        {16, 2, 0, PlayerState::STANDING, {7, 5, 4, 10}, false, {SkillName::Tentacles}},
+        {17, 11, 5, PlayerState::STANDING, {5, 3, 4, 10}, false, {SkillName::Tentacles}},
+        {18, 10, 7, PlayerState::STANDING, {5, 2, 2, 7}, false, {SkillName::Tentacles}},
+        {19, 7, 5, PlayerState::STANDING, {5, 2, 3, 9}, false, {}},
+        {20, 10, 3, PlayerState::STANDING, {3, 2, 4, 10}, false, {SkillName::Tentacles}},
+    };
+    for (const Row& r : rows) {
+        Player& p = s.getPlayer(r.id);
+        p.position = {static_cast<int8_t>(r.x), static_cast<int8_t>(r.y)}; p.state = r.st; p.stats = r.stats;
+        p.movementRemaining = r.stats.movement; p.hasMoved = r.done; p.hasActed = r.done;
+        for (SkillName k : r.sk) p.skills.add(k);
+    }
+    s.ball = BallState::carried(s.getPlayer(1).position, 1);
+    std::vector<Macro> macros;
+    getAvailableMacros(s, macros, true);
+    std::vector<int> targets;
+    for (const Macro& m : macros)
+        if (m.type == MacroType::BLITZ) targets.push_back(m.targetId);
+    EXPECT_EQ(targets, std::vector<int>{12}) << "shoda skóre 12 × 13: vyhrává dřív vzniklý kandidát (12), jako dychtivě";
+}
+
+// Kontrola P389 č. 7 (L): čítače P389 se ze všech rozbalení (`g_p389All`) do skutečného tahu (`addP389Real`) a do
+//   `takeP389LaneHelper` přenášejí VŠECHNY (`kP389Counters`), i pojistka [3]: rozdíl i+1 na položce i se objeví na téže
+//   položce. Výpis dál (`take_p389` v bb_module.cpp, řádek mcts_cli) tenhle test NEhlídá (kontrola č. 8) — pořadí
+//   položek tam dokládá párové měření ve hře (shoda po položkách se starším během, P389 v knize).
+TEST(MacroActions, P389CountersCarryEveryItemToTheRealTurn) {
+    long drained[kP389Counters];
+    takeP389LaneHelper(drained);
+    long before[kP389Counters];
+    p389Snapshot(before);
+    for (int i = 0; i < kP389Counters; ++i) before[i] -= i + 1;
+    addP389Real(before);
+    long out[kP389Counters];
+    takeP389LaneHelper(out);
+    for (int i = 0; i < kP389Counters; ++i) EXPECT_EQ(out[i], i + 1) << "položka " << i;
+    takeP389LaneHelper(out);
+    for (int i = 0; i < kP389Counters; ++i) EXPECT_EQ(out[i], 0) << "take vynuluje položku " << i;
 }

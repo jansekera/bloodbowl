@@ -757,7 +757,44 @@ double gfiSuccess(const GameState& state, const Player& player, int steps) {
     const int gfi = std::clamp(steps - movementAfterStandUp(player), 0, maxGfiSquares(player));
     return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather);
 }
+
+// Tentacles (ř. 8586-8591): při úhybu z pole vedle soupeře s Tentacles hází soupeř 2D6 + ST utíkajícího − ST chapadláka;
+//   5 a méně ⇒ utíkající stojí a pohyb končí (blitz se nestane). Jako `checkTentacles` (move_handler.cpp): jen PRVNÍ
+//   takový soupeř v pořadí `getAdjacent`, jeden hod na krok (PHP zkouší nejsilnějšího — sjednotí P394). Vrací šanci, že
+//   hráč z `from` odejde.
+double tentaclesEscape(const GameState& state, const Player& mover, Position from) {
+    for (const Position& pos : from.getAdjacent()) {
+        if (!pos.isOnPitch()) continue;
+        const Player* opp = state.getPlayerAtPosition(pos);
+        if (!opp || opp->teamSide == mover.teamSide) continue;
+        if (!canAct(opp->state) || opp->lostTacklezones || !opp->hasSkill(SkillName::Tentacles)) continue;
+        const int need = 6 - mover.stats.strength + opp->stats.strength;   // 2D6 ≥ need ⇒ odejde
+        int ways = 0;
+        for (int a = 1; a <= 6; ++a)
+            for (int b = 1; b <= 6; ++b) ways += (a + b >= need);
+        return ways / 36.0;
+    }
+    return 1.0;
+}
 } // namespace
+
+double blitzApproachWalkFail(const GameState& state, const Player& player, Position target, int dodgeCap) {
+    DodgeRolls dodges(state, player);
+    double held = 1.0;   // OPRAVENO 20.12.2026 (kontrola P389 č. 4, L2): Tentacles drží — dřív se nepočítaly
+    Position landing;
+    int steps = 0;
+    const ApproachEnd end = replayBlitzApproach(state, player, target, landing, steps,
+        [&](const GameState& sim, const Player& w, Position next, bool dodge) {
+            if (dodge) {
+                dodges.leave(w.position, next);   // úhyb při výstupu z zóny (ř. 480-486), obtížnost z cíle
+                held *= tentaclesEscape(sim, w, w.position);
+            }
+            return true;
+        }, dodgeCap);
+    if (end != ApproachEnd::Reached) return -1.0;
+    // +1: blok v blitzu stojí pole pohybu, bez pohybu GFI s hodem (block_handler.cpp, ř. 550 pravidel).
+    return 1.0 - held * dodges.success() * gfiSuccess(state, player, steps + 1);
+}
 
 static double chainFailProb(const GameState& state, const Player& player, const int16_t* parent,
                             int targetIdx) {
