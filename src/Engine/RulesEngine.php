@@ -16,7 +16,7 @@ use App\Enum\TeamSide;
 use App\ValueObject\Position;
 
 /**
- * @phpstan-type MoveTarget array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int}>}
+ * @phpstan-type MoveTarget array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int, leap: bool, cost: int}>}
  */
 final class RulesEngine
 {
@@ -513,6 +513,10 @@ final class RulesEngine
                     'dodge' => $step->requiresDodge(),
                     'gfi' => $step->isGfi(),
                     'dodgeTarget' => $step->getDodgeTarget(),
+                    'leap' => $step->isLeap(),        // P389 kontrola č. 6: skok je hod na AG a stojí 2 pole (ř. 8272-8274)
+                    // pole pohybu od začátku tohoto pohybu po tento krok včetně (skok = 2), bez 3 polí za vstání ležícího —
+                    //   porovnává se s `Pathfinder::pohybPoVstani` (kontrola č. 7)
+                    'cost' => $step->getMovementCost(),
                 ];
             }
             $chance = $vstani;

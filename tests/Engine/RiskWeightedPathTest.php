@@ -51,7 +51,7 @@ final class RiskWeightedPathTest extends TestCase
         return ['AG 4' => [4, 83], 'AG 3' => [3, 67]];
     }
 
-    /** @return array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int}>} */
+    /** @return array{x: int, y: int, dodges: int, gfis: int, successChance: int, path: list<array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int, leap: bool, cost: int}>} */
     private function nabidnutaCesta(GameState $s): array
     {
         foreach ((PravidlaHry::nove())->getValidMoveTargets($s, 1) as $t) {

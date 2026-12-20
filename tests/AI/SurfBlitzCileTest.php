@@ -13,8 +13,10 @@ use App\Engine\StrengthCalculator;
 use App\Enum\ActionType;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\Enum\Weather;
 use App\Tests\Engine\GameStateBuilder;
 use App\Tests\Engine\PravidlaHry;
+use App\ValueObject\Position;
 use App\ValueObject\Raw;
 use PHPUnit\Framework\TestCase;
 
@@ -296,8 +298,9 @@ final class SurfBlitzCileTest extends TestCase
 
     /**
      * @param array{0: int, 1: int, 2: int}|null $pomocnik x, y, pohyb domácího 6 (null = bez něj)
+     * @param list<SkillName> $dovednostiPomocnika
      */
-    private static function pruhSPomocnikem(?array $pomocnik, int $silaCile = 3, bool $hostUPomocnika = false): GameState
+    private static function pruhSPomocnikem(?array $pomocnik, int $silaCile = 3, bool $hostUPomocnika = false, array $dovednostiPomocnika = []): GameState
     {
         $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
             ->addPlayer(TeamSide::HOME, 15, 3, id: 1)
@@ -305,7 +308,7 @@ final class SurfBlitzCileTest extends TestCase
             ->addPlayer(TeamSide::AWAY, 10, 7, strength: $silaCile, id: 15)
             ->addPlayer(TeamSide::AWAY, 12, 0, id: 12);
         if ($pomocnik !== null) {
-            $b = $b->addPlayer(TeamSide::HOME, $pomocnik[0], $pomocnik[1], movement: $pomocnik[2], id: 6);
+            $b = $b->addPlayer(TeamSide::HOME, $pomocnik[0], $pomocnik[1], movement: $pomocnik[2], skills: $dovednostiPomocnika, id: 6);
             if ($hostUPomocnika === true) {
                 $b = $b->addPlayer(TeamSide::AWAY, $pomocnik[0] + 1, $pomocnik[1] + 1, id: 16);
             }
@@ -405,6 +408,19 @@ final class SurfBlitzCileTest extends TestCase
         self::assertNull(self::pomocnik(self::pruhSPomocnikem([13, 10, 1]), [1]), 'pomocník jen bez GFI');
     }
 
+    /**
+     * P389 (nezávislá kontrola C++ P389, H2 — platí pro oba enginy): pomocník „bez hodu“ nesmí házet ani na aktivaci
+     * (velký hráč: Bone-head, Really Stupid, Wild Animal, Take Root, Bloodlust) — se samými jedničkami nedošel a blitz šel
+     * na 1 kostku.
+     */
+    public function testPomocnikNehaziNaAktivaci(): void
+    {
+        self::assertSame(6, self::pomocnik(self::pruhSPomocnikem([13, 10, 6]), [1]), 'pozitivní kontrola: bez dovednosti pomocník 6');
+        foreach ([SkillName::BoneHead, SkillName::ReallyStupid, SkillName::WildAnimal, SkillName::TakeRoot, SkillName::Bloodlust] as $sk) {
+            self::assertNull(self::pomocnik(self::pruhSPomocnikem([13, 10, 6], dovednostiPomocnika: [$sk]), [1]), "{$sk->value}: hod na aktivaci");
+        }
+    }
+
     /** Má-li už některý blitzující do pruhu 2+ kostky, pomocník se nehledá (blitzuje se rovnou). */
     public function testPomocnikNeniKdyzUzJsouDveKostky(): void
     {
@@ -431,5 +447,295 @@ final class SurfBlitzCileTest extends TestCase
         [$skoreBez, $klicBez] = $hodnota(self::pruhKlece(true, 3));
         self::assertEqualsWithDelta($skoreBez, $skorePruh, 1e-9, 'Learning: skóre = nejlepší cíl (surf)');
         self::assertGreaterThan($klicBez, $klicPruh, 'pozitivní kontrola: klíč pruhu vyšší');
+    }
+
+    /**
+     * P389 (uživatel 19.12.2026 „3 ano“): riskantní blitz (cesta pod 50 %) nemá přednost pruhu klece — Learning jde dál
+     * podle priorit (surf). Blitzující 1 začíná v zónách hostů 20 a 21; s AG 3 dojde se šancí 0,67, s AG 1 jen 0,33.
+     */
+    public function testLearningRiskantniCestaDoPruhuBezPrednosti(): void
+    {
+        $stav = static fn(int $ag): GameState => (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 15, 3, agility: $ag, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 0, id: 12)
+            ->addPlayer(TeamSide::AWAY, 16, 4, id: 20)
+            ->addPlayer(TeamSide::AWAY, 14, 2, id: 21)
+            ->withBallCarried(5)->build();
+        self::assertSame(15, $this->cilBlitzu($stav(3))['Learning'], 'pozitivní kontrola: cesta 0,67 ⇒ pruh');
+        self::assertSame(12, $this->cilBlitzu($stav(1))['Learning'], 'cesta 0,33 ⇒ bez přednosti pruhu, surf');
+    }
+
+    /**
+     * Pozice `testLearningRiskantniCestaDoPruhuBezPrednosti` s AG 3 (cesta 0,67); blitzující 1 s dovednostmi `$sk`,
+     * se stojícím spoluhráčem 7 vedle na (16,2), je-li `$soused`.
+     *
+     * @param list<SkillName> $sk
+     */
+    private static function pruhSHodemNaAktivaci(array $sk, bool $soused): GameState
+    {
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 15, 3, skills: $sk, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 0, id: 12)
+            ->addPlayer(TeamSide::AWAY, 16, 4, id: 20)
+            ->addPlayer(TeamSide::AWAY, 14, 2, id: 21);
+        if ($soused === true) {
+            $b = $b->addPlayer(TeamSide::HOME, 16, 2, id: 7);
+        }
+
+        return $b->withBallCarried(5)->build();
+    }
+
+    /**
+     * Kontrola C++ P389 č. 4 (L5): přednost pruhu v Learning počítá i hod na aktivaci, jako C++ `laneTierFor`. Pozice jako
+     * výš s AG 3 (cesta 0,67): Really Stupid bez spoluhráče vedle (4+) ⇒ 0,33 ⇒ surf; se stojícím spoluhráčem vedle (2+)
+     * ⇒ 0,56 ⇒ pruh; Bone Head (2+) ⇒ 0,56 ⇒ pruh (práh, ne „velký hráč nikdy“).
+     */
+    public function testLearningPrednostPruhuPocitaHodNaAktivaci(): void
+    {
+        $stav = self::pruhSHodemNaAktivaci(...);
+        self::assertSame(15, $this->cilBlitzu($stav([], false))['Learning'], 'pozitivní kontrola: bez hodu ⇒ pruh');
+        self::assertSame(12, $this->cilBlitzu($stav([SkillName::ReallyStupid], false))['Learning'], 'Really Stupid sám: 0,67 × 1/2 ⇒ surf');
+        self::assertSame(15, $this->cilBlitzu($stav([SkillName::ReallyStupid], true))['Learning'], 'Really Stupid se sousedem: 0,67 × 5/6 ⇒ pruh');
+        self::assertSame(15, $this->cilBlitzu($stav([SkillName::BoneHead], false))['Learning'], 'Bone Head: 0,67 × 5/6 ⇒ pruh');
+    }
+
+    /**
+     * Kontrola C++ P389 č. 4 (L5): ležící blitzující vedle cíle v pruhu — dřív šance 1,0 („už stojí vedle“). S MA 2 vstává
+     * na 4+ (ř. 690-695) a ránu platí GFI (rána v blitzu stojí pole, ř. 347-350, 548-551) ⇒ 1/2 × 5/6 < 0,5 ⇒ bez přednosti; jde na hosta 13
+     * vedle sebe (3 kostky; domácí 6 a 7 drží 13 a 15 v zónách, takže si navzájem neasistují, ř. 1662-1669). Pozitivní kontrola:
+     * MA 6 vstane bez hodu a na ránu pohyb zbude ⇒ pruh.
+     */
+    public function testLearningLeziciVedleCilePocitaVstaniAGfiRany(): void
+    {
+        $stav = static fn(int $ma): GameState => (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPronePlayer(TeamSide::HOME, 11, 10, movement: $ma, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 11, strength: 1, id: 13)
+            ->addPlayer(TeamSide::HOME, 13, 12, id: 6)
+            ->addPlayer(TeamSide::HOME, 9, 8, id: 7)
+            ->withBallCarried(5)->build();
+        self::assertSame(15, $this->cilBlitzu($stav(6))['Learning'], 'pozitivní kontrola: MA 6 ⇒ pruh');
+        self::assertSame(13, $this->cilBlitzu($stav(2))['Learning'], 'MA 2: vstání 4+ a GFI rány ⇒ bez přednosti');
+    }
+
+    /**
+     * Pozice `testLearningRiskantniCestaDoPruhuBezPrednosti` (cíl 15 v pruhu, surf 12): blitzující 1 na (15,3) uhýbá
+     * ze zón 20 a 21 k poli dopadu (10,8). `$tent` = 20 má Tentacles ST 4, `$tackle` = 21 má Tackle.
+     *
+     * @param list<SkillName> $sk
+     */
+    private static function pruhSUhybem(int $ag, array $sk, bool $tent, bool $tackle, int $ma = 6, Weather $pocasi = Weather::NICE): GameState
+    {
+        return (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withWeather($pocasi)
+            ->addPlayer(TeamSide::HOME, 15, 3, movement: $ma, agility: $ag, skills: $sk, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 0, id: 12)
+            ->addPlayer(TeamSide::AWAY, 16, 4, strength: $tent ? 4 : 3, skills: $tent ? [SkillName::Tentacles] : [], id: 20)
+            ->addPlayer(TeamSide::AWAY, 14, 2, skills: $tackle ? [SkillName::Tackle] : [], id: 21)
+            ->withBallCarried(5)->build();
+    }
+
+    /**
+     * Kontrola P389 č. 5 (M1): přednost pruhu v Learning počítá Tentacles a přehoz z Dodge jako C++ `laneTierFor`
+     * (`DodgeRolls`, `tentaclesEscape`). Monte Carlo PHP enginem (kontrola, 400 her): chapadlák ST 4 u startu 0,37
+     * (dřív odhad 0,67 ⇒ pruh proti „riskantní blitz bez přednosti“); AG 1 + Dodge 0,55 (dřív 0,33 ⇒ surf).
+     * Tackle u startu přehoz z Dodge ruší (ř. 8566-8571) ⇒ AG 1 + Dodge zase 0,33.
+     */
+    public function testLearningPrednostPruhuPocitaChapadlaAPrehozDodge(): void
+    {
+        self::assertSame(15, $this->cilBlitzu(self::pruhSUhybem(3, [], false, false))['Learning'], 'pozitivní kontrola: 0,67 ⇒ pruh');
+        self::assertSame(12, $this->cilBlitzu(self::pruhSUhybem(3, [], true, false))['Learning'], 'Tentacles ST 4: 0,37 ⇒ surf');
+        self::assertSame(15, $this->cilBlitzu(self::pruhSUhybem(1, [SkillName::Dodge], false, false))['Learning'], 'AG 1 + Dodge: 0,55 ⇒ pruh');
+        self::assertSame(12, $this->cilBlitzu(self::pruhSUhybem(1, [SkillName::Dodge], false, true))['Learning'], 'Tackle ruší Dodge: 0,33 ⇒ surf');
+    }
+
+    /**
+     * Kontrola P389 č. 5 (L3): každý činitel odhadu má vlastní případ, který ho rozhodne. MA 5: cesta 2/3 a GFI rány 5/6
+     * = 0,556 ⇒ pruh; hod na aktivaci 5/6 (Bone Head, Wild Animal, Take Root) ⇒ 0,463 ⇒ surf; GFI rány za sněhové bouře
+     * 2/3 (ř. 1489-1491) ⇒ 0,444 ⇒ surf.
+     */
+    public function testLearningPrednostPruhuKazdyCinitel(): void
+    {
+        self::assertSame(15, $this->cilBlitzu(self::pruhSUhybem(3, [], false, false, 5))['Learning'], 'pozitivní kontrola: 0,556 ⇒ pruh');
+        foreach ([SkillName::BoneHead, SkillName::WildAnimal, SkillName::TakeRoot] as $k) {
+            self::assertSame(12, $this->cilBlitzu(self::pruhSUhybem(3, [$k], false, false, 5))['Learning'], "{$k->value}: 0,463 ⇒ surf");
+        }
+        self::assertSame(12, $this->cilBlitzu(self::pruhSUhybem(3, [], false, false, 5, Weather::BLIZZARD))['Learning'], 'bouře: 0,444 ⇒ surf');
+    }
+
+    /**
+     * Pozice `testLearningPrahPruhuVcetneAZakorenenyBezHodu`: blitzující 1 (ST 4, dovednosti `$sk`) vedle cílů 15 (pruh)
+     * a 16 (Guard, mimo pruh); `$rooted` = zakořeněný.
+     *
+     * @param list<SkillName> $sk
+     */
+    private static function prahovaPozice(array $sk, bool $rooted = false): GameState
+    {
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 11, 10, strength: 4, skills: $sk, id: 1)
+            ->addPlayer(TeamSide::HOME, 8, 7, id: 5)
+            ->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+            ->addPlayer(TeamSide::AWAY, 12, 11, strength: 2, skills: [SkillName::Guard], id: 16)
+            ->withBallCarried(5)->build();
+
+        return $rooted === true ? $s->withPlayer($s->requirePlayer(1)->withRooted(true)) : $s;
+    }
+
+    /**
+     * Kontrola P389 č. 5 (L3): práh 0,5 včetně (≥, ne >) a zakořeněný hráč na Take Root nehází (ř. 8572-8584).
+     * Blitzující 1 (ST 4) stojí vedle dvou cílů po 2 kostkách (ST 2 + asistence druhého): 15 v pruhu klece a 16 s Guard
+     * mimo pruh (P240 bonus).
+     * Bez hodu ⇒ přednost pruhu ⇒ 15. Really Stupid bez spoluhráče vedle = 0,5 ⇒ pruh. Zakořeněný s Take Root
+     * a Really Stupid zase 0,5 (Take Root už neplatí) ⇒ pruh; nezakořeněný 0,417 ⇒ 16.
+     */
+    public function testLearningPrahPruhuVcetneAZakorenenyBezHodu(): void
+    {
+        $stav = self::prahovaPozice(...);
+        self::assertSame(15, $this->cilBlitzu($stav([]))['Learning'], 'pozitivní kontrola: bez hodu ⇒ pruh');
+        self::assertSame(15, $this->cilBlitzu($stav([SkillName::ReallyStupid]))['Learning'], 'Really Stupid sám: 0,5 ⇒ pruh (práh včetně)');
+        self::assertSame(15, $this->cilBlitzu($stav([SkillName::ReallyStupid, SkillName::TakeRoot], true))['Learning'], 'zakořeněný: Take Root se nehází ⇒ 0,5 ⇒ pruh');
+        self::assertSame(16, $this->cilBlitzu($stav([SkillName::ReallyStupid, SkillName::TakeRoot]))['Learning'], 'pozitivní kontrola: nezakořeněný s Take Root 0,417 ⇒ 16');
+    }
+
+    /**
+     * Kontrola P389 č. 5 (L3): Tentacles se počítá od pole, ZE KTERÉHO krok uhýbá, ne od startu. Cesta (5,5) → (6,4) bez
+     * úhybu → (6,3) s úhybem 3+ z (6,4), kde drží chapadlák ST 4 z (7,5); hráč ST 3 ⇒ 2D6 ≥ 7 = 21/36. Šance 4/6 × 21/36.
+     */
+    public function testLearningChapadloOdPoleKroku(): void
+    {
+        $state = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 7, 5, strength: 4, skills: [SkillName::Tentacles], id: 20)
+            ->withBallOffPitch()->build();
+        $cesta = [self::krok(6, 4, 1), self::krok(6, 3, 2, 3)];
+        $m = new \ReflectionMethod(LearningAICoach::class, 'sanceKrokuCesty');
+        self::assertEqualsWithDelta(4 / 6 * 21 / 36, $m->invoke(new LearningAICoach(null, 0.0), $state, $state->requirePlayer(1), $cesta), 1e-12);
+    }
+
+    /**
+     * Hráč 1 (ST 3, MA `$ma`, dovednosti `$sk`) na (5,5), ležící, je-li `$lezi`.
+     *
+     * @param list<SkillName> $sk
+     */
+    private static function chodec(int $ma = 6, array $sk = [], bool $lezi = false): GameStateBuilder
+    {
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME);
+
+        return $lezi === true
+            ? $b->addPronePlayer(TeamSide::HOME, 5, 5, movement: $ma, skills: $sk, id: 1)
+            : $b->addPlayer(TeamSide::HOME, 5, 5, movement: $ma, skills: $sk, id: 1);
+    }
+
+    /** @return array{x: int, y: int, dodge: bool, gfi: bool, dodgeTarget: int, leap: bool, cost: int} */
+    private static function krok(int $x, int $y, int $cost, int $cil = 0, bool $skok = false): array
+    {
+        return ['x' => $x, 'y' => $y, 'dodge' => $cil > 0 && $skok === false, 'gfi' => false, 'dodgeTarget' => $cil, 'leap' => $skok, 'cost' => $cost];
+    }
+
+    /**
+     * Kontrola P389 č. 6: šance cesty k ráně v pruhu (Learning `sanceKrokuCesty` / `sanceRanyVPruhu`) — jedna tabulka přes
+     * všechny hody; očekávané hodnoty ručně z pravidel. Hráč 1 (ST 3) na (5,5), kroky na (6,5) a (7,5).
+     * - Dodge: přehoz jen jednoho neúspěšného úhybu za kolo (ř. 959-962) — úhyby 3+ a 4+: 2/3 · 1/2 · (1 + 1/3 + 1/2) = 11/18;
+     *   Dodge už použitý ⇒ 1/3; Tackle (ř. 8566-8571) u pole druhého úhybu (soupeř na (7,6)) ⇒ přehoz jen u prvního: 1/3 · 4/3 = 4/9.
+     * - Tentacles (ř. 8586-8591, ST 4 na (4,5) u startu, hráč ST 3 ⇒ 2D6 ≥ 7 = 21/36) i ve větvi s přehozem: úhyb 3+ s Dodge
+     *   (2/3 + 1/3 · 2/3) · 21/36 = 14/27; skok 4+ z téhož pole (ř. 8272-8277, skok není úhyb ⇒ bez Dodge) 1/2 · 21/36 = 7/24.
+     * - GFI (ř. 1701-1703, každé pole nad MA): MA 2 a 3 kroky ⇒ 5/6; MA 1 a 3 kroky ⇒ (5/6)² = 25/36 (kontrola č. 7: GFI
+     *   se počítá od pohybu před krokem, ne znovu od MA); skok za 2 pole s MA 0 ⇒ 1/2 · (5/6)² = 25/72; Dodge, MA 1, úhyb 3+
+     *   a krok za GFI ⇒ GFI platí i větev s přehozem: (2/3 + 1/3 · 2/3) · 5/6 = 20/27; MA 1, skok (2 pole, 1 GFI) a krok
+     *   (3. pole, 1 GFI) ⇒ GFI se počítá od ceny skoku, ne od počtu kroků (kontrola č. 8): 1/2 · (5/6)² = 25/72; vánice
+     *   (ř. 1489-1491: GFI padá na 1-2) MA 2 a 3 kroky ⇒ 4/6.
+     * - Rána v blitzu stojí pole (ř. 347-350, 548-551): MA 2 a skok na celé MA ⇒ GFI rány: 1/2 · 5/6 = 5/12; ležící MA 2 vstává 4+ (ř. 690-695), krok
+     *   i rána za GFI ⇒ 1/2 · 5/6 · 5/6 = 25/72.
+     */
+    public function testSanceCestyKRanePoKrocich(): void
+    {
+        $kroky = new \ReflectionMethod(LearningAICoach::class, 'sanceKrokuCesty');
+        $rana = new \ReflectionMethod(LearningAICoach::class, 'sanceRanyVPruhu');
+        $kouc = new LearningAICoach(null, 0.0);
+        $dva = [self::krok(6, 5, 1, 3), self::krok(7, 5, 2, 4)];
+        $zaklad = self::chodec(...);
+        $pripady = [
+            'Dodge 2 úhyby' => [$zaklad(6, [SkillName::Dodge])->build(), $dva, 11 / 18],
+            'bez Dodge' => [$zaklad()->build(), $dva, 1 / 3],
+            'Tackle u druhého úhybu' => [$zaklad(6, [SkillName::Dodge])->addPlayer(TeamSide::AWAY, 7, 6, skills: [SkillName::Tackle], id: 12)->build(), $dva, 4 / 9],
+            'Tentacles + Dodge' => [$zaklad(6, [SkillName::Dodge])->addPlayer(TeamSide::AWAY, 4, 5, strength: 4, skills: [SkillName::Tentacles], id: 12)->build(), [self::krok(6, 5, 1, 3)], 14 / 27],
+            'skok vedle chapadel, Dodge nepomůže' => [$zaklad(6, [SkillName::Dodge])->addPlayer(TeamSide::AWAY, 4, 5, strength: 4, skills: [SkillName::Tentacles], id: 12)->build(), [self::krok(7, 5, 2, 4, true)], 7 / 24],
+            'GFI cesty' => [$zaklad(2)->build(), [self::krok(6, 5, 1), self::krok(7, 5, 2), self::krok(8, 5, 3)], 5 / 6],
+            'krok za skokem přes MA' => [$zaklad(1)->build(), [self::krok(7, 5, 2, 4, true), self::krok(8, 5, 3)], 25 / 72],
+            'GFI cesty za vánice' => [$zaklad(2)->withWeather(Weather::BLIZZARD)->build(), [self::krok(6, 5, 1), self::krok(7, 5, 2), self::krok(8, 5, 3)], 4 / 6],
+            'GFI cesty, 2 pole navíc' => [$zaklad(1)->build(), [self::krok(6, 5, 1), self::krok(7, 5, 2), self::krok(8, 5, 3)], 25 / 36],
+            'Dodge, úhyb a krok za GFI' => [$zaklad(1, [SkillName::Dodge])->build(), [self::krok(6, 5, 1, 3), self::krok(7, 5, 2)], 20 / 27],
+            'skok za 2 GFI' => [$zaklad(0)->build(), [self::krok(7, 5, 2, 4, true)], 25 / 72],
+        ];
+        foreach ($pripady as $nazev => [$stav, $cesta, $ocekavano]) {
+            self::assertEqualsWithDelta($ocekavano, $kroky->invoke($kouc, $stav, $stav->requirePlayer(1), $cesta), 1e-12, $nazev);
+        }
+        $stav = $zaklad(6, [SkillName::Dodge])->build();
+        self::assertEqualsWithDelta(1 / 3, $kroky->invoke($kouc, $stav, $stav->requirePlayer(1)->withDodgeUsedThisTurn(true), $dva), 1e-12, 'Dodge už použitý');
+
+        $pole = static fn(array $cesta): array => [['x' => 7, 'y' => 5, 'dodges' => 0, 'gfis' => 0, 'successChance' => 0, 'path' => $cesta]];
+        $stav = $zaklad(2)->build();
+        self::assertEqualsWithDelta(5 / 12, $rana->invoke($kouc, $stav, $stav->requirePlayer(1), new Position(7, 5), $pole([self::krok(7, 5, 2, 4, true)])), 1e-12, 'skok na celé MA ⇒ GFI rány');
+        $stav = $zaklad(2, [], true)->build();
+        self::assertEqualsWithDelta(25 / 72, $rana->invoke($kouc, $stav, $stav->requirePlayer(1), new Position(6, 5), [['x' => 6, 'y' => 5, 'dodges' => 0, 'gfis' => 1, 'successChance' => 0, 'path' => [self::krok(6, 5, 1)]]]), 1e-12, 'ležící MA 2');
+    }
+
+    /**
+     * Kontrola P389 č. 7: příznaky `leap` a `cost` z nabídky pohybu (`RulesEngine::getValidMoveTargets`), ne z ručně psané
+     * cesty. Hráč 1 (MA 2, AG 3, Leap) na (5,5), zeď soupeřů na (6,4), (6,5), (6,6) ⇒ na (7,5) jen skokem: skok stojí 2 pole
+     * (ř. 8272-8274) a hází se 4+ (1/2); po skoku je MA vyčerpané ⇒ rána v blitzu stojí pole navíc = GFI (ř. 347-350,
+     * 1701-1703): 1/2 · 5/6 = 5/12.
+     */
+    public function testLearningPruhCteSkokZNabidkyPohybu(): void
+    {
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)
+            ->addPlayer(TeamSide::HOME, 5, 5, movement: 2, skills: [SkillName::Leap], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 4, id: 12)
+            ->addPlayer(TeamSide::AWAY, 6, 5, id: 13)
+            ->addPlayer(TeamSide::AWAY, 6, 6, id: 14)
+            ->withBallOffPitch()->build();
+        $nabidka = PravidlaHry::nove()->getValidMoveTargets($s, 1);
+        $cesta = null;
+        foreach ($nabidka as $t) {
+            if ($t['x'] === 7 && $t['y'] === 5) {
+                $cesta = $t['path'];
+            }
+        }
+        self::assertNotNull($cesta, '(7,5) v nabídce');
+        self::assertCount(1, $cesta);
+        self::assertTrue($cesta[0]['leap'], 'krok je skok');
+        self::assertSame(2, $cesta[0]['cost'], 'skok stojí 2 pole');
+        $rana = new \ReflectionMethod(LearningAICoach::class, 'sanceRanyVPruhu');
+        self::assertEqualsWithDelta(5 / 12, $rana->invoke(new LearningAICoach(null, 0.0), $s, $s->requirePlayer(1), new Position(7, 5), $nabidka), 1e-12);
+    }
+
+    /**
+     * Kontrola P389 č. 7 (pozitivní kontrola rozhodnutí): blitzující 1 (MA 2, ST 4, Leap) na (13,9) za zdí spoluhráčů
+     * (12,7)–(12,11); k cíli 15 v pruhu klece (ST 2 na (10,9)) se dostane jen skokem na (11,9): skok 4+ (1/2), stojí 2 pole
+     * (ř. 8272-8274) ⇒ MA vyčerpané ⇒ rána za GFI (ř. 347-350) ⇒ 5/12 < 0,5 ⇒ bez přednosti pruhu ⇒ 16 (Guard, vedle).
+     * Dřív (skok = 1 pole) 0,5 ⇒ pruh ⇒ 15. Bez Leap se k 15 nedostane ⇒ 16.
+     */
+    public function testLearningSkokNaCeleMaBerePruhuPrednost(): void
+    {
+        $stav = static function (bool $skok): GameState {
+            $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()
+                ->addPlayer(TeamSide::HOME, 13, 9, movement: 2, strength: 4, skills: $skok ? [SkillName::Leap] : [], id: 1)
+                ->addPlayer(TeamSide::HOME, 8, 7, id: 5);
+            foreach ([7, 8, 9, 10, 11] as $i => $y) {
+                $b = $b->addPlayer(TeamSide::HOME, 12, $y, id: 6 + $i);
+            }
+
+            return $b->addPlayer(TeamSide::AWAY, 10, 9, strength: 2, id: 15)
+                ->addPlayer(TeamSide::AWAY, 14, 9, strength: 2, skills: [SkillName::Guard], id: 16)
+                ->withBallCarried(5)->build();
+        };
+        self::assertSame(16, $this->cilBlitzu($stav(true))['Learning'], 'skok na celé MA: 5/12 ⇒ bez přednosti pruhu');
+        self::assertSame(16, $this->cilBlitzu($stav(false))['Learning'], 'bez Leap k pruhu nedojde');
     }
 }

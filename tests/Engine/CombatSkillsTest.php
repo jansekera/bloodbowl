@@ -348,6 +348,27 @@ final class CombatSkillsTest extends TestCase
         self::assertSame(4, $result->getNewState()->requirePlayer(1)->requirePosition()->getX());
     }
 
+    /**
+     * Kontrola P389 č. 5 (L3/L6): chytat smí jen jeden chapadlák (ř. 8592-8595, volí kouč soupeře) — zkouší nejsilnější.
+     * 2D6 = 7, hráč ST 3: proti ST 5 je 7+3−5 = 5 ⇒ drží; proti ST 2 by bylo 8 ⇒ unikl by. Odhad AI má týž výběr
+     * (`MoveHandler::sanceUnikuChapadlum`): 15/36 (potřeba 8), ne 30/36 slabšího.
+     */
+    public function testTentaclesTheStrongestGrabberTries(): void
+    {
+        $state = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 5, id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 4, strength: 2, skills: [SkillName::Tentacles], id: 2)
+            ->addPlayer(TeamSide::AWAY, 6, 6, strength: 5, skills: [SkillName::Tentacles], id: 3)
+            ->withBallOffPitch()
+            ->build();
+
+        $result = (new ActionResolver(new FixedDiceRoller([3, 4, 6])))->resolve($state, ActionType::MOVE, ['playerId' => 1, 'x' => 4, 'y' => 5]);
+
+        self::assertSame(5, $result->getNewState()->requirePlayer(1)->requirePosition()->getX(), 'nejsilnější (ST 5) drží');
+        $tz = new \App\Engine\TacklezoneCalculator();
+        self::assertEqualsWithDelta(15 / 36, \App\Engine\Action\MoveHandler::sanceUnikuChapadlum($tz, $state, $state->requirePlayer(1), new Position(5, 5)), 1e-12);
+    }
+
     public function testTentaclesStrengthGapCountsForTheMover(): void
     {
         // ST4 proti ST3: 2+3 = 5, +4-3 = 6 => vytrhne se (pri rovne ST by byl drzen)
