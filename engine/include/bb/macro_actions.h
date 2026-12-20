@@ -496,6 +496,8 @@ long takeStandOfferedNextToHitterInSearch();
 // Testovací přístup k šanci blitzu srazit cíl nebo mu vzít míč (estimateBlitzOdds.success) — hlídá, že odhad čte
 // stejná rozhodnutí o Wrestle jako resolver (SSOT 5.11.2026).
 double blitzKnockOddsForTest(const GameState& state, const Player& blitzer, const Player& target);
+// P389: nejhorší odpověď soupeře hráči `p`, kdyby stál na `q` (worstReplyCost).
+double worstReplyCostForTest(const GameState& state, const Player& p, Position q);
 // P381 měřidlo (obrana před surfem, uživatel 16.12.2026): stojící hráči strany `side` na krajní řadě / sloupci (`onEdge`)
 // a z nich ti, které stojící soupeř dosáhne blitzem a rána z pole dopadu je pošle do davu (`exposed`; čte se jako výběr
 // cíle blitzu — `blitzSurfLanding`). Volat na začátku tahu soupeře (jeho pohyb už obnoven).
