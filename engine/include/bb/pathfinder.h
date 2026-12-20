@@ -119,6 +119,11 @@ bool blitzLandingDiceFree(const GameState& state, const Player& player, Position
 // false = nedojde (pak `landing` nedefinované). Sousedí-li už, vrací jeho pole.
 bool blitzLandingSquare(const GameState& state, const Player& player, Position target, Position& landing,
                         int dodgeCap = 0);
+// P389 (kontrola 2, nález 1): šance, že doběh blitzu SELŽE (úhyby s Dodge a Break Tackle, Tentacles soupeře + GFI, i GFI
+// za samotný blok),
+// po TÉŽE chůzi jako hra a `blitzLandingSquare` (přehrání smyčky, týž strop úhybu). −1 = nedojde. Týmový přehoz se
+// nepočítá. Stojí-li už vedle cíle, zbývá jen případné GFI za blok.
+double blitzApproachWalkFail(const GameState& state, const Player& player, Position target, int dodgeCap = 0);
 
 // P379 (uživatel 15.12.2026): pole vedle cíle blitzu, odkud rána pošle cíl do davu (`blockPushesIntoCrowd`), když na
 // něj blitzující dojde s rizikem nejvýš takovým jako na pole, kam by šel jinak (`pathFailProb`). Cíl, který ránu do

@@ -186,6 +186,11 @@ int main(int argc, char* argv[]) {
     std::cout << "P379 surf: follow-up vynechán " << surf[0] << ", blitz na pole rány do davu " << surf[1]
               << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
 
+    // P389: blitz do pruhu klece ve skutečném tahu makro AI (greedy/mcts tu makra nehrají ⇒ 0; Python `take_p389`).
+    long p389[kP389Counters]; takeP389LaneHelper(p389);
+    std::cout << "P389 pruh klece: napřed pomocník " << p389[0] << " (padl " << p389[1] << "), na 2+ kostky " << p389[2]
+              << ", pojistka " << p389[3] << "\n";
+
     // P381: obrana před surfem — na konci tahu strany: hráči na kraji, z nich v dosahu soupeřova blitzu do davu; surfy dostané.
     long p381[2 * kP381PerSide]; takeP381(p381);
     for (int k = 0; k < 2; ++k) {

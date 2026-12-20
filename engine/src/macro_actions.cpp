@@ -1,4 +1,5 @@
 #include <array>
+#include <functional>
 #include "bb/macro_actions.h"
 #include "bb/one_cage.h"
 #include "bb/big_guy_handler.h"
@@ -10,6 +11,7 @@
 #include "bb/pathfinder.h"     // nextStepToward -- BFS pro movePlayerToward (09.09.2026)
 #include <algorithm>
 #include <optional>
+#include <map>
 #include <tuple>
 #include <cmath>
 
@@ -1420,6 +1422,9 @@ static bool inCageLane(const Player& def, const Player& carrier) {
     const int dx = (def.position.x - carrier.position.x) * dirX;
     return dx >= 1 && dx <= 3 && std::abs(def.position.y - carrier.position.y) <= 2;
 }
+
+bool inCageLaneForTest(const Player& def, const Player& carrier) { return inCageLane(def, carrier); }
+
 thread_local long g_n2[2][3] = {};   // po stranách [domácí, hosté] (audit 27.11.)
 void takeN2LaneBlitz(long* out6) { for (int k = 0; k < 2; ++k) for (int i = 0; i < 3; ++i) { out6[3 * k + i] = g_n2[k][i]; g_n2[k][i] = 0; } }
 
@@ -1516,6 +1521,13 @@ static double blockDieSurfFraction(const GameState& state, const Player& att, co
 // count: tikat diagnostický čítač ceny proti Wrestle (g_wrestleDefenderPriced). Review 16.10.: jen při
 // rozbalení makra, ne při sestavování nabídky (P196 volá pickBlitzer i tam) — čítač by se jinak nafoukl
 // o dotazy nabídky a měřil by něco jiného než dřív.
+// Nález 4 kontroly 19.12.2026: ležící s MA < 3 (bez Jump Up) vstává hodem (ř. 690-695); nevyjde ⇒ blitz se nestane.
+//   Jediné místo pro `estimateBlitzOdds` i riziko pruhu (`laneTierFor`, kontrola P389 č. 3).
+static double standUpFailChance(const GameState& state, const Player& p) {
+    return p.state == PlayerState::PRONE && !p.hasSkill(SkillName::JumpUp) && p.movementRemaining < 3
+               ? std::clamp((standUpTarget(state, p) - 1) / 6.0, 0.0, 1.0)
+               : 0.0;
+}
 static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer,
                                    const Player& target, bool count = true) {
     // Risk estimate and feature extraction keep the raw strengths: they describe
@@ -1524,7 +1536,7 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
     // ⛔ OPRAVENO 19.12.2026 (P380): kostky (asistence obránce u útočníka) i náhled odtlačení stěn se brali z pole, kam
     //   dojde hladová cesta výš — hra jde `blitzLandingSquare` (P379 pole rány do davu), S13 nezávislé kontroly 0,444
     //   místo 4/6. Teď z pole dopadu hry; kde hra nedojde, zůstává pole hladové cesty (blitz tam nabídka nepustí, P149).
-    //   Riziko doběhu `approachFail` dál z hladové cesty — viz kniha P380.
+    //   Riziko doběhu `approachFail` dál z hladové cesty — viz kniha P380; převod na chůzi hry = P392 (odloženo).
     Position landing;
     const bool reached = blitzLanding(state, blitzer, target, landing);
     // OPRAVENO 19.12.2026 (kontrola A4+P380, nález 2): kde hra nedojde (nebo dojde bez pohybu na blok), úspěch 0 —
@@ -1560,13 +1572,11 @@ static BlitzOdds estimateBlitzOdds(const GameState& state, const Player& blitzer
                                                defWrestle);
     // P211c (15.10.2026): Wild Animal po ohlášení blitzu hází k6 +2, na 1 akce propadá
     // (ř. 8666-8669) — není to turnover, ale blitz se nestane. Dřív tu hod chyběl.
+    // Ostatní hody na aktivaci (`activationFailChance`) = P392 (odloženo, vlastní měřidlo).
     const double wildFail = blitzer.hasSkill(SkillName::WildAnimal) ? 1.0 / 6.0 : 0.0;
     // Nález 4 kontroly 19.12.2026: ležící s MA < 3 (bez Jump Up) vstává hodem (ř. 690-695); nevyjde ⇒ blitz se nestane,
     //   turnover to není (jako Wild Animal výš).
-    const double standFail = blitzer.state == PlayerState::PRONE && !blitzer.hasSkill(SkillName::JumpUp) &&
-                                     blitzer.movementRemaining < 3
-                                 ? std::clamp((standUpTarget(state, blitzer) - 1) / 6.0, 0.0, 1.0)
-                                 : 0.0;
+    const double standFail = standUpFailChance(state, blitzer);
     GameState occ = state;   // P380: stěny jako resolver z pole rány (Juggernaut + Wrestle náhled odtlačení)
     occ.getPlayer(blitzer.id).position = landing;
     double k = blockDieKnockFraction(occ, occ.getPlayer(blitzer.id), occ.getPlayer(target.id));
@@ -1646,6 +1656,139 @@ int blitzDiceFromLanding(const GameState& state, const Player& blitzer, const Pl
     if (landingOut) *landingOut = from;
     return getBlockDiceCount(state, blitzer, target, true, dauntlessInOffer, from);
 }
+
+// Aktivace hráče s hodem velkého hráče (týž výčet jako `action_resolver.cpp`, hody na začátku akce): pomocník „bez hodu“
+//   takový být nesmí (kontrola P389, H2: Bone-head se samými jedničkami nedošel a blitz šel na 1 kostku).
+static bool activationRolls(const Player& p) {
+    return p.hasSkill(SkillName::BoneHead) || p.hasSkill(SkillName::ReallyStupid) || p.hasSkill(SkillName::WildAnimal) ||
+           p.hasSkill(SkillName::TakeRoot) || p.hasSkill(SkillName::Bloodlust);
+}
+// Kontrola P389 č. 2: šance, že hod na aktivaci (`activationRolls`) akci zastaví — blitz se pak nestane (turnover to není).
+//   Hody jako big_guy_handler.cpp: Bone-head, Take Root 2+; Really Stupid 4+, se spoluhráčem vedle (ne Really Stupid) 2+;
+//   Wild Animal při bloku a blitzu 2+ (k6 +2). Bloodlust akci nezastaví (kousnutí až potom) ⇒ nepočítá se. Hodil-li už
+//   v tomto tahu, nehází znovu. Týmový přehoz se nepočítá (jako u doběhu).
+static double activationFailChance(const GameState& state, const Player& p) {
+    if (p.bigGuyCheckedThisTurn) return 0.0;
+    double pass = 1.0;
+    if (p.hasSkill(SkillName::BoneHead)) pass *= 5.0 / 6.0;
+    if (p.hasSkill(SkillName::ReallyStupid)) pass *= reallyStupidHasHelper(state, p) ? 5.0 / 6.0 : 0.5;
+    if (p.hasSkill(SkillName::WildAnimal)) pass *= 5.0 / 6.0;
+    if (p.hasSkill(SkillName::TakeRoot) && !p.rooted) pass *= 5.0 / 6.0;
+    return 1.0 - pass;
+}
+
+// ⭐ P389 pomocník k blitzu do pruhu klece (uživatel 19.12.2026: „pokud je na jednu kostku -- přidejme útočníkovi
+//   pomocníka -- ať jsou ty kostky dvě -- stále chci preferovat podporu pohybu klece kupředu před surfem“; převod do C++:
+//   „návrh pro C++ sedí“). Obdoba PHP `CoachHeuristics::pomocnikKBlitzuDoPruhu` a N1d (one_cage.cpp). Pomocník: náš volný
+//   hráč (nejednal, nehnul se), bez hodu na aktivaci (`activationRolls`), ne nosič, ne `blitzer`, ne roh klece; dojde BEZ
+//   HODU (`diceFreeReach`) na volné pole vedle cíle, ne vedle nosiče, a blitz z pole dopadu (s pomocníkem na místě) má 2+
+//   kostky. Víc kostek, pak bližší pole (vzdálenost polí, ne délka cesty).
+//   Výkon (kontrola P389, M2: nabídka +75 %): kostky se napřed odhadnou z pole dopadu bez pomocníka (jedna kopie stavu,
+//   pomocník se do ní jen přesouvá) a celou chůzí se ověří až nejlepší kandidát. Pole dopadu samo pomocníkovi nedáváme
+//   (blitzující by šel jinam — odhad by neplatil).
+static bool laneBlitzHelper(const GameState& state, const Player& blitzer, const Player& target, int& helperId,
+                            Position& square) {
+    if (!state.ball.isHeld || state.ball.carrierId <= 0) return false;
+    const Player& carrier = state.getPlayer(state.ball.carrierId);
+    const Position cp = carrier.position;
+    Position landing;
+    if (!blitzLanding(state, blitzer, target, landing)) return false;
+    struct Cand { int dice; int dist; int id; Position sq; };
+    std::vector<Cand> cands;
+    GameState sim = state.clone();
+    std::vector<Position> reach;
+    state.forEachOnPitch(blitzer.teamSide, [&](const Player& h) {
+        if (h.id == carrier.id || h.id == blitzer.id || !isFreeToAct(h) || h.hasSkill(SkillName::BallAndChain) ||
+            activationRolls(h))
+            return;
+        if (std::abs(h.position.x - cp.x) == 1 && std::abs(h.position.y - cp.y) == 1) return;   // roh klece
+        if (h.position.distanceTo(target.position) - 1 > static_cast<int>(h.movementRemaining)) return;   // nedojde
+        reach.clear();
+        diceFreeReach(state, h, reach);
+        Player& hs = sim.getPlayer(h.id);
+        for (const Position& sq : reach) {
+            if (sq.distanceTo(target.position) != 1 || sq.distanceTo(cp) <= 1 || sq == landing ||
+                state.getPlayerAtPosition(sq))
+                continue;
+            hs.position = sq;
+            const int dice = getBlockDiceCount(sim, sim.getPlayer(blitzer.id), sim.getPlayer(target.id), true, false,
+                                               landing);
+            if (dice >= 2) cands.push_back({dice, sq.distanceTo(h.position), h.id, sq});
+        }
+        hs.position = h.position;
+    });
+    std::stable_sort(cands.begin(), cands.end(), [](const Cand& x, const Cand& y) {
+        return x.dice != y.dice ? x.dice > y.dice : x.dist < y.dist;
+    });
+    for (const Cand& c : cands) {   // ověření celou chůzí (pomocník může stát blitzujícímu v cestě)
+        Player& hs = sim.getPlayer(c.id);
+        const Position orig = hs.position;
+        hs.position = c.sq;
+        const int dice = blitzDiceFromLanding(sim, sim.getPlayer(blitzer.id), sim.getPlayer(target.id));
+        hs.position = orig;
+        if (dice >= 2) { helperId = c.id; square = c.sq; return true; }
+    }
+    return false;
+}
+
+// P389: přednost pruhu klece pro dvojici blitzující × cíl (uživatel 19.12.2026, „3 ano“): doběh s rizikem ≤ 0,5 a 2+
+//   kostky z pole dopadu, nebo 1 kostka s pomocníkem k ruce. `dice` = `blitzDiceFromLanding` dvojice. Nabídka i rozbalení
+//   se ptají TÉHOŽ (kontrola P389, H1: nabídka dala přednost za jednoho blitzujícího, rozbalení hodilo jiným na 1 kostku).
+enum class LaneTier { None, Dice, Helper };
+// OPRAVENO 19.12.2026 (kontrola P389 č. 2, nález 1): riziko doběhu se bralo z `estimateApproachFailChance` (stará hladová
+//   cesta `pickApproachStep`, ne chůze hry) — 210 dvojic přednost nedostalo, ač doběh vycházel, 19 ji dostalo s doběhem
+//   pod 40 %. Teď z téže chůze jako hra (`blitzApproachWalkFail`, týž strop úhybu jako `expandBlitz`).
+static LaneTier laneTierFor(const GameState& state, const Player& blitzer, const Player& target, int dice) {
+    if (dice < 1) return LaneTier::None;
+    const double walkFail =
+        blitzApproachWalkFail(state, blitzer, target.position, blitzDodgeCapValue(state, blitzer, target));
+    if (walkFail < 0.0) return LaneTier::None;
+    // Blitz se nestane, když selže doběh, nebo když blitzující neprojde hodem na aktivaci (kontrola P389 č. 2: Really
+    //   Stupid bez spoluhráče vedle = polovina blitzů propadne, a riziko 0,333 z chůze to nevidělo).
+    // OPRAVENO 20.12.2026 (kontrola P389 č. 3, MEDIUM): i hod na vstání ležícího s MA < 3 (`standUpFailChance`, týž jako
+    //   v `estimateBlitzOdds`) — repro: ležící MA 2, chůze 0,167, změřeno 0,599, přednost přesto dostal.
+    // Vědomě bez Sure Feet a bez týmového přehozu (kontrola č. 3: Sure Feet nadhodnotí riziko v průměru o 0,14, přehozy
+    //   v pásmu 0,3–0,7 o 0,24) — chyba jde vždy k opatrnosti: přednost pruhu spíš nedostane blitz, který by vyšel.
+    //   Sure Feet do rizika cesty (C++ i PHP) řeší P395 (kontrola č. 5, L1).
+    if (1.0 - (1.0 - walkFail) * (1.0 - activationFailChance(state, blitzer)) * (1.0 - standUpFailChance(state, blitzer)) >
+        0.5)
+        return LaneTier::None;
+    if (dice >= 2) return LaneTier::Dice;
+    int hId = -1;
+    Position hSq{-1, -1};
+    return laneBlitzHelper(state, blitzer, target, hId, hSq) ? LaneTier::Helper : LaneTier::None;
+}
+
+int laneTierForTest(const GameState& state, const Player& blitzer, const Player& target) {
+    return static_cast<int>(laneTierFor(state, blitzer, target, blitzDiceFromLanding(state, blitzer, target)));
+}
+
+// Kontrola P389 č. 3 (LOW): kostky, se kterými nabídka počítá stupeň pruhu — bez Dauntless, jako potvrzení
+//   (`laneBlitzerPick` přes `blitzDiceFromLanding`); `offerDice` mají Dauntless, je-li v nabídce zapnutý.
+static int offerLaneTierDice(const GameState& state, const Player& blitzer, const Player& def, Position landing,
+                             int offerDice, bool dauntlessInOffer) {
+    return dauntlessInOffer && blitzer.hasSkill(SkillName::Dauntless)
+               ? getBlockDiceCount(state, blitzer, def, true, false, landing)
+               : offerDice;
+}
+
+int offerLaneTierForTest(const GameState& state, const Player& blitzer, const Player& target) {
+    Position landing{-1, -1};
+    const int dice = blitzDiceFromLanding(state, blitzer, target, /*dauntlessInOffer=*/true, true, &landing);
+    if (dice == kBlitzUnreachable) return 0;
+    return static_cast<int>(
+        laneTierFor(state, blitzer, target, offerLaneTierDice(state, blitzer, target, landing, dice, true)));
+}
+
+// P389 měřidlo: rozbalení blitzu do pruhu klece — [0] na 1 kostku přišel napřed pomocník, [1] pomocník cestou padl
+//   (turnover), [2] na 2+ kostky z pole dopadu bez pomocníka, [3] pojistka: stupeň pruhu dal pomocníka, rozbalení ho
+//   nenašlo (kontrola č. 6 — má být vždy 0; jinak se výběry rozešly). `g_p389All` tiká v každém rozbalení (i v hledání);
+//   skutečný tah = rozdíl kolem rozbalení v macro_mcts.cpp (jako P220) ⇒ `g_p389Real`.
+static thread_local long g_p389All[kP389Counters] = {};
+static thread_local long g_p389Real[kP389Counters] = {};
+void p389Snapshot(long* out) { for (int i = 0; i < kP389Counters; ++i) out[i] = g_p389All[i]; }
+void addP389Real(const long* before) { for (int i = 0; i < kP389Counters; ++i) g_p389Real[i] += g_p389All[i] - before[i]; }
+void takeP389LaneHelper(long* out) { for (int i = 0; i < kP389Counters; ++i) { out[i] = g_p389Real[i]; g_p389Real[i] = 0; } }
 
 // Find nearest free standing teammate to a position (excluding specific player)
 static const Player* findNearestFreePlayer(const GameState& state, Position target,
@@ -1827,7 +1970,9 @@ static Position obstructSquare(const GameState& state, const Player& p, const Pl
 }
 
 static bool pickBlitzer(const GameState& state, const Macro& macro, const std::vector<Action>& actions,
-                        Action& out, bool count);
+                        Action& out, bool count, const std::function<bool(const Player&)>* require = nullptr);
+static bool laneBlitzerPick(const GameState& state, int targetId, const std::vector<Action>& actions, Action& out,
+                            LaneTier& tier);
 
 // ⭐ P242b (uživatel 3.11.2026: „pojistka v obraně má být tak daleko jak doběhne nejvíc dopředu soupeř - ať
 //   může reagovat - ne zbytečně být vzadu mimo“). OPRAVENO 3. 11. — dřív pevně ve vlastní zóně (řádek 7):
@@ -2600,6 +2745,8 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             int targetId;
             int bestScore;
             bool lane = false;   // N2: v pruhu postupu klece (počítá se i s vypnutým N2 — kvůli čítači)
+            int scoreNoLaneTier = -999;   // P389: nejlepší skóre bez přednosti pruhu (když ji pickBlitzer nepotvrdí)
+            size_t ord = 0;               // P389 (kontrola č. 4, L1): pořadí výčtu — remízy po snížení jako první seřazení
         };
         std::vector<BlitzCandidate> candidates;
         std::vector<int> unreachable;   // P389: cíle, ke kterým žádný blitzující nedojde (P157c je zkusí bez stropu)
@@ -2608,6 +2755,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             if (def.state != PlayerState::STANDING) return;
 
             int targetBestScore = -999;
+            int targetBestNoLane = -999;   // P389
 
             state.forEachOnPitch(mySide, [&](const Player& blitzer) {
                 // M13 krok C (31.08.2026): BLITZ smi i LEZICI (r. 676 --
@@ -2639,6 +2787,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                     return;
                 }
                 int score = dice * 2;
+                bool laneTier = false;   // P389: skóre obsahuje přednost pruhu klece
 
                 // Sideline trap: target near sideline = fewer escape routes
                 if (def.position.y <= 2 || def.position.y >= Position::PITCH_HEIGHT - 3) {
@@ -2707,7 +2856,17 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                     //   +5) ⇒ v útoku jde jediný nabízený blitz napřed na něj. Do 25.11. vyhrával soupeř u kraje (+3)
                     //   i 9 polí od nosiče (rozbor M11, g0035).
                     // P379b: +20 → stupeň kBlitzTierCarrier, aby pruh klece zůstal nad surfem (kBlitzTierSurf).
-                    if (iHaveBall && inCageLane(def, *carrier) && extraFeatureOn(kN2CageLaneBlitz)) score += kBlitzTierCarrier;
+                    // P388/P389 (uživatel 19.12.2026): přednost pruhu jen na 2+ kostky z pole dopadu, nebo na 1 kostku
+                    //   s pomocníkem k ruce (`laneBlitzHelper`, rozbalení ho přivede napřed), a jen s doběhem ≥ 50 %
+                    //   („3 ano“ — riskantní blitz přednost nemá); jinak další priority (surf, ostatní).
+                    // Kontrola P389 č. 2 (rychlost): stupeň pruhu se počítá, jen když by mohl zvednout skóre cíle.
+                    if (iHaveBall && inCageLane(def, *carrier) && extraFeatureOn(kN2CageLaneBlitz) &&
+                        score + kBlitzTierCarrier + kBlitzTierSurf > targetBestScore &&
+                        laneTierFor(state, blitzer, def, offerLaneTierDice(state, blitzer, def, landing, dice, dauntlessInOffer)) !=
+                            LaneTier::None) {
+                        score += kBlitzTierCarrier;
+                        laneTier = true;
+                    }
                     if (state.ball.isHeld && state.ball.carrierId == def.id) {
                         score += 5;
                     }
@@ -2720,23 +2879,24 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
                 // P227: dvojice, kde by kostky volil obránce ze 3+ (ze 2 mimo nosiče), se do skóre cíle
                 // nezapočítá. Kostky z pole dopadu jako ve výběru blitzujícího (pickBlitzer); počítá se
                 // jen u dvojice, která by skóre cíle zvedla.
-                if (score > targetBestScore && !blitzDiceAllowedFrom(state, blitzer, def, landing)) return;
+                const int scoreNoLane = score - (laneTier ? kBlitzTierCarrier : 0);
+                if ((score > targetBestScore || scoreNoLane > targetBestNoLane) &&
+                    !blitzDiceAllowedFrom(state, blitzer, def, landing))
+                    return;
 
-                if (score > targetBestScore) {
-                    targetBestScore = score;
-                }
+                targetBestScore = std::max(targetBestScore, score);
+                targetBestNoLane = std::max(targetBestNoLane, scoreNoLane);
             });
 
             if (targetBestScore > -999) {
-                candidates.push_back({def.id, targetBestScore, !onDef && iHaveBall && inCageLane(def, *carrier)});
+                candidates.push_back({def.id, targetBestScore, !onDef && iHaveBall && inCageLane(def, *carrier),
+                                      targetBestNoLane, candidates.size()});
             }
         });
 
         // Sort by score descending
-        std::sort(candidates.begin(), candidates.end(),
-                  [](const BlitzCandidate& a, const BlitzCandidate& b) {
-                      return a.bestScore > b.bestScore;
-                  });
+        const auto byScore = [](const BlitzCandidate& a, const BlitzCandidate& b) { return a.bestScore > b.bestScore; };
+        std::stable_sort(candidates.begin(), candidates.end(), byScore);
 
         // On defense: top 2 targets for MCTS choice; on offense: top 1
         // P196 (15.10.2026): jen cíle, na které někdo opravdu smí (pickBlitzer, týž výběr jako
@@ -2745,6 +2905,39 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
         const size_t maxBlitz = onDef ? 2 : 1;
         std::vector<Action> actions;
         getAvailableActions(state, actions);
+        // P389 (kontrola P389, H1): přednost pruhu platí, jen když ji potvrdí výběr blitzujícího, kterým rozbalení hraje
+        //   (`laneBlitzerPick`); jinak cíl dostane skóre bez ní. Dřív stačila kterákoli dvojice a `pickBlitzer` pak vybral
+        //   jiného blitzujícího na 1 kostku bez pomocníka (6 porušení v 1 050 pozicích kontroly).
+        // OPRAVENO 20.12.2026 (kontrola P389 č. 3, HIGH rychlost: nabídka útoku ×1,97): potvrzuje se líně, až když na cíl
+        //   dojde řada v nabídce (`confirmLaneAt`), ne každý kandidát předem. Nepotvrzené skóre je horní mez skutečného ⇒
+        //   cíl na řadě s potvrzeným (nebo žádným) stupněm je skutečné maximum zbytku; nepotvrzený se sníží, zbytek
+        //   se znovu seřadí a na řadě je znovu nejlepší. Dřívější pozice se tím nemění (skóre jen klesají).
+        // OPRAVENO 20.12.2026 (kontrola P389 č. 4, L1): zbytek se řadí podle (skóre, pořadí výčtu `ord`), ne stabilně
+        //   podle skóre — snížený cíl by jinak zůstal před cílem téhož skóre s nižším pořadím a remízu by vyhrál
+        //   (2 z 1 500 pozic jiný cíl než při potvrzení všech předem).
+        std::vector<char> laneConfirmed(candidates.size(), 0);
+        const auto confirmLaneAt = [&](size_t i) {
+            while (i < candidates.size()) {
+                BlitzCandidate& c = candidates[i];
+                if (laneConfirmed[i] || c.bestScore == c.scoreNoLaneTier) return;
+                Action ignored;
+                LaneTier tier;
+                if (laneBlitzerPick(state, c.targetId, actions, ignored, tier)) { laneConfirmed[i] = 1; return; }
+                c.bestScore = c.scoreNoLaneTier;
+                laneConfirmed[i] = 1;
+                std::vector<std::pair<BlitzCandidate, char>> tail;
+                for (size_t j = i; j < candidates.size(); ++j) tail.emplace_back(candidates[j], laneConfirmed[j]);
+                std::stable_sort(tail.begin(), tail.end(),
+                                 [](const auto& a, const auto& b) {
+                                     return a.first.bestScore != b.first.bestScore ? a.first.bestScore > b.first.bestScore
+                                                                                   : a.first.ord < b.first.ord;
+                                 });
+                for (size_t j = i; j < candidates.size(); ++j) {
+                    candidates[j] = tail[j - i].first;
+                    laneConfirmed[j] = tail[j - i].second;
+                }
+            }
+        };
         // P249 (B4): soupeřův nosič, ke kterému nikdo z našich nesousedí ⇒ blitz je jediný nástroj, jak se k němu
         //   dostat, a jde jen na něj. Platí, když na něj někdo opravdu smí (pickBlitzer, P227 v kandidátech) a blitz
         //   má aspoň nějakou šanci; jinak zůstává nabídka jako dřív. Brána P245 se tu neuplatní.
@@ -2765,6 +2958,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
         if (b4) ++g_p249[0];
         size_t offered = 0;
         for (size_t i = 0; i < candidates.size() && offered < maxBlitz; ++i) {
+            confirmLaneAt(i);
             const Macro m{MacroType::BLITZ, -1, candidates[i].targetId, {-1, -1}};
             if (b4 && m.targetId != state.ball.carrierId) { ++g_p249[1]; continue; }
             Action ignored;
@@ -4608,7 +4802,7 @@ static MacroExpansionResult expandAdvance(GameState& state, const Macro& macro,
 // nikdo nesměl (nedosáhne, nosič, roh klece, strop úhybu), a rozbalení vrátilo prázdný plán.
 // `actions` = getAvailableActions(state); `count` = tikat čítač stropu (jen skutečné rozbalení).
 static bool pickBlitzer(const GameState& state, const Macro& macro, const std::vector<Action>& actions,
-                        Action& out, bool count) {
+                        Action& out, bool count, const std::function<bool(const Player&)>* require) {
     const Player& target = state.getPlayer(macro.targetId);
 
     bool found = false;
@@ -4665,6 +4859,7 @@ static bool pickBlitzer(const GameState& state, const Macro& macro, const std::v
             const Action& a = ranking.second;
             const Player& cand = state.getPlayer(a.playerId);
             if (macro.playerId > 0 && a.playerId != macro.playerId) continue;   // makro si blitzujícího určilo
+            if (require && !(*require)(cand)) continue;   // P389: jen blitzující s předností pruhu (laneBlitzerPick)
             // P154 (07.10.2026): NOSIČ MÍČE NEBLITZUJE. Výběr „nejmenší riziko“ bral i nosiče —
             // ve 29 ze 183 tahů s klecí vyběhl blitzem z klece ven (40 poločasů na main).
             // Blitz nosiče se skórováním je samostatné makro BLITZ_AND_SCORE, to se netýká.
@@ -4691,6 +4886,28 @@ static bool pickBlitzer(const GameState& state, const Macro& macro, const std::v
     return found;
 }
 
+// P389: blitzující s předností pruhu klece na cíl `targetId` — týž výběr (`pickBlitzer`, pořadí podle šance) jen mezi
+//   blitzujícími, pro které `laneTierFor` platí; napřed 2+ kostky z pole dopadu (`tier` Dice), pak 1 kostka s pomocníkem
+//   (`tier` Helper). Volá ho nabídka (potvrzení přednosti) i rozbalení (kdo hraje) — kontrola P389, H1.
+static bool laneBlitzerPick(const GameState& state, int targetId, const std::vector<Action>& actions, Action& out,
+                            LaneTier& tier) {
+    const Player& target = state.getPlayer(targetId);
+    const Macro m{MacroType::BLITZ, -1, targetId, {-1, -1}};
+    std::map<int, LaneTier> known;   // kontrola P389 č. 2 (rychlost): stupeň každého blitzujícího jednou pro oba průchody
+    for (const LaneTier want : {LaneTier::Dice, LaneTier::Helper}) {
+        const std::function<bool(const Player&)> req = [&](const Player& b) {
+            auto it = known.find(b.id);
+            if (it == known.end())
+                it = known.emplace(b.id, laneTierFor(state, b, target, blitzDiceFromLanding(state, b, target))).first;
+            return it->second == want;
+        };
+        if (pickBlitzer(state, m, actions, out, /*count=*/false, &req)) { tier = want; return true; }
+    }
+    tier = LaneTier::None;
+    return false;
+}
+
+static MacroExpansionResult expandReposition(GameState& state, const Macro& macro, DiceRollerBase& dice);
 static MacroExpansionResult expandBlitz(GameState& state, const Macro& macro,
                                          DiceRollerBase& dice) {
     MacroExpansionResult result;
@@ -4698,6 +4915,44 @@ static MacroExpansionResult expandBlitz(GameState& state, const Macro& macro,
     getAvailableActions(state, actions);
     Action bestBlitzAction{};
     if (!pickBlitzer(state, macro, actions, bestBlitzAction, /*count=*/true)) return result;
+
+    // P389 (uživatel 19.12.2026): cíl v pruhu klece ⇒ blitzující s předností pruhu, týž výběr jako nabídka
+    //   (`laneBlitzerPick`): napřed 2+ kostky z pole dopadu; jinak na 1 kostku napřed pomocník bez hodu vedle cíle
+    //   (přesun řadiče klece, cageManaged, jako N1d), pak blitz na 2+ kostky. Nikdo takový ⇒ obyčejný výběr
+    //   (`pickBlitzer` výš) — cíl pak přednost pruhu nedostal a vyhrál jinou prioritou (surf, ostatní).
+    //   Makro s určeným blitzujícím (macro.playerId > 0) si ho nechá.
+    if (macro.playerId <= 0 && extraFeatureOn(kN2CageLaneBlitz) && state.ball.isHeld && state.ball.carrierId > 0) {
+        const Player& carrier = state.getPlayer(state.ball.carrierId);
+        const Player& target = state.getPlayer(bestBlitzAction.targetId);
+        Action laneAction;
+        LaneTier tier = LaneTier::None;
+        int hId = -1;
+        Position hSq{-1, -1};
+        if (carrier.teamSide == state.activeTeam && inCageLane(target, carrier) &&
+            laneBlitzerPick(state, target.id, actions, laneAction, tier)) {
+            if (tier == LaneTier::Dice) {
+                ++g_p389All[2];
+                bestBlitzAction = laneAction;
+            } else if (laneBlitzHelper(state, state.getPlayer(laneAction.playerId), target, hId, hSq)) {
+                // Kontrola P389 č. 5 (L5): pomocník ze stupně pruhu (`laneTierFor`) se tu hledá znovu; kdyby se oba
+                //   výběry rozešly, zůstane obyčejný výběr (`pickBlitzer` výš), ne přesun hráče −1.
+                ++g_p389All[0];
+                Macro help{MacroType::REPOSITION, hId, -1, hSq};
+                help.cageManaged = true;
+                const MacroExpansionResult h = expandReposition(state, help, dice);
+                result.actions.insert(result.actions.end(), h.actions.begin(), h.actions.end());
+                if (h.turnover) { ++g_p389All[1]; result.turnover = true; return result; }
+                actions.clear();
+                getAvailableActions(state, actions);
+                if (laneBlitzerPick(state, target.id, actions, laneAction, tier) && tier == LaneTier::Dice)
+                    bestBlitzAction = laneAction;
+                else if (!pickBlitzer(state, macro, actions, bestBlitzAction, /*count=*/false))
+                    return result;
+            } else {
+                ++g_p389All[3];   // pojistka (kontrola č. 6): výběry se rozešly — čítač to ukáže, nezůstane to tiché
+            }
+        }
+    }
 
     // P157a: doběh jde s týmž stropem, se kterým ho `pickBlitzer` přehrál (obchůzka místo úhybu 4+).
     setBlitzDodgeCap(blitzDodgeCapValue(state, state.getPlayer(bestBlitzAction.playerId),

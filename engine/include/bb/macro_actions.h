@@ -209,6 +209,12 @@ void takeDodge4RealLog(std::vector<std::array<int, 9>>& out);
 void takeP245Obstruct(long* out4);
 // P248: [0] blok lovce nenabídnut, [1] lovec vynechán jako blitzující, [2] lovec stažen za hradbu. Kumulativní, nuluje se čtením.
 void takeP248Hunter(long* out3);
+// P389: rozbalení blitzu do pruhu klece ve SKUTEČNÉM tahu — [0] na 1 kostku napřed pomocník, [1] pomocník cestou padl,
+//   [2] 2+ kostky z pole dopadu bez pomocníka. Kumulativní, nuluje se čtením. Snapshot/add obaluje skutečné rozbalení.
+constexpr int kP389Counters = 4;   // pomocník napřed, pomocník padl, pruh na 2+ kostky, pojistka (výběry se rozešly)
+void p389Snapshot(long* out);
+void addP389Real(const long* before);
+void takeP389LaneHelper(long* out);
 // P249: [0] B4 platilo (nabídka jen na nosiče), [1] blitz na jiný cíl vynechán, [2] brána P245 přeskočena kvůli B4. Kumulativní, nuluje se čtením.
 void takeP249CarrierBlitzFirst(long* out3);
 // P250: [0] zvedač změněn kvůli riziku cesty, [1] nabídnut přesun k obestoupení míče, [2] hráč odtlačen na volný míč. Kumulativní, nuluje se čtením.
@@ -508,6 +514,12 @@ long takeStandOfferedNextToHitterInSearch();
 double blitzKnockOddsForTest(const GameState& state, const Player& blitzer, const Player& target);
 // P389: nejhorší odpověď soupeře hráči `p`, kdyby stál na `q` (worstReplyCost).
 double worstReplyCostForTest(const GameState& state, const Player& p, Position q);
+// N2: soupeř `def` v pruhu postupu klece před nosičem `carrier` (inCageLane).
+bool inCageLaneForTest(const Player& def, const Player& carrier);
+// P389: stupeň přednosti pruhu klece dvojice (laneTierFor): 0 žádná, 1 na 2+ kostky, 2 na 1 kostku s pomocníkem.
+int laneTierForTest(const GameState& state, const Player& blitzer, const Player& target);
+// Kontrola P389 č. 4 (L3): týž stupeň, jak ho spočítá nabídka (Dauntless v nabídce zapnutý) — má se shodovat s potvrzením.
+int offerLaneTierForTest(const GameState& state, const Player& blitzer, const Player& target);
 // P381 měřidlo (obrana před surfem, uživatel 16.12.2026): stojící hráči strany `side` na krajní řadě / sloupci (`onEdge`)
 // a z nich ti, které stojící soupeř dosáhne blitzem a rána z pole dopadu je pošle do davu (`exposed`; čte se jako výběr
 // cíle blitzu — `blitzSurfLanding`). Volat na začátku tahu soupeře (jeho pohyb už obnoven).
