@@ -6915,3 +6915,19 @@ TEST(MacroActions, CarrierPairDoesNotScoreABlitzTarget) {
     EXPECT_EQ(offeredStrong, 12) << "pozitivní kontrola: 3 kostky hráče 2 ⇒ 12";
     EXPECT_EQ(offered, 13) << "nosičovy 3 kostky skóre cíle nedávají";
 }
+
+// Kontrola P389 č. 3 (LOW): zakořeněný hráč (MA 0, GFI ne, pravidla ř. 8577-8578) vedle cíle blitz nehodí — hra ho
+//   nenabídne, blok v blitzu stojí pole (ř. 550). Dřív přehrání doběhu hlásilo „dojde“ bez kontroly rozpočtu.
+//   Pozitivní kontrola: týž strom nezakořeněný dojde.
+TEST(MacroActions, RootedPlayerNextToTheTargetDoesNotReachForABlitz) {
+    GameState s = proneLaneState(6);
+    Player& t = s.getPlayer(2);
+    t.position = {11, 6}; t.state = PlayerState::STANDING; t.stats = {2, 5, 1, 9};
+    t.skills.add(SkillName::TakeRoot); t.rooted = true; t.movementRemaining = 0;
+    s.getPlayer(12).position = {12, 6};
+    Position landing;
+    EXPECT_FALSE(blitzLandingSquare(s, s.getPlayer(2), s.getPlayer(12).position, landing, 0)) << "nedojde";
+    GameState free = s.clone();
+    free.getPlayer(2).rooted = false; free.getPlayer(2).movementRemaining = 2;
+    EXPECT_TRUE(blitzLandingSquare(free, free.getPlayer(2), free.getPlayer(12).position, landing, 0)) << "dojde";
+}
