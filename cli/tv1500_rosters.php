@@ -70,9 +70,11 @@ const TV1500_ROSTERS = [
         ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow]],
         // uživatel 20.10.: Grab jednomu ze silných orků místo Mighty Blow (TV stejná)
         ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab]],
-        ['Black Orc', 2, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow]],   // P400b
         ['Thrower',   1, [5, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet]],   // P400
-        ['Lineman',   2, [5, 3, 3, 9], [SkillName::Wrestle]],
+        ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle]],
+        ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Tackle]],   // P400b
     ],
     'Human' => [
         ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block]],
@@ -82,8 +84,8 @@ const TV1500_ROSTERS = [
         // uživatel 07.10.: lovec Wrestle místo Stand Firm; Blitzer bez Guard Tackle místo Stand Firm
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::MightyBlow, SkillName::Tackle]],
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle]],
-        ['Thrower',  1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro]],
-        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep]],
+        ['Thrower',  1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro, SkillName::Accurate]],   // P400b
+        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::DivingCatch]],   // P400b
         ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet]],   // P400
         ['Ogre',     1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block]],
         ['Lineman',  2, [6, 3, 3, 8], [SkillName::Wrestle]],
@@ -123,13 +125,15 @@ const TV1500_ROSTERS = [
 
 /**
  * P287 (10.11.2026): týmové přehozy a úplatky na úrovni TV1500 — tatáž čísla jako C++ TeamRoster `rerolls`/`bribes`.
- * Goblini 2 přehozy + 1 úplatek (uživatel 10.11.: „do týmu goblinů přidej do TV i nákup úplatků“); ostatní 3 a 0.
+ * Goblini 3 přehozy (P400b, 22.12.2026; dřív 2) + 1 úplatek (uživatel 10.11.: „do týmu goblinů přidej do TV i nákup úplatků“);
+ * ostatní 3 a 0.
  *
  * @return array{rerolls: int, bribes: int}
  */
 function getTv1500TeamExtras(string $race): array
 {
-    return $race === 'Goblin' ? ['rerolls' => 2, 'bribes' => 1] : ['rerolls' => 3, 'bribes' => 0];
+    // P400b (uživatel 22.12.2026): goblini 3. přehoz (vyrovnání TV); úplatek zůstává
+    return $race === 'Goblin' ? ['rerolls' => 3, 'bribes' => 1] : ['rerolls' => 3, 'bribes' => 0];
 }
 
 /**
