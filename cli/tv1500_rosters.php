@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Úroveň TV1500 pro pět měřených ras (kniha P165, uživatel 07.10.2026) — TATÁŽ jedenáctka jako
+ * Úroveň TV1500 pro pět měřených ras (kniha P165, uživatel 07.10.2026) + goblini (P288) a chaos (P397) —
+ * TATÁŽ jedenáctka jako
  * v C++ (`engine/src/roster.cpp`, `get*Roster1500`). Dva enginy, jedna sestava: kdo změní jednu
  * stranu, změní i druhou.
  *
@@ -99,6 +100,19 @@ const TV1500_ROSTERS = [
         ['Troll',          1, [4, 5, 1, 9], [SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::Block, SkillName::Guard]],
         ['Scrappa Sorehead', 1, [7, 2, 3, 7], [SkillName::Loner, SkillName::DirtyPlayer, SkillName::Dodge, SkillName::Leap, SkillName::RightStuff, SkillName::Sprint, SkillName::Stunty, SkillName::SureFeet, SkillName::VeryLongLegs]],
         ['Ripper Bolgrot', 1, [4, 6, 1, 9], [SkillName::Loner, SkillName::Grab, SkillName::MightyBlow, SkillName::Regeneration, SkillName::ThrowTeamMate]],
+    ],
+    // P397 (22.12.2026): táž jedenáctka jako C++ getChaosRoster1500 (uživatel 2.12.2026; „má být všude stejné“ 22.12.) —
+    // do PHP se tehdy nedostala a test parity chaos nehlídal.
+    'Chaos' => [
+        ['Minotaur',      1, [5, 5, 2, 8], [SkillName::Loner, SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block]],
+        ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Block, SkillName::Guard, SkillName::MightyBlow]],
+        ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Block, SkillName::Guard, SkillName::Claw]],
+        ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Block, SkillName::Claw, SkillName::JumpUp]],
+        ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Tentacles, SkillName::BreakTackle]],
+        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads]],
+        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::Leap]],
+        ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns, SkillName::Wrestle]],
+        ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns]],
     ],
 ];
 
