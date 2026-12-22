@@ -339,6 +339,8 @@ namespace {
 // isNewHalf additionally resets each team's turn clock and reroll pool --
 // must be false for setupDrive, or every touchdown grants both teams a fresh
 // 8-turn half (see project_bloodbowl_audit_findings_20260703 finding 2).
+static thread_local long g_p404[3] = {};   // P404: viz konec setupHalfOrDrive
+
 void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster& away,
                       TeamSide kickingTeam, bool isNewHalf, DiceRollerBase* dice,
                       std::vector<GameEvent>* events) {
@@ -489,9 +491,23 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
     // Nová sestava = žádný míč ve vzduchu z minulého výkopu (Blitz!). OPRAVENO 02.10. (review #5).
     state.kickoffBallInAir = false;
     state.kickoffLanding = {-1, -1};
+
+    // P404 měřidlo: náhradníci z lavičky (sloty STARTERS..SQUAD) na hřišti po rozestavení. MCTS rozestavení nevolá
+    //   (jen hra: simulateGame*, Python smyčka), takže čítá skutečné hry. [0] rozestavení celkem (obě strany),
+    //   [1] rozestavení, kde aspoň jeden náhradník nastoupil, [2] náhradníků na hřišti celkem.
+    for (TeamSide side : {TeamSide::HOME, TeamSide::AWAY}) {
+        ++g_p404[0];
+        int bench = 0;
+        for (int i = GameState::STARTERS; i < GameState::SQUAD_SIZE; ++i)
+            if (state.getPlayer(GameState::squadId(side, i)).isOnPitch()) ++bench;
+        if (bench > 0) ++g_p404[1];
+        g_p404[2] += bench;
+    }
 }
 
 } // anonymous namespace
+
+void takeP404BenchSubs(long* out3) { for (int i = 0; i < 3; ++i) { out3[i] = g_p404[i]; g_p404[i] = 0; } }
 
 void setupHalf(GameState& state, const TeamRoster& home, const TeamRoster& away,
                TeamSide kickingTeam, DiceRollerBase* dice, std::vector<GameEvent>* events) {

@@ -1031,6 +1031,30 @@ TEST(GameSimulator, CasualtiesSurviveADriveRestart) {
     EXPECT_TRUE(state.getPlayer(GameState::benchBaseId(TeamSide::HOME) + 1).isOnPitch());
 }
 
+// P404 (22.12.2026): čítač nástupů z lavičky. Čerstvý poločas ⇒ 2 rozestavení, nikdo z lavičky (pozitivní kontrola
+// nuly); dva zranění domácích ⇒ další rozestavení: 1 strana s náhradníkem, 2 náhradníci na hřišti.
+TEST(GameSimulator, P404BenchCounterCountsSubstitutesOnlyAfterCasualties) {
+    long c[3];
+    takeP404BenchSubs(c);   // vynulovat
+    GameState state;
+    setupHalf(state, getOrcRoster(), getHumanRoster());
+    takeP404BenchSubs(c);
+    EXPECT_EQ(c[0], 2);
+    EXPECT_EQ(c[1], 0) << "bez zranění nikdo z lavičky";
+    EXPECT_EQ(c[2], 0);
+    for (int id : {3, 4}) {
+        state.getPlayer(id).state = PlayerState::INJURED;
+        state.getPlayer(id).position = {-1, -1};
+    }
+    setupDrive(state, getOrcRoster(), getHumanRoster(), TeamSide::AWAY);
+    takeP404BenchSubs(c);
+    EXPECT_EQ(c[0], 2);
+    EXPECT_EQ(c[1], 1) << "jen domácí měli zraněné";
+    EXPECT_EQ(c[2], 2) << "oba náhradníci nastoupili";
+    takeP404BenchSubs(c);
+    EXPECT_EQ(c[0], 0) << "čtení nuluje";
+}
+
 TEST(GameSimulator, TeamPlaysShortOnceTheBenchIsEmpty) {
     // Three casualties against a two-man bench: the substitutes come on and
     // the side is still one short. Without reserves a team simply plays down.

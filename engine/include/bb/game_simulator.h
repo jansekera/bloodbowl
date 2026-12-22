@@ -20,6 +20,9 @@ struct GameResult {
     int totalActions = 0;
 };
 
+// P404 (22.12.2026): (rozestavení stran, z toho s náhradníkem na hřišti, náhradníků celkem); čte a nuluje.
+void takeP404BenchSubs(long* out3);
+
 // Set up 11 players per team in formation, initialize team state
 // kickingTeam selects defensive formation for kicking side (default AWAY = HOME receives)
 // dice is needed for the KO recovery roll at each kick-off (package G);

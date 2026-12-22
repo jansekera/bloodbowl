@@ -186,6 +186,9 @@ int main(int argc, char* argv[]) {
     std::cout << "P379 surf: follow-up vynechán " << surf[0] << ", blitz na pole rány do davu " << surf[1]
               << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
 
+    // P404: náhradníci z lavičky po rozestavení (uživatel 22.12.2026: „umíme zkontrolovat, že při zranění nastoupí náhradník?“)
+    long p404[3]; takeP404BenchSubs(p404);
+    std::cout << "P404 lavička: rozestavení " << p404[0] << ", s náhradníkem " << p404[1] << ", náhradníků na hřišti " << p404[2] << "\n";
     // P389: blitz do pruhu klece ve skutečném tahu makro AI (greedy/mcts tu makra nehrají ⇒ 0; Python `take_p389`).
     long p389[kP389Counters]; takeP389LaneHelper(p389);
     std::cout << "P389 pruh klece: napřed pomocník " << p389[0] << " (padl " << p389[1] << "), na 2+ kostky " << p389[2]
