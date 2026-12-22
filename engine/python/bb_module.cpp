@@ -724,6 +724,10 @@ PYBIND11_MODULE(bb_engine, m) {
         long v[3]; bb::takeP248Hunter(v);
         return py::make_tuple(v[0], v[1], v[2]);
     });
+    m.def("take_p404", []() {   // P404: (rozestavení stran, s náhradníkem na hřišti, náhradníků celkem); čte a nuluje
+        long v[3]; bb::takeP404BenchSubs(v);
+        return py::make_tuple(v[0], v[1], v[2]);
+    });
     m.def("take_p389", []() {   // P389: (na 1 kostku napřed pomocník, pomocník padl, pruh na 2+ kostky, pojistka) ve skutečném tahu; čte a nuluje
         long v[bb::kP389Counters]; bb::takeP389LaneHelper(v);
         return py::make_tuple(v[0], v[1], v[2], v[3]);
