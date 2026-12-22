@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\CLI;
 
+use App\DTO\MatchPlayerDTO;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../cli/developed_rosters.php';
+require_once __DIR__ . '/../../cli/tv1500_rosters.php';
 
 final class DevelopedRostersTest extends TestCase
 {
@@ -164,6 +166,45 @@ final class DevelopedRostersTest extends TestCase
             self::assertCount(1, $kor, "{$race}: právě jeden hráč s Kick-Off Return");
             self::assertSame($positional, $kor[0]->getPositionalName());
         }
+    }
+
+    /**
+     * P398 (22.12.2026): Kick-Off Return podle dovednosti jako C++ (první s Pass, jinak první se Sure Hands), ne podle
+     * názvu pozice. Čísla z C++ (`bb.get_developed_roster` + setup_half, 22.12.): temní elfové nikoho (Runner má jen
+     * Dump-Off), Khemri Thro-Ra, Underworld Skaven Thrower, goblini TV1500 Goblin +Sure Hands.
+     */
+    public function testKickOffReturnGoesByPassThenSureHandsLikeCpp(): void
+    {
+        $kor = self::kickOffReturnPositions(...);
+        self::assertSame([], $kor(getRaceRoster(TeamSide::HOME, 'Dark Elf')));
+        self::assertSame(['Thro-Ra'], $kor(getRaceRoster(TeamSide::HOME, 'Khemri')));
+        self::assertSame(['Skaven Thrower'], $kor(getRaceRoster(TeamSide::HOME, 'Underworld')));
+        self::assertSame(['Goblin'], $kor(getTv1500RaceRoster(TeamSide::HOME, 'Goblin')));
+
+        // Pass má přednost před Sure Hands, i když hráč se Sure Hands stojí v záznamech první (kontrola P398, nález 1).
+        $synt = buildRosterFromEntries(TeamSide::HOME, [
+            ['Catcher', 1, [8, 2, 3, 7], [SkillName::SureHands]],
+            ['Thrower', 1, [6, 3, 3, 8], [SkillName::Pass]],
+            ['Lineman', 9, [6, 3, 3, 8], []],
+        ], 'Human');
+        self::assertSame(['Thrower'], $kor($synt));
+    }
+
+    /**
+     * @param array<int, MatchPlayerDTO> $players
+     *
+     * @return list<string>
+     */
+    private static function kickOffReturnPositions(array $players): array
+    {
+        $out = [];
+        foreach ($players as $p) {
+            if ($p->hasSkill(SkillName::KickOffReturn) === true) {
+                $out[] = $p->getPositionalName();
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, array{string, string}> */
