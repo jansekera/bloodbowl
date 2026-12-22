@@ -30,8 +30,12 @@ int hodnotaTymu(const TeamRoster& r) {
     GameState s;
     setupHalf(s, r, r);
     int hraci = 0, naHristi = 0;
-    s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { hraci += p.cost; ++naHristi; });
+    s.forEachOnPitch(TeamSide::HOME, [&](const Player&) { ++naHristi; });
     EXPECT_EQ(naHristi, 11) << r.name;
+    // P401 (uživatel 22.12.2026; pravidla ř. 2288-2294): TV = VŠICHNI hráči, kteří za tým nastoupí v příštím zápase,
+    //   i náhradníci na lavičce — dřív jen 11 na hřišti. Úplatky zůstávají (uživatel 22.12.: kupují se vždy před zápasem
+    //   kvůli vyrovnání TV).
+    for (int i = 0; i < GameState::SQUAD_SIZE; ++i) hraci += s.getPlayer(GameState::squadId(TeamSide::HOME, i)).cost;
     return hraci + r.rerolls * r.rerollCost + (r.hasApothecary ? 50 : 0) + 50 * r.bribes;
 }
 
@@ -91,15 +95,17 @@ TEST(RosterCost, BoughtSkillsAddTwentyNormalAndThirtyDouble) {
 }
 
 TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
-    // komentáře TV v roster.cpp (účet: 11 na hřišti + rerolly + lékárník + úplatky — ⛔ podle pravidel chybí lavička, P401); lidé
+    // komentáře TV v roster.cpp počítají 11 na hřišti + rerolly + lékárník + úplatky (bez lavičky); test od P401 i lavičku; lidé
     // 1270/1490 (P400: +Sure Feet) a goblini 1470
     // po P321 (Catcher 60k, Doom Diver a 'Ooligan v jedenáctce), ne starší 1290/1490/1490
     struct Ocek { const char* rasa; int tv; int hodnota; };
     for (const Ocek& o : std::vector<Ocek>{
-             {"dwarf", 1200, 1330}, {"woodelf", 1200, 1340}, {"skaven", 1200, 1200}, {"orc", 1200, 1360},
+             // P401 (22.12.2026): + 2 náhradníci na lavičce (řádek 0 soupisky); bez lavičky (11 na hřišti) bylo
+             //   1330/1340/1200/1360/1270 a TV1500 1560/1530/1540/1530/1490/1470/1540
+             {"dwarf", 1200, 1470}, {"woodelf", 1200, 1480}, {"skaven", 1200, 1300}, {"orc", 1200, 1460},
              // P400 (22.12.2026): + Sure Feet ⇒ dwarf +30, woodelf +20, orc +30, human +20, chaos +30
-             {"human", 1200, 1270}, {"dwarf", 1500, 1560}, {"woodelf", 1500, 1530}, {"skaven", 1500, 1540},
-             {"orc", 1500, 1530}, {"human", 1500, 1490}, {"goblin", 1500, 1470}, {"chaos", 1500, 1540}})
+             {"human", 1200, 1370}, {"dwarf", 1500, 1700}, {"woodelf", 1500, 1710}, {"skaven", 1500, 1680},
+             {"orc", 1500, 1630}, {"human", 1500, 1630}, {"goblin", 1500, 1630}, {"chaos", 1500, 1660}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 

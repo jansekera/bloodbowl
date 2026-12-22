@@ -55,7 +55,11 @@ final class RostersMatchCatalogTest extends TestCase
         self::assertSame(11, array_sum(array_column($radky, 1)), "{$rasa}: jedenáctka");
     }
 
-    /** Hodnota týmu TV1500 v PHP = táž jako v C++ (RosterCost.PlayersInTheMatchCarry…, engine/src/roster.cpp). */
+    /**
+     * Hodnota JEDENÁCTKY TV1500 v PHP = táž jako v C++ (engine/src/roster.cpp). ⛔ P401 (22.12.2026): TV podle pravidel
+     * (ř. 2288-2294) zahrnuje i lavičku — C++ `RosterCost.PlayersInTheMatchCarry…` ji od P401 počítá (2 náhradníci z řádku 0),
+     * PHP lavičku nemá (P402) ⇒ tady jen 11 na hřišti + přehozy + lékárník + úplatky.
+     */
     public function testTv1500TeamValuesEqualTheCppRosters(): void
     {
         $cpp = ['Dwarf' => 1560, 'Wood Elf' => 1530, 'Skaven' => 1540, 'Orc' => 1530, 'Human' => 1490, 'Goblin' => 1470, 'Chaos' => 1540];   // P397: + chaos; P400: + Sure Feet (dwarf, elf, ork, člověk, chaos)

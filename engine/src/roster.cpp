@@ -764,6 +764,9 @@ const TeamRoster& getWoodElfRoster1200Agile() {
 // rohy „klidně linemani s block“, Side Step u nich být nemusí; jednomu hráči Pro.
 // Důvod z měření 07.10.: soupeř klec otevírá hlavně ODTLAČENÍM rohů (76× odtlačen, 30× sražen).
 //
+// ⛔ P401 (22.12.2026): čísla níž jsou JEN JEDENÁCTKA (stará čísla, bez lavičky a bez P400). TV podle pravidel (ř. 2288-2294)
+//   zahrnuje i 2 náhradníky (řádek 0) a platná čísla drží test `RosterCost.PlayersInTheMatchCarry…`
+//   (TV1500 1630–1710 po P400a).
 // Výsledná hodnota týmu (ceny BB2016; 11 hráčů na hřišti + 3 týmové rerolly + lékárník;
 // dokoupený skill 20 tis., na double 30, +MA 30):
 //   trpaslíci 1530 (15.12.: Troll Slayeři +Break Tackle; dřív 1490) · wood-elf 1510 (16.10.: jeden Catcher NoS místo Diving Catch, jeden Lineman bez Wrestle) · skaven 1540 (18.10.: Strip Ball lovci za Wrestle jednoho Linemana a hlavnímu Blitzerovi za Guard; 15.12.: Rat Ogre +Break Tackle, dřív 1520) · ork 1500 · člověk 1470 (8.12., P351: Catcher 60k po P321; dřív psáno 1490)
