@@ -4,6 +4,7 @@
 #include "bb/move_handler.h"
 #include "bb/action_resolver.h"
 #include "bb/helpers.h"
+#include "bb/pathfinder.h"
 #include "bb/rules_engine.h"
 #include <vector>
 
@@ -516,6 +517,39 @@ TEST(MoveHandler, TentaclesEscapedOnSixOrMore) {
 
     EXPECT_TRUE(result.success);
     EXPECT_EQ(gs.getPlayer(1).position, (Position{11, 7}));
+}
+
+// P394 (22.12.2026, kontrola P389 č. 5 L6): chytat smí jen jeden chapadlák a volí kouč soupeře (ř. 8592-8595); AI kouče
+//   soupeře bere nejsilnějšího (jako PHP `MoveHandler::chapadlak`). Dřív C++ bral PRVNÍHO v pořadí `getAdjacent`.
+//   Slabší ST 2 na (10,6) je v pořadí před silnějším ST 5 na (10,8). Utíká ST 3, 2D6 = 7: proti ST 5 7 + 3 − 5 = 5 ⇒ drží;
+//   proti ST 2 by bylo 8 ⇒ utekl a úhyb (6) by prošel. Odhad úniku: ST 5 ⇒ 2D6 ≥ 8 = 15/36; ST 2 ⇒ 2D6 ≥ 5 = 30/36.
+TEST(MoveHandler, TentaclesStrongestGrabberHoldsNotTheFirstInOrder) {
+    auto gs = makeGameState();
+    gs.homeTeam.rerolls = 0;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME, 6, 3, 3, 8);   // ST3 utíká
+    placePlayer(gs, 12, {10, 6}, TeamSide::AWAY, 6, 2, 3, 7);  // ST2 chapadla, první v pořadí
+    placePlayer(gs, 13, {10, 8}, TeamSide::AWAY, 6, 5, 1, 9);  // ST5 chapadla
+    gs.getPlayer(12).skills.add(SkillName::Tentacles);
+    gs.getPlayer(13).skills.add(SkillName::Tentacles);
+    ASSERT_EQ(strongestTentaclesGrabber(gs, gs.getPlayer(1), {10, 7}), &gs.getPlayer(13));
+    EXPECT_NEAR(tentaclesEscape(gs, gs.getPlayer(1), {10, 7}), 15.0 / 36.0, 1e-12);
+
+    FixedDiceRoller dice({3, 4, 6});
+    auto result = resolveMoveStep(gs, 1, {11, 7}, dice, nullptr);
+    EXPECT_TRUE(result.success);
+    EXPECT_FALSE(result.turnover);
+    EXPECT_EQ(gs.getPlayer(1).position, (Position{10, 7})) << "drží nejsilnější chapadlák";
+
+    // Pozitivní kontrola: jediný chapadlák ST 2 ⇒ týž hod uteče.
+    auto weak = makeGameState();
+    weak.homeTeam.rerolls = 0;
+    placePlayer(weak, 1, {10, 7}, TeamSide::HOME, 6, 3, 3, 8);
+    placePlayer(weak, 12, {10, 6}, TeamSide::AWAY, 6, 2, 3, 7);
+    weak.getPlayer(12).skills.add(SkillName::Tentacles);
+    EXPECT_NEAR(tentaclesEscape(weak, weak.getPlayer(1), {10, 7}), 30.0 / 36.0, 1e-12);
+    FixedDiceRoller dice2({3, 4, 6});
+    resolveMoveStep(weak, 1, {11, 7}, dice2, nullptr);
+    EXPECT_EQ(weak.getPlayer(1).position, (Position{11, 7})) << "proti ST 2 uteče";
 }
 
 // ===== SHADOWING TESTS =====

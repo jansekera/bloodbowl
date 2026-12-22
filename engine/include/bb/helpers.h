@@ -134,6 +134,11 @@ double pickupRollChance(const GameState& state, const Player& player, Position a
 // Really Stupid: stojí vedle hráče spoluhráč, který sám Really Stupid není? (+2 k hodu, ř. 8393-8396). Hod (big_guy_handler)
 // i odhad AI (P304 bod 5) jedním místem.
 bool reallyStupidHasHelper(const GameState& state, const Player& player);
+// P394 — Tentacles (ř. 8586-8595): z chapadláků vedle `from` (soupeř, stojí, má zóny) smí chytat jen jeden, volí kouč
+// soupeře; AI bere nejsilnějšího (při shodě ST prvního v pořadí `getAdjacent` — PHP prvního v pořadí hráčů na hřišti;
+// hod ani odhad se tím neliší, jen id chapadláka v události). Hod (move_handler `checkTentacles`)
+// i odhad (pathfinder `tentaclesEscape`) jedním místem; PHP `MoveHandler::chapadlak` totéž. nullptr = nikdo.
+const Player* strongestTentaclesGrabber(const GameState& state, const Player& mover, Position from);
 // P321 — cíl hodu na vstání (ř. 690-692: 4+). Timmm-ber! (ř. 8625-8636): +1 za každého sousedního spoluhráče, který
 // stojí a není v soupeřově tackle zóně; „a 1 is always a failure“ ⇒ cíl nejníž 2. Hod (move_handler) i odhad AI
 // (pathfinder nextTurnMoveChance) jedním místem.
