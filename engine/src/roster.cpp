@@ -796,10 +796,12 @@ const TeamRoster& getDwarfRoster1500() {
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless,
                 SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle}), 2, 170,
                 "Troll Slayer +Guard+Mighty Blow+Stand Firm+Break Tackle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 2, 100, "Runner +Block"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 1, 100, "Runner +Block"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::SureFeet}), 1, 130,
+                "Runner +Block+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Runnera double)
             {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle}), 1, 90, "Longbeard +Wrestle"},
         },
-        8, 50, true
+        9, 50, true   // P400: + řádek Runner +Sure Feet
     };
     return roster;
 }
@@ -818,7 +820,7 @@ const TeamRoster& getWoodElfRoster1500() {
                 SkillName::Pro, SkillName::Wrestle}), 1, 180, "Wardancer ball-hunter +Pro+Wrestle"},
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::SideStep}), 1, 140, "Wardancer +Side Step"},
             {{8, 2, 4, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block,
-                SkillName::DivingCatch}), 1, 130, "Catcher +Block+Diving Catch"},
+                SkillName::DivingCatch, SkillName::SureFeet}), 1, 150, "Catcher +Block+Diving Catch+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (se Sprintem jako Gutter Runner)
             // Uživatel 16.10.2026 (P180 bod 7a): připravený příjemce stojí často v zóně obránce ⇒ jeden
             // Catcher má Nerves of Steel (chytá bez −1 za zóny, ř. 8316-8317; Passing = double za 30 tis.);
             // „ať může jeden catcher mít i block i nerves“ ⇒ Block zůstal, odebrán Diving Catch (jen přesná
@@ -888,7 +890,8 @@ const TeamRoster& getOrcRoster1500() {
             {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab}), 1, 160,
                 "Black Orc +Guard+Block+Stand Firm+Grab"},
             {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 2, 140, "Black Orc +Guard+Block+Stand Firm"},
-            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block}), 1, 90, "Thrower +Block"},
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet}), 1, 120,
+                "Thrower +Block+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Throwera double)
             {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
         },
         9, 60, true
@@ -918,12 +921,14 @@ const TeamRoster& getHumanRoster1500() {
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle}), 1, 150,
                 "Blitzer ball-hunter +Wrestle"},
             {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, 110, "Thrower +Block+Pro"},
-            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, 100, "Catcher +Block+Side Step"},
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 1, 100, "Catcher +Block+Side Step"},
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet}), 1,
+                120, "Catcher +Block+Side Step+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow,
                 SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, 170, "Ogre +Block"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
         },
-        9, 50, true
+        10, 50, true   // P400: + řádek Catcher +Sure Feet
     };
     return roster;
 }
@@ -999,8 +1004,8 @@ const TeamRoster& getChaosRoster1500() {
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 11, 60, "Beastman"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Wrestle}), 2, 80, "Beastman +Wrestle"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Leap}), 1, 90, "Beastman +Leap"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads}), 1, 100,
-                "Beastman +Sure Hands+Two Heads"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads, SkillName::SureFeet}), 1,
+                130, "Beastman +Sure Hands+Two Heads+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Beastmana double)
             {{5, 4, 3, 9}, makeSkills({SkillName::Tentacles, SkillName::BreakTackle}), 1, 140, "Chaos Warrior +Tentacles+Break Tackle"},
             {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Claw, SkillName::JumpUp}), 1, 170, "Chaos Warrior +Block+Claw+Jump Up"},
             {{5, 4, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::Claw}), 1, 160, "Chaos Warrior +Block+Guard+Claw"},
