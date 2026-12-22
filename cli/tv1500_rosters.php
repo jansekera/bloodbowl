@@ -13,6 +13,8 @@ declare(strict_types=1);
  * s Wrestle. Skaven: Rat Ogre i rychlý Gutter Runner v jedné sestavě. Výsledná hodnota týmu (ceny BB2016, 11 hráčů + 3 týmové
  * rerolly + lékárník): trpaslíci 1490 · wood-elf 1520 · skaven 1520 · ork 1500 · člověk 1490 (stav 7.10.; platná čísla
  * v RostersMatchCatalogTest — 15.12.2026 Troll Slayeři a Rat Ogre +Break Tackle: trpaslíci 1530, skaven 1540).
+ * ⛔ P401 (22.12.2026): to je jen jedenáctka; TV podle pravidel počítá i náhradníky — C++ lavička 2 hráči (řádek 0),
+ * platná čísla v C++ `RosterCost.PlayersInTheMatchCarry…`; PHP lavičku nemá (P402).
  *
  * Řádek: [pozice, počet, [MA, ST, AG, AV], skilly]. Skilly jsou ÚPLNÉ (vrozené i dokoupené).
  */
