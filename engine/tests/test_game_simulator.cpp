@@ -875,7 +875,17 @@ TEST(DevelopedRoster, Tv1500OrcCornersHaveStandFirm) {
     EXPECT_EQ(countHomeSkill(state, SkillName::Wrestle), 2);
     // Uživatel 20.10.2026: Grab jednomu rohovému Black Orkovi místo Mighty Blow (Grab dosud nikdo v TV1500).
     EXPECT_EQ(countHomeSkill(state, SkillName::Grab), 1);
-    EXPECT_EQ(countHomeSkill(state, SkillName::MightyBlow), 2) << "Black Ork + Blitzer";
+    // P400b (uživatel 22.12.2026, vyrovnání TV): + Mighty Blow druhému rohovému Black Orkovi, + Tackle Linemanovi s Wrestle.
+    EXPECT_EQ(countHomeSkill(state, SkillName::MightyBlow), 3) << "2 Black Orci + Blitzer";
+    EXPECT_EQ(countHomeSkill(state, SkillName::Tackle), 2) << "lovec Blitzer + Lineman +Wrestle";
+    // MB mají dva Black Orci na protilehlých koncích řady (kontrola P400b, nález 4: dřív hlídal jen počet).
+    std::vector<Position> mbBlackOrcs;
+    state.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+        if (p.stats.strength == 4 && p.hasSkill(SkillName::MightyBlow)) mbBlackOrcs.push_back(p.position);
+    });
+    ASSERT_EQ(mbBlackOrcs.size(), 2u);
+    EXPECT_EQ(mbBlackOrcs[0].x, mbBlackOrcs[1].x) << "obě v téže řadě";
+    EXPECT_GE(std::abs(mbBlackOrcs[0].y - mbBlackOrcs[1].y), 3) << "protilehlé konce, ne vedle sebe";
 }
 
 // Uživatel 07.10.2026: lovec míče Wrestle místo Stand Firm, Blitzer bez Guard Tackle místo
@@ -1492,13 +1502,13 @@ TEST(GameSimulator, P285AnInjuredSecretWeaponStaysInjuredAtTheEndOfTheDrive) {
     EXPECT_EQ(state.getPlayer(sw).state, PlayerState::INJURED);
 }
 
-// P287 (10.11.2026): goblini TV1500 = 2 přehozy + 1 úplatek (uživatel 10.11.); tajná zbraň na konci drive: protest,
-// pak úplatek (ř. 1091-1102, 2871-2879).
-TEST(GameSimulator, P287GoblinRosterHasTwoRerollsAndABribe) {
+// P287 (10.11.2026) + P400b (22.12.2026): goblini TV1500 = 3 přehozy (do P400b 2) + 1 úplatek (uživatel 10.11.); tajná
+// zbraň na konci drive: protest, pak úplatek (ř. 1091-1102, 2871-2879).
+TEST(GameSimulator, P287GoblinRosterHasThreeRerollsAndABribe) {
     GameState state;
     const TeamRoster* g = getDevelopedRoster("goblin", 1500);
     setupHalf(state, *g, *g);
-    EXPECT_EQ(state.homeTeam.rerolls, 2);
+    EXPECT_EQ(state.homeTeam.rerolls, 3);
     EXPECT_EQ(state.homeTeam.bribes, 1);
     const TeamRoster* o = getDevelopedRoster("orc", 1500);
     GameState s2;

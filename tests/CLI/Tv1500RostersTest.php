@@ -94,7 +94,9 @@ final class Tv1500RostersTest extends TestCase
         self::assertSame(1, $this->withSkill($players, SkillName::Pro));
         self::assertSame(2, $this->withSkill($players, SkillName::Wrestle));
         self::assertSame(1, $this->withSkill($players, SkillName::Grab), 'uživatel 20.10.: Grab jednomu Black Orkovi místo Mighty Blow');
-        self::assertSame(2, $this->withSkill($players, SkillName::MightyBlow), 'Black Ork + Blitzer');
+        // P400b (uživatel 22.12.2026, vyrovnání TV): + Mighty Blow druhému Black Orkovi, + Tackle Linemanovi s Wrestle
+        self::assertSame(3, $this->withSkill($players, SkillName::MightyBlow), '2 Black Orci + Blitzer');
+        self::assertSame(2, $this->withSkill($players, SkillName::Tackle), 'lovec Blitzer + Lineman +Wrestle');
     }
 
     /** Uživatel 07.10.2026: lovec Wrestle místo Stand Firm, Blitzer bez Guard Tackle místo Stand Firm. */
@@ -136,9 +138,9 @@ final class Tv1500RostersTest extends TestCase
         self::assertSame(8, $this->withSkill($players, SkillName::Stunty));   // 3 goblini, Bomma, Looney, Fanatic, Pogoer, Scrappa
     }
 
-    public function testP287GoblinoveMajiDvaPrehozyAJedenUplatek(): void
+    public function testP287GoblinoveMajiTriPrehozyAJedenUplatek(): void
     {
-        self::assertSame(['rerolls' => 2, 'bribes' => 1], getTv1500TeamExtras('Goblin'));
+        self::assertSame(['rerolls' => 3, 'bribes' => 1], getTv1500TeamExtras('Goblin'));   // P400b: 3. přehoz
         self::assertSame(['rerolls' => 3, 'bribes' => 0], getTv1500TeamExtras('Orc'));
     }
 

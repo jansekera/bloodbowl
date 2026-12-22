@@ -876,7 +876,8 @@ const TeamRoster& getSkavenRoster1500() {
     return roster;
 }
 
-// Ork: rohy klece = čtyři Black Orci se Stand Firm, jeden s Mighty Blow, jeden s Grab (20.10.); Pro má Blitzer.
+// Ork: rohy klece = čtyři Black Orci se Stand Firm, dva s Mighty Blow (P400b 22.12.: druhý na protilehlém konci), jeden
+//   s Grab (20.10.); Pro má Blitzer.
 const TeamRoster& getOrcRoster1500() {
     static const TeamRoster roster = {
         "Orc (TV1500)",
@@ -892,12 +893,15 @@ const TeamRoster& getOrcRoster1500() {
             // oba skilly normal 20 tis.); Stand Firm na rozích a Guard beze změny.
             {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab}), 1, 160,
                 "Black Orc +Guard+Block+Stand Firm+Grab"},
-            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 2, 140, "Black Orc +Guard+Block+Stand Firm"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 1, 140, "Black Orc +Guard+Block+Stand Firm"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow}), 1, 160,
+                "Black Orc +Guard+Block+Stand Firm+Mighty Blow"},  // P400b (uživatel 22.12.2026, vyrovnání TV): MB ve dvou protilehlých rozích
             {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet}), 1, 120,
                 "Thrower +Block+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Throwera double)
-            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 1, 70, "Lineman +Wrestle"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Tackle}), 1, 90, "Lineman +Wrestle+Tackle"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
         },
-        9, 60, true
+        11, 60, true   // P400b: + 2 řádky (Black Orc +MB, Lineman +Tackle)
     };
     return roster;
 }
@@ -923,8 +927,10 @@ const TeamRoster& getHumanRoster1500() {
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Tackle}), 1, 130, "Blitzer +Mighty Blow+Tackle"},
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle}), 1, 150,
                 "Blitzer ball-hunter +Wrestle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro}), 1, 110, "Thrower +Block+Pro"},
-            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 1, 100, "Catcher +Block+Side Step"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro, SkillName::Accurate}), 1, 130,
+                "Thrower +Block+Pro+Accurate"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::DivingCatch}), 1, 120,
+                "Catcher +Block+Side Step+Diving Catch"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
             {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet}), 1,
                 120, "Catcher +Block+Side Step+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow,
@@ -986,7 +992,7 @@ const TeamRoster& getGoblinRoster1500() {
             {{4, 6, 1, 9}, makeSkills({SkillName::Loner, SkillName::Grab, SkillName::MightyBlow, SkillName::Regeneration,
                 SkillName::ThrowTeamMate}), 1, 270, "Ripper Bolgrot (star)"},
         },
-        12, 60, true, /*rerolls=*/2, /*bribes=*/1
+        12, 60, true, /*rerolls=*/3, /*bribes=*/1   // P400b (uživatel 22.12.2026): 3. přehoz, vyrovnání TV
     };
     return roster;
 }

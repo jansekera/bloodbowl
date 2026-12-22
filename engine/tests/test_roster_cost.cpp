@@ -103,9 +103,10 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              // P401 (22.12.2026): + 2 náhradníci na lavičce (řádek 0 soupisky); bez lavičky (11 na hřišti) bylo
              //   1330/1340/1200/1360/1270 a TV1500 1560/1530/1540/1530/1490/1470/1540
              {"dwarf", 1200, 1470}, {"woodelf", 1200, 1480}, {"skaven", 1200, 1300}, {"orc", 1200, 1460},
-             // P400 (22.12.2026): + Sure Feet ⇒ dwarf +30, woodelf +20, orc +30, human +20, chaos +30
+             // P400 (22.12.2026): + Sure Feet ⇒ dwarf +30, woodelf +20, orc +30, human +20, chaos +30;
+             // P400b: orc +MB +Tackle (+40), human +Accurate +Diving Catch (+40), goblin 3. přehoz (+60)
              {"human", 1200, 1370}, {"dwarf", 1500, 1700}, {"woodelf", 1500, 1710}, {"skaven", 1500, 1680},
-             {"orc", 1500, 1630}, {"human", 1500, 1630}, {"goblin", 1500, 1630}, {"chaos", 1500, 1660}})
+             {"orc", 1500, 1670}, {"human", 1500, 1670}, {"goblin", 1500, 1690}, {"chaos", 1500, 1660}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 
