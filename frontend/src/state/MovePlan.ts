@@ -52,8 +52,12 @@ export function planAfterStep(plan: MovePlan | null, continuationId: number | nu
 
 /** Krátký popis trasy pro lištu: počet polí, úhyby, GFI, šance. */
 export function describePlan(target: MoveTarget): string {
-    const steps = target.path?.length ?? 0;
+    // P396: pole pohybu = `cost` posledního kroku (skok = 2 pole); bez `cost` počet kroků trasy
+    const path = target.path ?? [];
+    const steps = path[path.length - 1]?.cost ?? path.length;
     const parts = [`${steps} square${steps === 1 ? '' : 's'}`];
+    const leaps = path.filter(step => step.leap).length;
+    if (leaps > 0) parts.push(`${leaps} leap${leaps === 1 ? '' : 's'}`);
     if (target.dodges > 0) parts.push(`${target.dodges} dodge${target.dodges === 1 ? '' : 's'}`);
     if (target.gfis > 0) parts.push(`${target.gfis} GFI`);
     if (target.successChance !== undefined) parts.push(`${Math.round(target.successChance)} %`);

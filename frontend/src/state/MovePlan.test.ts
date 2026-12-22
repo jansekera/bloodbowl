@@ -47,4 +47,20 @@ describe('MovePlan', () => {
         expect(describePlan(target)).toBe('3 squares · 1 dodge · 1 GFI · 56 %');
         expect(describePlan(other)).toBe('1 square');
     });
+
+    it('P396: counts squares by step cost, so a leap is 2 squares and is named as a leap', () => {
+        const leap: MoveTarget = {
+            x: 7, y: 5, dodges: 0, gfis: 0, successChance: 83.3,
+            path: [{ x: 7, y: 5, dodge: false, gfi: false, leap: true, cost: 2 }],
+        };
+        expect(describePlan(leap)).toBe('2 squares · 1 leap · 83 %');
+        const walkThenLeap: MoveTarget = {
+            x: 9, y: 5, dodges: 0, gfis: 1, successChance: 69.4,
+            path: [{ x: 6, y: 5, dodge: false, gfi: false, cost: 1 }, { x: 8, y: 5, dodge: false, gfi: false, leap: true, cost: 3 },
+                { x: 9, y: 5, dodge: false, gfi: true, cost: 4 }],
+        };
+        expect(describePlan(walkThenLeap)).toBe('4 squares · 1 leap · 1 GFI · 69 %');
+        expect(describePlan({ x: 6, y: 5, dodges: 0, gfis: 0 })).toBe('0 squares');
+        expect(describePlan({ x: 6, y: 5, dodges: 0, gfis: 0, path: [] })).toBe('0 squares');
+    });
 });
