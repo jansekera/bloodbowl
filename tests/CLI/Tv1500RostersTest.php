@@ -30,6 +30,14 @@ final class Tv1500RostersTest extends TestCase
         }
     }
 
+    /** P400 (uživatel 22.12.2026): každá jedenáctka TV1500 má aspoň jednoho hráče se Sure Feet (jako C++ RosterCost). */
+    public function testEveryTeamHasASureFeetPlayer(): void
+    {
+        foreach (array_keys(TV1500_ROSTERS) as $race) {
+            self::assertGreaterThanOrEqual(1, $this->withSkill(getTv1500RaceRoster(TeamSide::HOME, $race), SkillName::SureFeet), $race);
+        }
+    }
+
     public function testDwarfStandFirmOnBreakersAndTwoCorners(): void
     {
         $players = getTv1500RaceRoster(TeamSide::HOME, 'Dwarf');

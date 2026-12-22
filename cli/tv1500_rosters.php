@@ -29,7 +29,9 @@ const TV1500_ROSTERS = [
         ['Blitzer',      1, [5, 3, 3, 9], [SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow, SkillName::StandFirm]],
         ['Blitzer',      1, [5, 3, 3, 9], [SkillName::Block, SkillName::ThickSkull, SkillName::Tackle, SkillName::MightyBlow, SkillName::StandFirm, SkillName::Pro]],
         ['Troll Slayer', 2, [5, 3, 2, 8], [SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless, SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle]],  // 15.12.2026 + Break Tackle (uživatel)
-        ['Runner',       2, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block]],
+        // P400: Runner +Sure Feet PŘED druhým — Kick-Off Return dostane týž jako v C++ (nejnižší slot = řádek z konce)
+        ['Runner',       1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::SureFeet]],
+        ['Runner',       1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block]],
         ['Blocker',      1, [4, 3, 2, 9], [SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle]],
     ],
     'Wood Elf' => [
@@ -37,7 +39,7 @@ const TV1500_ROSTERS = [
         // uživatel 4.11.: lovec (AG ≥ 4 + Strip Ball + Wrestle) i u elfů ⇒ Wrestle z Linemana na Wardancera, TV stejná
         ['Wardancer', 1, [8, 3, 4, 7], [SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::StripBall, SkillName::Pro, SkillName::Wrestle]],
         ['Wardancer', 1, [8, 3, 4, 7], [SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::SideStep]],
-        ['Catcher',   1, [8, 2, 4, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block, SkillName::DivingCatch]],
+        ['Catcher',   1, [8, 2, 4, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block, SkillName::DivingCatch, SkillName::SureFeet]],   // P400
         // uživatel 16.10.: jeden Catcher Nerves of Steel místo Diving Catch (chytá bez −1 za zóny)
         ['Catcher',   1, [8, 2, 4, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Sprint, SkillName::Block, SkillName::NervesOfSteel]],
         ['Thrower',   1, [7, 3, 4, 7], [SkillName::Pass, SkillName::Block, SkillName::Accurate]],
@@ -67,7 +69,7 @@ const TV1500_ROSTERS = [
         // uživatel 20.10.: Grab jednomu ze silných orků místo Mighty Blow (TV stejná)
         ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab]],
         ['Black Orc', 2, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm]],
-        ['Thrower',   1, [5, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block]],
+        ['Thrower',   1, [5, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet]],   // P400
         ['Lineman',   2, [5, 3, 3, 9], [SkillName::Wrestle]],
     ],
     'Human' => [
@@ -79,7 +81,8 @@ const TV1500_ROSTERS = [
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::MightyBlow, SkillName::Tackle]],
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle]],
         ['Thrower',  1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro]],
-        ['Catcher',  2, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep]],
+        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep]],
+        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet]],   // P400
         ['Ogre',     1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block]],
         ['Lineman',  2, [6, 3, 3, 8], [SkillName::Wrestle]],
     ],
@@ -109,7 +112,7 @@ const TV1500_ROSTERS = [
         ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Block, SkillName::Guard, SkillName::Claw]],
         ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Block, SkillName::Claw, SkillName::JumpUp]],
         ['Chaos Warrior', 1, [5, 4, 3, 9], [SkillName::Tentacles, SkillName::BreakTackle]],
-        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads]],
+        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads, SkillName::SureFeet]],   // P400
         ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::Leap]],
         ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns, SkillName::Wrestle]],
         ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns]],

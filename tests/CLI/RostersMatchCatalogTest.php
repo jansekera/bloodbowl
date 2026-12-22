@@ -58,7 +58,7 @@ final class RostersMatchCatalogTest extends TestCase
     /** Hodnota týmu TV1500 v PHP = táž jako v C++ (RosterCost.PlayersInTheMatchCarry…, engine/src/roster.cpp). */
     public function testTv1500TeamValuesEqualTheCppRosters(): void
     {
-        $cpp = ['Dwarf' => 1530, 'Wood Elf' => 1510, 'Skaven' => 1540, 'Orc' => 1500, 'Human' => 1470, 'Goblin' => 1470, 'Chaos' => 1510];   // P397: + chaos
+        $cpp = ['Dwarf' => 1560, 'Wood Elf' => 1530, 'Skaven' => 1540, 'Orc' => 1530, 'Human' => 1490, 'Goblin' => 1470, 'Chaos' => 1540];   // P397: + chaos; P400: + Sure Feet (dwarf, elf, ork, člověk, chaos)
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));
