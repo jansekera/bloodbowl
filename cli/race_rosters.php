@@ -235,10 +235,17 @@ function buildRosterFromEntries(TeamSide $side, array $entries, string $race): a
     }
 
     // Kick-Off Return pro JEDNOHO hráče (uživatel 02.10.2026, pravidla ř. 8249–8256):
-    // thrower; tým bez throwera (Dwarf) ho dá Runnerovi. Stejně jako C++ buildTeam.
-    foreach (['Thrower', 'Runner'] as $korPositional) {
+    // thrower; tým bez throwera (Dwarf) ho dá Runnerovi se Sure Hands.
+    // P398 (22.12.2026): vybírá se podle DOVEDNOSTI jako v C++ (`game_simulator.cpp`, krok 1b): první hráč s Pass, jinak
+    // první se Sure Hands. Dřív podle názvu pozice (Thrower, Runner) ⇒ goblini a chaos (bez throwera i runnera) ho
+    // v PHP neměli, v C++ ano (Goblin +Sure Hands, Beastman +Sure Hands+Two Heads). Uživatel: „má být všude stejné“.
+    // ⚠️ Mají-li Pass (nebo Sure Hands) dvě různé pozice, C++ bere nejnižší slot = pozici z KONCE svého seznamu, PHP první
+    //   záznam (a pořadí záznamů PHP nemusí odpovídat pořadí pozic C++). Dnes nemá žádná soupiska dvě pozice s Pass ani
+    //   dvě se Sure Hands, takže se to nepotká; kdyby se rozdíl projevil na skutečné soupisce, chytí ho
+    //   `test_kick_off_return_holder_is_the_same_in_every_base_roster` (samotné pořadí test nehlídá).
+    foreach ([SkillName::Pass, SkillName::SureHands] as $korSkill) {
         foreach ($players as $id => $player) {
-            if ($player->getPositionalName() === $korPositional) {
+            if ($player->hasSkill($korSkill) === true) {
                 $players[$id] = $player->withSkills([...$player->getSkills(), SkillName::KickOffReturn]);
 
                 return $players;
