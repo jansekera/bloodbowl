@@ -133,4 +133,29 @@ final class Tv1500RostersTest extends TestCase
         self::assertSame(['rerolls' => 2, 'bribes' => 1], getTv1500TeamExtras('Goblin'));
         self::assertSame(['rerolls' => 3, 'bribes' => 0], getTv1500TeamExtras('Orc'));
     }
+
+    /** P397 (22.12.2026): Chaos TV1500 jako C++ DevelopedRoster.Tv1500ChaosElevenAndSkills (uživatel 2.12.2026). */
+    public function testP397ChaosTv1500JeTataJedenactkaJakoVCpp(): void
+    {
+        $players = getTv1500RaceRoster(TeamSide::HOME, 'Chaos');
+        $pozice = array_count_values(array_map(static fn(MatchPlayerDTO $p): string => $p->getPositionalName(), $players));
+        self::assertSame(['Minotaur' => 1, 'Chaos Warrior' => 4, 'Beastman' => 6], $pozice);
+        foreach ($players as $p) {
+            if ($p->hasSkill(SkillName::Tentacles) === true) {
+                self::assertSame('Chaos Warrior', $p->getPositionalName(), 'Tentacles jen na silném');
+            }
+            if ($p->getPositionalName() === 'Minotaur') {
+                self::assertTrue($p->hasSkill(SkillName::Block), 'big guy s Block');
+            }
+        }
+        self::assertSame(1, $this->withSkill($players, SkillName::Tentacles));
+        self::assertSame(2, $this->withSkill($players, SkillName::Guard));
+        self::assertSame(2, $this->withSkill($players, SkillName::Wrestle));
+        self::assertSame(0, $this->withSkill($players, SkillName::Pro));
+        self::assertSame(1, $this->withSkill($players, SkillName::Leap));
+        self::assertSame(1, $this->withSkill($players, SkillName::TwoHeads));
+        self::assertSame(1, $this->withSkill($players, SkillName::JumpUp));
+        self::assertSame(1, $this->withSkill($players, SkillName::BreakTackle));
+        self::assertSame(['rerolls' => 3, 'bribes' => 0], getTv1500TeamExtras('Chaos'));
+    }
 }
