@@ -758,25 +758,21 @@ double gfiSuccess(const GameState& state, const Player& player, int steps) {
     return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather);
 }
 
-// Tentacles (ř. 8586-8591): při úhybu z pole vedle soupeře s Tentacles hází soupeř 2D6 + ST utíkajícího − ST chapadláka;
-//   5 a méně ⇒ utíkající stojí a pohyb končí (blitz se nestane). Jako `checkTentacles` (move_handler.cpp): jen PRVNÍ
-//   takový soupeř v pořadí `getAdjacent`, jeden hod na krok (PHP zkouší nejsilnějšího — sjednotí P394). Vrací šanci, že
-//   hráč z `from` odejde.
-double tentaclesEscape(const GameState& state, const Player& mover, Position from) {
-    for (const Position& pos : from.getAdjacent()) {
-        if (!pos.isOnPitch()) continue;
-        const Player* opp = state.getPlayerAtPosition(pos);
-        if (!opp || opp->teamSide == mover.teamSide) continue;
-        if (!canAct(opp->state) || opp->lostTacklezones || !opp->hasSkill(SkillName::Tentacles)) continue;
-        const int need = 6 - mover.stats.strength + opp->stats.strength;   // 2D6 ≥ need ⇒ odejde
-        int ways = 0;
-        for (int a = 1; a <= 6; ++a)
-            for (int b = 1; b <= 6; ++b) ways += (a + b >= need);
-        return ways / 36.0;
-    }
-    return 1.0;
-}
 } // namespace
+
+// Tentacles (ř. 8586-8595): při úhybu z pole vedle soupeře s Tentacles hází soupeř 2D6 + ST utíkajícího − ST chapadláka;
+//   5 a méně ⇒ utíkající stojí a pohyb končí (blitz se nestane). Jako `checkTentacles` (move_handler.cpp): chytá jen
+//   jeden, nejsilnější (`strongestTentaclesGrabber`, P394 — dřív první v pořadí `getAdjacent`), jeden hod na krok.
+//   Vrací šanci, že hráč z `from` odejde.
+double tentaclesEscape(const GameState& state, const Player& mover, Position from) {
+    const Player* opp = strongestTentaclesGrabber(state, mover, from);
+    if (!opp) return 1.0;
+    const int need = 6 - mover.stats.strength + opp->stats.strength;   // 2D6 ≥ need ⇒ odejde
+    int ways = 0;
+    for (int a = 1; a <= 6; ++a)
+        for (int b = 1; b <= 6; ++b) ways += (a + b >= need);
+    return ways / 36.0;
+}
 
 double blitzApproachWalkFail(const GameState& state, const Player& player, Position target, int dodgeCap) {
     DodgeRolls dodges(state, player);

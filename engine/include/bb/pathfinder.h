@@ -119,6 +119,8 @@ bool blitzLandingDiceFree(const GameState& state, const Player& player, Position
 // false = nedojde (pak `landing` nedefinované). Sousedí-li už, vrací jeho pole.
 bool blitzLandingSquare(const GameState& state, const Player& player, Position target, Position& landing,
                         int dodgeCap = 0);
+// P394: šance, že `mover` z `from` unikne chapadlům (nejsilnější chapadlák, 2D6 + ST − ST ≥ 6); 1,0 = žádný.
+double tentaclesEscape(const GameState& state, const Player& mover, Position from);
 // P389 (kontrola 2, nález 1): šance, že doběh blitzu SELŽE (úhyby s Dodge a Break Tackle, Tentacles soupeře + GFI, i GFI
 // za samotný blok),
 // po TÉŽE chůzi jako hra a `blitzLandingSquare` (přehrání smyčky, týž strop úhybu). −1 = nedojde. Týmový přehoz se

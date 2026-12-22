@@ -209,6 +209,18 @@ double pickupRollChance(const GameState& state, const Player& player, Position a
     return chance;
 }
 
+const Player* strongestTentaclesGrabber(const GameState& state, const Player& mover, Position from) {
+    const Player* grabber = nullptr;
+    for (const Position& pos : from.getAdjacent()) {
+        if (!pos.isOnPitch()) continue;
+        const Player* opp = state.getPlayerAtPosition(pos);
+        if (!opp || opp->teamSide == mover.teamSide) continue;
+        if (!canAct(opp->state) || opp->lostTacklezones || !opp->hasSkill(SkillName::Tentacles)) continue;
+        if (!grabber || opp->stats.strength > grabber->stats.strength) grabber = opp;
+    }
+    return grabber;
+}
+
 bool reallyStupidHasHelper(const GameState& state, const Player& player) {
     for (const Position& pos : player.position.getAdjacent()) {
         if (!pos.isOnPitch()) continue;

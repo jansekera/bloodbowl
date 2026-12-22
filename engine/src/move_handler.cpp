@@ -36,35 +36,27 @@ namespace {
 bool checkTentacles(GameState& state, int playerId, Position from,
                     DiceRollerBase& dice, std::vector<GameEvent>* events) {
     Player& mover = state.getPlayer(playerId);
-    auto adj = from.getAdjacent();
+    // P394 (22.12.2026): chytá jen jeden — nejsilnější (`strongestTentaclesGrabber`); dřív první v pořadí `getAdjacent`.
+    const Player* opp = strongestTentaclesGrabber(state, mover, from);
+    if (!opp) return false;
 
-    for (auto& pos : adj) {
-        if (!pos.isOnPitch()) continue;
-        const Player* opp = state.getPlayerAtPosition(pos);
-        if (!opp || opp->teamSide == mover.teamSide) continue;
-        if (!canAct(opp->state) || opp->lostTacklezones) continue;
-        if (!opp->hasSkill(SkillName::Tentacles)) continue;
+    // TA8 (24.08.2026) -- BB2016 l. 8588-8591: "The opposing player rolls
+    // 2D6 ADDING THEIR OWN player's ST and SUBTRACTING the Tentacles
+    // player's ST from the score. If the final result is 5 OR LESS, then
+    // the moving player is held firm." Do 24.08. se tu hral protihod
+    // D6 vs D6, tedy uplne jine rozdeleni: symetricke kolem nuly misto
+    // 2D6 s prahem 5, a s jinou citlivosti na rozdil sil.
+    int roll = dice.roll2D6();
+    int total = roll + mover.stats.strength - opp->stats.strength;
+    bool escaped = (total >= 6);
 
-        // TA8 (24.08.2026) -- BB2016 l. 8588-8591: "The opposing player rolls
-        // 2D6 ADDING THEIR OWN player's ST and SUBTRACTING the Tentacles
-        // player's ST from the score. If the final result is 5 OR LESS, then
-        // the moving player is held firm." Do 24.08. se tu hral protihod
-        // D6 vs D6, tedy uplne jine rozdeleni: symetricke kolem nuly misto
-        // 2D6 s prahem 5, a s jinou citlivosti na rozdil sil.
-        int roll = dice.roll2D6();
-        int total = roll + mover.stats.strength - opp->stats.strength;
-        bool escaped = (total >= 6);
+    emitEvent(events, {GameEvent::Type::SKILL_USED, opp->id, playerId, {}, {},
+                      static_cast<int>(SkillName::Tentacles), !escaped});
 
-        emitEvent(events, {GameEvent::Type::SKILL_USED, opp->id, playerId, {}, {},
-                          static_cast<int>(SkillName::Tentacles), !escaped});
-
-        if (!escaped) {
-            // Caught: movement ends, player stays at from
-            mover.hasMoved = true;
-            return true;
-        }
-        // Only one Tentacles check per dodge step
-        break;
+    if (!escaped) {
+        // Caught: movement ends, player stays at from
+        mover.hasMoved = true;
+        return true;
     }
     return false;
 }
