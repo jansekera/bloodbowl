@@ -180,18 +180,6 @@ final class Team
         return count($this->getActivePlayers());
     }
 
-    public function getTeamValue(): int
-    {
-        $playerValue = 0;
-        foreach ($this->getActivePlayers() as $player) {
-            // In a full implementation, this would factor in skill costs
-            // For now, we'd need the positional template cost
-            $playerValue += 0; // Will be calculated via repository
-        }
-
-        return $playerValue + ($this->rerolls * 0); // Needs race reroll cost
-    }
-
     /**
      * @return array<string, mixed>
      */
