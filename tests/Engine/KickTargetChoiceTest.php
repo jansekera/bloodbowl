@@ -80,8 +80,8 @@ final class KickTargetChoiceTest extends TestCase
         $protiPomalemu = $r->chooseKickTarget($this->stav(true, [4, 4, 4], TeamSide::HOME), TeamSide::HOME);
         $protiRychlemu = $r->chooseKickTarget($this->stav(true, [8, 8, 8], TeamSide::HOME), TeamSide::HOME);
 
-        self::assertSame(3, $protiPomalemu->getX(), 'proti pomalemu se kope hluboko');
-        self::assertSame(9, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
+        self::assertSame(5, $protiPomalemu->getX(), 'proti pomalemu se kope hluboko (P407c: 5 od zadní lajny)');
+        self::assertSame(7, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne (P407c: 5 od poloviny, jako C++)');
         self::assertNotSame(
             $protiPomalemu->getX(),
             $protiRychlemu->getX(),
@@ -97,17 +97,17 @@ final class KickTargetChoiceTest extends TestCase
         $protiPomalemu = $r->chooseKickTarget($this->stav(true, [4, 4, 4], TeamSide::AWAY), TeamSide::AWAY);
         $protiRychlemu = $r->chooseKickTarget($this->stav(true, [8, 8, 8], TeamSide::AWAY), TeamSide::AWAY);
 
-        self::assertSame(22, $protiPomalemu->getX(), 'proti pomalemu hluboko = k jejich koncove zone');
-        self::assertSame(16, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne');
+        self::assertSame(20, $protiPomalemu->getX(), 'proti pomalemu hluboko = k jejich koncove zone (P407c)');
+        self::assertSame(18, $protiRychlemu->getX(), 'proti rychlemu kratko k lajne (P407c)');
     }
 
-    public function testZadnyCilNedovoliTouchbackAniPriNejhorsimRozptylu(): void
+    public function testZadnyCilNedovoliTouchbackPriNejhorsimRozptyluPoryvuAOdrazu(): void
     {
         // ⛔ Tvrda podminka z pravidel (r. 280-282): mic nesmi odskakat
         //   z hriste ani do pulky kopajiciho tymu.
         $r = $this->resolver();
 
-        foreach ([[false, 6], [true, 3]] as [$maKick, $rozptyl]) {
+        foreach ([[false, 6], [true, 5]] as [$maKick, $rozptyl]) {   // P407c: s Kick 3 rozptyl + 1 poryv + 1 odraz
             foreach ([TeamSide::HOME, TeamSide::AWAY] as $prijima) {
                 foreach ([[4, 4, 4], [8, 8, 8]] as $ma) {
                     $cil = $r->chooseKickTarget($this->stav($maKick, $ma, $prijima), $prijima);

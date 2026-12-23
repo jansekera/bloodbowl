@@ -478,6 +478,10 @@ bool receivingTeamHasATurnLeft(const GameState& state) {
 }
 
 void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEvent>* events) {
+    // P407c, kontrola N1: pole zadané předem se spotřebuje HNED — dřív až u volby cíle, takže výkop bez kola přijímajících
+    //   (předčasný návrat níž) ho nechal dalšímu výkopu (od P407c i výkopu AI).
+    const Position manualTarget = g_manualKickTarget;
+    g_manualKickTarget = Position{-1, -1};
     KickoffScope kickoffScope(state);
     const TeamSide receiving = opponent(state.kickingTeam);
     state.activeTeam = receiving;
@@ -509,16 +513,22 @@ void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEven
                     ? ((state.kickingTeam == TeamSide::HOME) ? 18 : 7)
                     : ((state.kickingTeam == TeamSide::HOME) ? 22 : 3);
     int kickY = 7;
+    // P407c (T5.13c, uživatel 24.08.: „kopat tak, ať není touchback“): s hráčem s Kick (rozptyl nejvýš 3) cíl aspoň 5 polí
+    //   od zadní lajny přijímajících — vyloučí cestu 3 rozptyl + 1 poryv Changing Weather + 1 odraz; dřív hluboký kop 3 pole
+    //   od ní a po rozptylu 3 a odrazu ven touchback. Zbývá řetěz odrazů z obsazených polí (kontrola: 9 z 336 000 výkopů
+    //   s Kick, ≈ 3·10⁻⁵, všechny u krátkého kopu proti rychlým). Krátký kop (7 / 18) má od poloviny 5 polí i dnes. PHP chooseKickTarget totéž.
+    if (hasKickPlayer(state, state.kickingTeam) && state.receiverSpeed != RosterSpeed::FAST)
+        kickX = (state.kickingTeam == TeamSide::HOME) ? 20 : 5;
     // P376 (uživatel 15.12.2026 „2 ano“): ř. 261-264 „the coach of the kicking team places the ball in any square in the
     //   opponent's half of the pitch, including the opponent's End Zone“ — dřív pole volil engine i za kouče. V živé
     //   partii pole zadá kouč předem (`setManualKickTarget`); bez něj otázka KICK_TARGET (0 = pole enginu).
-    if (coachDecides(state.kickingTeam)) {
-        const Position want = g_manualKickTarget;
-        g_manualKickTarget = Position{-1, -1};
+    //   P407c: pole zadané předem platí i za AI (ve hře ho za AI nikdo nezadá; testy mechaniky dopadu si jím drží cíl).
+    {
+        const Position want = manualTarget;
         if (want.isOnPitch() && inHalfOf(receiving, want)) {
             kickX = want.x;
             kickY = want.y;
-        } else {
+        } else if (coachDecides(state.kickingTeam)) {
             askCoach(CoachQuestion::KICK_TARGET, -1, -1, 0, kickX * 100 + kickY, 1);
         }
     }

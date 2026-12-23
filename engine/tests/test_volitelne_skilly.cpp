@@ -216,7 +216,7 @@ TEST(VolitelneKick, CoachPlacesTheBall) {
             FAIL() << "čekala se otázka";
         } catch (const CoachChoicePending& q) {
             EXPECT_EQ(q.question, CoachQuestion::KICK_TARGET);
-            EXPECT_EQ(q.target / 100, 3) << "pole enginu v půlce domácích";
+            EXPECT_EQ(q.target / 100, 5) << "pole enginu v půlce domácích (P407c: s Kick 5 od zadní lajny)";
         }
     }
     {   // pole zadané předem ⇒ bez otázky na pole; Kick: půlit (1)
