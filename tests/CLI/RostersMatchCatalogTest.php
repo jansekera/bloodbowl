@@ -64,7 +64,9 @@ final class RostersMatchCatalogTest extends TestCase
     {
         // P397: + chaos; P400: + Sure Feet (dwarf, elf, ork, člověk, chaos); P400b: orc +40, human +40, goblin +60
         // P407d (23.12.2026): goblini Goblin +SS+SF+Kick (110) v jedenáctce místo Doom Divera (60) ⇒ +50
-        $cpp = ['Dwarf' => 1560, 'Wood Elf' => 1530, 'Skaven' => 1540, 'Orc' => 1570, 'Human' => 1530, 'Goblin' => 1580, 'Chaos' => 1540];
+        // P407e (23.12.2026): + Kick jednomu hráči (+20) — v P407b do PHP nedotaženo a tady nepřepočítáno (hodnoty natvrdo).
+        //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80).
+        $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560];
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));
