@@ -74,7 +74,7 @@ constexpr FormationPos HOME_PRESSURE_FORMATION[11] = {
     {-1, 3}, {-1, 6}, {-1, 8}, {-1, 11},
     // 3 second row (x=10)
     {-2, 5}, {-2, 7}, {-2, 9},
-    // 1 sweeper with Kick (x=8)
+    // 1 sweeper — P407b: kopáč s Kick ze soupisky, je-li (x=8)
     {-4, 7},
 };
 
@@ -85,7 +85,7 @@ constexpr FormationPos AWAY_PRESSURE_FORMATION[11] = {
     {1, 3}, {1, 6}, {1, 8}, {1, 11},
     // 3 second row (x=15)
     {2, 5}, {2, 7}, {2, 9},
-    // 1 sweeper with Kick (x=17)
+    // 1 sweeper — P407b: kopáč s Kick ze soupisky, je-li (x=17)
     {4, 7},
 };
 
@@ -227,6 +227,11 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
             return (t.skills.has(SkillName::SureHands) ? 100 : 0)
                  + t.stats.agility * 10 + t.stats.movement;
         };
+        // P407b (23.12.2026): kopající tým staví hráče s Kick do nejhlubšího slotu — Kick platí jen mimo lajnu a křídlo
+        //   (ř. 8207-8209); nejhlubší sloty kopajících formací jsou y 5/7/9, tedy uprostřed. Na lajnu ho nedává ani P368.
+        auto kicker = [&](int k) {
+            return kicking && roster.positionals[templateOf[available[k]]].skills.has(SkillName::Kick);
+        };
         // Bodies on the line. OPRAVENO 14.10.2026 (doktrína uživatele 24.09., schváleno 14.10.):
         // dřív jen „brnění, pak Block“ bez ohledu na roli -- trpaslíci tak dali na linii
         // Blitzery, lidé Ogra, skaveni Rat Ogra i gutter runnera, elfové Treemana, orkové
@@ -249,7 +254,7 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
             else if (strong) role = kicking ? -500 : 2000;
             else if (lineman) role = 1000;
             return role + t.stats.armour * 10 + (t.skills.has(SkillName::Block) ? 5 : 0)
-                 - (t.skills.has(SkillName::SureHands) ? 100 : 0);
+                 - (t.skills.has(SkillName::SureHands) ? 100 : 0) - (kicker(k) ? 100000 : 0);
         };
 
         int maxDepth = 0;
@@ -285,7 +290,7 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
         }
         for (int s2 = 0; s2 < STARTERS; ++s2) {   // deepest slots first
             if (slotTaken[s2] || std::abs(static_cast<int>(formation[s2].dx)) != maxDepth) continue;
-            int k = bestMan(handlerScore);
+            int k = bestMan([&](int m) { return (kicker(m) ? 100000 : 0) + handlerScore(m); });
             if (k >= 0) claim(k, s2);
         }
         for (int s2 = 0; s2 < STARTERS; ++s2) {   // then the line of scrimmage

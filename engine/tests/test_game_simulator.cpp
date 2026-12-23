@@ -873,7 +873,7 @@ TEST(DevelopedRoster, Tv1500ChaosElevenAndSkills) {
         wrestle += has(SkillName::Wrestle) * t.quantity;
         pro += has(SkillName::Pro) * t.quantity;
     }
-    EXPECT_EQ(total, 9) << "9 specialistů + 2 Beastmani z výplně = 11";
+    EXPECT_EQ(total, 10) << "10 specialistů (P407b: + Beastman +Kick) + 1 Beastman z výplně = 11";
     EXPECT_EQ(mino, 1);
     EXPECT_EQ(warriors, 4);
     EXPECT_EQ(guard, 2);
@@ -1488,12 +1488,51 @@ TEST(SlotyNaLinii, LinemaniVObraneIVUtoku_BigGuyNikdy) {
                 EXPECT_FALSE(p->hasSkill(SkillName::Loner)) << rasa << ": big guy na linii";
             }
             const int x = side == TeamSide::HOME ? 12 : 13;
-            gs.forEachOnPitch(side, [&](const Player& p) { linemanMimo += isLineman(p, r) && p.position.x != x; });
+            // P407b: kopáč (Kick) kopajících stojí hluboko podle pravidla (ř. 8207-8209), ne „lineman mimo linii“
+            gs.forEachOnPitch(side, [&](const Player& p) {
+                linemanMimo += isLineman(p, r) && p.position.x != x &&
+                               !(side == TeamSide::AWAY && p.hasSkill(SkillName::Kick));
+            });
             EXPECT_TRUE(nelinemanNaLinii == 0 || linemanMimo == 0)
                 << rasa << (side == TeamSide::HOME ? " útok" : " obrana") << ": nelinemanů na linii "
                 << nelinemanNaLinii << ", linemanů mimo " << linemanMimo;
         }
     }
+}
+
+// P407b (uživatel 23.12.2026, „2 ano“; kontrola P407b LOW-1): kopající tým TV1500 staví svého jediného hráče s Kick na
+//   nejhlubší pole své poloviny, mimo lajnu i křídlo (Kick jen odtud, ř. 8207-8209) — obranná i pressure formace (proti
+//   rychlým skavenům), setupHalf i setupDrive, kope HOME i AWAY. Přijímající ho má kdekoli (Kick nepoužije).
+TEST(SlotyNaLinii, P407KopacKopajicichStojiNejhloubMimoLajnuAKridlo) {
+    int checked = 0;
+    for (const char* kop : {"dwarf", "woodelf", "skaven", "orc", "human", "chaos"}) {
+        for (const char* recv : {"orc", "skaven"}) {   // skaveni = rychlí ⇒ pressure formace
+            const TeamRoster& k = *getDevelopedRoster(kop, 1500);
+            const TeamRoster& r = *getDevelopedRoster(recv, 1500);
+            for (TeamSide kicking : {TeamSide::HOME, TeamSide::AWAY}) {
+                for (bool drive : {false, true}) {
+                    GameState gs;
+                    const TeamRoster& home = kicking == TeamSide::HOME ? k : r;
+                    const TeamRoster& away = kicking == TeamSide::HOME ? r : k;
+                    if (drive) setupDrive(gs, home, away, kicking); else setupHalf(gs, home, away, kicking);
+                    const int los = kicking == TeamSide::HOME ? 12 : 13;
+                    int kickers = 0, deepest = 0;
+                    Position at{-1, -1};
+                    gs.forEachOnPitch(kicking, [&](const Player& p) {
+                        deepest = std::max(deepest, std::abs(p.position.x - los));
+                        if (p.hasSkill(SkillName::Kick)) { ++kickers; at = p.position; }
+                    });
+                    const std::string ctx = std::string(kop) + " kope proti " + recv + (drive ? " drive" : " poločas");
+                    ASSERT_EQ(kickers, 1) << ctx;
+                    EXPECT_NE(at.x, los) << ctx << ": kopáč na lajně";
+                    EXPECT_FALSE(at.isInWideZone()) << ctx << ": kopáč v křídle";
+                    EXPECT_EQ(std::abs(at.x - los), deepest) << ctx << ": kopáč není nejhlouběji";
+                    ++checked;
+                }
+            }
+        }
+    }
+    EXPECT_EQ(checked, 48);
 }
 
 TEST(SlotyNaLinii, OrkoveVObraneBezSily4_VUtokuSila4) {
