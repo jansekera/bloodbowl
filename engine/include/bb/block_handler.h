@@ -197,6 +197,9 @@ struct ManualBlockChoices {
     int face = -1;
     bool noTackle = false;
     Position sideStep{-1, -1};
+    // P417 (23.12.2026): i pole výkopu zadané koučem (`setManualKickTarget`) — výkop ho spotřebuje hned, a když se pak
+    //   kouče na něco zeptá (USE_KICK, lékárník…), přehrání po odpovědi ho musí mít zpátky (živá hra `vykoppole`).
+    Position kickTarget{-1, -1};
 };
 ManualBlockChoices saveManualBlockChoices();
 void restoreManualBlockChoices(const ManualBlockChoices& c);

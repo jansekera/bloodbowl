@@ -589,5 +589,6 @@ void resolveKickoffLanding(GameState& state, DiceRollerBase& dice, std::vector<G
 }
 
 void setManualKickTarget(Position p) { g_manualKickTarget = p; }
+Position manualKickTarget() { return g_manualKickTarget; }
 
 } // namespace bb
