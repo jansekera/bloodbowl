@@ -1144,8 +1144,11 @@ static bool surfFollowHold(const GameState& state, const Player& att, const Play
         if (p.teamSide != att.teamSide || p.id == att.id || p.hasActed || p.usedBlitz || p.rooted ||
             p.state != PlayerState::STANDING || !p.position.isOnPitch())
             continue;
-        const double f = readArrivalFail(state, p, vacated, movementAfterStandUp(p) + maxGfiSquares(p));
-        if (f >= 0.0 && f <= 1.0 / 3.0) return true;
+        const bool comes = p395aDecide(3, p, [&] {   // P395a měřidlo: místo 3
+            const double f = readArrivalFail(state, p, vacated, movementAfterStandUp(p) + maxGfiSquares(p));
+            return f >= 0.0 && f <= 1.0 / 3.0;
+        });
+        if (comes) return true;
     }
     return false;
 }

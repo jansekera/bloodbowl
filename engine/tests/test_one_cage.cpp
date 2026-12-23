@@ -4541,3 +4541,163 @@ TEST(OneCageN22b, TheFourthPlayerReallyMarksTheLowAgilityBlitzer) {
     playAll(cc, b);
     EXPECT_EQ(b.s.getPlayer(1).position, (Position{12, 7})) << "pozitivní kontrola: bez N22b N22 stání";
 }
+
+// P395a (kontrola 23.12.2026 č. 2, nálezy A a B): hráč se Sure Feet smí přesun klece přes jedno GFI. Do P395a mez
+//   počítala Sure Feet (1/36) a odhad cesty ne (1/6) ⇒ nesešly se nikdy, hráč se Sure Feet přes GFI nešel. Pozice
+//   `TheGfiCornerIsTheLastActionOfTheTurn`: hráč 9 (MA 1) dostaví roh přes GFI — bez Sure Feet, se Sure Feet i se Sure
+//   Feet už použitým stejně; měřidlo místo 7 tikne jen u hráče se Sure Feet.
+static int p395aGfiCornerBy9(bool sureFeet, bool used, long* tick7) {
+    Board b = wallWithHelpers(4);
+    b.s.getPlayer(6).position = {2, 13};
+    b.s.getPlayer(8).position = {2, 1};
+    b.s.getPlayer(7).position = {9, 3};
+    b.s.getPlayer(7).movementRemaining = 2;
+    b.s.getPlayer(2).movementRemaining = 2;
+    Player& n = b.put(9, TeamSide::HOME, {11, 1}, 1);
+    if (sureFeet) n.skills.add(SkillName::SureFeet);
+    n.sureFeetRerollUsedThisTurn = used;
+    long before[kP395aCounters], after[kP395aCounters];
+    p395aSnapshot(before);
+    const CageTurn t = cageTurn(b);
+    p395aSnapshot(after);
+    *tick7 = after[7] - before[7];
+    int by9 = 0;
+    for (const Macro& m : t.macros) by9 += (m.playerId == 9 && m.gfiAllowance > 0);
+    return by9;
+}
+
+TEST(OneCageWallShift, P395aSureFeetPlayerMayTakeTheGfiCorner) {
+    long tick = 0;
+    ASSERT_EQ(p395aGfiCornerBy9(false, false, &tick), 1) << "předpoklad: bez Sure Feet roh přes GFI";
+    EXPECT_EQ(tick, 0) << "bez Sure Feet měřidlo netiká";
+    EXPECT_EQ(p395aGfiCornerBy9(true, false, &tick), 1) << "se Sure Feet také (do P395a ne)";
+    EXPECT_GE(tick, 1) << "měřidlo místo 7";
+    EXPECT_EQ(p395aGfiCornerBy9(true, true, &tick), 1) << "Sure Feet už použitý: jako bez";
+}
+
+// P395a místo 6: nosič přes GFI (brána „jen GFI“ + cena pádu ≤ 5 %, `farthestSafeForward`). Náhodné pozice (jako
+//   nezávislá kontrola č. 2, `fsf.cpp`): nosič bez Sure Feet ⇒ rameno zapnuté = vypnuté ve všech; nosič se Sure Feet ⇒
+//   aspoň jedno pole jinak a měřidlo tikne přesně tolikrát, kolikrát se volba lišila (pozitivní kontrola měřidla).
+TEST(OneCageWallShift, P395aCarrierRushCountsSureFeetAndTheMeterSeesIt) {
+    std::mt19937 rng(12345);
+    int plainDiff = 0, sfDiff = 0, rushes = 0;
+    long ticks = 0;
+    double worstRush = 0.0;
+    for (int n = 0; n < 100; ++n) {   // kontrola č. 3 C a č. 4 N3: dřív 1500 pozic = 22 min při zátěži
+        Board b;
+        const int ma = 3 + static_cast<int>(rng() % 4);
+        const int cx = 4 + static_cast<int>(rng() % 12), cy = 3 + static_cast<int>(rng() % 9);
+        Player& c = b.put(1, TeamSide::HOME, {static_cast<int8_t>(cx), static_cast<int8_t>(cy)}, static_cast<int8_t>(ma));
+        b.s.ball = BallState::carried(c.position, 1);
+        if (rng() % 3 == 0) c.movementRemaining = static_cast<int8_t>(1 + rng() % ma);
+        for (int k = 0; k < 2 + static_cast<int>(rng() % 3); ++k) {
+            const int ox = std::min(25, cx + 1 + static_cast<int>(rng() % 8)), oy = 1 + static_cast<int>(rng() % 13);
+            if (b.s.getPlayerAtPosition({static_cast<int8_t>(ox), static_cast<int8_t>(oy)})) continue;
+            b.put(12 + k, TeamSide::AWAY, {static_cast<int8_t>(ox), static_cast<int8_t>(oy)},
+                  static_cast<int8_t>(5 + rng() % 3), static_cast<int8_t>(3 + rng() % 2));
+        }
+        for (int fc = 0; fc < 2; ++fc) {
+            const Player& car = b.s.getPlayer(1);
+            const bool prev = setP395aSureFeet(false);
+            const Position off = farthestSafeForward(b.s, car, car.movementRemaining, fc == 1);
+            setP395aSureFeet(prev);
+            plainDiff += farthestSafeForward(b.s, car, car.movementRemaining, fc == 1) != off;
+            GameState sf = b.s.clone();
+            sf.getPlayer(1).skills.add(SkillName::SureFeet);
+            const Player& sc = sf.getPlayer(1);
+            setP395aSureFeet(false);
+            const Position sOff = farthestSafeForward(sf, sc, sc.movementRemaining, fc == 1);
+            setP395aSureFeet(prev);
+            long before[kP395aCounters], after[kP395aCounters];
+            p395aSnapshot(before);
+            const Position sOn = farthestSafeForward(sf, sc, sc.movementRemaining, fc == 1);
+            p395aSnapshot(after);
+            sfDiff += sOn != sOff;
+            ticks += after[6] - before[6];
+            // brána „jen GFI, ne úhyb“ se Sure Feet: zvolené pole s hodem má riziko nejvýš dvou GFI se Sure Feet
+            if (sOn.isOnPitch() && sOn != sc.position) {
+                const int extra = maxGfiSquares(sc);
+                const double f = pathFailProb(sf, sc, sOn, sc.movementRemaining + extra, Position{-1, -1});
+                if (f > 0.0) { ++rushes; worstRush = std::max(worstRush, f); }
+            }
+        }
+    }
+    EXPECT_EQ(plainDiff, 0) << "bez Sure Feet beze změny";
+    EXPECT_GT(sfDiff, 0) << "se Sure Feet aspoň jedna jiná volba";
+    EXPECT_EQ(ticks, sfDiff) << "čítač tiká právě za jinou volbu (kontrola č. 3, nález B)";
+    EXPECT_GT(rushes, 0) << "pozitivní kontrola: nosič se Sure Feet jde přes hod";
+    EXPECT_LE(worstRush, 1.0 - 25.0 / 36.0 * (1.0 + 2.0 / 6.0) + 1e-9) << "přes hod jen kvůli GFI (se Sure Feet), ne úhyb";
+    std::printf("[P395a místo 6] 100 pozic × 2 (fc), se SF jiná volba %d, převrácení na poli %ld, přes hod %d (nejvýš %.4f)\n", sfDiff, ticks, rushes, worstRush);
+}
+
+
+// P395a, kontrola č. 3 (nález A, 23.12.2026): brána nosiče „jen GFI, ne úhyb“ se Sure Feet — test výš soupeře staví jen
+//   dopředu s MA 5–7, takže k úhybu skoro nikdy nedojde a mutant M6 (pevné meze 1/6, 11/36) prošel. Tady nosiči se SF stojí
+//   vedle pomalý soupeř (MA 1–3) ⇒ cesty s úhybem; zvolené pole s hodem smí mít riziko nejvýš g GFI se Sure Feet.
+//   Mutant M6 to shodí (viol = 4; text testu napsal ověřovatel, ověřeno na novém kódu i na M6).
+TEST(OneCageWallShift, P395aSureFeetCarrierRushNeverNeedsADodge) {
+    std::mt19937 rng(18);   // 5. kontrola: seed 2 měl jedinou pozici „stejný hod v obou ramenech“ (7 z 24 seedů 0), 18 jich má 6
+    int rushes = 0, viol = 0, badTick = 0, sameRush = 0, changed = 0;
+    for (int n = 0; n < 250; ++n) {
+        GameState s; s.phase = GamePhase::PLAY; s.half = 1; s.activeTeam = TeamSide::HOME; s.weather = Weather::NICE;
+        s.homeTeam.turnNumber = 3; s.awayTeam.turnNumber = 3;
+        for (int id = 1; id <= 22; ++id) { Player& p = s.getPlayer(id); p.id = id;
+            p.teamSide = id <= 11 ? TeamSide::HOME : TeamSide::AWAY; p.state = PlayerState::OFF_PITCH; p.position = {-1,-1}; }
+        auto put = [&](int id, int x, int y, int ma, int ag) { Player& p = s.getPlayer(id); p.position={(int8_t)x,(int8_t)y}; p.state=PlayerState::STANDING;
+            p.stats={(int8_t)ma,3,(int8_t)ag,8}; p.movementRemaining=(int8_t)ma; };
+        // 4. kontrola, N2: dřív `static_cast<int>(rng()) % N` ⇒ polovina hodnot záporná (MA ≤ 1, AG 1–2, nosič u vlastní
+        //   zóny) — právě tam vznikaly hody přes GFI. Teď výslovně: MA 2–6, dvě třetiny nosičů s pohybem 1..MA (tedy i plným).
+        const int ma = 2 + static_cast<int>(rng() % 5), ag = 2 + static_cast<int>(rng() % 4), cx = 2 + static_cast<int>(rng() % 14), cy = 2 + static_cast<int>(rng() % 11);
+        put(1, cx, cy, ma, ag); s.ball = BallState::carried({(int8_t)cx,(int8_t)cy}, 1);
+        if (rng() % 3 != 0) s.getPlayer(1).movementRemaining = static_cast<int8_t>(1 + rng() % ma);
+        Player& c = s.getPlayer(1); c.skills.add(SkillName::SureFeet);
+        if (static_cast<int>(rng() % 2)) c.skills.add(SkillName::Dodge);
+        s.homeTeam.rerolls = static_cast<int>(rng() % 3) ? 2 : 0;
+        // 0–2 pomalí soupeři vedle nosiče (s nimi úhyb, bez nich čisté GFI — obojí potřeba: M6 i hod přes GFI)
+        for (int k = 0; k < static_cast<int>(rng() % 3); ++k) {
+            int dx = static_cast<int>(rng() % 3)-1, dy = static_cast<int>(rng() % 3)-1; if (!dx && !dy) dx = -1;
+            int ox = cx+dx, oy = cy+dy;
+            if (ox<1||oy<1||oy>13||s.getPlayerAtPosition({(int8_t)ox,(int8_t)oy})) continue;
+            put(12+k, ox, oy, 1 + static_cast<int>(rng() % 3), 3);
+        }
+        for (int k = 0; k < 1 + static_cast<int>(rng() % 3); ++k) {
+            int ox = cx + 3 + static_cast<int>(rng() % 8), oy = 1 + static_cast<int>(rng() % 13);
+            if (s.getPlayerAtPosition({(int8_t)ox,(int8_t)oy})) continue;
+            put(16 + k, std::min(ox,25), oy, 2 + static_cast<int>(rng() % 5), 3);
+        }
+        if (rng() % 3 == 0) c.skills.add(SkillName::SureHands);
+        for (bool fc : {false, true}) {   // jako generátor ověřovatele 3: i hledání pole pro klec
+            const bool prevArm = setP395aSureFeet(false);
+            const Position dOff = farthestSafeForward(s, c, c.movementRemaining, fc);
+            setP395aSureFeet(prevArm);
+            long before[kP395aCounters], after[kP395aCounters];
+            p395aSnapshot(before);
+            const Position d = farthestSafeForward(s, c, c.movementRemaining, fc);
+            p395aSnapshot(after);
+            // 4. kontrola, N1: čítač [6] tiká PRÁVĚ za jinou volbu — i u hodu, který by prošel i bez Sure Feet (0 tiků)
+            const long tick = after[6] - before[6];
+            if (tick != (d != dOff ? 1 : 0)) ++badTick;
+            changed += d != dOff;
+            if (!d.isOnPitch() || d == c.position) continue;
+            const double f = pathFailProb(s, c, d, c.movementRemaining + maxGfiSquares(c), Position{-1, -1});
+            const int g = std::max(0, static_cast<int>(c.position.distanceTo(d)) - static_cast<int>(c.movementRemaining));
+            if (f > 0.0) {
+                ++rushes;
+                // 5. a 6. kontrola: GFI jako brána (`carrierGfiFor`) — kroky skutečné cesty (obchází zóny) − pohyb,
+                //   0–2; Čebyševova vzdálenost dávala falešný poplach, mez „2 GFI vždy“ pouštěla mutant M2.
+                const int mr = static_cast<int>(c.movementRemaining);
+                const int gate = std::clamp(
+                    pathStepsToward(s, c, d, mr + maxGfiSquares(c), Position{-1, -1}) - mr, 0, 2);
+                // 7. kontrola: g ≥ 1 a cesta bez GFI (gate 0) by byla sama chyba ⇒ také porušení, ne tiché přeskočení
+                if (g >= 1 && (gate == 0 || f > p395aGfiOnlyFail(c, gate) + 1e-9)) ++viol;
+                if (g >= 1 && d == dOff) ++sameRush;
+            }
+        }
+    }
+    EXPECT_GT(rushes, 0);
+    EXPECT_EQ(viol, 0) << "nosič se Sure Feet šel přes hod, který není jen GFI (úhyb)";
+    EXPECT_EQ(badTick, 0) << "čítač [6] = jiná volba, pozice po pozici";
+    EXPECT_GT(changed, 0) << "pozitivní kontrola: Sure Feet aspoň jednou změní volbu";
+    EXPECT_GT(sameRush, 0) << "negativní případ: přes GFI i bez Sure Feet ⇒ bez tiku (mutant „tik za každý hod“)";
+    std::printf("[P395a A] přes hod %d, jiná volba %d, stejný hod v obou ramenech %d\n", rushes, changed, sameRush);
+}

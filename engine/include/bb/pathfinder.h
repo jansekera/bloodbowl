@@ -127,6 +127,38 @@ double tentaclesEscape(const GameState& state, const Player& mover, Position fro
 // nepočítá. Stojí-li už vedle cíle, zbývá jen případné GFI za blok.
 double blitzApproachWalkFail(const GameState& state, const Player& player, Position target, int dodgeCap = 0);
 
+// P395a (uživatel 22.12.2026: „přidej ať se počítá se Sure Feet, pokud to hráč má“): odhad GFI cesty (`gfiSuccess`) počítá
+//   s jedním přehozem Sure Feet na celou řadu GFI (ř. 8541: jednou za kolo), dokud ho hráč v kole nepoužil.
+// Měřidlo: [0] volání `gfiSuccess` s GFI > 0, [1] z nich se živým Sure Feet (odhad se změnil) — obojí jen se zapnutým
+//   ramenem, takže druhé (srovnávací) vyhodnocení v `p395aDecide` se nepočítá; [2..] rozhodnutí, která se Sure Feetem
+//   převrátila, po místech: [2] přednost pruhu klece (laneTierFor), [3] blok ze dvora — spoluhráč dojde (≤ 1/3; tiká za
+//   každého spoluhráče, ne za výsledek), [4] REPOSITION dostane GFI, [5] odskok z kontaktu (P219b; za každé zkoušené
+//   pole), [6] nosič jde přes GFI na pole, které bez Sure Feet neprošlo (brána „jen GFI, ne úhyb“ + cena pádu ≤ 5 %,
+//   one_cage; jednou za vrácenou volbu), [7] přesun klece
+//   přes jedno GFI dovolen hráči se Sure Feet (one_cage `reachCost`; do P395a mu vycházel vždy −1 — počítá se každé
+//   dovolení, ne srovnání ramen). `All` tiká všude (i v hledání), skutečný tah = rozdíl kolem rozbalení v macro_mcts.cpp (jako P389).
+constexpr int kP395aCounters = 8;
+bool setP395aSureFeet(bool on);   // přepínač ramene (testy, párové A/B); vrací předchozí
+bool p395aSureFeetOn();
+// Šance pádu cesty jen z `gfi` polí navíc v pěkném počasí, se Sure Feet hráče, je-li živý a rameno zapnuté (P395a) —
+//   pro brány „jen GFI, ne úhyb“ (one_cage). Počasí vědomě pěkné jako dřív (vánice je P415).
+double p395aGfiOnlyFail(const Player& p, int gfi);
+void p395aTick(int i);
+void p395aSnapshot(long* out);
+void addP395aReal(const long* before);
+void takeP395a(long* out);
+// Rozhodnutí `decide()` se Sure Feet i bez; liší-li se, tikne místo `site`. Bez Sure Feet u hráče jen jedno vyhodnocení.
+template <class F>
+auto p395aDecide(int site, const Player& p, F decide) {
+    if (!p.hasSkill(SkillName::SureFeet)) return decide();
+    const bool prev = setP395aSureFeet(false);
+    const auto old = decide();
+    setP395aSureFeet(prev);
+    const auto now = decide();
+    if (prev && !(old == now)) p395aTick(site);
+    return now;
+}
+
 // P379 (uživatel 15.12.2026): pole vedle cíle blitzu, odkud rána pošle cíl do davu (`blockPushesIntoCrowd`), když na
 // něj blitzující dojde s rizikem nejvýš takovým jako na pole, kam by šel jinak (`pathFailProb`). Cíl, který ránu do
 // davu sám zastaví (kořen, Stand Firm bez Juggernautu, Side Step), ne. false = žádné. Chůze hry (action_resolver)

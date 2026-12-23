@@ -724,6 +724,11 @@ PYBIND11_MODULE(bb_engine, m) {
         long v[3]; bb::takeP248Hunter(v);
         return py::make_tuple(v[0], v[1], v[2]);
     });
+    m.def("take_p395a", []() {   // P395a: skutečný tah (odhady, se SF, převrácení: pruh, dvůr, přesun, odskok, nosič přes
+        long v[bb::kP395aCounters]; bb::takeP395a(v);   //   GFI, klec přes GFI); čte a nuluje
+        return py::make_tuple(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
+    });
+    m.def("set_p395a_sure_feet", [](bool on) { return bb::setP395aSureFeet(on); });
     m.def("take_p404", []() {   // P404: (rozestavení stran, s náhradníkem na hřišti, náhradníků celkem); čte a nuluje
         long v[3]; bb::takeP404BenchSubs(v);
         return py::make_tuple(v[0], v[1], v[2]);

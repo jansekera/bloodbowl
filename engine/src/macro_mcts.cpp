@@ -5,6 +5,7 @@
 #include "bb/one_cage.h"
 #include "bb/action_resolver.h"
 #include "bb/helpers.h"
+#include "bb/pathfinder.h"   // P395a měřidlo
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -1263,10 +1264,13 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
     const long p220Before = p220StopsTotal();   // P220: zastavení jen ve SKUTEČNÉM tahu (rozdíl kolem rozbalení)
     long p389Before[kP389Counters];
     p389Snapshot(p389Before);                    // P389: pomocník k blitzu do pruhu, jen SKUTEČNÝ tah
+    long p395aBefore[kP395aCounters];
+    p395aSnapshot(p395aBefore);                  // P395a: Sure Feet v odhadu GFI, jen SKUTEČNÝ tah
     setRealExpansionMacro(static_cast<int>(bestMacro.type));   // P157d měřidlo
     auto expansion = greedyExpandMacro(planState, bestMacro, expansionDice_);
     addP220RealStops(p220StopsTotal() - p220Before);
     addP389Real(p389Before);
+    addP395aReal(p395aBefore);
     // TD se pozna podle fáze: action_resolver nastavuje TOUCHDOWN, kdyz
     // checkTouchdown() projde (action_resolver.cpp:509-514).
     if (basPick && planState.phase == GamePhase::TOUCHDOWN) ++g_basRealTD;
@@ -1291,8 +1295,10 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
         planState = state.clone();
         setRealExpansionMacro(static_cast<int>(bestMacro.type));
         p389Snapshot(p389Before);
+        p395aSnapshot(p395aBefore);
         expansion = greedyExpandMacro(planState, bestMacro, expansionDice_);
         addP389Real(p389Before);
+        addP395aReal(p395aBefore);
     }
 
     // ⭐⭐⭐ KLEC/K6 krok 2 (10.09.2026): PRAZDNE ROZBALENI NESMI PROPADNOUT

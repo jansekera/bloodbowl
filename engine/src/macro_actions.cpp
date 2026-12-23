@@ -1246,10 +1246,13 @@ static Position agileEscapeSquare(const GameState& state, const Player& p) {
     int tries = 0;
     for (const Cand& c : cands) {
         if (++tries > 8) break;   // cesta (BFS) jen k nejlepším polím
-        const double fail = pathFailProb(state, p, c.pos, budget, avoid);
-        if (fail < 0.0) continue;
-        // P219b: riziko odskoku (pád = jisté sražení) proti riziku zůstat
-        if (extraFeatureOn(kP219bEscapeByRisk) && fail * 1.0 + (1.0 - fail) * c.cost >= stayCost - kReleaseCost) continue;
+        // P219b: riziko odskoku (pád = jisté sražení) proti riziku zůstat. P395a měřidlo: místo 5.
+        const bool go = p395aDecide(5, p, [&] {
+            const double fail = pathFailProb(state, p, c.pos, budget, avoid);
+            if (fail < 0.0) return false;
+            return !(extraFeatureOn(kP219bEscapeByRisk) && fail * 1.0 + (1.0 - fail) * c.cost >= stayCost - kReleaseCost);
+        });
+        if (!go) continue;
         return c.pos;
     }
     return {-1, -1};
@@ -1286,7 +1289,9 @@ static double estimateApproachFailChance(const GameState& state, const Player& m
     //   (ř. 690-695) a blok v blitzu stojí jedno (ř. 550) ⇒ GFI, pád = turnover. Hod na vstání (MA < 3) není turnover ⇒
     //   ten v `estimateBlitzOdds` jako ztráta úspěchu.
     // OPRAVENO 19.12.2026 (nezávislá kontrola P387, LOW): GFI pevně 1/6 — ve vánici padá na 1–2 (ř. 1701-1703, `gfiTarget`).
-    //   Přehoz (Sure Feet, týmový) se v tomhle odhadu nepočítá nikde (záměrně opatrný odhad), proto ani tady.
+    //   Přehoz (Sure Feet, týmový) se v tomhle odhadu nepočítá nikde (záměrně opatrný odhad), proto ani tady. Pozor:
+    //   odhad cesty (`gfiSuccess`, pathfinder.cpp) Sure Feet od P395a (22.12.2026) počítá ⇒ tytéž cesty tu vycházejí
+    //   rizikovější než při čtení cesty (kontrola P395a, nález 7 — sjednocení je úkol P395i).
     const double gfiFail = (gfiTarget(state.weather) - 1) / 6.0;
     if (mover.position.distanceTo(target) <= 1) return movementAfterStandUp(mover) - 1 < 0 ? gfiFail : 0.0;
 
@@ -1738,8 +1743,12 @@ enum class LaneTier { None, Dice, Helper };
 // OPRAVENO 19.12.2026 (kontrola P389 č. 2, nález 1): riziko doběhu se bralo z `estimateApproachFailChance` (stará hladová
 //   cesta `pickApproachStep`, ne chůze hry) — 210 dvojic přednost nedostalo, ač doběh vycházel, 19 ji dostalo s doběhem
 //   pod 40 %. Teď z téže chůze jako hra (`blitzApproachWalkFail`, týž strop úhybu jako `expandBlitz`).
+static LaneTier laneTierForImpl(const GameState& state, const Player& blitzer, const Player& target, int dice);
 static LaneTier laneTierFor(const GameState& state, const Player& blitzer, const Player& target, int dice) {
     if (dice < 1) return LaneTier::None;
+    return p395aDecide(2, blitzer, [&] { return laneTierForImpl(state, blitzer, target, dice); });   // P395a měřidlo
+}
+static LaneTier laneTierForImpl(const GameState& state, const Player& blitzer, const Player& target, int dice) {
     const double walkFail =
         blitzApproachWalkFail(state, blitzer, target.position, blitzDodgeCapValue(state, blitzer, target));
     if (walkFail < 0.0) return LaneTier::None;
@@ -1747,9 +1756,8 @@ static LaneTier laneTierFor(const GameState& state, const Player& blitzer, const
     //   Stupid bez spoluhráče vedle = polovina blitzů propadne, a riziko 0,333 z chůze to nevidělo).
     // OPRAVENO 20.12.2026 (kontrola P389 č. 3, MEDIUM): i hod na vstání ležícího s MA < 3 (`standUpFailChance`, týž jako
     //   v `estimateBlitzOdds`) — repro: ležící MA 2, chůze 0,167, změřeno 0,599, přednost přesto dostal.
-    // Vědomě bez Sure Feet a bez týmového přehozu (kontrola č. 3: Sure Feet nadhodnotí riziko v průměru o 0,14, přehozy
-    //   v pásmu 0,3–0,7 o 0,24) — chyba jde vždy k opatrnosti: přednost pruhu spíš nedostane blitz, který by vyšel.
-    //   Sure Feet do rizika cesty (C++ i PHP) řeší P395 (kontrola č. 5, L1).
+    // Bez týmového přehozu (kontrola č. 3: přehozy v pásmu 0,3–0,7 nadhodnotí riziko o 0,24) — chyba jde k opatrnosti.
+    //   Sure Feet se od P395a (22.12.2026) počítá (`gfiSuccess` v `blitzApproachWalkFail`); dřív nadhodnocoval o 0,14.
     if (1.0 - (1.0 - walkFail) * (1.0 - activationFailChance(state, blitzer)) * (1.0 - standUpFailChance(state, blitzer)) >
         0.5)
         return LaneTier::None;
@@ -5219,9 +5227,12 @@ static MacroExpansionResult expandFoul(GameState& state, const Macro& macro,
 //   ostatnich N-1 hodu musi projit napoprve (s^(N-1)) a reroll na tom
 //   jednom musi taky projit (dalsi s). Overeno zpetne na N=1 a N=2 proti
 //   puvodnim rucne odvozenym vzorcum -- shoda presna (viz test).
-//   ⭐ Skill reroll (Sure Feet) se ZAMERNE NEPOCITA -- kdyby ho hrac mel,
-//   `attemptRoll` ho pouzije JAKO PRVNI a tymovy reroll zustane volny dele,
-//   takze vynechani jen NADHODNOCUJE riziko, nikdy ho nepodhodnoti.
+//   ⭐ Ktery prehoz `rerollAvailable` znamena, urcuje volajici: odhad cesty
+//   (`gfiSuccess`, pathfinder.cpp) sem od P395a (22.12.2026) posila Sure Feet
+//   hrace (jeden prehoz za kolo = tentyz vzorec); tymovy prehoz se tam
+//   nepocita. Volajici s tymovym prehozem (one_cage, W-GFI) Sure Feet
+//   nepocitaji -- `attemptRoll` ho pouzije JAKO PRVNI a tymovy zustane volny
+//   dele, takze vynechani jen NADHODNOCUJE riziko.
 //   ⛔⛔ 08.09.2026: puvodni verze mela N natvrdo jen 1 nebo 2 ("volajici drzi
 //   vstup v [0,2]"), s komentarem, ktery predpokladal, ze vic GFI poli v
 //   jedne aktivaci nenastane. M14b (pathfinder.cpp) narazil na PROTIPRIKLAD:
@@ -5328,10 +5339,12 @@ static RepositionWalk repositionWalk(const GameState& st, const Macro& macro, bo
                 //   (dodge + GFI dohromady), stejnym rozpoctem jako `need`
                 //   vyse -- takze pFail*zbyvajici < 1 ted skutecne odpovida
                 //   celkove cene, ne jen jejimu GFI kouskem.
-                const double pFail = pathFailProb(st, mover, macro.targetPos,
-                                                  probeBudget, avoid);
                 const int remaining = teammatesStillToAct(st, mover.id, mover.teamSide);
-                if (pFail >= 0.0 && pFail * remaining < 1.0) {
+                const bool grant = p395aDecide(4, mover, [&] {   // P395a měřidlo: místo 4
+                    const double pFail = pathFailProb(st, mover, macro.targetPos, probeBudget, avoid);
+                    return pFail >= 0.0 && pFail * remaining < 1.0;
+                });
+                if (grant) {
                     localGfiAllowance = gap;
                     if (count) ++g_repositionGfiGranted;
                 } else {

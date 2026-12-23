@@ -265,8 +265,14 @@ static double hitByOpponent(GameState& sim, const GameState& state, const Player
     const Position home = o.position;
     if (home.distanceTo(carrier.position) - 1 > reach) return 0.0;
     const int8_t maWas = o.movementRemaining;
-    const bool movedWas = o.hasMoved, actedWas = o.hasActed;
-    auto restore = [&] { o.position = home; o.state = was; o.movementRemaining = maWas; o.hasMoved = movedWas; o.hasActed = actedWas; };
+    const bool movedWas = o.hasMoved, actedWas = o.hasActed, sureFeetWas = o.sureFeetRerollUsedThisTurn;
+    auto restore = [&] {
+        o.position = home; o.state = was; o.movementRemaining = maWas; o.hasMoved = movedWas; o.hasActed = actedWas;
+        o.sureFeetRerollUsedThisTurn = sureFeetWas;
+    };
+    // P395a (kontrola 23.12., nález 1): soupeř jde v SVÉM příštím tahu ⇒ Sure Feet má zase k dispozici (ř. 8541), jako
+    //   `nextTurnSelf`; příznak z jeho minulého tahu by hrozbu podhodnotil.
+    o.sureFeetRerollUsedThisTurn = false;
     o.state = PlayerState::STANDING;
     o.movementRemaining = static_cast<int8_t>(ma);
     o.hasMoved = false;
