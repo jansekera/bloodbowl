@@ -18,11 +18,15 @@ struct PlayerTemplate {
     // with a default so the many name-less base-roster initializers stay
     // valid; currently only the TV1200 training rosters are labeled.
     const char* name = "";
+    // P407d (uživatel 23.12.2026: „doomdivera na lavičku“): řádek výslovně na lavičku — jeho hráči jedenáctku nezačínají,
+    //   sedí na místech lavičky místo řádku 0 (nastoupí jako náhradníci). Jen výslovně: soupisky s víc než 11 specialisty
+    //   (základní orkové, nemrtví) dál přebytek zahazují (kontrola P407d, nález M1).
+    bool bench = false;
 };
 
 struct TeamRoster {
     const char* name;
-    PlayerTemplate positionals[12];  // max 12 řádků (07.10.2026: lidé TV1500 jich mají 9)
+    PlayerTemplate positionals[14];  // max 14 řádků (07.10.2026: lidé TV1500 jich mají 9; P407d 23.12.: goblini 13)
     int positionalCount;
     int rerollCost;  // in thousands
     bool hasApothecary;

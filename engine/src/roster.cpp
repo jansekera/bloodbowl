@@ -970,7 +970,10 @@ const TeamRoster& getGoblinRoster1500() {
             // P321 (uživatel 23.11.: „zvyš TV goblinů, ať se schopnost vyzkouší“): Doom Diver 60 (Swoop, ř. 8826) a
             //   'Ooligan 70 (Fan Favourite, ř. 8828-8830) místo dvou goblinů +SS+SF (2× 80) ⇒ TV 1490 − 160 + 130 = 1460.
             //   Jedenáctka je teď celá ze specialistů (11 řádků po 1 kuse za výplní).
-            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, 60, "Doom Diver"},
+            // P407d (uživatel 23.12.2026, „3 ano“): Kick běžnému goblinovi (Kick General = double 30) ⇒ 40+20+20+30 = 110;
+            //   v jedenáctce místo Doom Divera (měření 30 her: Doom Divera AI hodila 0×), ten jde na lavičku (poslední řádek).
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep,
+                SkillName::SureFeet, SkillName::Kick}), 1, 110, "Goblin +Side Step+Sure Feet+Kick"},
             {{6, 2, 3, 7}, makeSkills({SkillName::DisturbingPresence, SkillName::Dodge, SkillName::FanFavourite,
                 SkillName::RightStuff, SkillName::Stunty}), 1, 70, "'Ooligan"},
             {{6, 2, 3, 7}, makeSkills({SkillName::Bombardier, SkillName::Dodge, SkillName::SecretWeapon, SkillName::Stunty,
@@ -993,8 +996,12 @@ const TeamRoster& getGoblinRoster1500() {
                 SkillName::VeryLongLegs}), 1, 150, "Scrappa Sorehead (star)"},
             {{4, 6, 1, 9}, makeSkills({SkillName::Loner, SkillName::Grab, SkillName::MightyBlow, SkillName::Regeneration,
                 SkillName::ThrowTeamMate}), 1, 270, "Ripper Bolgrot (star)"},
+            // P407d: Doom Diver na lavičce (`bench` ⇒ první místo lavičky, druhé dál řádek 0) — úkol P418: hod
+            //   trollem na jednokolový TD v posledním kole celotahu.
+            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, 60, "Doom Diver",
+                /*bench=*/true},
         },
-        12, 60, true, /*rerolls=*/3, /*bribes=*/1   // P400b (uživatel 22.12.2026): 3. přehoz, vyrovnání TV
+        13, 60, true, /*rerolls=*/3, /*bribes=*/1   // P400b (uživatel 22.12.2026): 3. přehoz, vyrovnání TV
     };
     return roster;
 }
