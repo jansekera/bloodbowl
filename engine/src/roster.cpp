@@ -799,7 +799,8 @@ const TeamRoster& getDwarfRoster1500() {
             {{5, 3, 2, 8}, makeSkills({SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless,
                 SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle}), 2, 170,
                 "Troll Slayer +Guard+Mighty Blow+Stand Firm+Break Tackle"},
-            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block}), 1, 100, "Runner +Block"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::Kick}), 1, 120,
+                "Runner +Block+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::SureFeet}), 1, 130,
                 "Runner +Block+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Runnera double)
             {{4, 3, 2, 9}, makeSkills({SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle}), 1, 90, "Longbeard +Wrestle"},
@@ -836,7 +837,7 @@ const TeamRoster& getWoodElfRoster1500() {
                 SkillName::ThickSkull, SkillName::Guard, SkillName::StrongArm, SkillName::ThrowTeamMate}), 1, 140, "Treeman +Guard"},
             // 16.10.2026 (uživatel: „odeber třeba wrestle linemana — ať zůstane aspoň jedno wrestle“;
             // „sidestep wardancera neodebírej“) ⇒ jeden Lineman jen Dodge, TV 1510.
-            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, 90, "Lineman +Dodge"},
+            {{7, 3, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Kick}), 1, 110, "Lineman +Dodge+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, 90, "Lineman +Dodge (Wrestle 4.11. Wardancerovi)"},
         },
         9, 50, true
@@ -857,7 +858,7 @@ const TeamRoster& getSkavenRoster1500() {
         "Skaven (TV1500)",
         {
             {{7, 3, 3, 7}, makeSkills({SkillName::Wrestle}), 11, 70, "Lineman +Wrestle"},
-            {{7, 3, 3, 7}, {}, 1, 50, "Lineman"},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Kick}), 1, 70, "Lineman +Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{10, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::SureFeet, SkillName::Sprint, SkillName::Block,
                 SkillName::SideStep}), 1, 190, "Gutter Runner +MA+Sure Feet+Sprint+Block+Side Step"},
             {{9, 2, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Block, SkillName::SideStep}), 2, 120, "Gutter Runner +Block+Side Step"},
@@ -898,7 +899,7 @@ const TeamRoster& getOrcRoster1500() {
                 "Black Orc +Guard+Block+Stand Firm+Mighty Blow"},  // P400b (uživatel 22.12.2026, vyrovnání TV): MB ve dvou protilehlých rozích
             {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet}), 1, 120,
                 "Thrower +Block+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet (Agility je u Throwera double)
-            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle}), 1, 70, "Lineman +Wrestle"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Kick}), 1, 90, "Lineman +Wrestle+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Tackle}), 1, 90, "Lineman +Wrestle+Tackle"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
         },
         11, 60, true   // P400b: + 2 řádky (Black Orc +MB, Lineman +Tackle)
@@ -936,8 +937,9 @@ const TeamRoster& getHumanRoster1500() {
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow,
                 SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block}), 1, 170, "Ogre +Block"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Kick}), 1, 90, "Lineman +Block+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
         },
-        10, 50, true   // P400: + řádek Catcher +Sure Feet
+        11, 50, true   // P400: + řádek Catcher +Sure Feet; P407b: + Lineman +Block+Kick
     };
     return roster;
 }
@@ -1022,8 +1024,9 @@ const TeamRoster& getChaosRoster1500() {
                 "Chaos Warrior +Block+Guard+Mighty Blow"},
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
                 SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, 180, "Minotaur +Block"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Kick}), 1, 80, "Beastman +Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
         },
-        9, 60, true
+        10, 60, true   // P407b: + Beastman +Kick
     };
     return roster;
 }
