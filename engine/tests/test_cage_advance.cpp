@@ -1756,3 +1756,34 @@ TEST(OffTurnSearch, TheOpponentsReplyIsReadNotSearched) {
     pathFailProb(s, s.getPlayer(2), {10, 6}, 4, Position{-1, -1});
     EXPECT_EQ(offTurnSearchCount(), 0) << "hledání za stranu na tahu (vlastní tah) se nepočítá";
 }
+
+// P395a (kontrola 23.12.2026, nálezy 1 a 3): soupeř jde v SVÉM příštím tahu ⇒ Sure Feet má zase (ř. 8541 „once per
+//   turn“), i když ho použil v minulém tahu. Hrozba rány na nosiče (`opponentHitThreat` → `hitByOpponent`) i jeho šance
+//   zvednout volný míč (`opponentPickupChance` → `nextTurnSelf`) proto nesmí záviset na příznaku z minulého tahu.
+//   Pozitivní kontrola: se Sure Feet je hrozba větší než bez (soupeř MA 6 potřebuje 2 GFI).
+TEST(CageAdvance, P395aOpponentSureFeetIsFreshInItsNextTurn) {
+    GameState state = makeCageState();
+    for (int id : {2, 3, 4, 5}) state.getPlayer(id).position = {static_cast<int8_t>(2), static_cast<int8_t>(id * 2)};
+    const Player& c = state.getPlayer(1);
+    Player& o = putPlayer(state, 14, TeamSide::AWAY, {static_cast<int8_t>(c.position.x + 8), c.position.y}, 6);
+    o.stats.strength = 4;
+    const double plain = opponentHitThreat(state, c, 14);
+    o.skills.add(SkillName::SureFeet);
+    const double fresh = opponentHitThreat(state, c, 14);
+    o.sureFeetRerollUsedThisTurn = true;
+    const double usedLastTurn = opponentHitThreat(state, c, 14);
+    ASSERT_GT(plain, 0.0) << "předpoklad: soupeř na nosiče dosáhne";
+    EXPECT_GT(fresh, plain + 0.01) << "Sure Feet sníží riziko doběhu ⇒ hrozba vyšší";
+    EXPECT_DOUBLE_EQ(usedLastTurn, fresh) << "příznak z minulého tahu se nesmí přenést";
+    EXPECT_TRUE(state.getPlayer(14).sureFeetRerollUsedThisTurn) << "výpočet stav soupeře vrátí";
+
+    GameState loose = makeCageState();
+    loose.ball = BallState::onGround({3, 2});
+    Player& r = putPlayer(loose, 14, TeamSide::AWAY, {11, 2}, 6);
+    const double pickPlain = opponentPickupChance(loose, TeamSide::AWAY);
+    r.skills.add(SkillName::SureFeet);
+    const double pickFresh = opponentPickupChance(loose, TeamSide::AWAY);
+    r.sureFeetRerollUsedThisTurn = true;
+    EXPECT_GT(pickFresh, pickPlain + 0.01) << "pozitivní kontrola: 2 GFI se Sure Feet";
+    EXPECT_DOUBLE_EQ(opponentPickupChance(loose, TeamSide::AWAY), pickFresh) << "nextTurnSelf: Sure Feet znovu";
+}

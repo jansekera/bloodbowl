@@ -820,6 +820,54 @@ TEST(MacroActions, RootedPlayerNextToTheTargetDoesNotReachForABlitz) {
     EXPECT_GE(blitzApproachWalkFail(free, free.getPlayer(2), free.getPlayer(12).position, 0), 0.0) << "nezakořeněný dojde";
 }
 
+// P395a (uživatel 22.12.2026): odhad doběhu počítá přehoz Sure Feet (ř. 8536-8541, jednou za kolo) — jeden přehoz na celou
+//   řadu GFI. Vánice (GFI na 3+, ř. 1489-1491): blitzující MA 6 z (12,13) k cíli (12,5) = 7 polí + blok = 2 GFI.
+//   Bez Sure Feet selže 1 − (4/6)² = 0,556 > 0,5 ⇒ bez přednosti pruhu; se Sure Feet 1 − (4/6)²·(1 + 2·2/6) = 0,259 ⇒
+//   přednost. Pozitivní kontroly: Sure Feet už použitý v kole ⇒ jako bez; rameno vypnuté ⇒ jako bez; čítač převrácení
+//   pruhu (místo 2) tikne jen u hráče se Sure Feet.
+TEST(MacroActions, P395aLaneWalkRiskCountsSureFeet) {
+    GameState s = proneLaneState(6);
+    s.weather = Weather::BLIZZARD;
+    Player& b = s.getPlayer(2);
+    b.position = {12, 13}; b.state = PlayerState::STANDING; b.stats = {6, 4, 3, 8}; b.movementRemaining = 6;
+    const Position t = s.getPlayer(12).position;
+    ASSERT_GE(blitzDiceFromLanding(s, s.getPlayer(2), s.getPlayer(12)), 2);
+    const double sv = 4.0 / 6.0, pf = 2.0 / 6.0;
+    EXPECT_NEAR(blitzApproachWalkFail(s, s.getPlayer(2), t, 0), 1.0 - sv * sv, 1e-9) << "bez Sure Feet";
+    EXPECT_EQ(laneTierForTest(s, s.getPlayer(2), s.getPlayer(12)), 0);
+
+    GameState sf = s.clone();
+    sf.getPlayer(2).skills.add(SkillName::SureFeet);
+    EXPECT_NEAR(blitzApproachWalkFail(sf, sf.getPlayer(2), t, 0), 1.0 - sv * sv * (1.0 + 2.0 * pf), 1e-9) << "se Sure Feet";
+    long before[kP395aCounters], after[kP395aCounters];
+    p395aSnapshot(before);
+    EXPECT_EQ(laneTierForTest(sf, sf.getPlayer(2), sf.getPlayer(12)), 1) << "riziko 0,259 ⇒ přednost";
+    p395aSnapshot(after);
+    EXPECT_EQ(after[2] - before[2], 1) << "měřidlo: převrácená přednost pruhu";
+
+    GameState used = sf.clone();
+    used.getPlayer(2).sureFeetRerollUsedThisTurn = true;
+    EXPECT_NEAR(blitzApproachWalkFail(used, used.getPlayer(2), t, 0), 1.0 - sv * sv, 1e-9) << "Sure Feet už použitý";
+
+    const bool prev = setP395aSureFeet(false);
+    EXPECT_NEAR(blitzApproachWalkFail(sf, sf.getPlayer(2), t, 0), 1.0 - sv * sv, 1e-9) << "rameno vypnuté";
+    setP395aSureFeet(prev);
+
+    p395aSnapshot(before);
+    laneTierForTest(s, s.getPlayer(2), s.getPlayer(12));
+    p395aSnapshot(after);
+    EXPECT_EQ(after[2] - before[2], 0) << "bez Sure Feet se nic nepřevrací";
+
+    // Kontrola P395a nález 6: hráč se Sure Feet, kterému Sure Feet rozhodnutí nezmění (pěkné počasí: 0,306 i 0,074 ≤ 0,5
+    //   ⇒ přednost tak jako tak), se jako převrácení nepočítá.
+    GameState nice = sf.clone();
+    nice.weather = Weather::NICE;
+    p395aSnapshot(before);
+    EXPECT_EQ(laneTierForTest(nice, nice.getPlayer(2), nice.getPlayer(12)), 1);
+    p395aSnapshot(after);
+    EXPECT_EQ(after[2] - before[2], 0) << "Sure Feet nic nezměnil ⇒ bez převrácení";
+}
+
 // Kontrola P389 č. 4 (L2): Tentacles (ř. 8586-8591) drží utíkajícího při úhybu — 2D6 + ST utíkajícího − ST chapadláka,
 //   5 a méně ⇒ stojí, blitz se nestane. Riziko doběhu pro přednost pruhu je dřív nepočítalo (Monte Carlo 0,609 proti
 //   chůzi 0,444). ST 3 proti ST 5: odejde na 2D6 ≥ 8 = 15/36.

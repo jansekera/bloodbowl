@@ -1,5 +1,6 @@
 #include "bb/block_handler.h"   // P225: čítač odmítnutých Stand Firm
 #include "bb/macro_actions.h"   // P157: čítač stropu úhybu
+#include "bb/pathfinder.h"   // P395a: čítač Sure Feet v odhadu GFI
 #include "bb/game_simulator.h"
 #include "bb/kickoff_handler.h"   // P407 čítač výkopů
 #include "bb/policies.h"
@@ -198,6 +199,15 @@ int main(int argc, char* argv[]) {
     long p389[kP389Counters]; takeP389LaneHelper(p389);
     std::cout << "P389 pruh klece: napřed pomocník " << p389[0] << " (padl " << p389[1] << "), na 2+ kostky " << p389[2]
               << ", pojistka " << p389[3] << "\n";
+
+    // P395a: Sure Feet v odhadu GFI — skutečný tah (rozbalení) a všude (i hledání, kumulativně).
+    long p395r[kP395aCounters], p395all[kP395aCounters]; takeP395a(p395r); p395aSnapshot(p395all);
+    std::cout << "P395a Sure Feet: odhady GFI " << p395r[0] << ", se Sure Feet " << p395r[1] << "; převrácená rozhodnutí: pruh "
+              << p395r[2] << ", blok ze dvora " << p395r[3] << ", GFI přesunu " << p395r[4] << ", odskok " << p395r[5]
+              << ", nosič přes GFI " << p395r[6] << ", klec přes GFI " << p395r[7]
+              << " | vč. hledání: odhady " << p395all[0] << ", se SF " << p395all[1] << ", pruh " << p395all[2] << ", dvůr "
+              << p395all[3] << ", přesun " << p395all[4] << ", odskok " << p395all[5] << ", nosič " << p395all[6]
+              << ", klec " << p395all[7] << "\n";
 
     // P381: obrana před surfem — na konci tahu strany: hráči na kraji, z nich v dosahu soupeřova blitzu do davu; surfy dostané.
     long p381[2 * kP381PerSide]; takeP381(p381);

@@ -753,9 +753,20 @@ struct DodgeRolls {
 // GFI celé cesty: každé pole navíc je samostatný hod D6, na 1 pád (pravidla ř. 1701-1703) ⇒ úspěch (5/6)^n.
 // OPRAVENO 8. 12. 2026 (P349) — `chainFailProb` násobil úspěch po krocích `1 − (F(k) − F(k−1))`, tedy přírůstkem
 //   SELHÁNÍ, ne podmíněným úspěchem: u 2 GFI 71,8 % místo 69,4 %, chyba ve prospěch toho, kdo jde.
+// P395a (22.12.2026): přehoz Sure Feet (ř. 8536-8541: jednou za kolo, vlastní přehoz hráče, ne týmový) — jeden přehoz na
+//   celou řadu GFI (`gfiSequenceFailProb` s přehozem). Týmový přehoz dál ne (sdílený). Dřív vždy bez přehozu (repro gen5
+//   800354: odhad 0,309, Monte Carlo se Sure Feet ~0,51).
+static thread_local bool g_p395aSureFeet = true;
+static thread_local long g_p395aAll[kP395aCounters] = {};
+static thread_local long g_p395aReal[kP395aCounters] = {};
 double gfiSuccess(const GameState& state, const Player& player, int steps) {
     const int gfi = std::clamp(steps - movementAfterStandUp(player), 0, maxGfiSquares(player));
-    return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/false, state.weather);
+    const bool sureFeet = player.hasSkill(SkillName::SureFeet) && !player.sureFeetRerollUsedThisTurn;
+    if (gfi > 0 && g_p395aSureFeet) {
+        ++g_p395aAll[0];
+        if (sureFeet) ++g_p395aAll[1];
+    }
+    return 1.0 - gfiSequenceFailProb(gfi, /*rerollAvailable=*/sureFeet && g_p395aSureFeet, state.weather);
 }
 
 } // namespace
@@ -907,6 +918,7 @@ static Player nextTurnSelf(const Player& p) {
     Player w = p;
     w.movementRemaining = static_cast<int8_t>(w.rooted && extraFeatureOn(kP304bActivation) ? 0 : w.stats.movement);
     w.breakTackleUsedThisTurn = false;
+    w.sureFeetRerollUsedThisTurn = false;   // P395a: příští tah = Sure Feet znovu (ř. 8541 „once per turn“)
     return w;
 }
 
@@ -1221,6 +1233,17 @@ long offTurnSearchCount() { return g_offTurnSearches; }
 void resetOffTurnSearchCount() { g_offTurnSearches = 0; }
 OffTurnSearchAllowed::OffTurnSearchAllowed(const char*) { ++g_offTurnAllowed; }
 OffTurnSearchAllowed::~OffTurnSearchAllowed() { --g_offTurnAllowed; }
+
+bool setP395aSureFeet(bool on) { const bool prev = g_p395aSureFeet; g_p395aSureFeet = on; return prev; }
+bool p395aSureFeetOn() { return g_p395aSureFeet; }
+double p395aGfiOnlyFail(const Player& p, int gfi) {
+    const bool sureFeet = g_p395aSureFeet && p.hasSkill(SkillName::SureFeet) && !p.sureFeetRerollUsedThisTurn;
+    return gfiSequenceFailProb(gfi, sureFeet, Weather::NICE);
+}
+void p395aTick(int i) { ++g_p395aAll[i]; }
+void p395aSnapshot(long* out) { for (int i = 0; i < kP395aCounters; ++i) out[i] = g_p395aAll[i]; }
+void addP395aReal(const long* before) { for (int i = 0; i < kP395aCounters; ++i) g_p395aReal[i] += g_p395aAll[i] - before[i]; }
+void takeP395a(long* out) { for (int i = 0; i < kP395aCounters; ++i) { out[i] = g_p395aReal[i]; g_p395aReal[i] = 0; } }
 
 } // namespace bb
 

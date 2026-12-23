@@ -29,7 +29,8 @@ namespace {
 //   dvě GFI doběh nevrátí (pathfinder si pole za ránu rezervuje sám) a blitzující vždy stojí (freeToAct).
 constexpr double kWallBlitzGfiMaxFail = 0.10;
 int blitzGfiCount(const Player& p, int steps) { return std::max(0, steps + 1 - static_cast<int>(p.movementRemaining)); }
-// Vědomě přísnější než pravidla: Loner (týmový přehoz na 4+) se počítá jako bez přehozu, Sure Feet se nepočítá.
+// Vědomě přísnější než pravidla: Loner (týmový přehoz na 4+) se počítá jako bez přehozu, Sure Feet se v bráně blitzu
+//   (`wallBlitzGfiOk`, `cageBlitzGfiOk`) nepočítá (odhad cesty `gfiSuccess` ho od P395a počítá).
 bool teamRerollFor(const GameState& state, const Player& p) {
     return state.getTeamState(p.teamSide).canUseReroll() && !p.hasSkill(SkillName::Loner);
 }
@@ -344,6 +345,7 @@ Position farthestSafeForward(const GameState& state, const Player& carrier, int 
                              ? maxGfiSquares(carrier) : 0;
     Position bestRush{-1, -1};
     Rest bestRushRest{};
+    bool bestRushBySureFeet = false;   // P395a místo 6: bez Sure Feet by tohle pole s hodem neprošlo
     for (int x = carrier.position.x - budget - extraGfi; x <= carrier.position.x + budget + extraGfi; ++x) {
         for (int y = carrier.position.y - budget - extraGfi; y <= carrier.position.y + budget + extraGfi; ++y) {
             const Position sq{static_cast<int8_t>(x), static_cast<int8_t>(y)};
@@ -373,24 +375,44 @@ Position farthestSafeForward(const GameState& state, const Player& carrier, int 
             if (!rushCouldWin) continue;
             // Review 08.10. (nález 5): přes hod smí nosič jen kvůli GFI — ne přes úhyb. Šance pádu
             // tedy nesmí být větší, než kolik dají samotná GFI na této cestě (1 GFI = 1/6, 2 = 11/36).
+            // P395a (kontrola 23.12., nález 2): odhad cesty už počítá Sure Feet, mez proto taky (jinak by se brána
+            //   pro Sure Feet hráče uvolnila a pustila úhyb). `carrierGfiFor` vrací 0–2.
+            // P178: pád se cení celý (soupeř u míče + nezvednutí podle obratnosti + ztracený tah u
+            // týmu bez časové rezervy); smí se riskovat nejvýš 5 %.
+            // Měřidlo P395a místo 6: CELÉ rozhodnutí o poli (brána i cena pádu) se Sure Feet × bez. Tiká se jednou
+            //   za VÝSLEDNOU volbu (kontrola č. 3, nález B): vrácené pole s hodem, které by bez Sure Feet neprošlo —
+            //   dřív za každé zkoušené pole (40717 tiknutí na 31 jiných voleb).
+            bool bySureFeet = false;
             {
                 const int gfi = carrierGfiFor(state, carrier, sq);
                 if (gfi < 1) continue;
-                const double gfiOnly = gfi >= 2 ? 11.0 / 36.0 : 1.0 / 6.0;
-                if (fail > gfiOnly + 1e-9) continue;
+                auto rushOkWith = [&](bool sureFeet) {   // zapnuté rameno = `fail` výše, jinak znovu bez SF
+                    const bool prev = setP395aSureFeet(sureFeet);
+                    const double f = (sureFeet == prev)
+                                         ? fail
+                                         : pathFailProb(state, carrier, sq, budget + extraGfi, Position{-1, -1});
+                    const bool ok = f <= p395aGfiOnlyFail(carrier, gfi) + 1e-9 &&
+                                    f * carrierFallCost(state, carrier, sq) <= 0.05;
+                    setP395aSureFeet(prev);
+                    return ok;
+                };
+                const bool armOn = p395aSureFeetOn();
+                if (!rushOkWith(armOn)) continue;
+                bySureFeet = armOn && carrier.hasSkill(SkillName::SureFeet) && !rushOkWith(false);
             }
-            // P178: pád se cení celý (soupeř u míče + nezvednutí podle obratnosti + ztracený tah u
-            // týmu bez časové rezervy); smí se riskovat nejvýš 5 %
-            if (fail * carrierFallCost(state, carrier, sq) > 0.05) continue;
             if (anyOpponentReaches(state, side, sq)) continue;     // i tam by na něj dosáhli
             bestRush = sq;
             bestRushRest = rest;
+            bestRushBySureFeet = bySureFeet;
         }
     }
     if (bestRush.isOnPitch()) {
         // je pole bez hodu už bezpečné (hrozba v pásmu 0, nebo mimo dosah)? pak GFI netřeba
         const bool freeIsSafe = forCage ? bestKey.first == 0 : !anyOpponentReaches(state, side, best);
-        if (!freeIsSafe) return bestRush;
+        if (!freeIsSafe) {
+            if (bestRushBySureFeet) p395aTick(6);
+            return bestRush;
+        }
     }
     return best;
 }
@@ -2714,9 +2736,14 @@ bool CageController::planWallShift(const GameState& state, const Player& carrier
         // přesně jedno GFI a žádný úhyb (review 27.10.): v MA se tam nedojde vůbec a cesta o krok delší má
         // šanci neúspěchu přesně jednoho GFI (2+, se Sure Feet přehoz) — úhyb nebo druhé GFI by ji zvýšily
         if (free >= 0.0 || maxGfiSquares(p) < 1) return -1;
-        const double gfiOnly = p.hasSkill(SkillName::SureFeet) ? 1.0 / 36.0 : 1.0 / 6.0;
+        // P395a (kontrola 23.12., nález 2): mez i odhad cesty se Sure Feet stejně — dřív mez 1/36 se Sure Feet proti
+        //   odhadu bez něj (1/6) se nikdy nesešly, hráč se Sure Feet přes GFI nešel nikdy.
         const double g = pathFailProb(b, p, sq, ma + 1, Position{-1, -1});
-        return (g >= 0.0 && std::abs(g - gfiOnly) < 1e-6) ? 1 : -1;
+        const int cost = (g >= 0.0 && std::abs(g - p395aGfiOnlyFail(p, 1)) < 1e-6) ? 1 : -1;
+        // Měřidlo místo 7: hráč se Sure Feet přes jedno GFI smí — do P395a vždy −1 (srovnání ramen by dalo z konstrukce
+        //   0: s ramenem i bez se mez a odhad shodnou; kontrola č. 2, nález A).
+        if (cost == 1 && p395aSureFeetOn() && p.hasSkill(SkillName::SureFeet)) p395aTick(7);
+        return cost;
     };
     struct Pick { Position target; std::vector<Macro> queue; double threat; int gfi; int crowd; int dist; std::vector<Macro> gfiLast; };
     std::optional<Pick> best, bestBack;
