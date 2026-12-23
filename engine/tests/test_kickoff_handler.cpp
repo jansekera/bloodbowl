@@ -12,10 +12,24 @@
 
 using namespace bb;
 
+// P407a (23.12.2026): rozestavení už Kick zdarma nedává (ř. 8205-8213: jen hráč, který ho má). Fixtury výkopu ho dřív
+//   měly od enginu — teď ho výslovně dostane nejhlubší hráč kopajících (týž výběr jako zrušený kód), aby testy ověřovaly
+//   totéž co dřív.
+static void giveKickToDeepest(GameState& gs, TeamSide kicking) {
+    const int losX = (kicking == TeamSide::HOME) ? 12 : 13;
+    int best = -1, depth = -1;
+    gs.forEachOnPitch(kicking, [&](const Player& p) {
+        const int d = std::abs(p.position.x - losX);
+        if (d > depth) { depth = d; best = p.id; }
+    });
+    if (best >= 0) gs.getPlayer(best).skills.add(SkillName::Kick);
+}
+
 static GameState makeKickoffState() {
     GameState gs;
     gs.kickingTeam = TeamSide::AWAY;
     setupHalf(gs, getHumanRoster(), getHumanRoster());
+    giveKickToDeepest(gs, TeamSide::AWAY);
     return gs;
 }
 

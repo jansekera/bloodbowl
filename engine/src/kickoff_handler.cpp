@@ -14,6 +14,11 @@
 
 namespace bb {
 
+// P407 (uživatel 23.12.2026: Kick zdarma opravit) měřidlo výkopů: [0] výkopy, [1] z nich kopající tým měl hráče s Kick
+//   na povoleném místě, [2] rozptyl půlen, [3] touchbacky (každé přidělení, i po odrazu). thread_local: počítá i výkopy
+//   v simulacích hledání (jako P404) — čisté číslo jen u hráčů bez hledání (greedy) nebo z hry bez MCTS. Čte a nuluje.
+static thread_local long g_p407[4] = {};
+
 namespace {
 
 bool inHalfOf(TeamSide side, Position p) {
@@ -61,6 +66,7 @@ std::vector<int> touchbackCandidates(const GameState& state, TeamSide receiving)
 
 void awardTouchback(GameState& state, TeamSide receiving, DiceRollerBase& dice,
                     std::vector<GameEvent>* events) {
+    ++g_p407[3];   // P407: každý touchback (rozptyl, odraz i Diving Catch — kontrola P407a, nález N3)
     const std::vector<int> cands = touchbackCandidates(state, receiving);
     size_t idx = 0;
     // P385 A4 (uživatel 19.12.2026 „doplň otázky kouči“): dřív volila AI i za kouče-člověka (PHP P372 už ptal).
@@ -378,6 +384,8 @@ bool resolveKickoffEvent(GameState& state, KickoffEvent event, TeamSide receivin
     return false;
 }
 
+void takeP407Kickoffs(long* out4) { for (int i = 0; i < 4; ++i) { out4[i] = g_p407[i]; g_p407[i] = 0; } }
+
 namespace {
 
 // Kick, ř. 8205-8213: hráč nastavený mimo lajnu a křídla smí rozptyl výkopu půlit (dolů).
@@ -526,12 +534,15 @@ void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEven
     // NAHORU, takze u tri hodu ze sesti (1, 3, 5) mic uletel o pole dal, nez ma.
     // OPRAVENO 14.12.2026 (uživatel „bb nachystej všech 5 bodů … jako volitelné“): „may choose“ — dřív vždy. Kouč
     // kopajících volí po hodu rozptylu (USE_KICK, zná obě místa dopadu); AI půlí. PHP `KickoffResolver` totéž.
+    ++g_p407[0];
     if (hasKickPlayer(state, state.kickingTeam)) {
+        ++g_p407[1];
         const auto at = [&](int d) { return kickX * 100 + scatter.x * d * 100 + kickY + scatter.y * d; };
         const bool halve = !coachDecides(state.kickingTeam) ||
                            askCoach(CoachQuestion::USE_KICK, -1, at(distRoll), distRoll, at(distRoll / 2), 3) ==
                                CoachAnswer::TEAM;
         if (halve) dist = distRoll / 2;
+        if (halve) ++g_p407[2];
     }
     // P123 (OPRAVENO 02.10.): žádný `clamp` — míč mimo hřiště je touchback (landBall), ne okraj.
     Position landing{static_cast<int8_t>(kickX + scatter.x * dist), static_cast<int8_t>(kickY + scatter.y * dist)};

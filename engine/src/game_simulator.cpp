@@ -466,25 +466,9 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
     buildTeam(state, TeamSide::HOME, home, homeForm, isNewHalf, kickingTeam == TeamSide::HOME);
     buildTeam(state, TeamSide::AWAY, away, awayForm, isNewHalf, kickingTeam == TeamSide::AWAY);
 
-    // Give the kicking team's sweeper/deep safety the Kick skill. This used
-    // to read squad slot 10, which was the deepest man only because identity
-    // and formation slot were the same index; now that starters are placed by
-    // role (buildTeam step 2b) the deep man is found by looking, which is what
-    // the rule meant all along. CRP also forbids the kicker standing on the
-    // line of scrimmage or in a wide zone, and the deepest slot is neither.
-    {
-        int losX = (kickingTeam == TeamSide::HOME) ? 12 : 13;
-        Player* safety = nullptr;
-        int bestDepth = -1;
-        state.forEachOnPitch(kickingTeam, [&](const Player& p) {
-            int depth = std::abs(p.position.x - losX);
-            if (depth > bestDepth) {
-                bestDepth = depth;
-                safety = &state.getPlayer(p.id);
-            }
-        });
-        if (safety) safety->skills.add(SkillName::Kick);
-    }
+    // P407a (uživatel 23.12.2026: „kick zdarma … oprav“; plán T5.13c z 24.08.): Kick má jen hráč, který ho má
+    //   (ř. 8205-8213). Dřív se tu při každém rozestavení přidával nejhlubšímu hráči kopajících — schopnost, kterou nikdo
+    //   nezaplatil (od 24.2.2026, `6abe7f74a`). Hráče s Kick dávají soupisky (P407b).
 
     // Ball off pitch until kickoff
     state.ball = BallState::offPitch();
