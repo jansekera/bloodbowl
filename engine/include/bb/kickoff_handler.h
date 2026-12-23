@@ -13,6 +13,8 @@ namespace bb {
 // dopad (odraz / chycení / touchback). Po výsledku Blitz! skončí s kopajícím týmem na tahu a míčem
 // ve vzduchu (`GameState::kickoffBallInAir`); dopad pak dodělá `resolveKickoffLanding`.
 void resolveKickoff(GameState& state, DiceRollerBase& dice, std::vector<GameEvent>* events);
+// P407 měřidlo: (výkopy, s hráčem s Kick, půleno, touchback); čte a nuluje.
+void takeP407Kickoffs(long* out4);
 // P376 (15.12.2026): pole výkopu, které zvolil kouč kopajících v živé partii (jednorázové; mimo půlku soupeře se
 // nepoužije a engine se zeptá KICK_TARGET).
 void setManualKickTarget(Position p);

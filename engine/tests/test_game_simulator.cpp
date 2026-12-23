@@ -248,23 +248,37 @@ TEST(GameSimulator, DefensiveFormationDeepSafeties) {
     EXPECT_EQ(safetyCount, 2);
 }
 
-TEST(GameSimulator, KickSkillOnDeepSafety) {
+// P407a (23.12.2026): Kick jen hráč, který ho v soupisce má (ř. 8205-8213) — dřív ho rozestavení přidávalo nejhlubšímu
+//   hráči kopajících zadarmo (test `KickSkillOnDeepSafety` to vyžadoval). Lidská soupiska Kick nemá ⇒ nikdo, ani po
+//   druhém rozestavení (drive po TD). Pozitivní kontrola: hráč s Kick v soupisce ho na hřišti má.
+TEST(GameSimulator, P407KickOnlyForPlayersWhoHaveIt) {
     GameState state;
     setupHalf(state, getHumanRoster(), getHumanRoster(), TeamSide::AWAY);
-
-    // Deep safety (slot 10, id=22 for AWAY) should have Kick skill
-    bool hasKick = false;
-    state.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) {
-        if (p.hasSkill(SkillName::Kick)) hasKick = true;
-    });
-    EXPECT_TRUE(hasKick);
-
-    // Exactly one player should have Kick
     int kickCount = 0;
+    state.forEachPlayer(TeamSide::AWAY, [&](const Player& p) { kickCount += p.hasSkill(SkillName::Kick); });
+    EXPECT_EQ(kickCount, 0) << "nikdo ho nezaplatil";
+    setupDrive(state, getHumanRoster(), getHumanRoster(), TeamSide::AWAY);
+    kickCount = 0;
+    state.forEachPlayer(TeamSide::AWAY, [&](const Player& p) { kickCount += p.hasSkill(SkillName::Kick); });
+    EXPECT_EQ(kickCount, 0) << "ani po dalším rozestavení";
+
+    TeamRoster withKick = getHumanRoster();
+    withKick.positionals[0].skills.add(SkillName::Kick);
+    GameState s2;
+    setupHalf(s2, withKick, getHumanRoster(), TeamSide::HOME);
+    kickCount = 0;
+    s2.forEachPlayer(TeamSide::HOME, [&](const Player& p) { kickCount += p.hasSkill(SkillName::Kick); });
+    EXPECT_GT(kickCount, 0) << "pozitivní kontrola: ze soupisky ano (řádek 0 = výplň a lavička)";
+}
+
+// P407a (23.12.2026): rozestavení Kick zdarma nedává; testy výkopu, které s ním počítaly, ho dávají nejhlubšímu hráči
+//   kopajících hostů výslovně (týž výběr jako zrušený kód v game_simulator.cpp).
+static void giveKickToDeepestAway(GameState& state) {
+    int best = -1, depth = -1;
     state.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) {
-        if (p.hasSkill(SkillName::Kick)) kickCount++;
+        if (std::abs(p.position.x - 13) > depth) { depth = std::abs(p.position.x - 13); best = p.id; }
     });
-    EXPECT_EQ(kickCount, 1);
+    state.getPlayer(best).skills.add(SkillName::Kick);
 }
 
 TEST(GameSimulator, KickSkillHalvesScatter) {
@@ -276,6 +290,7 @@ TEST(GameSimulator, KickSkillHalvesScatter) {
     state.kickingTeam = TeamSide::AWAY;
     setupHalf(state, getHumanRoster(), getHumanRoster(), TeamSide::AWAY);
     for (auto& p : state.players) p.skills.remove(SkillName::KickOffReturn);   // nikdo se nehne
+    giveKickToDeepestAway(state);   // P407a: Kick už rozestavení nedává zdarma
 
     bool hasKick = false;
     state.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) {
@@ -470,6 +485,7 @@ TEST(GameSimulator, ShortKickVsFastTeam) {
 
     // Krátký kop na (7,7): D6 = 1 se Kick = 0 polí; tam stojí hloubkový hráč a chytá (D6 = 6).
     for (auto& p : state.players) p.skills.remove(SkillName::KickOffReturn);
+    giveKickToDeepestAway(state);   // P407a
     FixedDiceRoller dice({1, 1, 1, 1, 6});
     resolveKickoff(state, dice, nullptr);
     EXPECT_TRUE(state.ball.isHeld);
@@ -487,6 +503,7 @@ TEST(GameSimulator, DeepKickVsSlowTeam) {
 
     // Hluboký kop na (3,7): D6 = 1 se Kick = 0 polí; prázdné pole ⇒ odraz na východ (4,7).
     for (auto& p : state.players) p.skills.remove(SkillName::KickOffReturn);
+    giveKickToDeepestAway(state);   // P407a
     FixedDiceRoller dice({1, 1, 1, 1, 3});
     resolveKickoff(state, dice, nullptr);
     EXPECT_EQ(state.ball.position, (Position{4, 7}));

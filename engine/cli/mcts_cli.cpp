@@ -1,6 +1,7 @@
 #include "bb/block_handler.h"   // P225: čítač odmítnutých Stand Firm
 #include "bb/macro_actions.h"   // P157: čítač stropu úhybu
 #include "bb/game_simulator.h"
+#include "bb/kickoff_handler.h"   // P407 čítač výkopů
 #include "bb/policies.h"
 #include "bb/roster.h"
 #include "bb/value_function.h"
@@ -186,6 +187,10 @@ int main(int argc, char* argv[]) {
     std::cout << "P379 surf: follow-up vynechán " << surf[0] << ", blitz na pole rány do davu " << surf[1]
               << "; v davu po bloku " << surf[2] << ", po blitzu " << surf[3] << "\n";
 
+    // P407: výkopy — s Kickem (na povoleném místě), půleno, touchback.
+    long p407[4]; takeP407Kickoffs(p407);
+    std::cout << "P407 výkop: výkopů " << p407[0] << ", s Kick " << p407[1] << ", půleno " << p407[2] << ", touchback "
+              << p407[3] << "\n";
     // P404: náhradníci z lavičky po rozestavení (uživatel 22.12.2026: „umíme zkontrolovat, že při zranění nastoupí náhradník?“)
     long p404[3]; takeP404BenchSubs(p404);
     std::cout << "P404 lavička: rozestavení " << p404[0] << ", s náhradníkem " << p404[1] << ", náhradníků na hřišti " << p404[2] << "\n";
