@@ -734,7 +734,8 @@ final class KickoffResolver
      *   cokoli. Ukazalo se, ze to pole je nahodou spravne -- ale nikde
      *   nezduvodnene, a Kick se pri vyberu nepouzival vubec.
      *
-     * ## (1) TVRDA PODMINKA: ZADNY TOUCHBACK
+     * ## (1) TVRDA PODMINKA: ZADNY TOUCHBACK Z ROZPTYLU (P407c: s Kick i z poryvu a jednoho odrazu; retez odrazu
+     *   z obsazenych poli zbyva, ≈ 3·10⁻⁵ na vykop)
      * `rules_bb2016.txt` r. 280-282: "If the ball scatters or bounces off
      * the pitch **or into the kicking team's half**, the receiving coach is
      * awarded a 'touchback'". ⇒ Cil musi byt od okraje hriste i od pulici
@@ -743,7 +744,9 @@ final class KickoffResolver
      * Rozptyl je D6 poli, se skillem `Kick` polovina zaokrouhlena dolu,
      * tedy nejvys 3 (r. 8211-8213). ⇒ **Bezpecne pasmo:**
      *   bez Kick (<=6): x je JEDINE pole (6 resp. 19), y 6..8
-     *   s Kick  (<=3): x 3..9 (resp. 16..22), y 3..11  => 63 poli
+     *   s Kick  (<=3): x 3..9 (resp. 16..22), y 3..11  => 63 poli (do P407c)
+     *   P407c (23. 12. 2026): s Kick navíc poryv (+1) a odraz (+1) ⇒ okraj 5: x 5..7 (resp. 18..20); zbývá jen řetěz
+     *   odrazů z obsazených polí (≈ 3·10⁻⁵ na výkop, kontrola P407c)
      * ⭐ Bez Kicku tedy zadna volba neexistuje. **Kick tu volbu teprve
      *   otevira** -- a o to presne slo v zadani.
      *
@@ -787,7 +790,10 @@ final class KickoffResolver
     public function chooseKickTarget(GameState $state, TeamSide $receivingTeam): Position
     {
         $kickingTeam = $receivingTeam->opponent();
-        $rozptyl = $this->kopac($state, $kickingTeam) !== null ? 3 : 6;
+        // P407c (T5.13c, uživatel 24.08.: „kopat tak, ať není touchback“): s Kick rozptyl nejvýš 3 + poryv Changing Weather 1
+        //   + odraz 1 ⇒ okraj 5 (dřív 3: po rozptylu 3 a odrazu ven touchback); zbývá řetěz odrazů (≈ 3·10⁻⁵). Bez Kick dál 6.
+        //   C++ resolveKickoff totéž.
+        $rozptyl = $this->kopac($state, $kickingTeam) !== null ? 5 : 6;
 
         // Pulka prijimajiciho tymu. HOME brani x 0..12, AWAY x 13..25.
         [$lo, $hi] = $receivingTeam === TeamSide::HOME ? [0, 12] : [13, 25];

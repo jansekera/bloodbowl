@@ -25,6 +25,10 @@ static void giveKickToDeepest(GameState& gs, TeamSide kicking) {
     if (best >= 0) gs.getPlayer(best).skills.add(SkillName::Kick);
 }
 
+// P407c (23.12.2026): s Kick míří AI 5 polí od zadní lajny (dřív 3). Testy mechaniky dopadu, psané na cíl (3,7), si ho
+//   zadají předem (`setManualKickTarget`, jednorázové — spotřebuje ho nejbližší `resolveKickoff`).
+static void aimAtThreeSeven() { setManualKickTarget({3, 7}); }
+
 static GameState makeKickoffState() {
     GameState gs;
     gs.kickingTeam = TeamSide::AWAY;
@@ -415,6 +419,7 @@ TEST(KickoffLanding, BallKickedOffThePitchIsATouchback) {
 TEST(KickoffLanding, BallLandingInAnEmptySquareBouncesOnce) {
     auto gs = kickFixture();
     FixedDiceRoller dice(onThree(1, 1, {3}));      // (3,7) prázdné ⇒ odraz na východ
+    aimAtThreeSeven();   // P407c
     resolveKickoff(gs, dice, nullptr);
     EXPECT_FALSE(gs.ball.isHeld);
     EXPECT_EQ(gs.ball.position, (Position{4, 7}));
@@ -598,6 +603,7 @@ TEST(KickoffTable, ChangingWeatherToNiceBlowsTheBallOneMoreSquare) {
     auto gs = kickFixture();
     const int deep = playerAt(gs, {7, 7}).id;
     FixedDiceRoller dice({6, 3, 3, 4, 3, 4, 3, 6});
+    aimAtThreeSeven();   // P407c
     resolveKickoff(gs, dice, nullptr);
     EXPECT_EQ(gs.weather, Weather::NICE);
     ASSERT_TRUE(gs.ball.isHeld) << "poryv posunul míč na hráče, který ho chytil";
@@ -611,6 +617,7 @@ TEST(KickoffTable, HighKickIgnoresPlayersInAnOpposingTacklezone) {
     const int deep = playerAt(gs, {7, 7}).id;
     playerAt(gs, {13, 10}).position = {6, 6};      // host vedle hloubkového hráče
     FixedDiceRoller dice(onThree(2, 3, {6}));
+    aimAtThreeSeven();   // P407c
     resolveKickoff(gs, dice, nullptr);
     EXPECT_EQ(gs.getPlayer(deep).position, (Position{7, 7})) << "hráč v soupeřově TZ se nehýbe";
     const Player* under = gs.getPlayerAtPosition({3, 7});
@@ -639,6 +646,7 @@ TEST(KickoffTable, BlitzGivesTheKickingTeamAFreeTurnBeforeTheBallLands) {
     const int marked = playerAt(gs, {13, 7}).id;   // v zóně domácí LoS
     const int free = playerAt(gs, {18, 5}).id;
     FixedDiceRoller dice(onThree(4, 6, {3}));
+    aimAtThreeSeven();   // P407c
     resolveKickoff(gs, dice, nullptr);
 
     ASSERT_EQ(gs.activeTeam, TeamSide::AWAY) << "na tahu je kopající tým";
@@ -966,6 +974,7 @@ struct BlitzDodge {
 };
 BlitzDodge blitzWithADodgeAhead(FixedDiceRoller& dice) {
     BlitzDodge b{kickFixture(), -1};
+    aimAtThreeSeven();   // P407c
     resolveKickoff(b.gs, dice, nullptr);
     Player& r = playerAt(b.gs, {18, 5});
     r.skills.remove(SkillName::Dodge);
@@ -1253,6 +1262,7 @@ namespace {
 GameState blitzOverThreeSeven() {
     auto gs = kickFixture();
     FixedDiceRoller dice(onThree(4, 6, {}));
+    aimAtThreeSeven();   // P407c
     resolveKickoff(gs, dice, nullptr);
     return gs;
 }
@@ -1809,4 +1819,55 @@ TEST(KickoffHandler, P287EjectedHeadCoachLosesBrilliantCoachingTie) {
     resolveKickoff(gs, dice, nullptr);
     EXPECT_EQ(gs.homeTeam.rerolls, home);
     EXPECT_EQ(gs.awayTeam.rerolls, away + 1);
+}
+
+// P407c (T5.13c, uživatel 24.08.: „kopat tak, ať není touchback“): AI s hráčem s Kick (na povoleném místě) míří 5 polí od
+//   zadní lajny přijímajících (3 rozptyl po půlení + 1 poryv + 1 odraz), krátký kop proti rychlým 5 polí od poloviny;
+//   bez Kick beze změny (3 / 22 hluboko). PHP `chooseKickTarget` totéž (KickTargetChoiceTest).
+TEST(KickoffHandler, P407cKickTargetLeavesRoomForScatterGustAndBounce) {
+    auto aimed = [](const TeamRoster& kicking, const TeamRoster& receiving, TeamSide kickSide) {
+        GameState gs;
+        const TeamRoster& home = kickSide == TeamSide::HOME ? kicking : receiving;
+        const TeamRoster& away = kickSide == TeamSide::HOME ? receiving : kicking;
+        setupHalf(gs, home, away, kickSide);
+        for (auto& p : gs.players) p.skills.remove(SkillName::KickOffReturn);
+        std::vector<GameEvent> ev;
+        FixedDiceRoller dice(std::vector<int>(40, 3));
+        resolveKickoff(gs, dice, &ev);
+        for (const auto& e : ev)
+            if (e.type == GameEvent::Type::KICKOFF) return e.from;
+        return Position{-1, -1};
+    };
+    const TeamRoster& dwarf = *getDevelopedRoster("dwarf", 1500);    // pomalí přijímající, Kick má Runner
+    const TeamRoster& orc = *getDevelopedRoster("orc", 1500);
+    const TeamRoster& skaven = *getDevelopedRoster("skaven", 1500);  // rychlí
+    EXPECT_EQ(aimed(orc, dwarf, TeamSide::AWAY), (Position{5, 7})) << "hluboko, 5 od zadní lajny domácích";
+    EXPECT_EQ(aimed(orc, dwarf, TeamSide::HOME), (Position{20, 7})) << "hluboko, 5 od zadní lajny hostů";
+    EXPECT_EQ(aimed(orc, skaven, TeamSide::AWAY), (Position{7, 7})) << "krátko proti rychlým (beze změny)";
+    EXPECT_EQ(aimed(orc, skaven, TeamSide::HOME), (Position{18, 7}));
+    // pozitivní kontrola: bez Kick dál 3 / 22
+    EXPECT_EQ(aimed(getHumanRoster(), dwarf, TeamSide::AWAY), (Position{3, 7})) << "bez Kick beze změny";
+    EXPECT_EQ(aimed(getHumanRoster(), dwarf, TeamSide::HOME), (Position{22, 7}));
+}
+
+// P407c, kontrola N1 (23.12.2026): pole zadané předem se spotřebuje i výkopem, který se nekoná (přijímajícím nezbylo kolo,
+//   ř. 1033-1035) — dřív zůstalo a převzal ho další výkop, od P407c i výkop AI (cíl x 3 místo 5).
+TEST(KickoffHandler, P407cManualTargetDoesNotLeakPastAKickoffThatNeverHappens) {
+    auto kickAim = [](GameState gs) {
+        std::vector<GameEvent> ev;
+        FixedDiceRoller dice(std::vector<int>(40, 3));
+        resolveKickoff(gs, dice, &ev);
+        for (const auto& e : ev)
+            if (e.type == GameEvent::Type::KICKOFF) return e.from;
+        return Position{-1, -1};
+    };
+    auto gs = korFixture();   // hosté kopají, nejhlubší má Kick, nikdo nemá Kick-Off Return
+    EXPECT_EQ(kickAim(gs), (Position{5, 7})) << "AI s Kick míří 5 od zadní lajny";
+    setManualKickTarget({3, 7});
+    GameState last = gs;
+    last.homeTeam.turnNumber = 8;   // přijímajícím nezbylo kolo ⇒ výkop se nekoná
+    EXPECT_EQ(kickAim(last), (Position{-1, -1})) << "výkop se nekonal";
+    EXPECT_EQ(kickAim(gs), (Position{5, 7})) << "zadané pole neuniklo do dalšího výkopu";
+    setManualKickTarget({3, 7});
+    EXPECT_EQ(kickAim(gs), (Position{3, 7})) << "pozitivní kontrola: zadané pole platí pro nejbližší výkop";
 }

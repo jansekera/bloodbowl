@@ -299,6 +299,7 @@ TEST(GameSimulator, KickSkillHalvesScatter) {
     ASSERT_TRUE(hasKick);
 
     FixedDiceRoller dice({5, 7, 1, 1, 3});       // vzdálenost, směr, tabulka Get the Ref, odraz
+    setManualKickTarget({3, 7});   // P407c: mechanika na cíli (3,7); AI s Kick míří od P407c na 5
     resolveKickoff(state, dice, nullptr);
     EXPECT_FALSE(state.ball.isHeld);
     EXPECT_EQ(state.ball.position, (Position{2, 7}));
@@ -505,6 +506,7 @@ TEST(GameSimulator, DeepKickVsSlowTeam) {
     for (auto& p : state.players) p.skills.remove(SkillName::KickOffReturn);
     giveKickToDeepestAway(state);   // P407a
     FixedDiceRoller dice({1, 1, 1, 1, 3});
+    setManualKickTarget({3, 7});   // P407c: mechanika na cíli (3,7); AI s Kick míří od P407c na 5
     resolveKickoff(state, dice, nullptr);
     EXPECT_EQ(state.ball.position, (Position{4, 7}));
 }
