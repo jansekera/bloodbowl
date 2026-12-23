@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -33,7 +34,7 @@ const TV1500_ROSTERS = [
         ['Troll Slayer', 2, [5, 3, 2, 8], [SkillName::Block, SkillName::Frenzy, SkillName::ThickSkull, SkillName::Dauntless, SkillName::Guard, SkillName::MightyBlow, SkillName::StandFirm, SkillName::BreakTackle]],  // 15.12.2026 + Break Tackle (uživatel)
         // P400: Runner +Sure Feet PŘED druhým — Kick-Off Return dostane týž jako v C++ (nejnižší slot = řádek z konce)
         ['Runner',       1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::SureFeet]],
-        ['Runner',       1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block]],
+        ['Runner',       1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::ThickSkull, SkillName::Block, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Blocker',      1, [4, 3, 2, 9], [SkillName::Block, SkillName::Tackle, SkillName::ThickSkull, SkillName::Wrestle]],
     ],
     'Wood Elf' => [
@@ -49,12 +50,12 @@ const TV1500_ROSTERS = [
         ['Treeman',   1, [2, 6, 1, 10], [SkillName::Loner, SkillName::TakeRoot, SkillName::StandFirm, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Guard, SkillName::StrongArm, SkillName::ThrowTeamMate]],
         // uživatel 16.10.: jeden Lineman bez Wrestle (jen Dodge), TV 1510
         ['Lineman',   1, [7, 3, 4, 7], [SkillName::Dodge]],
-        ['Lineman',   1, [7, 3, 4, 7], [SkillName::Dodge]],
+        ['Lineman',   1, [7, 3, 4, 7], [SkillName::Dodge, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
     ],
     'Skaven' => [
         // uživatel 18.10.: lovec +Strip Ball za Wrestle jednoho Linemana; hlavní Blitzer Strip Ball místo Guard
         ['Lineman',       2, [7, 3, 3, 7], [SkillName::Wrestle]],
-        ['Lineman',       1, [7, 3, 3, 7], []],
+        ['Lineman',       1, [7, 3, 3, 7], [SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Gutter Runner', 1, [10, 2, 4, 7], [SkillName::Dodge, SkillName::SureFeet, SkillName::Sprint, SkillName::Block, SkillName::SideStep]],
         ['Gutter Runner', 2, [9, 2, 4, 7], [SkillName::Dodge, SkillName::Block, SkillName::SideStep]],
         ['Gutter Runner', 1, [9, 2, 4, 7], [SkillName::Dodge, SkillName::Wrestle, SkillName::Horns, SkillName::SideStep, SkillName::StripBall]],
@@ -73,11 +74,11 @@ const TV1500_ROSTERS = [
         ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm]],
         ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow]],   // P400b
         ['Thrower',   1, [5, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet]],   // P400
-        ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle]],
+        ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Tackle]],   // P400b
     ],
     'Human' => [
-        ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block]],
+        ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow]],
         // uživatel 07.10.: Dauntless na jednom Blitzerovi (proti orkům), místo Mighty Blow; Stand Firm oběma s Guard
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::Dauntless]],
@@ -120,7 +121,8 @@ const TV1500_ROSTERS = [
         ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads, SkillName::SureFeet]],   // P400
         ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::Leap]],
         ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns, SkillName::Wrestle]],
-        ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns]],
+        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns]],
+        ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
     ],
 ];
 
@@ -144,7 +146,7 @@ function getTv1500TeamExtras(string $race): array
  */
 function getTv1500RaceRoster(TeamSide $side, string $race): array
 {
-    if (!isset(TV1500_ROSTERS[$race])) {
+    if (isset(TV1500_ROSTERS[$race]) === false) {
         throw new \InvalidArgumentException("TV1500 soupiska není pro rasu: {$race}. Je pro: " . implode(', ', array_keys(TV1500_ROSTERS)));
     }
 
