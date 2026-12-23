@@ -136,11 +136,19 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
     int templateOf[SQUAD];
     for (int i = 0; i < SQUAD; ++i) templateOf[i] = 0;
     {
+        // P407d (uživatel 23.12.2026: „doom divera na lavičku“): řádek s `bench` jedenáctku nezačíná, sedí na lavičce
+        //   místo řádku 0. Ostatní řádky beze změny (přebytek nad jedenáctku se dál zahazuje — kontrola P407d, M1).
         int specSlot = STARTERS - 1;   // start filling from the backfield
-        for (int t = 1; t < roster.positionalCount && specSlot >= 0; ++t) {
-            int qty = std::min((int)roster.positionals[t].quantity, STARTERS);
-            for (int q = 0; q < qty && specSlot >= 0; ++q) {
-                templateOf[specSlot--] = t;
+        int benchSlot = STARTERS;
+        for (int t = 1; t < roster.positionalCount; ++t) {
+            const PlayerTemplate& tpl = roster.positionals[t];
+            int qty = std::min((int)tpl.quantity, STARTERS);
+            for (int q = 0; q < qty; ++q) {
+                if (tpl.bench) {
+                    if (benchSlot < SQUAD) templateOf[benchSlot++] = t;
+                } else if (specSlot >= 0) {
+                    templateOf[specSlot--] = t;
+                }
             }
         }
     }

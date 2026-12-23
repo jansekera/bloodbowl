@@ -63,7 +63,8 @@ final class RostersMatchCatalogTest extends TestCase
     public function testTv1500TeamValuesEqualTheCppRosters(): void
     {
         // P397: + chaos; P400: + Sure Feet (dwarf, elf, ork, člověk, chaos); P400b: orc +40, human +40, goblin +60
-        $cpp = ['Dwarf' => 1560, 'Wood Elf' => 1530, 'Skaven' => 1540, 'Orc' => 1570, 'Human' => 1530, 'Goblin' => 1530, 'Chaos' => 1540];
+        // P407d (23.12.2026): goblini Goblin +SS+SF+Kick (110) v jedenáctce místo Doom Divera (60) ⇒ +50
+        $cpp = ['Dwarf' => 1560, 'Wood Elf' => 1530, 'Skaven' => 1540, 'Orc' => 1570, 'Human' => 1530, 'Goblin' => 1580, 'Chaos' => 1540];
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));

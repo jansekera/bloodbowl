@@ -96,7 +96,8 @@ const TV1500_ROSTERS = [
     'Goblin' => [
         // P321 (23.11.2026): Doom Diver (Swoop) a 'Ooligan (Fan Favourite) místo dvou goblinů +SS+SF ⇒ TV 1460; parita C++
         ['Goblin',         1, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep, SkillName::SureHands]],
-        ['Doom Diver',     1, [6, 2, 3, 7], [SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop]],
+        // P407d (uživatel 23.12.2026, „3 ano“): Goblin +SS+SF+Kick místo Doom Divera; ten v C++ sedí na lavičce (PHP lavičku nemá — P402)
+        ['Goblin',         1, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep, SkillName::SureFeet, SkillName::Kick]],
         ["'Ooligan",       1, [6, 2, 3, 7], [SkillName::DisturbingPresence, SkillName::Dodge, SkillName::FanFavourite, SkillName::RightStuff, SkillName::Stunty]],
         ['Bombardier',     1, [6, 2, 3, 7], [SkillName::Bombardier, SkillName::Dodge, SkillName::SecretWeapon, SkillName::Stunty, SkillName::HailMaryPass]],
         ['Looney',         1, [6, 2, 3, 7], [SkillName::Chainsaw, SkillName::SecretWeapon, SkillName::Stunty]],

@@ -1507,7 +1507,7 @@ TEST(SlotyNaLinii, LinemaniVObraneIVUtoku_BigGuyNikdy) {
 //   rychlým skavenům), setupHalf i setupDrive, kope HOME i AWAY. Přijímající ho má kdekoli (Kick nepoužije).
 TEST(SlotyNaLinii, P407KopacKopajicichStojiNejhloubMimoLajnuAKridlo) {
     int checked = 0;
-    for (const char* kop : {"dwarf", "woodelf", "skaven", "orc", "human", "chaos"}) {
+    for (const char* kop : {"dwarf", "woodelf", "skaven", "orc", "human", "chaos", "goblin"}) {
         for (const char* recv : {"orc", "skaven"}) {   // skaveni = rychlí ⇒ pressure formace
             const TeamRoster& k = *getDevelopedRoster(kop, 1500);
             const TeamRoster& r = *getDevelopedRoster(recv, 1500);
@@ -1534,7 +1534,7 @@ TEST(SlotyNaLinii, P407KopacKopajicichStojiNejhloubMimoLajnuAKridlo) {
             }
         }
     }
-    EXPECT_EQ(checked, 48);
+    EXPECT_EQ(checked, 56);   // P407d: + goblini (7 ras × 2 × 2 × 2)
 }
 
 TEST(SlotyNaLinii, OrkoveVObraneBezSily4_VUtokuSila4) {
@@ -1560,7 +1560,7 @@ TEST(Roster, PositionalCountMatchesTheFilledRowsOfEveryRoster) {
         for (const char* n : names) {
             const TeamRoster* r = getDevelopedRoster(n, tv);
             if (!r) continue;   // varianty (dwarf-nw, orc-mb …) jen na TV1200
-            ASSERT_LE(r->positionalCount, 12) << r->name;
+            ASSERT_LE(r->positionalCount, static_cast<int>(std::size(r->positionals))) << r->name;   // P407d: mez z velikosti pole
             int filled = 0;
             for (const PlayerTemplate& t : r->positionals) filled += t.quantity > 0 ? 1 : 0;
             EXPECT_EQ(r->positionalCount, filled) << r->name << " (TV " << tv << ")";

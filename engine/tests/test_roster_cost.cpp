@@ -107,7 +107,9 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              // P400b: orc +MB +Tackle (+40), human +Accurate +Diving Catch (+40), goblin 3. přehoz (+60)
              // P407b (23.12.2026): + Kick jednomu hráči (+20) všem TV1500 kromě goblinů (čeká na kouče)
              {"human", 1200, 1370}, {"dwarf", 1500, 1720}, {"woodelf", 1500, 1730}, {"skaven", 1500, 1700},
-             {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1690}, {"chaos", 1500, 1680}})
+             // P407d (23.12.2026): goblini Goblin +SS+SF+Kick 110 v jedenáctce místo Doom Divera (60), ten na lavičce místo
+             //   goblina +SS+SF (80) ⇒ 1690 + 50 − 20 = 1720
+             {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1720}, {"chaos", 1500, 1680}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 
@@ -123,4 +125,44 @@ TEST(RosterCost, EveryTv1500ElevenHasASureFeetPlayer) {
         state.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { sureFeet += p.hasSkill(SkillName::SureFeet); });
         EXPECT_GE(sureFeet, 1) << race;
     }
+}
+
+// P407d (uživatel 23.12.2026: „doomdivera na lavičku místo něj“): goblini TV1500 — v jedenáctce Goblin +SS+SF+Kick, ne
+//   Doom Diver; ten sedí na lavičce (první místo), druhé místo lavičky dál řádek 0. Řádek `bench` je výslovný: soupisky
+//   s víc než 11 specialisty (základní orkové, nemrtví) lavičku nemění (kontrola P407d, nález M1) — hlídá druhá část.
+TEST(RosterCost, P407dGoblinKickerPlaysAndDoomDiverSitsOnTheBench) {
+    const TeamRoster* r = getDevelopedRoster("goblin", 1500);
+    ASSERT_NE(r, nullptr);
+    GameState s;
+    setupHalf(s, *r, *r);
+    int kickOnPitch = 0, diverOnPitch = 0;
+    s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+        kickOnPitch += p.hasSkill(SkillName::Kick);
+        diverOnPitch += p.hasSkill(SkillName::Swoop);
+    });
+    EXPECT_EQ(kickOnPitch, 1) << "kopáč hraje";
+    EXPECT_EQ(diverOnPitch, 0) << "Doom Diver nezačíná";
+    std::vector<std::string> bench;
+    for (int i = GameState::STARTERS; i < GameState::SQUAD_SIZE; ++i)
+        bench.push_back(s.getPlayer(GameState::squadId(TeamSide::HOME, i)).positionName);
+    ASSERT_EQ(bench.size(), 2u);
+    EXPECT_EQ(bench[0], "Doom Diver");
+    EXPECT_EQ(bench[1], "Goblin +Side Step+Sure Feet");
+    // ostatní soupisky lavičku nemění: tam sedí jen řádek 0 — všechny TV, i základní soupisky s víc než 11 specialisty
+    int checked = 0;
+    for (int tv : {0, 1000, 1200, 1500})
+        for (const char* race : {"dwarf", "woodelf", "skaven", "orc", "human", "chaos", "undead", "goblin", "halfling",
+                                 "lizardmen", "darkelf", "norse", "highelf", "amazon", "necromantic", "ogre", "nurgle"}) {
+            const TeamRoster* o = tv ? getDevelopedRoster(race, tv) : getRosterByName(race);
+            if (!o || (tv == 1500 && std::string(race) == "goblin")) continue;
+            GameState t;
+            setupHalf(t, *o, *o);
+            for (int i = GameState::STARTERS; i < GameState::SQUAD_SIZE; ++i) {
+                const Player& p = t.getPlayer(GameState::squadId(TeamSide::HOME, i));
+                EXPECT_EQ(p.cost, o->positionals[0].cost) << race << " TV" << tv;
+                EXPECT_EQ(p.stats.movement, o->positionals[0].stats.movement) << race << " TV" << tv;
+                ++checked;
+            }
+        }
+    EXPECT_GT(checked, 60) << "pozitivní kontrola: prošly se soupisky";
 }
