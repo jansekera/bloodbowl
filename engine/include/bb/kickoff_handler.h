@@ -18,6 +18,7 @@ void takeP407Kickoffs(long* out4);
 // P376 (15.12.2026): pole výkopu, které zvolil kouč kopajících v živé partii (jednorázové; mimo půlku soupeře se
 // nepoužije a engine se zeptá KICK_TARGET).
 void setManualKickTarget(Position p);
+Position manualKickTarget();   // P417: přečte bez spotřebování (ukládání voleb kouče před přehráním)
 // Jeden výsledek výkopové tabulky (ř. 1265-1356); true = Blitz!. Veřejné kvůli testům (P321 Fan Favourite).
 bool resolveKickoffEvent(GameState& state, KickoffEvent event, TeamSide receiving, Position& landing,
                          DiceRollerBase& dice, std::vector<GameEvent>* events);

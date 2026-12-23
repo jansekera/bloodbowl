@@ -972,3 +972,48 @@ TEST(KontrolaBlitzu, BlitzAndScoreDodgeCapAddsNoWastedBlitz) {
     const long noCap = basWastedNoPath(false);
     EXPECT_LE(withCap, noCap) << "se stropem " << withCap << ", bez stropu " << noCap;
 }
+
+// P417 (23.12.2026, kontrola P407c nález 1): živá hra — kouč zadá pole výkopu (`vykoppole`), engine ho spotřebuje a hned
+//   se ptá USE_KICK; přehrání po odpovědi (python `runCoached`: vrátí stav, kostky a volby kouče) muselo pole vrátit.
+//   Dřív se nevracelo ⇒ znovu KICK_TARGET a odpověď 1 = „neni mezi moznostmi“. Emulace runCoached: smyčka
+//   uložit → zkusit → při otázce vrátit, přidat odpověď → znovu.
+TEST(VolitelneKick, P417CoachKickTargetSurvivesTheReplayAfterAQuestion) {
+    auto coachedKick = [](bool restoreChoices) {
+        auto gs = kickState();
+        FixedDiceRoller dice(std::vector<int>(40, 6));
+        setManualKickTarget({4, 3});
+        std::vector<int> answers;
+        std::vector<CoachQuestion> asked;
+        for (int round = 0; round < 10; ++round) {
+            const GameState before = gs;
+            const FixedDiceRoller diceBefore = dice;
+            const ManualBlockChoices manual = saveManualBlockChoices();
+            std::vector<GameEvent> ev;
+            try {
+                CoachChoiceScope scope(TeamSide::AWAY, answers, /*bothSides=*/false);
+                resolveKickoff(gs, dice, &ev);
+                return std::make_pair(kickAimedAt(ev), asked);
+            } catch (const CoachChoicePending& q) {
+                gs = before;
+                dice = diceBefore;
+                if (restoreChoices) restoreManualBlockChoices(manual);
+                asked.push_back(q.question);
+                answers.push_back(q.question == CoachQuestion::USE_KICK ? 1 : 0);
+            } catch (const std::exception&) {
+                return std::make_pair(Position{-2, -2}, asked);   // odpověď mimo masku
+            }
+        }
+        return std::make_pair(Position{-3, -3}, asked);
+    };
+    const auto [aim, asked] = coachedKick(true);
+    EXPECT_EQ(aim, (Position{4, 3})) << "výkop na pole kouče i po otázce USE_KICK";
+    ASSERT_FALSE(asked.empty());
+    EXPECT_EQ(asked.front(), CoachQuestion::USE_KICK) << "na pole se už neptá";
+    for (CoachQuestion q : asked) EXPECT_NE(q, CoachQuestion::KICK_TARGET);
+    // pozitivní kontrola: bez vrácení voleb (stav před P417 — pole mimo ManualBlockChoices) se pole ztratí
+    setManualKickTarget({-1, -1});
+    clearManualBlockChoices();
+    const auto lost = coachedKick(false);
+    EXPECT_NE(lost.first, (Position{4, 3})) << "bez vrácení se pole ztratí — měřidlo vadu vidí";
+    setManualKickTarget({-1, -1});
+}

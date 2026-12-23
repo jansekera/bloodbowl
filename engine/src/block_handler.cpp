@@ -1,6 +1,7 @@
 #include <cassert>
 #include "bb/coach_choice.h"
 #include "bb/block_handler.h"
+#include "bb/kickoff_handler.h"   // P417: pole výkopu mezi volbami kouče
 #include "bb/pathfinder.h"   // P379: readArrivalFail
 #include "bb/rules_engine.h"   // mayBlockFromProne (P305)
 #include <cmath>
@@ -466,7 +467,8 @@ Position takeManualBlitzSquare() {
     return p;
 }
 ManualBlockChoices saveManualBlockChoices() {
-    return {g_manualPush, g_manualFollowUp, g_manualBlitzSquare, g_manualFace, g_manualNoTackle, g_manualSideStep};
+    return {g_manualPush, g_manualFollowUp, g_manualBlitzSquare, g_manualFace, g_manualNoTackle, g_manualSideStep,
+            manualKickTarget()};
 }
 void restoreManualBlockChoices(const ManualBlockChoices& c) {
     g_manualPush = c.push;
@@ -475,6 +477,7 @@ void restoreManualBlockChoices(const ManualBlockChoices& c) {
     g_manualFace = c.face;
     g_manualNoTackle = c.noTackle;
     g_manualSideStep = c.sideStep;
+    setManualKickTarget(c.kickTarget);   // P417
 }
 void clearManualBlockChoices() {
     restoreManualBlockChoices(ManualBlockChoices{});   // výchozí = „nezvoleno“, jen ve struct

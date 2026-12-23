@@ -347,3 +347,33 @@ if __name__ == "__main__":
     if failed > 0:
         exit(1)
 
+
+
+def _coach_kick(seed, target):
+    """Živá hra jako bb_play_session `vykoppole x y` + `odp`: kopající kouč (hosté) zadá pole, na další otázky odpoví."""
+    home = bb_engine.get_developed_roster("human", 1500)
+    away = bb_engine.get_developed_roster("orc", 1500)   # od P407b má kopáče s Kick
+    state = bb_engine.GameState()
+    dice = bb_engine.DiceRoller(seed)
+    bb_engine.setup_half(state, home, away, bb_engine.TeamSide.AWAY)
+    answers, asked = [], []
+    for _ in range(10):
+        _, events, q = bb_engine.kickoff_coach(state, dice, bb_engine.TeamSide.AWAY, answers, False)
+        if q is None:
+            kick = [e for e in events if str(e["type"]) == "KICKOFF"][0]
+            return tuple(kick["from"]), asked
+        asked.append(q["question"])
+        if q["question"] == "KICK_TARGET":
+            bb_engine.set_manual_kick_target(*target)
+        else:
+            answers.append(1 if q["options"] & 2 else 0)
+    raise AssertionError("výkop nedoběhl: %s" % asked)
+
+
+def test_p417_coach_kick_target_survives_a_question_after_it():
+    """P417 (23.12.2026): pole kouče přežije přehrání po otázce USE_KICK (dřív `odp 1` = „neni mezi moznostmi“)."""
+    for seed in range(20):
+        aimed, asked = _coach_kick(seed, (4, 3))
+        assert aimed == (4, 3), (seed, asked)
+        assert asked[0] == "KICK_TARGET" and "USE_KICK" in asked, (seed, asked)
+        assert asked.count("KICK_TARGET") == 1, (seed, asked)
