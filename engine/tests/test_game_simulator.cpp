@@ -1710,3 +1710,269 @@ TEST(GameSimulator, P368FewPlayersStillFillTheLineFirst) {
         }
     }
 }
+
+// ⭐ P418a (uživatel 24.12.2026: „oponent dal TD v posledním kole jeho — my se stavíme na naše poslední kolo — správně
+//   tak, ať můžeme hodit hráčem“ · „Vrhač se staví do první řady tak ať nemá soupeře souseda“). Přijímajícímu zbývá po
+//   výkopu jediný tah ⇒ vrhač (Throw Team-Mate) na lajně na poli bez sousedního soupeře, hráč s Right Stuff hned za ním;
+//   lajna (≥ 3, ř. 318-319) a křídla (≤ 2, ř. 315-317) zůstávají podle pravidel.
+TEST(GameSimulator, P418aLastTurnReceiverSetsUpTtmPair) {
+    for (const char* race : {"goblin", "orc-b"}) {
+        for (const TeamSide recv : {TeamSide::HOME, TeamSide::AWAY}) {
+            const TeamRoster& me = *getDevelopedRoster(race, 1500);
+            const TeamRoster& opp = *getDevelopedRoster("orc", 1500);
+            const TeamRoster& home = recv == TeamSide::HOME ? me : opp;
+            const TeamRoster& away = recv == TeamSide::HOME ? opp : me;
+            const int los = recv == TeamSide::HOME ? 12 : 13, back = recv == TeamSide::HOME ? -1 : 1;
+            for (const int played : {7, 6}) {
+                GameState s;
+                s.getTeamState(recv).turnNumber = played;
+                s.getTeamState(opponent(recv)).turnNumber = 8;
+                long c[4]; takeP418a(c);
+                setupDrive(s, home, away, opponent(recv));
+                takeP418a(c);
+                const Player* t = nullptr;
+                int onLos = 0, wideTop = 0, wideBottom = 0, onPitch = 0;
+                s.forEachOnPitch(recv, [&](const Player& p) {
+                    ++onPitch;
+                    onLos += p.position.x == los;
+                    wideTop += p.position.y <= 3;
+                    wideBottom += p.position.y >= 11;
+                    if (p.hasSkill(SkillName::ThrowTeamMate) && (!t || p.position.x == los)) t = &p;   // dva trollové ⇒ ten na lajně
+                });
+                EXPECT_EQ(onPitch, 11) << race;
+                EXPECT_GE(onLos, 3) << race;
+                EXPECT_LE(wideTop, 2) << race;
+                EXPECT_LE(wideBottom, 2) << race;
+                ASSERT_NE(t, nullptr) << race;
+                int enemyNext = 0;
+                s.forEachOnPitch(opponent(recv), [&](const Player& o) { enemyNext += o.position.distanceTo(t->position) == 1; });
+                const Player* m = s.getPlayerAtPosition({static_cast<int8_t>(t->position.x + back), t->position.y});
+                if (played == 7) {
+                    EXPECT_EQ(c[0], 1); EXPECT_EQ(c[1], 1); EXPECT_EQ(c[2], 1); EXPECT_EQ(c[3], 1) << race;
+                    EXPECT_EQ(t->position.x, los) << race << ": vrhač v první řadě";
+                    EXPECT_EQ(enemyNext, 0) << race << ": bez sousedního soupeře";
+                    ASSERT_NE(m, nullptr) << race;
+                    EXPECT_TRUE(canBeThrownBy(*t, *m)) << race << ": hráč s Right Stuff hned za vrhačem";
+                } else {
+                    EXPECT_EQ(c[0], 0) << "dva tahy ⇒ běžné rozestavení";
+                    EXPECT_NE(t->position.x, los) << race << ": pozitivní kontrola — bez P418a vrhač na lajně nestojí";
+                }
+            }
+        }
+    }
+    // Bez vrhače (trpaslíci) se nic nemění a dvojice se nepočítá.
+    GameState s;
+    s.getTeamState(TeamSide::HOME).turnNumber = 7;
+    long c[4]; takeP418a(c);
+    setupDrive(s, *getDevelopedRoster("dwarf", 1500), *getDevelopedRoster("orc", 1500), TeamSide::AWAY);
+    takeP418a(c);
+    EXPECT_EQ(c[0], 1); EXPECT_EQ(c[1], 0); EXPECT_EQ(c[2], 0); EXPECT_EQ(c[3], 0);
+}
+
+// Kontrola P418a (nálezy 1-3, větev do druhé řady): přímé volání placeTtmPairForLastTurn na ručně upravené desce.
+TEST(GameSimulator, P418aFallbackStaysAndLosMate) {
+    const TeamRoster& gob = *getDevelopedRoster("goblin", 1500);
+    const TeamRoster& orc = *getDevelopedRoster("orc", 1500);
+    auto fresh = [&]() {
+        GameState s;
+        s.getTeamState(TeamSide::HOME).turnNumber = 6;   // 6 ⇒ rozestavení beze změny, P418a se volá ručně
+        setupDrive(s, gob, orc, TeamSide::AWAY);
+        s.getTeamState(TeamSide::HOME).turnNumber = 7;
+        return s;
+    };
+    auto thrower = [](const GameState& s) {
+        const Player* t = nullptr;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (!t && p.hasSkill(SkillName::ThrowTeamMate) && !p.hasSkill(SkillName::AlwaysHungry)) t = &p;
+        });
+        if (!t) s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { if (!t && p.hasSkill(SkillName::ThrowTeamMate)) t = &p; });
+        return t;
+    };
+    // (a) kopající obsadí celou lajnu y 1-13 po třetinách ⇒ na naší lajně (x 12) není pole bez souseda ⇒ druhá řada y 7/6
+    {
+        GameState s = fresh();
+        int y = 1;
+        s.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) {
+            if (y <= 13) { s.getPlayer(p.id).position = {13, static_cast<int8_t>(y)}; y += 3; }
+        });
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        const Player* t = s.getPlayerAtPosition({11, 7});
+        const Player* m = s.getPlayerAtPosition({11, 6});
+        ASSERT_NE(t, nullptr); ASSERT_NE(m, nullptr);
+        EXPECT_TRUE(t->hasSkill(SkillName::ThrowTeamMate));
+        EXPECT_TRUE(canBeThrownBy(*t, *m)) << "záložní varianta: druhá řada uprostřed";
+    }
+    // (b) vrhač už stojí na lajně bez souseda ⇒ zůstává (nález 1)
+    {
+        GameState s = fresh();
+        const int tid = thrower(s)->id;
+        Player& t = s.getPlayer(tid);
+        if (const Player* o = s.getPlayerAtPosition({12, 12})) s.getPlayer(o->id).position = t.position;
+        t.position = {12, 12};
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        EXPECT_EQ(s.getPlayer(tid).position, (Position{12, 12})) << "vrhač na lajně bez souseda se nepřesouvá";
+        const Player* m = s.getPlayerAtPosition({11, 12});
+        ASSERT_NE(m, nullptr);
+        EXPECT_TRUE(canBeThrownBy(s.getPlayer(tid), *m));
+    }
+    // (c) jediný hráč s Right Stuff mimo nejhlubší řadu stojí na lajně ⇒ smí jít za vrhače, na lajně zůstanou ≥ 3 (nález 3)
+    {
+        GameState s = fresh();
+        std::vector<int> rs;
+        int deepest = 0;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { deepest = std::max(deepest, 12 - p.position.x); });
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (p.hasSkill(SkillName::RightStuff) && 12 - p.position.x != deepest) rs.push_back(p.id);
+        });
+        ASSERT_FALSE(rs.empty());
+        // všechny RS kromě jednoho do nejhlubší řady nelze bez změny formace ⇒ odeber jim Right Stuff, jeden postav na lajnu
+        for (size_t k = 1; k < rs.size(); ++k) s.getPlayer(rs[k]).skills.remove(SkillName::RightStuff);
+        const Player* onLos = nullptr;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (!onLos && p.position.x == 12 && !p.hasSkill(SkillName::RightStuff) && !p.hasSkill(SkillName::ThrowTeamMate)) onLos = &p;
+        });
+        ASSERT_NE(onLos, nullptr);
+        const Position losSq = onLos->position;
+        s.getPlayer(onLos->id).position = s.getPlayer(rs[0]).position;
+        s.getPlayer(rs[0]).position = losSq;
+        int losBefore = 0;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { losBefore += p.position.x == 12; });
+        long c[4]; takeP418a(c);
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        takeP418a(c);
+        EXPECT_EQ(c[2], 1) << "dvojice postavená i s RS z lajny";
+        int losAfter = 0;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { losAfter += p.position.x == 12; });
+        EXPECT_GE(losAfter, std::min(3, losBefore));
+        const Player* t = thrower(s);
+        const Player* m = s.getPlayerAtPosition({static_cast<int8_t>(t->position.x - 1), t->position.y});
+        ASSERT_NE(m, nullptr);
+        EXPECT_EQ(m->id, rs[0]);
+    }
+}
+
+// Opakovaná kontrola P418a: (d) vrhač jako jediný hráč nejhlubší řady se nebere; (e) lajna přesně 3 s vrhačem i RS
+//   a RS odchází na prázdné pole ⇒ lajnu doplní nejbližší další hráč.
+TEST(GameSimulator, P418aDeepestStaysAndLosRefill) {
+    const TeamRoster& gob = *getDevelopedRoster("goblin", 1500);
+    const TeamRoster& orc = *getDevelopedRoster("orc", 1500);
+    auto fresh = [&]() {
+        GameState s;
+        s.getTeamState(TeamSide::HOME).turnNumber = 6;
+        setupDrive(s, gob, orc, TeamSide::AWAY);
+        s.getTeamState(TeamSide::HOME).turnNumber = 7;
+        return s;
+    };
+    // (d) všem vrhačům kromě jednoho vezmi Throw Team-Mate; ten jeden jako jediný na x 4 (hlouběji než sběrač na x 7)
+    {
+        GameState s = fresh();
+        int tid = -1;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (!p.hasSkill(SkillName::ThrowTeamMate)) return;
+            if (tid < 0) tid = p.id; else s.getPlayer(p.id).skills.remove(SkillName::ThrowTeamMate);
+        });
+        ASSERT_GE(tid, 0);
+        s.getPlayer(tid).position = {4, 7};
+        long c[4]; takeP418a(c);
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        takeP418a(c);
+        EXPECT_EQ(s.getPlayer(tid).position, (Position{4, 7})) << "jediný vzadu zůstává";
+        EXPECT_EQ(c[2], 0);
+        // pozitivní kontrola: druhý hráč na x 4 ⇒ vrhač se bere
+        const Player* other = nullptr;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { if (!other && p.position.x == 11) other = &p; });
+        ASSERT_NE(other, nullptr);
+        s.getPlayer(other->id).position = {4, 9};
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        takeP418a(c);
+        EXPECT_EQ(c[2], 1);
+        EXPECT_EQ(s.getPlayer(tid).position.x, 12);
+    }
+    // (e) lajna: vrhač (12,5) vedle soupeře (13,4), jediný RS na (12,6), třetí (12,7); (12,8) pryč do pole (9,12)
+    {
+        GameState s = fresh();
+        int tid = -1, rid = -1;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (p.hasSkill(SkillName::ThrowTeamMate)) { if (tid < 0) tid = p.id; else s.getPlayer(p.id).skills.remove(SkillName::ThrowTeamMate); }
+        });
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            if (p.id == tid || !p.hasSkill(SkillName::RightStuff)) return;
+            if (rid < 0) rid = p.id; else s.getPlayer(p.id).skills.remove(SkillName::RightStuff);
+        });
+        ASSERT_GE(tid, 0); ASSERT_GE(rid, 0);
+        auto swapTo = [&](int id, Position sq) {
+            Player& p = s.getPlayer(id);
+            for (auto& o : s.players) if (o.id != id && o.isOnPitch() && o.position == sq) { o.position = p.position; break; }
+            p.position = sq;
+        };
+        swapTo(tid, {12, 5});
+        swapTo(rid, {12, 6});
+        if (const Player* o = s.getPlayerAtPosition({12, 8})) s.getPlayer(o->id).position = {9, 12};
+        ASSERT_NE(s.getPlayerAtPosition({13, 4}), nullptr);
+        int losBefore = 0;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { losBefore += p.position.x == 12; });
+        ASSERT_EQ(losBefore, 3);
+        long c[4]; takeP418a(c);
+        placeTtmPairForLastTurn(s, TeamSide::HOME);
+        takeP418a(c);
+        EXPECT_EQ(c[2], 1) << "dvojice postavená";
+        const Player& t = s.getPlayer(tid);
+        EXPECT_EQ(t.position.x, 12);
+        const Player* m = s.getPlayerAtPosition({11, t.position.y});
+        ASSERT_NE(m, nullptr);
+        EXPECT_EQ(m->id, rid);
+        int losAfter = 0, top = 0, bottom = 0;
+        std::set<std::pair<int, int>> squares;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) {
+            losAfter += p.position.x == 12; top += p.position.y <= 3; bottom += p.position.y >= 11;
+            squares.insert({p.position.x, p.position.y});
+        });
+        EXPECT_GE(losAfter, 3) << "lajna doplněná";
+        EXPECT_LE(top, 2); EXPECT_LE(bottom, 2);
+        EXPECT_EQ(squares.size(), 11u);
+    }
+}
+
+// 3./4. kontrola P418a, N1: jen dvě řady — deset na lajně, jediný sběrač na (11,7); vrhač (12,7) vedle soupeře (13,7),
+//   jediný RS (12,6). Volná pole lajny jen v plných křídlech ⇒ zbývá záloha (11,7)/(11,6), která by sběrače vyměnila na
+//   lajnu ⇒ zamítnout: dvojice se nepostaví, sběrač zůstává (parita PHP testSberacVeDvouRadachNevytlaci).
+TEST(GameSimulator, P418aTwoRowsKeepTheCollector) {
+    GameState s;
+    s.getTeamState(TeamSide::HOME).turnNumber = 6;
+    setupDrive(s, *getDevelopedRoster("goblin", 1500), *getDevelopedRoster("orc", 1500), TeamSide::AWAY);
+    s.getTeamState(TeamSide::HOME).turnNumber = 7;
+    std::vector<int> home;
+    s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { home.push_back(p.id); });
+    ASSERT_EQ(home.size(), 11u);
+    int tid = -1, rid = -1, cid = -1;
+    for (int id : home) {
+        Player& p = s.getPlayer(id);
+        if (tid < 0 && p.hasSkill(SkillName::ThrowTeamMate)) { tid = id; continue; }
+        p.skills.remove(SkillName::ThrowTeamMate);
+        if (rid < 0 && p.hasSkill(SkillName::RightStuff)) { rid = id; continue; }
+        p.skills.remove(SkillName::RightStuff);
+        if (cid < 0) cid = id;
+    }
+    ASSERT_GE(tid, 0); ASSERT_GE(rid, 0); ASSERT_GE(cid, 0);
+    s.getPlayer(tid).position = {12, 7};
+    s.getPlayer(rid).position = {12, 6};
+    s.getPlayer(cid).position = {11, 7};
+    const int8_t ys[] = {2, 3, 4, 5, 8, 9, 10, 11};
+    int k = 0;
+    for (int id : home)
+        if (id != tid && id != rid && id != cid) s.getPlayer(id).position = {12, ys[k++]};
+    int a = 0;
+    s.forEachOnPitch(TeamSide::AWAY, [&](const Player& p) {
+        const Position sq = a == 0 ? Position{13, 4} : a == 1 ? Position{13, 7} : a == 2 ? Position{13, 10}
+                                                            : Position{20, static_cast<int8_t>(a)};
+        s.getPlayer(p.id).position = sq;
+        ++a;
+    });
+    long c[4]; takeP418a(c);
+    placeTtmPairForLastTurn(s, TeamSide::HOME);
+    takeP418a(c);
+    EXPECT_EQ(s.getPlayer(cid).position, (Position{11, 7})) << "sběrač zůstává vzadu";
+    EXPECT_EQ(s.getPlayer(tid).position, (Position{12, 7})) << "dvojice se nestaví";
+    EXPECT_EQ(c[1], 1) << "dvojice k dispozici (test není vakuózní)";
+    EXPECT_EQ(c[2], 0);
+}

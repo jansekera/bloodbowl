@@ -22,6 +22,11 @@ struct GameResult {
 
 // P404 (22.12.2026): (rozestavení stran, z toho s náhradníkem na hřišti, náhradníků celkem); čte a nuluje.
 void takeP404BenchSubs(long* out3);
+// P418a (24.12.2026): (rozestavení přijímajících s 1 zbývajícím tahem, s dvojicí TTM + Right Stuff, dvojice postavená, vrhač na lajně bez sousedního soupeře); čte a nuluje.
+void takeP418a(long* out4);
+// P418a: přijímající s 1 zbývajícím tahem (odehráno 7) postaví vrhače s Throw Team-Mate na lajnu bez sousedního soupeře
+// a hráče s Right Stuff za něj (volá setupDrive po rozestavení obou stran; veřejné kvůli testům).
+void placeTtmPairForLastTurn(GameState& state, TeamSide side);
 
 // Set up 11 players per team in formation, initialize team state
 // kickingTeam selects defensive formation for kicking side (default AWAY = HOME receives)
