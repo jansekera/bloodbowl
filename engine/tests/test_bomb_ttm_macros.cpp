@@ -5,6 +5,7 @@
 #include "bb/ttm_handler.h"
 #include "bb/helpers.h"
 #include "bb/dice.h"
+#include "bb/macro_mcts.h"
 
 using namespace bb;
 
@@ -198,4 +199,42 @@ TEST(BombTtmMacros, P351HittingOurValuablePlayerCostsMore) {
     EXPECT_TRUE(nas);
     EXPECT_DOUBLE_EQ(bombSquareValue(gs, {13, 11}, TeamSide::HOME, nas), -2.8);  // −2 × 0,5 × 2,8
     EXPECT_TRUE(nas);
+}
+
+// P418f (24.12.2026): validace plánu v MacroMCTSPolicy žádala přesnou shodu cíle s nabídkou rules_engine, která TTM
+//   nabízí jen po mřížce 3 polí ⇒ makro hodu na jiné pole v dosahu se zamítlo a hrál greedy (14× zvoleno, 0× hod).
+//   Nově: u hodu stačí vrhač + hozený + cíl v dosahu (ttmTargetLegal); u ostatních akcí přesná shoda dál.
+TEST(BombTtmMacros, P418fPlannedTtmOffGridTargetIsAvailable) {
+    const GameState gs = ttmState();
+    std::vector<Action> avail;
+    getAvailableActions(gs, avail);
+    auto offered = [&](Position t) {
+        for (const auto& a : avail)
+            if (a.type == ActionType::THROW_TEAM_MATE && a.target == t) return true;
+        return false;
+    };
+    int offGrid = 0, onGrid = 0;
+    for (int8_t x = 0; x < 26; ++x)
+        for (int8_t y = 0; y < 15; ++y) {
+            const Position t{x, y};
+            const Action planned{ActionType::THROW_TEAM_MATE, 1, 2, t};
+            const bool legal = t != gs.getPlayer(1).position && ttmTargetLegal(gs.getPlayer(1), t);
+            EXPECT_EQ(planActionAvailable(planned, avail, gs), legal || offered(t)) << int(x) << "," << int(y);
+            if (legal && !offered(t)) ++offGrid;
+            if (offered(t)) ++onGrid;
+        }
+    EXPECT_GT(offGrid, 0) << "pozitivní kontrola: existují cíle v dosahu mimo mřížku (dřív zamítnuté)";
+    EXPECT_GT(onGrid, 0);
+    // jiný vrhač / hozený ⇒ ne; MOVE na pole mimo nabídku ⇒ ne (přesná shoda zůstává)
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::THROW_TEAM_MATE, 1, 12, {9, 7}}, avail, gs));
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::MOVE, 1, -1, {20, 7}}, avail, gs));
+    // cíl mimo hřiště ⇒ ne (kontrola P418f, mutace bez isOnPitch přežila)
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::THROW_TEAM_MATE, 1, 2, {-1, 7}}, avail, gs));
+    // hráč bez Throw Team-Mate vedle hozeného ⇒ ne, i když cíl je v dosahu (mutace bez shody vrhače přežila)
+    GameState gs3 = gs;
+    place(gs3, 3, {7, 7}, TeamSide::HOME);
+    std::vector<Action> avail3;
+    getAvailableActions(gs3, avail3);
+    ASSERT_TRUE(ttmTargetLegal(gs3.getPlayer(3), {10, 7}));
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::THROW_TEAM_MATE, 3, 2, {10, 7}}, avail3, gs3));
 }
