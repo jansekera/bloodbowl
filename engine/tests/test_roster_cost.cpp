@@ -57,6 +57,10 @@ TEST(RosterCost, EveryTemplateOfEveryRosterHasAValue) {
     ASSERT_NE(getDevelopedRoster("orc-b", 1500), nullptr);
     EXPECT_EQ(getDevelopedRoster("orc-b", 1200), nullptr);
     over(*getDevelopedRoster("orc-b", 1500));
+    // P421c: lidé B jen na TV1500
+    ASSERT_NE(getDevelopedRoster("human-b", 1500), nullptr);
+    EXPECT_EQ(getDevelopedRoster("human-b", 1200), nullptr);
+    over(*getDevelopedRoster("human-b", 1500));
     EXPECT_GT(sablon, 150) << "pozitivní kontrola: prošly se všechny soupisky";
 }
 
@@ -116,7 +120,10 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1720}, {"chaos", 1500, 1680},
              // P421 (23.12.2026): orkové B (zkušební P418) − Lineman +Wrestle+Tackle 90 − Blitzer +Guard 100 + Troll 110
              //   + Goblin +SF+Sprint 80 ⇒ stejně jako orkové 1690
-             {"orc-b", 1500, 1690}})
+             {"orc-b", 1500, 1690},
+             // P421c (24.12.2026): lidé B − Ogre +Block 170 + Lineman +Block 70 − 2× Wrestle 20 (jedenáctka 1210), lavička
+             //   2× Lineman +Block 140, 0 přehozů, lékárník 50 ⇒ 1400 (bez kuchaře; kuchař 300 ⇒ 1700, v enginu zatím není)
+             {"human-b", 1500, 1400}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 
@@ -172,4 +179,15 @@ TEST(RosterCost, P407dGoblinKickerPlaysAndDoomDiverSitsOnTheBench) {
             }
         }
     EXPECT_GT(checked, 60) << "pozitivní kontrola: prošly se soupisky";
+}
+
+// P421c (kontrola 24.12.2026, nález 3): lidé B mají 0 týmových přehozů — i ve hře po rozestavení poločasu;
+//   pozitivní kontrola: lidé A tamtéž 3.
+TEST(RosterCost, P421cHumanBHasNoRerollsInPlay) {
+    for (const char* name : {"human-b", "human"}) {
+        GameState s;
+        setupHalf(s, *getDevelopedRoster(name, 1500), *getDevelopedRoster("orc", 1500), TeamSide::AWAY);
+        EXPECT_EQ(s.getTeamState(TeamSide::HOME).rerolls, std::string(name) == "human-b" ? 0 : 3) << name;
+        EXPECT_EQ(s.getTeamState(TeamSide::AWAY).rerolls, 3) << "orkové beze změny";
+    }
 }

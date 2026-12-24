@@ -976,6 +976,43 @@ const TeamRoster& getHumanRoster1500() {
     return roster;
 }
 
+// P421c (uživatel 23.12.2026 „ano“): Lidé B — JEN kontrola kuchaře (Master Chef za 300, ř. 2625/2883), ne do běžných
+//   měření. Jako lidé TV1500, ale 0 přehozů, místo Ogra +Block (170) Lineman +Block (70) a místo 2× Lineman +Wrestle (70)
+//   2× obyčejný Lineman (50): jedenáctka 1350 − 170 + 70 − 2×20 = 1210, lavička 2× Lineman +Block 140, lékárník 50
+//   ⇒ TV 1400 (kuchař 300 ⇒ 1700; Master Chef v enginu zatím není — samostatný úkol).
+const TeamRoster& getHumanRosterB1500() {
+    static const TeamRoster roster = {
+        "Human B (TV1500)",
+        {
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 11, 70, "Lineman +Block"},   // řádek 0 = výplň a lavička (jako lidé)
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow}), 1, 150,
+                "Blitzer +Guard+Stand Firm+Mighty Blow"},
+            // Uživatel 07.10.2026: „ještě mi chybí u lidí proti orkům Dauntless na jednom
+            // blitzerovi“; „aspoň jeden Stand Firm ať zůstane a druhý přidat místo MB“ ⇒ druhý
+            // Blitzer s Guard má Dauntless místo Mighty Blow, Stand Firm mají oba.
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::Dauntless}), 1, 150,
+                "Blitzer +Guard+Stand Firm+Dauntless"},
+            // Uživatel 07.10.2026: „u lidí bych na lovce dal Wrestle místo Stand Firm, a lidé mají
+            // málo Tackle a zbytečně moc Stand Firm … blitzerovi bez Guard dal Tackle místo Stand
+            // Firm — pro univerzálnost“. Stand Firm zůstává jen dvěma Blitzerům s Guard.
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Tackle}), 1, 130, "Blitzer +Mighty Blow+Tackle"},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle}), 1, 150,
+                "Blitzer ball-hunter +Wrestle"},
+            {{6, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro, SkillName::Accurate}), 1, 130,
+                "Thrower +Block+Pro+Accurate"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::DivingCatch}), 1, 120,
+                "Catcher +Block+Side Step+Diving Catch"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
+            {{8, 2, 3, 7}, makeSkills({SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet}), 1,
+                120, "Catcher +Block+Side Step+Sure Feet"},  // P400 (uživatel 22.12.2026): + Sure Feet
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 1, 70, "Lineman +Block"},   // místo Ogra +Block (170)
+            {{6, 3, 3, 8}, {}, 2, 50, "Lineman"},   // místo 2× Lineman +Wrestle (70)
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Kick}), 1, 90, "Lineman +Block+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
+        },
+        11, 50, true, /*rerolls=*/0   // 0 přehozů; jedenáctka 1210 + lavička 2× Lineman +Block 140 + lékárník 50 = 1400
+    };
+    return roster;
+}
+
 // Goblin (P267, uživatel 9.11.2026: „přidej tým goblinů se star playery ať mají TV taky 1500“ — „u goblinů jde o
 // ověření pravidel“) ⇒ na hřišti co nejvíc goblinních mechanik: bomba s Hail Mary (P263/P266), motorová pila,
 // Ball & Chain, Very Long Legs + Leap, hod spoluhráčem s Right Stuff, Dirty Player, Grab, Regeneration, Always
@@ -1079,6 +1116,7 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
         if (normalized == "orc") return &getOrcRoster1500();
         if (normalized == "orcb") return &getOrcRosterB1500();   // P421: zkušební tým P418 (hod spoluhráčem)
         if (normalized == "human") return &getHumanRoster1500();
+        if (normalized == "humanb") return &getHumanRosterB1500();   // P421c: kontrola kuchaře
         if (normalized == "dwarf") return &getDwarfRoster1500();
         if (normalized == "skaven") return &getSkavenRoster1500();
         if (normalized == "woodelf") return &getWoodElfRoster1500();

@@ -143,6 +143,7 @@ final class Tv1500RostersTest extends TestCase
         self::assertSame(['rerolls' => 3, 'bribes' => 1], getTv1500TeamExtras('Goblin'));   // P400b: 3. přehoz
         self::assertSame(['rerolls' => 3, 'bribes' => 0], getTv1500TeamExtras('Orc'));
         self::assertSame(['rerolls' => 3, 'bribes' => 0], getTv1500TeamExtras('Orc B'));   // P421: jako orkové (C++ výchozí)
+        self::assertSame(['rerolls' => 0, 'bribes' => 0], getTv1500TeamExtras('Human B'));   // P421c: lidé B bez přehozů
     }
 
     /** P397 (22.12.2026): Chaos TV1500 jako C++ DevelopedRoster.Tv1500ChaosElevenAndSkills (uživatel 2.12.2026). */

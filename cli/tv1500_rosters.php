@@ -106,6 +106,22 @@ const TV1500_ROSTERS = [
         ['Ogre',     1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block]],
         ['Lineman',  2, [6, 3, 3, 8], [SkillName::Wrestle]],
     ],
+    // P421c (uživatel 23.12.2026 „ano“): Lidé B — jen kontrola kuchaře, parita C++ getHumanRosterB1500: místo Ogra
+    //   Lineman +Block, místo 2× Lineman +Wrestle 2× Lineman, 0 přehozů (PHP lavičku nemá). Ceny rasy Human. Jedenáctka 1210.
+    'Human B' => [
+        ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
+        ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow]],
+        // uživatel 07.10.: Dauntless na jednom Blitzerovi (proti orkům), místo Mighty Blow; Stand Firm oběma s Guard
+        ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::Dauntless]],
+        // uživatel 07.10.: lovec Wrestle místo Stand Firm; Blitzer bez Guard Tackle místo Stand Firm
+        ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::MightyBlow, SkillName::Tackle]],
+        ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::StripBall, SkillName::Tackle, SkillName::Wrestle]],
+        ['Thrower',  1, [6, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::Pro, SkillName::Accurate]],   // P400b
+        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::DivingCatch]],   // P400b
+        ['Catcher',  1, [8, 2, 3, 7], [SkillName::Catch, SkillName::Dodge, SkillName::Block, SkillName::SideStep, SkillName::SureFeet]],   // P400
+        ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block]],   // P421c: místo Ogra
+        ['Lineman',  2, [6, 3, 3, 8], []],   // P421c: místo 2× Lineman +Wrestle
+    ],
     // P288 (audit goblinů 10.11.2026): táž jedenáctka jako C++ getGoblinRoster1500 (P267, „u goblinů jde o ověření
     // pravidel“) — co nejvíc goblinních mechanik. Star playeři Ripper Bolgrot (ř. 7627-7631) a Scrappa Sorehead
     // (ř. 7637-7641). 1270 + 3 rerolly 180 + lékárník 50 = 1500 (P287: 2 rerolly + lékárník + 1 úplatek = 1490, getTv1500TeamExtras).
@@ -142,11 +158,15 @@ const TV1500_ROSTERS = [
 ];
 
 /**
- * P421 (23.12.2026): zkušební varianta (Orc B — jen pro P418) má pozice, ceny a ceník přehozů své základní rasy.
+ * P421 (23.12.2026): zkušební varianta (Orc B — pro P418, Human B — kontrola kuchaře) má pozice, ceny a ceník přehozů své základní rasy.
  */
 function tv1500BaseRace(string $race): string
 {
-    return $race === 'Orc B' ? 'Orc' : $race;
+    return match ($race) {
+        'Orc B' => 'Orc',
+        'Human B' => 'Human',
+        default => $race,
+    };
 }
 
 /**
@@ -159,7 +179,11 @@ function tv1500BaseRace(string $race): string
 function getTv1500TeamExtras(string $race): array
 {
     // P400b (uživatel 22.12.2026): goblini 3. přehoz (vyrovnání TV); úplatek zůstává
-    return $race === 'Goblin' ? ['rerolls' => 3, 'bribes' => 1] : ['rerolls' => 3, 'bribes' => 0];
+    return match ($race) {
+        'Goblin' => ['rerolls' => 3, 'bribes' => 1],
+        'Human B' => ['rerolls' => 0, 'bribes' => 0],   // P421c: lidé B bez přehozů
+        default => ['rerolls' => 3, 'bribes' => 0],
+    };
 }
 
 /**
