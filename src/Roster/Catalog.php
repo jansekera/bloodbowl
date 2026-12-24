@@ -339,5 +339,7 @@ final class Catalog
     public const array STAR_PLAYERS = [
         'Ripper Bolgrot' => 270000,   // ř. 7627-7631
         'Scrappa Sorehead' => 150000, // ř. 7637-7641
+        'Deeproot Strongbranch' => 300000, // ř. 7367, 8867 (P421b)
+        'Puggy Baconbreath' => 140000, // ř. 7598, 8867 (P421b)
     ];
 }

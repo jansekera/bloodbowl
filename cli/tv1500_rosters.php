@@ -122,6 +122,19 @@ const TV1500_ROSTERS = [
         ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block]],   // P421c: místo Ogra
         ['Lineman',  2, [6, 3, 3, 8], []],   // P421c: místo 2× Lineman +Wrestle
     ],
+    // P421b (uživatel 23.12.2026) — hobiti s kuchařem, jen kontrola kuchaře a hodu spoluhráčem (P418), ne běžná měření.
+    //   Parita C++ getHalflingRosterB1500: 2× Treeman +Block+Guard 170, hvězdy Deeproot Strongbranch 300 (ř. 7367) a Puggy
+    //   Baconbreath 140 (ř. 7598), Halfling +Sure Hands / 2× +Sure Feet+Sprint / +Kick / 3× +Side Step+Sure Feet. Jedenáctka 1250,
+    //   4 přehozy; PHP lavičku nemá. Master Chef 100 v enginu zatím není.
+    'Halfling B' => [
+        ['Treeman',  2, [2, 6, 1, 10], [SkillName::StrongArm, SkillName::MightyBlow, SkillName::StandFirm, SkillName::ThickSkull, SkillName::TakeRoot, SkillName::ThrowTeamMate, SkillName::Timmmber, SkillName::Block, SkillName::Guard]],
+        ['Deeproot Strongbranch', 1, [2, 7, 1, 10], [SkillName::Loner, SkillName::Block, SkillName::MightyBlow, SkillName::StandFirm, SkillName::StrongArm, SkillName::ThickSkull, SkillName::ThrowTeamMate]],
+        ['Puggy Baconbreath', 1, [5, 3, 3, 6], [SkillName::Loner, SkillName::Block, SkillName::Dodge, SkillName::NervesOfSteel, SkillName::RightStuff, SkillName::Stunty]],
+        ['Halfling', 1, [5, 2, 3, 6], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureHands]],
+        ['Halfling', 2, [5, 2, 3, 6], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureFeet, SkillName::Sprint]],
+        ['Halfling', 1, [5, 2, 3, 6], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Kick]],
+        ['Halfling', 3, [5, 2, 3, 6], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep, SkillName::SureFeet]],
+    ],
     // P288 (audit goblinů 10.11.2026): táž jedenáctka jako C++ getGoblinRoster1500 (P267, „u goblinů jde o ověření
     // pravidel“) — co nejvíc goblinních mechanik. Star playeři Ripper Bolgrot (ř. 7627-7631) a Scrappa Sorehead
     // (ř. 7637-7641). 1270 + 3 rerolly 180 + lékárník 50 = 1500 (P287: 2 rerolly + lékárník + 1 úplatek = 1490, getTv1500TeamExtras).
@@ -158,13 +171,14 @@ const TV1500_ROSTERS = [
 ];
 
 /**
- * P421 (23.12.2026): zkušební varianta (Orc B — pro P418, Human B — kontrola kuchaře) má pozice, ceny a ceník přehozů své základní rasy.
+ * P421 (23.12.2026): zkušební varianta (Orc B — pro P418, Human B a Halfling B — kontrola kuchaře) má pozice, ceny a ceník přehozů své základní rasy.
  */
 function tv1500BaseRace(string $race): string
 {
     return match ($race) {
         'Orc B' => 'Orc',
         'Human B' => 'Human',
+        'Halfling B' => 'Halfling',
         default => $race,
     };
 }
@@ -182,6 +196,7 @@ function getTv1500TeamExtras(string $race): array
     return match ($race) {
         'Goblin' => ['rerolls' => 3, 'bribes' => 1],
         'Human B' => ['rerolls' => 0, 'bribes' => 0],   // P421c: lidé B bez přehozů
+        'Halfling B' => ['rerolls' => 4, 'bribes' => 0],   // P421b: hobiti 4 přehozy
         default => ['rerolls' => 3, 'bribes' => 0],
     };
 }

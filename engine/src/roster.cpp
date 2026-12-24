@@ -1013,6 +1013,40 @@ const TeamRoster& getHumanRosterB1500() {
     return roster;
 }
 
+// P421b (uživatel 23.12.2026): Hobiti TV1500 — JEN kontrola kuchaře (Master Chef 100, mechanika v enginu ZATÍM NENÍ —
+//   samostatný úkol) a hodu spoluhráčem (P418), ne běžná měření (klíč „halfling-b“, aby se „halfling“ na TV1500 nezměnil).
+//   Ceny (rules_bb2016.txt ř. 8861-8862): Halfling 30 (normal A, double GSP), Treeman 120 (normal S, double GAP); hvězdy ř. 8867:
+//   Deeproot Strongbranch 300 (ř. 7367), Puggy Baconbreath 140 (ř. 7598); skill normal +20, double +30; přehoz 60.
+//   Jedenáctka: 2× Treeman +Block (double 30) +Guard (normal 20) 170 = 340 + Deeproot 300 + Puggy 140 + Halfling +Sure Hands 60
+//   + 2× Halfling +Sure Feet+Sprint 70 = 140 + Halfling +Kick (double 30) 60 + 3× Halfling +Side Step+Sure Feet 70 = 210 ⇒ 1250;
+//   lavička 2× Halfling 30 = 60 (řádek 0) ⇒ hráči 1310; 4 přehozy 240 + lékárník 50 ⇒ TV 1600 (s kuchařem 100 ⇒ 1700).
+const TeamRoster& getHalflingRosterB1500() {
+    static const TeamRoster roster = {
+        "Halfling B (TV1500)",
+        {
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty}), 11, 30, "Halfling"},   // řádek 0 = lavička (2×)
+            // Treemani: jako getHalflingRoster (bez Loner, bez Piling On) + Block + Guard
+            {{2, 6, 1, 10}, makeSkills({SkillName::TakeRoot, SkillName::StandFirm, SkillName::MightyBlow, SkillName::ThickSkull,
+                SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber, SkillName::Block, SkillName::Guard}), 2, 170,
+                "Treeman +Block+Guard"},
+            {{2, 7, 1, 10}, makeSkills({SkillName::Loner, SkillName::Block, SkillName::MightyBlow, SkillName::StandFirm,
+                SkillName::StrongArm, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 1, 300, "Deeproot Strongbranch (star)"},
+            {{5, 3, 3, 6}, makeSkills({SkillName::Loner, SkillName::Block, SkillName::Dodge, SkillName::NervesOfSteel,
+                SkillName::RightStuff, SkillName::Stunty}), 1, 140, "Puggy Baconbreath (star)"},
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureHands}), 1, 60,
+                "Halfling +Sure Hands"},   // sběrač míče
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureFeet,
+                SkillName::Sprint}), 2, 70, "Halfling +Sure Feet+Sprint"},
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Kick}), 1, 60,
+                "Halfling +Kick"},   // Kick (General, double 30); kopáč stojí hluboko (P407b)
+            {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep,
+                SkillName::SureFeet}), 3, 70, "Halfling +Side Step+Sure Feet"},
+        },
+        8, 60, true, /*rerolls=*/4   // jedenáctka 1250 + lavička 60 + 4 přehozy 240 + lékárník 50 = 1600
+    };
+    return roster;
+}
+
 // Goblin (P267, uživatel 9.11.2026: „přidej tým goblinů se star playery ať mají TV taky 1500“ — „u goblinů jde o
 // ověření pravidel“) ⇒ na hřišti co nejvíc goblinních mechanik: bomba s Hail Mary (P263/P266), motorová pila,
 // Ball & Chain, Very Long Legs + Leap, hod spoluhráčem s Right Stuff, Dirty Player, Grab, Regeneration, Always
@@ -1117,6 +1151,7 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
         if (normalized == "orcb") return &getOrcRosterB1500();   // P421: zkušební tým P418 (hod spoluhráčem)
         if (normalized == "human") return &getHumanRoster1500();
         if (normalized == "humanb") return &getHumanRosterB1500();   // P421c: kontrola kuchaře
+        if (normalized == "halflingb") return &getHalflingRosterB1500();   // P421b: kontrola kuchaře a hodu spoluhráčem
         if (normalized == "dwarf") return &getDwarfRoster1500();
         if (normalized == "skaven") return &getSkavenRoster1500();
         if (normalized == "woodelf") return &getWoodElfRoster1500();
