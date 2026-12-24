@@ -17,7 +17,8 @@ sys.path.insert(0, KOREN)
 import bb_kontrola_tahu as kt  # noqa: E402
 
 RASY = [("dwarf", "Dwarf"), ("woodelf", "Wood Elf"), ("skaven", "Skaven"), ("orc", "Orc"), ("human", "Human"),
-        ("goblin", "Goblin"), ("chaos", "Chaos")]   # P398 (22.12.2026): i goblini; P397: i chaos (v PHP chyběl, test ho nehlídal)
+        ("goblin", "Goblin"), ("chaos", "Chaos"), ("orcb", "Orc B")]
+# P398 (22.12.2026): i goblini; P397: i chaos (v PHP chyběl, test ho nehlídal); P421 (23.12.): i zkušební orkové B
 
 PHP_DUMP = r"""
 require '%(koren)s/vendor/autoload.php';

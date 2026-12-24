@@ -53,6 +53,10 @@ TEST(RosterCost, EveryTemplateOfEveryRosterHasAValue) {
     for (int tv : {1200, 1500})
         for (const char* n : {"orc", "human", "dwarf", "skaven", "woodelf", "goblin", "chaos", "dwarf-nw", "woodelf-agile", "orc-mb"})
             over(*getDevelopedRoster(n, tv));
+    // P421: orkové B jen na TV1500 (zkušební tým P418) — pod 1500 nejsou
+    ASSERT_NE(getDevelopedRoster("orc-b", 1500), nullptr);
+    EXPECT_EQ(getDevelopedRoster("orc-b", 1200), nullptr);
+    over(*getDevelopedRoster("orc-b", 1500));
     EXPECT_GT(sablon, 150) << "pozitivní kontrola: prošly se všechny soupisky";
 }
 
@@ -109,7 +113,10 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              {"human", 1200, 1370}, {"dwarf", 1500, 1720}, {"woodelf", 1500, 1730}, {"skaven", 1500, 1700},
              // P407d (23.12.2026): goblini Goblin +SS+SF+Kick 110 v jedenáctce místo Doom Divera (60), ten na lavičce místo
              //   goblina +SS+SF (80) ⇒ 1690 + 50 − 20 = 1720
-             {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1720}, {"chaos", 1500, 1680}})
+             {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1720}, {"chaos", 1500, 1680},
+             // P421 (23.12.2026): orkové B (zkušební P418) − Lineman +Wrestle+Tackle 90 − Blitzer +Guard 100 + Troll 110
+             //   + Goblin +SF+Sprint 80 ⇒ stejně jako orkové 1690
+             {"orc-b", 1500, 1690}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 

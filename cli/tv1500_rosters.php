@@ -77,6 +77,21 @@ const TV1500_ROSTERS = [
         ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Tackle]],   // P400b
     ],
+    // P421 (uživatel 23.12.2026, „1 ano“): Orkové B — jen zkušební tým P418 (hod spoluhráčem), parita C++ getOrcRosterB1500;
+    //   místo Lineman +Wrestle+Tackle a jednoho Blitzera +Guard Troll a Goblin +Sure Feet+Sprint (TV stejná). Ceny rasy Orc.
+    'Orc B' => [
+        ['Blitzer',   1, [6, 3, 3, 9], [SkillName::Block, SkillName::Guard]],
+        ['Blitzer',   1, [6, 3, 3, 9], [SkillName::Block, SkillName::MightyBlow, SkillName::Pro]],
+        ['Blitzer',   1, [6, 3, 3, 9], [SkillName::Block, SkillName::StripBall, SkillName::Tackle]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm]],
+        ['Black Orc', 1, [4, 4, 2, 9], [SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow]],
+        ['Thrower',   1, [5, 3, 3, 8], [SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet]],
+        ['Lineman',   1, [5, 3, 3, 9], [SkillName::Wrestle, SkillName::Kick]],
+        ['Troll',     1, [4, 5, 1, 9], [SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate]],
+        ['Goblin',    1, [6, 2, 3, 7], [SkillName::RightStuff, SkillName::Dodge, SkillName::Stunty, SkillName::SureFeet, SkillName::Sprint]],
+    ],
     'Human' => [
         ['Lineman',  1, [6, 3, 3, 8], [SkillName::Block, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
         ['Blitzer',  1, [7, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow]],
@@ -127,6 +142,14 @@ const TV1500_ROSTERS = [
 ];
 
 /**
+ * P421 (23.12.2026): zkušební varianta (Orc B — jen pro P418) má pozice, ceny a ceník přehozů své základní rasy.
+ */
+function tv1500BaseRace(string $race): string
+{
+    return $race === 'Orc B' ? 'Orc' : $race;
+}
+
+/**
  * P287 (10.11.2026): týmové přehozy a úplatky na úrovni TV1500 — tatáž čísla jako C++ TeamRoster `rerolls`/`bribes`.
  * Goblini 3 přehozy (P400b, 22.12.2026; dřív 2) + 1 úplatek (uživatel 10.11.: „do týmu goblinů přidej do TV i nákup úplatků“);
  * ostatní 3 a 0.
@@ -150,5 +173,5 @@ function getTv1500RaceRoster(TeamSide $side, string $race): array
         throw new \InvalidArgumentException("TV1500 soupiska není pro rasu: {$race}. Je pro: " . implode(', ', array_keys(TV1500_ROSTERS)));
     }
 
-    return buildRosterFromEntries($side, TV1500_ROSTERS[$race], $race);
+    return buildRosterFromEntries($side, TV1500_ROSTERS[$race], tv1500BaseRace($race));
 }
