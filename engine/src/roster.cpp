@@ -907,6 +907,38 @@ const TeamRoster& getOrcRoster1500() {
     return roster;
 }
 
+// P421 (uživatel 23.12.2026, „1 ano“): Orkové B — JEN zkušební tým pro P418 (jednokolový TD hodem spoluhráčem; „jinak je
+//   méně efektivní a více riskantní než áčkový“), ne do běžných měření. Jako orkové TV1500, ale místo Lineman
+//   +Wrestle+Tackle (90) a jednoho Blitzera +Guard (100) Troll (110; ř. 9073-9075) a Goblin +Sure Feet+Sprint (40 + 2× A
+//   normal 20 = 80; ř. 9069) ⇒ TV stejná 1690.
+const TeamRoster& getOrcRosterB1500() {
+    static const TeamRoster roster = {
+        "Orc B (TV1500)",
+        {
+            {{5, 3, 3, 9}, {}, 11, 50, "Lineman"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 1, 100, "Blitzer +Guard"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Pro}), 1, 120, "Blitzer +Mighty Blow+Pro"},
+            {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow}), 1, 160,
+                "Black Orc +Guard+Block+Stand Firm+Mighty Blow"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::Grab}), 1, 160,
+                "Black Orc +Guard+Block+Stand Firm+Grab"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm}), 1, 140, "Black Orc +Guard+Block+Stand Firm"},
+            {{4, 4, 2, 9}, makeSkills({SkillName::Guard, SkillName::Block, SkillName::StandFirm, SkillName::MightyBlow}), 1, 160,
+                "Black Orc +Guard+Block+Stand Firm+Mighty Blow"},
+            {{5, 3, 3, 8}, makeSkills({SkillName::SureHands, SkillName::Pass, SkillName::Block, SkillName::SureFeet}), 1, 120,
+                "Thrower +Block+Sure Feet"},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Kick}), 1, 90, "Lineman +Wrestle+Kick"},
+            {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow,
+                SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate}), 1, 110, "Troll"},
+            {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Dodge, SkillName::Stunty, SkillName::SureFeet,
+                SkillName::Sprint}), 1, 80, "Goblin +Sure Feet+Sprint"},
+        },
+        12, 60, true
+    };
+    return roster;
+}
+
 // Člověk: rohy klece = čtyři Blitzeři se Stand Firm, oba s Guardem navíc Mighty Blow; Block
 // Linemanovi, Side Step Catcherům; Pro má Thrower (osm řádků soupisky je strop — samostatný
 // řádek „Catcher +Pro“ se nevejde).
@@ -1045,6 +1077,7 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
             if (c != ' ' && c != '_' && c != '-') normalized += c;
         }
         if (normalized == "orc") return &getOrcRoster1500();
+        if (normalized == "orcb") return &getOrcRosterB1500();   // P421: zkušební tým P418 (hod spoluhráčem)
         if (normalized == "human") return &getHumanRoster1500();
         if (normalized == "dwarf") return &getDwarfRoster1500();
         if (normalized == "skaven") return &getSkavenRoster1500();

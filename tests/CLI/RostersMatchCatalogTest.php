@@ -24,7 +24,7 @@ final class RostersMatchCatalogTest extends TestCase
             yield "základní {$rasa}" => [$rasa, $radky];
         }
         foreach (TV1500_ROSTERS as $rasa => $radky) {
-            yield "TV1500 {$rasa}" => [$rasa, $radky];
+            yield "TV1500 {$rasa}" => [tv1500BaseRace($rasa), $radky];   // P421: Orc B = pozice a limity rasy Orc
         }
     }
 
@@ -66,7 +66,8 @@ final class RostersMatchCatalogTest extends TestCase
         // P407d (23.12.2026): goblini Goblin +SS+SF+Kick (110) v jedenáctce místo Doom Divera (60) ⇒ +50
         // P407e (23.12.2026): + Kick jednomu hráči (+20) — v P407b do PHP nedotaženo a tady nepřepočítáno (hodnoty natvrdo).
         //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80).
-        $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560];
+        $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560,
+            'Orc B' => 1590];   // P421: zkušební orkové B, TV stejná jako orkové
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));
@@ -74,7 +75,7 @@ final class RostersMatchCatalogTest extends TestCase
             $reroll = null;
             $lekarnik = false;
             foreach (Catalog::RACES as [$r, $cena, $ma]) {
-                if ($r === $rasa) {
+                if ($r === tv1500BaseRace($rasa)) {   // P421: zkušební varianta = ceník základní rasy
                     [$reroll, $lekarnik] = [$cena, $ma];
                 }
             }
