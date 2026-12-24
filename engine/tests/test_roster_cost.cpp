@@ -61,6 +61,11 @@ TEST(RosterCost, EveryTemplateOfEveryRosterHasAValue) {
     ASSERT_NE(getDevelopedRoster("human-b", 1500), nullptr);
     EXPECT_EQ(getDevelopedRoster("human-b", 1200), nullptr);
     over(*getDevelopedRoster("human-b", 1500));
+    // P421b: hobiti B jen na TV1500; „halfling“ na TV1500 zůstává základní soupiska (beze změny)
+    ASSERT_NE(getDevelopedRoster("halfling-b", 1500), nullptr);
+    EXPECT_EQ(getDevelopedRoster("halfling-b", 1200), nullptr);
+    over(*getDevelopedRoster("halfling-b", 1500));
+    EXPECT_EQ(getDevelopedRoster("halfling", 1500), getRosterByName("halfling"));
     EXPECT_GT(sablon, 150) << "pozitivní kontrola: prošly se všechny soupisky";
 }
 
@@ -123,7 +128,10 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              {"orc-b", 1500, 1690},
              // P421c (24.12.2026): lidé B − Ogre +Block 170 + Lineman +Block 70 − 2× Wrestle 20 (jedenáctka 1210), lavička
              //   2× Lineman +Block 140, 0 přehozů, lékárník 50 ⇒ 1400 (bez kuchaře; kuchař 300 ⇒ 1700, v enginu zatím není)
-             {"human-b", 1500, 1400}})
+             {"human-b", 1500, 1400},
+             // P421b (uživatel 23.12.2026): hobiti B — jedenáctka 1250 (2× Treeman 170, Deeproot 300, Puggy 140, 60, 2× 70, 60,
+             //   3× 70), lavička 2× Halfling 30 = 60, 4 přehozy 240, lékárník 50 ⇒ 1600 (kuchař 100 ⇒ 1700, v enginu zatím není)
+             {"halfling-b", 1500, 1600}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 
@@ -190,4 +198,17 @@ TEST(RosterCost, P421cHumanBHasNoRerollsInPlay) {
         EXPECT_EQ(s.getTeamState(TeamSide::HOME).rerolls, std::string(name) == "human-b" ? 0 : 3) << name;
         EXPECT_EQ(s.getTeamState(TeamSide::AWAY).rerolls, 3) << "orkové beze změny";
     }
+}
+
+// P421b: hobiti B mají 4 týmové přehozy i ve hře; pozitivní kontrola: orkové 3. Jedenáctka 1250, hráči 1310 (vlastní součet).
+TEST(RosterCost, P421bHalflingBHasFourRerollsInPlayAndTheAgreedEleven) {
+    GameState s;
+    setupHalf(s, *getDevelopedRoster("halfling-b", 1500), *getDevelopedRoster("orc", 1500), TeamSide::AWAY);
+    EXPECT_EQ(s.getTeamState(TeamSide::HOME).rerolls, 4);
+    EXPECT_EQ(s.getTeamState(TeamSide::AWAY).rerolls, 3);
+    int jedenactka = 0, hraci = 0;
+    s.forEachOnPitch(TeamSide::HOME, [&](const Player& p) { jedenactka += p.cost; });
+    for (int i = 0; i < GameState::SQUAD_SIZE; ++i) hraci += s.getPlayer(GameState::squadId(TeamSide::HOME, i)).cost;
+    EXPECT_EQ(jedenactka, 1250);
+    EXPECT_EQ(hraci, 1310);
 }
