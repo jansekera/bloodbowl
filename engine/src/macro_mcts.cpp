@@ -1138,6 +1138,12 @@ bool planActionAvailable(const Action& planned, const std::vector<Action>& avail
         if (planned.type == ActionType::THROW_TEAM_MATE && planned.target.isOnPitch()
             && planned.target != thrower.position && ttmTargetLegal(thrower, planned.target))   // jako rules_engine
             return true;
+        // P418h: bomba se hází podle pravidel přihrávky na libovolné pole (ř. 7949-7952) — chooseBombTarget míří i na
+        //   prázdné pole u soupeřů, rules_engine nabízí jen pole stojících soupeřů. Bombardier v nabídce = nepohnul se,
+        //   stojí; cíl hlídá passTargetLegal (jako resolveBombThrow).
+        if (planned.type == ActionType::BOMB_THROW && planned.target.isOnPitch()
+            && planned.target != thrower.position && passTargetLegal(state, thrower, planned.target).legal)
+            return true;
     }
     return false;
 }

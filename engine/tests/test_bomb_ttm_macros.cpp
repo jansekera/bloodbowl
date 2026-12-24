@@ -238,3 +238,42 @@ TEST(BombTtmMacros, P418fPlannedTtmOffGridTargetIsAvailable) {
     ASSERT_TRUE(ttmTargetLegal(gs3.getPlayer(3), {10, 7}));
     EXPECT_FALSE(planActionAvailable(Action{ActionType::THROW_TEAM_MATE, 3, 2, {10, 7}}, avail3, gs3));
 }
+
+// P418h (24.12.2026): týž princip jako P418f u bomby — makro (chooseBombTarget) míří i na prázdné pole vedle soupeřů,
+//   rules_engine nabízí BOMB_THROW jen na pole stojících soupeřů ⇒ plán se zamítl (kontrola P418f: ~1/3 bomb fallback).
+//   Bomba se hází podle pravidel přihrávky na libovolné pole (ř. 7949-7952); legalitu cíle hlídá passTargetLegal.
+TEST(BombTtmMacros, P418hPlannedBombOnEmptySquareIsAvailable) {
+    const GameState gs = bombState();
+    std::vector<Action> avail;
+    getAvailableActions(gs, avail);
+    auto offered = [&](Position t) {
+        for (const auto& a : avail)
+            if (a.type == ActionType::BOMB_THROW && a.target == t) return true;
+        return false;
+    };
+    int extra = 0;
+    for (int8_t x = 0; x < 26; ++x)
+        for (int8_t y = 0; y < 15; ++y) {
+            const Position t{x, y};
+            const bool legal = t != gs.getPlayer(1).position && passTargetLegal(gs, gs.getPlayer(1), t).legal;
+            EXPECT_EQ(planActionAvailable(Action{ActionType::BOMB_THROW, 1, -1, t}, avail, gs), legal || offered(t))
+                << int(x) << "," << int(y);
+            extra += legal && !offered(t);
+        }
+    EXPECT_GT(extra, 0) << "pozitivní kontrola: prázdná pole v dosahu mimo nabídku (dřív zamítnutá)";
+    EXPECT_TRUE(planActionAvailable(Action{ActionType::BOMB_THROW, 1, -1, {9, 7}}, avail, gs)) << "prázdné pole u soupeře";
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::BOMB_THROW, 1, -1, {-1, 7}}, avail, gs));
+    // bombardier, který se už pohnul, v nabídce není ⇒ ne
+    GameState moved = gs;
+    moved.getPlayer(1).hasMoved = true;
+    std::vector<Action> availMoved;
+    getAvailableActions(moved, availMoved);
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::BOMB_THROW, 1, -1, {9, 7}}, availMoved, moved));
+    // hráč bez Bombardier ⇒ ne
+    GameState other = gs;
+    place(other, 3, {5, 9}, TeamSide::HOME);
+    std::vector<Action> availOther;
+    getAvailableActions(other, availOther);
+    ASSERT_TRUE(passTargetLegal(other, other.getPlayer(3), {9, 7}).legal);
+    EXPECT_FALSE(planActionAvailable(Action{ActionType::BOMB_THROW, 3, -1, {9, 7}}, availOther, other));
+}
