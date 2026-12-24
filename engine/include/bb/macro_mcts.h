@@ -222,4 +222,8 @@ void takeP244BlitzFirst(long* out3);
 bool deferralKeepsPick(const GameState& state, const Macro& alt, const Macro& pick,
                        DiceRoller& dice, bool dauntlessInOffer = false);
 
+// P418f: je plánovaná akce mezi dostupnými? U hodu spoluhráčem stačí vrhač, hozený a cíl v dosahu (ttmTargetLegal),
+//   protože rules_engine nabízí cíle jen po mřížce 3 polí a makro míří kamkoli v dosahu.
+bool planActionAvailable(const Action& planned, const std::vector<Action>& available, const GameState& state);
+
 } // namespace bb

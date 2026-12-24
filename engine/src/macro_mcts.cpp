@@ -1124,6 +1124,24 @@ void MacroMCTSPolicy::setLogDecisions(bool log, int topK) {
     topK_ = topK;
 }
 
+// ⭐ P418f (24.12.2026, nález z rozboru P418): je plánovaná akce mezi dostupnými? Hod spoluhráčem rules_engine nabízí jen
+//   na mřížce cílů po 3 polích (rules_engine.cpp THROW_TEAM_MATE), makro ale míří na libovolné pole v dosahu
+//   (offerBombAndTtmMacros, ttmTargetLegal) a rozbalení ho provede přímo (expandDirect). Přesná shoda cíle proto hod
+//   skoro vždy zamítla ⇒ GREEDY_FALLBACK: hledání hod ocenilo, ve hře se nikdy neprovedl (měřeno: 14× zvoleno, 0× hod).
+//   U hodu stačí shoda vrhače a hozeného (ti v nabídce jsou jen, když hod jde: sousední Right Stuff, Pass Action nepoužita)
+//   a cíl v dosahu quick/short (ř. 8606-8609).
+bool planActionAvailable(const Action& planned, const std::vector<Action>& available, const GameState& state) {
+    for (const auto& a : available) {
+        if (a.type != planned.type || a.playerId != planned.playerId || a.targetId != planned.targetId) continue;
+        if (a.target == planned.target) return true;
+        const Player& thrower = state.getPlayer(planned.playerId);
+        if (planned.type == ActionType::THROW_TEAM_MATE && planned.target.isOnPitch()
+            && planned.target != thrower.position && ttmTargetLegal(thrower, planned.target))   // jako rules_engine
+            return true;
+    }
+    return false;
+}
+
 Action MacroMCTSPolicy::operator()(const GameState& state) {
     SideFeatureScope sideFeatures(state.activeTeam);   // A/B po stranách: maska strany na tahu (bez setSideFeatures nic)
     // Check if current plan still valid
@@ -1133,12 +1151,9 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
         // Validate: is this action still available?
         std::vector<Action> available;
         getAvailableActions(state, available);
-        for (auto& a : available) {
-            if (a.type == planned.type && a.playerId == planned.playerId &&
-                a.targetId == planned.targetId && a.target == planned.target) {
-                planIndex_++;
-                return planned;
-            }
+        if (planActionAvailable(planned, available, state)) {
+            planIndex_++;
+            return planned;
         }
         // Plan invalidated — search again
         currentPlan_.clear();
@@ -1401,12 +1416,9 @@ Action MacroMCTSPolicy::operator()(const GameState& state) {
     std::vector<Action> available;
     getAvailableActions(state, available);
     const Action& first = currentPlan_[0];
-    for (auto& a : available) {
-        if (a.type == first.type && a.playerId == first.playerId &&
-            a.targetId == first.targetId && a.target == first.target) {
-            planIndex_ = 1;
-            return first;
-        }
+    if (planActionAvailable(first, available, state)) {
+        planIndex_ = 1;
+        return first;
     }
 
     // First action invalid — just pick something safe
