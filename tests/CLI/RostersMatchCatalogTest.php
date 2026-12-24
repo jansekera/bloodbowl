@@ -67,7 +67,8 @@ final class RostersMatchCatalogTest extends TestCase
         // P407e (23.12.2026): + Kick jednomu hráči (+20) — v P407b do PHP nedotaženo a tady nepřepočítáno (hodnoty natvrdo).
         //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80).
         $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560,
-            'Orc B' => 1590];   // P421: zkušební orkové B, TV stejná jako orkové
+            'Orc B' => 1590,   // P421: zkušební orkové B, TV stejná jako orkové
+            'Human B' => 1260];   // P421c: jedenáctka 1210 + lékárník 50, 0 přehozů (C++ 1400 vč. lavičky 2× Lineman +Block 140)
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));
