@@ -1,6 +1,7 @@
 #include "bb/macro_actions.h"
 #include "bb/game_simulator.h"
 #include "bb/block_handler.h"
+#include <array>
 #include <set>
 #include "bb/cage_advance.h"
 #include "bb/action_resolver.h"
@@ -353,6 +354,148 @@ namespace {
 // must be false for setupDrive, or every touchdown grants both teams a fresh
 // 8-turn half (see project_bloodbowl_audit_findings_20260703 finding 2).
 static thread_local long g_p404[3] = {};   // P404: viz konec setupHalfOrDrive
+} // anonymous namespace
+
+static thread_local long g_p418a[4] = {};  // P418a: viz placeTtmPairForLastTurn
+
+// ⭐ P418a (uživatel 24.12.2026: „oponent dal TD v posledním kole jeho — my se stavíme na naše poslední kolo — správně
+//   tak, ať můžeme hodit hráčem“; situace A14b v evidence/celotah_situace.md). Přijímajícímu zbývá po výkopu JEDINÝ tah
+//   ⇒ řetěz E (sběrač zvedne míč → předávka hráči s Right Stuff → hod spoluhráčem → přistání → doběh) musí být
+//   připravený rozestavením: v tahu už se k sobě nesejdou. Vrhač (Throw Team-Mate) jde na lajnu na pole bez sousedního
+//   soupeře (dosah hodu se měří od vrhače, ř. 8606-8609 jen quick/short), hráč s Right Stuff hned za něj. Nejhlubší řada
+//   (sběrač) se nehýbe; kdo stál na cílovém poli, vymění si místo s přesouvaným; lajna a křídla hlídá legalWings.
+//   Měřidlo g_p418a: [0] rozestavení přijímajících s 1 zbývajícím tahem, [1] z toho s dvojicí k dispozici (TTM + RS),
+//   [2] z toho dvojice postavená, [3] z toho vrhač na lajně bez sousedního soupeře.
+void placeTtmPairForLastTurn(GameState& state, TeamSide side) {
+    if (state.getTeamState(side).turnNumber != 7) return;   // po výkopu ++ ⇒ 8 = poslední tah poločasu
+    ++g_p418a[0];
+    const int los = (side == TeamSide::HOME) ? 12 : 13;
+    const int fwd = (side == TeamSide::HOME) ? 1 : -1;
+    int deepest = 0;
+    state.forEachOnPitch(side, [&](const Player& p) { deepest = std::max(deepest, std::abs(p.position.x - los)); });
+    // hráč s Right Stuff z kterékoli řady kromě nejhlubší (sběrač); z lajny jen když tam zůstanou ≥ 3 (legalWings) —
+    //   kontrola P418a, nález 3
+    auto movable = [&](const Player& p) {
+        return p.state == PlayerState::STANDING && std::abs(p.position.x - los) != deepest;
+    };
+    int thrower = -1, mate = -1;
+    // vrhač z kterékoli řady — míč nesbírá (PHP staví podle pořadí, troll stojí i na lajně nebo vzadu). Napřed ten bez
+    //   Always Hungry (hod na 1 může spoluhráče sníst, ř. 8417+; kontrola P418a, nález 2), jinak první.
+    //   Jediného hráče nejhlubší řady nebere — vzadu musí někdo zůstat na míč (opakovaná kontrola P418a, nález 1).
+    int atDeepest = 0;
+    state.forEachOnPitch(side, [&](const Player& p) { atDeepest += std::abs(p.position.x - los) == deepest; });
+    for (const bool hungryOk : {false, true})
+        state.forEachOnPitch(side, [&](const Player& p) {
+            if (thrower < 0 && p.state == PlayerState::STANDING && p.hasSkill(SkillName::ThrowTeamMate)
+                && !(atDeepest == 1 && std::abs(p.position.x - los) == deepest)
+                && (hungryOk || !p.hasSkill(SkillName::AlwaysHungry))) thrower = p.id;
+        });
+    if (thrower < 0) return;
+    // kandidáti s Right Stuff: napřed mimo lajnu (odchod z lajny ji může nechat pod 3), pak větší doběh po přistání
+    //   (MA + Sprint), pak id; zkoušejí se postupně, dokud dvojice nejde postavit podle pravidel
+    std::vector<std::pair<std::array<int, 3>, int>> mates;
+    state.forEachOnPitch(side, [&](const Player& p) {
+        if (p.id == thrower || !movable(p) || !p.hasSkill(SkillName::RightStuff)) return;
+        const int ma = p.stats.movement + (p.hasSkill(SkillName::Sprint) ? 1 : 0);
+        mates.push_back({{p.position.x == los ? 1 : 0, -ma, p.id}, p.id});
+    });
+    if (mates.empty()) return;
+    std::sort(mates.begin(), mates.end());
+    ++g_p418a[1];
+    // Uživatel 24.12.2026: „Vrhač se staví do první řady tak ať nemá soupeře souseda“ — kopající stojí první (ř. 305-307),
+    //   takže volné pole na lajně bez soupeře v sousedství je známé; hráč s Right Stuff hned za vrhačem (mimo zóny lajny
+    //   soupeře). Pole od středu ke křídlům; křídlo jen když v něm po přesunu stojí nejvýš 2 (ř. 315-317) — proti
+    //   kopající lajně y 4/7/10 bývá volné JEN křídlo. Žádné takové ⇒ druhá řada uprostřed.
+    int losBefore = 0;
+    state.forEachOnPitch(side, [&](const Player& p) { losBefore += p.position.x == los; });
+    auto putAt = [](GameState& st, int id, Position sq) {
+        Player& p = st.getPlayer(id);
+        if (p.position == sq) return;
+        for (auto& o : st.players)
+            if (o.id != id && o.isOnPitch() && o.position == sq) { o.position = p.position; break; }
+        p.position = sq;
+    };
+    auto legalWings = [&](const GameState& st) {   // křídla ≤ 2 (ř. 315-317) a na lajně dál ≥ 3 nebo kolik bylo (ř. 318-319)
+        int top = 0, bottom = 0, onLos = 0;
+        st.forEachOnPitch(side, [&](const Player& p) {
+            top += p.position.y <= 3; bottom += p.position.y >= 11; onLos += p.position.x == los;
+        });
+        // a v nejhlubší řadě dál někdo stojí — dvojice nesmí sběrače vytlačit (3. kontrola P418a, N1: jen dvě řady)
+        int deep = 0;
+        st.forEachOnPitch(side, [&](const Player& p) {
+            deep += std::abs(p.position.x - los) == deepest && p.id != thrower && p.id != mate;
+        });
+        return top <= 2 && bottom <= 2 && onLos >= std::min(3, losBefore) && deep >= 1;
+    };
+    // Lajna klesla pod min(3, kolik bylo) (RS odešel z lajny na prázdné pole) ⇒ doplní ji nejbližší další hráč mimo
+    //   dvojici a nejhlubší řadu, na volné pole lajny od středu (opakovaná kontrola P418a, nález 2).
+    auto refillLos = [&](GameState& st) {
+        for (;;) {
+            int onLos = 0;
+            st.forEachOnPitch(side, [&](const Player& p) { onLos += p.position.x == los; });
+            if (onLos >= std::min(3, losBefore)) return;
+            int best = -1, bestDepth = 99;
+            st.forEachOnPitch(side, [&](const Player& p) {
+                const int d = std::abs(p.position.x - los);
+                if (p.id == thrower || p.id == mate || p.state != PlayerState::STANDING || d == 0 || d == deepest) return;
+                if (d < bestDepth) { bestDepth = d; best = p.id; }
+            });
+            if (best < 0) return;
+            bool moved = false;
+            for (const int y : {7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13}) {
+                const Position sq{static_cast<int8_t>(los), static_cast<int8_t>(y)};
+                if (st.getPlayerAtPosition(sq)) continue;
+                st.getPlayer(best).position = sq;
+                moved = true;
+                break;
+            }
+            if (!moved) return;
+        }
+    };
+    auto tryPair = [&](Position tSq, Position mSq) {
+        GameState trial = state;
+        putAt(trial, thrower, tSq);
+        putAt(trial, mate, mSq);
+        refillLos(trial);
+        if (!legalWings(trial)) return false;
+        state = trial;
+        return true;
+    };
+    bool placed = false;
+    // vrhač už na lajně ⇒ jeho pole napřed (kontrola P418a, nález 1: dřív se zbytečně přesouval)
+    const Position tPos = state.getPlayer(thrower).position;
+    std::vector<int> ys;
+    if (tPos.x == los) ys.push_back(tPos.y);
+    for (const int y : {7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12, 1, 13}) if (!(tPos.x == los && y == tPos.y)) ys.push_back(y);
+    for (size_t k = 0; k < mates.size() && !placed; ++k) {
+        mate = mates[k].second;
+        for (const int y : ys) {
+            const Position sq{static_cast<int8_t>(los), static_cast<int8_t>(y)};
+            const Player* there = state.getPlayerAtPosition(sq);
+            if (there && there->id != thrower) continue;
+            bool enemyNext = false;
+            for (int dx = -1; dx <= 1; ++dx)
+                for (int dy = -1; dy <= 1; ++dy) {
+                    const Player* o = state.getPlayerAtPosition({static_cast<int8_t>(los + dx), static_cast<int8_t>(y + dy)});
+                    if (o && o->teamSide != side) enemyNext = true;
+                }
+            if (enemyNext) continue;
+            if (tryPair(sq, Position{static_cast<int8_t>(los - fwd), static_cast<int8_t>(y)})) {
+                ++g_p418a[3];
+                placed = true;
+                break;
+            }
+        }
+    }
+    for (size_t k = 0; k < mates.size() && !placed; ++k) {
+        mate = mates[k].second;
+        placed = tryPair(Position{static_cast<int8_t>(los - fwd), 7}, Position{static_cast<int8_t>(los - fwd), 6});
+    }
+    if (!placed) return;
+    ++g_p418a[2];
+}
+
+namespace {
 
 void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster& away,
                       TeamSide kickingTeam, bool isNewHalf, DiceRollerBase* dice,
@@ -478,6 +621,7 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
     buildTeam(state, TeamSide::HOME, home, homeForm, isNewHalf, kickingTeam == TeamSide::HOME);
     buildTeam(state, TeamSide::AWAY, away, awayForm, isNewHalf, kickingTeam == TeamSide::AWAY);
+    if (!isNewHalf) placeTtmPairForLastTurn(state, opponent(kickingTeam));   // P418a
 
     // P407a (uživatel 23.12.2026: „kick zdarma … oprav“; plán T5.13c z 24.08.): Kick má jen hráč, který ho má
     //   (ř. 8205-8213). Dřív se tu při každém rozestavení přidával nejhlubšímu hráči kopajících — schopnost, kterou nikdo
@@ -504,6 +648,7 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
 } // anonymous namespace
 
+void takeP418a(long* out4) { for (int i = 0; i < 4; ++i) { out4[i] = g_p418a[i]; g_p418a[i] = 0; } }
 void takeP404BenchSubs(long* out3) { for (int i = 0; i < 3; ++i) { out3[i] = g_p404[i]; g_p404[i] = 0; } }
 
 void setupHalf(GameState& state, const TeamRoster& home, const TeamRoster& away,

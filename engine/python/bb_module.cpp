@@ -733,6 +733,10 @@ PYBIND11_MODULE(bb_engine, m) {
         long v[3]; bb::takeP404BenchSubs(v);
         return py::make_tuple(v[0], v[1], v[2]);
     });
+    m.def("take_p418a", []() {   // P418a: (rozestavení s 1 zbývajícím tahem, s dvojicí TTM + RS, dvojice postavená, vrhač na lajně bez souseda); čte a nuluje
+        long v[4]; bb::takeP418a(v);
+        return py::make_tuple(v[0], v[1], v[2], v[3]);
+    });
     m.def("take_p407", []() {   // P407: (výkopů, s hráčem s Kick, půleno, touchback); čte a nuluje
         long v[4]; bb::takeP407Kickoffs(v);
         return py::make_tuple(v[0], v[1], v[2], v[3]);

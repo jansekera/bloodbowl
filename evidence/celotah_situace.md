@@ -514,6 +514,21 @@ a když ne, hrát opatrně (02.10.: elfové blokovali, jeden blitz, nic víc).
 **Opačná strana téže věci — STALLING:** nosič, který může skórovat, **čeká do posledního kola poločasu**,
 aby soupeři nezbyl čas na odpověď (uživatel za trpaslíky 02.10.). Patří sem i P128 (AI s trpaslíky TD do 8 kol vůbec nedá).
 
+### A14b. ⭐ OTTD HODEM SPOLUHRÁČEM — ROZESTAVENÍ PŘI PŘÍJMU PRO POSLEDNÍ TAH *(uživatel 24.12.2026, k P418)*
+
+> *„oponent dal TD v posledním kole jeho — my se stavíme na naše poslední kolo — správně tak, ať můžeme hodit hráčem“*
+
+**Situace:** soupeř skóroval ve svém posledním tahu poločasu ⇒ výkop ⇒ máme **jediný tah**. Řetěz E z P418
+(zadní hráč zvedne míč → předávka hráči s Right Stuff → ten stojí vedle velkého s Throw Team-Mate → hod → přistání → doběh)
+musí být připravený **už rozestavením při příjmu výkopu**, ne až v tahu — v tahu už není čas se k sobě sejít.
+⇒ Rozestavení „na poslední tah“ je jiné než běžné příjmové: velký s TTM a hráč s Right Stuff **vedle sebe, co nejvíc vpředu**
+(dosah hodu jen quick/short + 3× rozptyl + doběh hozeného MA + GFI), sběrač(i) míče vzadu tak, aby do pole, kam míč
+dopadne, a pak k hráči s Right Stuff došli předávkou. Totéž platí pro náš poslední tah po vlastním výkopu (soupeř skóroval v předposledním).
+
+| co má hráč rozeznat | ✅ co jde měřit DNES | ⏰ co se změří, až to bude umět |
+|---|---|---|
+| příjem výkopu se zbývajícím 1 tahem ⇒ rozestavení pro OTTD hodem (týmy s TTM + Right Stuff: goblini, orkové B, hobiti) | kolikrát nastane (příjem s 1 zbývajícím tahem u goblinů / orků B) a s jakou šancí řetěz E z dnešního rozestavení vůbec existuje | četnost pokusu o řetěz po takovém příjmu, šance odhadnutá × skutečná, TD hozeným v tom tahu |
+
 ## A15. ⭐⭐⭐ ŽIVÁ PARTIE 02.–03.10. — CO Z NÍ PATŘÍ DO CELOTAHU *(uživatel, trpaslíci 2:0 proti mně za wood-elfy)*
 
 Úplný výpis partie: `evidence/play_20261002/partie_vypis.md`. Úkoly v knize: **P132–P144**. Do celotahu z nich patří to, co je **pořadí a rozdělení zdrojů přes celý tah**, ne vlastnost jedné akce:
