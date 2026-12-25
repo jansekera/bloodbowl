@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\AI\GameLogger;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
@@ -30,4 +31,24 @@ function pocatecniStavSimulace(array $players, string $homeRace, string $awayRac
     );
 
     return (new GameFlowResolver($dice))->zacatekPolocasu($state, $events);
+}
+
+/**
+ * Události začátku poločasu (kuchař `master_chef`, Leader `leader`) ze simulace do logu (`--log`, řádek `type=event`)
+ * a s `--verbose` do výpisu. Jiné události (např. `half_time`) se nevypisují. Volá se na začátku zápasu i o poločase.
+ *
+ * @param list<GameEvent> $udalosti
+ * @param resource $vystup
+ */
+function vypisUdalostiPolocasu(array $udalosti, ?GameLogger $logger, bool $verbose, $vystup = STDERR): void
+{
+    foreach ($udalosti as $udalost) {
+        if (in_array($udalost->getType(), ['master_chef', 'leader'], true) === false) {
+            continue;
+        }
+        $logger?->logEvent($udalost);
+        if ($verbose === true) {
+            fwrite($vystup, $udalost->getDescription() . "\n");
+        }
+    }
 }

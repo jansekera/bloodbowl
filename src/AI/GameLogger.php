@@ -59,7 +59,7 @@ final class GameLogger
     }
 
     /**
-     * Událost hry (dnes jen Halfling Master Chef z `cli/simulate.php`). Čtenáři logu berou jen `state` a `result`.
+     * Událost hry (kuchař a Leader z `cli/simulate.php`, `vypisUdalostiPolocasu`). Čtenáři logu berou jen `state` a `result`.
      */
     public function logEvent(GameEvent $event): void
     {

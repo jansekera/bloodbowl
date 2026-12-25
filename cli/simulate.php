@@ -78,22 +78,11 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
 
     // Začátek 1. poločasu (`pocatecniStavSimulace` ⇒ `zacatekPolocasu`): Halfling Master Chef (ř. 2883-2891) a po něm
     //   Leader (ř. 8259-8262). Dnes tu kuchař být nemůže (přehozy a týmy napevno, P422), bez kuchaře se nehází nic.
-    //   Události kuchaře a Leadera jdou do logu (--log) a výpisu (--verbose); bez kuchaře a Leadera žádné nejsou.
-    /** @param list<\App\DTO\GameEvent> $udalosti */
-    $vypisUdalostiPolocasu = static function (array $udalosti) use ($logger, $verbose): void {
-        foreach ($udalosti as $udalost) {
-            if (in_array($udalost->getType(), ['master_chef', 'leader'], true) === false) {
-                continue;
-            }
-            $logger?->logEvent($udalost);
-            if ($verbose) {
-                fwrite(STDERR, $udalost->getDescription() . "\n");
-            }
-        }
-    };
+    //   Události kuchaře a Leadera jdou do logu (--log) a výpisu (--verbose) přes `vypisUdalostiPolocasu`; bez kuchaře a
+    //   Leadera žádné nejsou.
     $udalostiZacatku = [];
     $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
-    $vypisUdalostiPolocasu($udalostiZacatku);
+    vypisUdalostiPolocasu($udalostiZacatku, $logger, $verbose);
 
     // Setup phase: auto-setup both teams
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
@@ -126,7 +115,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
                 // Resolve half-time (KO recovery, reset for 2nd half)
                 $htResult = $resolver->getGameFlowResolver()->resolveHalfTime($state);
                 $state = $htResult['state'];
-                $vypisUdalostiPolocasu($htResult['events']);
+                vypisUdalostiPolocasu($htResult['events'], $logger, $verbose);
                 $totalActions++;
                 if ($verbose) {
                     fwrite(STDERR, "Half-time resolved, entering 2nd half setup.\n");
