@@ -76,8 +76,8 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     }
     $players = $homePlayers + $awayPlayers;
 
-    $homeTeam = TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, 3);
-    $awayTeam = TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, 3);
+    $homeTeam = TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace));
+    $awayTeam = TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace));
 
     $state = GameState::create(
         matchId: 1,

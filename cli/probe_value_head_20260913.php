@@ -78,8 +78,8 @@ for ($g = 0; $g < $games; $g++) {
     $players = getDevelopedRaceRoster(TeamSide::HOME, $homeRace)
         + getDevelopedRaceRoster(TeamSide::AWAY, $awayRace);
     $state = GameState::create(1,
-        \App\DTO\TeamStateDTO::create(1, 'H', $homeRace, TeamSide::HOME, 3),
-        \App\DTO\TeamStateDTO::create(2, 'A', $awayRace, TeamSide::AWAY, 3),
+        \App\DTO\TeamStateDTO::create(1, 'H', $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace)),
+        \App\DTO\TeamStateDTO::create(2, 'A', $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace)),
         $players, TeamSide::HOME);
     $state = $A->setupFormation($state, TeamSide::HOME);
     $state = $A->setupFormation($state, TeamSide::AWAY);
