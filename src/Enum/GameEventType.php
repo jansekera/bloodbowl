@@ -74,6 +74,7 @@ enum GameEventType: string
     case LEADER                 = 'leader';
     case LEAP                   = 'leap';
     case LONER                  = 'loner';
+    case MASTER_CHEF            = 'master_chef';
     case MULTIPLE_BLOCK         = 'multiple_block';
     case NO_HANDS               = 'no_hands';
     case NURGLES_ROT            = 'nurgles_rot';

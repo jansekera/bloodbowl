@@ -7,6 +7,7 @@ namespace App\Tests\AI;
 use App\AI\FeatureExtractor;
 use App\ValueObject\Raw;
 use App\AI\GameLogger;
+use App\DTO\GameEvent;
 use App\DTO\TeamStateDTO;
 use App\Enum\TeamSide;
 use App\Tests\Engine\GameStateBuilder;
@@ -55,6 +56,22 @@ final class GameLoggerTest extends TestCase
         self::assertSame('state', $record['type']);
         self::assertArrayHasKey('features', $record);
         self::assertSame('home', $record['perspective']);
+    }
+
+    public function testLogEventWritesMasterChefRecord(): void
+    {
+        $path = $this->tmpDir . '/game.jsonl';
+        $logger = new GameLogger($path);
+        $logger->logEvent(GameEvent::masterChef('Home', [4, 1, 6], 2, 2));
+        $logger->close();
+
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        self::assertIsArray($lines);
+        self::assertCount(1, $lines);
+        $record = Raw::toMap(json_decode($lines[0], true), 'záznam logu');
+        self::assertSame('event', $record['type']);
+        self::assertSame('master_chef', $record['event']);
+        self::assertSame(['teamName' => 'Home', 'dice' => [4, 1, 6], 'gained' => 2, 'removed' => 2], $record['data']);
     }
 
     public function testLogResultWritesValidJsonWithTypeResult(): void

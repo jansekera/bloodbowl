@@ -88,6 +88,24 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
         receivingTeam: TeamSide::HOME,
     );
 
+    // Začátek 1. poločasu: Halfling Master Chef (ř. 2883-2891). Dnes tu kuchař být nemůže (přehozy a týmy napevno, P422),
+    //   bez kuchaře se nehází nic. Události kuchaře jdou do logu (--log) a výpisu (--verbose); bez kuchaře žádné nejsou.
+    /** @param list<\App\DTO\GameEvent> $udalosti */
+    $vypisKuchare = static function (array $udalosti) use ($logger, $verbose): void {
+        foreach ($udalosti as $udalost) {
+            if ($udalost->getType() !== 'master_chef') {
+                continue;
+            }
+            $logger?->logEvent($udalost);
+            if ($verbose) {
+                fwrite(STDERR, $udalost->getDescription() . "\n");
+            }
+        }
+    };
+    $udalostiZacatku = [];
+    $state = (new \App\Engine\GameFlowResolver($dice))->zacatekPolocasu($state, $udalostiZacatku);
+    $vypisKuchare($udalostiZacatku);
+
     // Setup phase: auto-setup both teams
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
@@ -119,6 +137,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
                 // Resolve half-time (KO recovery, reset for 2nd half)
                 $htResult = $resolver->getGameFlowResolver()->resolveHalfTime($state);
                 $state = $htResult['state'];
+                $vypisKuchare($htResult['events']);
                 $totalActions++;
                 if ($verbose) {
                     fwrite(STDERR, "Half-time resolved, entering 2nd half setup.\n");

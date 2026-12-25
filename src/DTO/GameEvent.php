@@ -725,6 +725,21 @@ final class GameEvent
         ]);
     }
 
+    /**
+     * Halfling Master Chef (ř. 2883-2891): hody 3D6 jednoho týmu na začátku poločasu.
+     * @param list<int> $dice
+     */
+    public static function masterChef(string $teamName, array $dice, int $gained, int $removed): self
+    {
+        $hody = implode('·', $dice);
+        return new self('master_chef', "Master Chef {$teamName}: {$hody} ⇒ +{$gained}, soupeři −{$removed}", [
+            'teamName' => $teamName,
+            'dice' => $dice,
+            'gained' => $gained,
+            'removed' => $removed,
+        ]);
+    }
+
     /** P287: úplatek rozhodčímu (ř. 2871-2879) — 2-6 výrok ruší. */
     public static function bribe(int $playerId, int $roll, bool $success): self
     {

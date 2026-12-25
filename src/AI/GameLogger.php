@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\AI;
 
+use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\Enum\TeamSide;
 
@@ -55,6 +56,19 @@ final class GameLogger
         ];
 
         $this->writeLine($record);
+    }
+
+    /**
+     * Událost hry (dnes jen Halfling Master Chef z `cli/simulate.php`). Čtenáři logu berou jen `state` a `result`.
+     */
+    public function logEvent(GameEvent $event): void
+    {
+        $this->writeLine([
+            'type' => 'event',
+            'event' => $event->getType(),
+            'description' => $event->getDescription(),
+            'data' => $event->getData(),
+        ]);
     }
 
     public function close(): void
