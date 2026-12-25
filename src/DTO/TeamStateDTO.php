@@ -31,6 +31,9 @@ final class TeamStateDTO
         //   (Argue the call na 1, ř. 1091-1102). Parita s C++ team_state.h.
         private int $bribes = 0,
         private bool $headCoachEjected = false,
+        // Halfling Master Chef (`rules_bb2016.txt` ř. 2883-2891): 3D6 na začátku každého poločasu
+        //   (`GameFlowResolver::zacatekPolocasu`). Parita s C++ `TeamRoster::masterChef`.
+        private bool $masterChef = false,
     ) {
         $this->rerollsStart ??= $this->rerolls;
     }
@@ -43,6 +46,7 @@ final class TeamStateDTO
         int $rerolls,
         bool $hasApothecary = true,
         int $bribes = 0,
+        bool $masterChef = false,
     ): self {
         return new self(
             teamId: $teamId,
@@ -64,6 +68,7 @@ final class TeamStateDTO
             apothecaryUsed: false,
             rerollsStart: $rerolls,
             bribes: $bribes,
+            masterChef: $masterChef,
         );
     }
 
@@ -78,6 +83,11 @@ final class TeamStateDTO
         $clone->bribes = $bribes;
 
         return $clone;
+    }
+
+    public function hasMasterChef(): bool
+    {
+        return $this->masterChef;
     }
 
     public function isHeadCoachEjected(): bool
@@ -282,6 +292,7 @@ final class TeamStateDTO
             'apothecaryUsed' => $this->apothecaryUsed,
             'bribes' => $this->bribes,
             'headCoachEjected' => $this->headCoachEjected,
+            'masterChef' => $this->masterChef,
         ];
     }
 
@@ -308,6 +319,7 @@ final class TeamStateDTO
             rerollsStart: Raw::nullableInt($data, 'rerollsStart'),
             bribes: Raw::intOr($data, 'bribes', 0),
             headCoachEjected: (bool) ($data['headCoachEjected'] ?? false),
+            masterChef: (bool) ($data['masterChef'] ?? false),   // uložené hry bez klíče = bez kuchaře
         );
     }
 }

@@ -13,6 +13,7 @@ use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
 use App\DTO\TeamStateDTO;
 use App\Engine\DiceRollerInterface;
+use App\Engine\GameFlowResolver;
 use App\Engine\RulesEngine;
 use App\Engine\StrengthCalculator;
 use App\Enum\ActionType;
@@ -182,6 +183,11 @@ final class MatchService
         $weatherRoll = $this->dice->rollD6() + $this->dice->rollD6();
         $gameState = $gameState->withWeather(Weather::fromRoll($weatherRoll));
 
+        // Začátek 1. poločasu: Halfling Master Chef (ř. 2883-2891). Entita `Team` kuchaře zatím nemá (otázka uživateli),
+        //   takže tu dnes nehází nikdo; volání je tu kvůli jednomu místu začátku poločasu.
+        $udalostiZacatku = [];
+        $gameState = (new GameFlowResolver($this->dice))->zacatekPolocasu($gameState, $udalostiZacatku);
+
         if ($vsAi === true) {
             // kopající AI se rozestavuje první (ř. 314) — hned, ať je na tahu kouč-člověk (review M4, 13. 12. 2026)
             $gameState = $this->orchestrator->zacatekZapasu($gameState->withAiTeam(TeamSide::AWAY))['state'];
@@ -189,6 +195,7 @@ final class MatchService
 
         // Save initial state
         $this->matchRepo->updateGameState($matchId, (string) json_encode($gameState->toArray()));
+        $this->matchEventRepo->saveAll($matchId, $udalostiZacatku);
         $this->matchRepo->updateStatus($matchId, 'in_progress');
 
         return $gameState;

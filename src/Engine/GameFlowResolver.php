@@ -276,6 +276,10 @@ final class GameFlowResolver
             $state = $state->withTeamState($strana, $tym->withRerolls($tym->getRerollsStart()));
         }
 
+        // Kuchař hází až po návratu přehozů (zisky z 1. poločasu propadly, odebrané se vrátily) a před Leaderem
+        //   (ř. 8259-8262 „at half time after any Master Chef rolls“).
+        $state = $this->zacatekPolocasu($state, $events);
+
         // Leader: +1 reroll per team (max 1) if they have a Leader player
         $state = $this->applyLeaderBonus($state, $events);
 
@@ -382,6 +386,42 @@ final class GameFlowResolver
             $state = $this->vyloucitTajnouZbran($state, $id, null, $events);
         }
 
+        return $state;
+    }
+
+    /**
+     * Začátek poločasu: Halfling Master Chef (`rules_bb2016.txt` ř. 2883-2891) — tým s kuchařem hodí 3D6, každá 4+
+     * ⇒ +1 týmový přehoz a soupeř −1, „only if they have any left to lose“. Volá se na začátku zápasu (po počasí)
+     * a o poločase (po návratu přehozů, před Leaderem).
+     * Oba týmy s kuchařem (rozhodnutí uživatele 25. 12. 2026): kuchař bere jen ze startovních přehozů soupeře, ne
+     * z těch, které mu v téže chvíli navařil jeho kuchař ⇒ `nový = start + vlastní − min(soupeřovy, start)`.
+     * Pořadí kostek: napřed vykopávající tým poločasu, pak přijímající. Tým bez kuchaře nehází nic.
+     * @param list<GameEvent> $events
+     */
+    public function zacatekPolocasu(GameState $state, array &$events): GameState
+    {
+        $kopajici = $state->getKickingTeam() ?? throw new \LogicException('Začátek poločasu bez vykopávajícího týmu');
+        $poradi = [$kopajici, $kopajici->opponent()];
+        $start = [];
+        $uspechy = [];
+        $hody = [];
+        foreach ($poradi as $strana) {
+            $start[$strana->value] = $state->getTeamState($strana)->getRerolls();
+            $uspechy[$strana->value] = 0;
+            if ($state->getTeamState($strana)->hasMasterChef() === true) {
+                $hody[$strana->value] = [$this->dice->rollD6(), $this->dice->rollD6(), $this->dice->rollD6()];
+                $uspechy[$strana->value] = count(array_filter($hody[$strana->value], static fn(int $h): bool => $h >= 4));
+            }
+        }
+        foreach ($poradi as $strana) {
+            $tym = $state->getTeamState($strana);
+            $souper = $strana->opponent()->value;
+            $odebrano = min($uspechy[$souper], $start[$strana->value]);
+            $state = $state->withTeamState($strana, $tym->withRerolls($start[$strana->value] + $uspechy[$strana->value] - $odebrano));
+            if (isset($hody[$strana->value]) === true) {
+                $events[] = GameEvent::masterChef($tym->getName(), $hody[$strana->value], $uspechy[$strana->value], min($uspechy[$strana->value], $start[$souper]));
+            }
+        }
         return $state;
     }
 

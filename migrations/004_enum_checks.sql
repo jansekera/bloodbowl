@@ -48,7 +48,7 @@ ALTER TABLE match_events ADD CONSTRAINT match_events_event_type_check
         'hail_mary_pass', 'half_time', 'hand_off', 'hypnotic_gaze',
         'injury_roll', 'interception', 'juggernaut', 'kick_off_return',
         'kick_skill', 'kickoff', 'kickoff_table', 'ko_recovery',
-        'leader', 'leap', 'loner', 'multiple_block',
+        'leader', 'leap', 'loner', 'master_chef', 'multiple_block',
         'no_hands', 'nurgles_rot', 'pass', 'pass_block',
         'pickup', 'piling_on', 'player_fell', 'player_move',
         'pro', 'push', 'really_stupid', 'regeneration',
