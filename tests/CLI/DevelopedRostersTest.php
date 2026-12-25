@@ -15,6 +15,38 @@ require_once __DIR__ . '/../../cli/tv1500_rosters.php';
 
 final class DevelopedRostersTest extends TestCase
 {
+    /**
+     * P421d (25.12.2026): simulate.php na TV≥1500 staví hry přes getDevelopedRaceRoster + getDevelopedTeamRerolls.
+     * Béčka (jen zkušební týmy) musí dostat tutéž jedenáctku jako C++ getDevelopedRoster("orc-b"/"human-b"/"halfling-b",
+     * 1500) — tu hlídá python/tests/test_roster_parity.py na getTv1500RaceRoster — a přehozy z C++ roster.cpp
+     * (Orc B výchozí 3, Human B 0, Halfling B 4). Dřív getDevelopedRaceRoster hodil „Unknown race“.
+     */
+    #[DataProvider('bTeamProvider')]
+    public function testBTeamGetsTheTv1500ElevenAndCppRerolls(string $race, string $position, int $rerolls): void
+    {
+        $players = getDevelopedRaceRoster(TeamSide::AWAY, $race);
+
+        self::assertEquals(getTv1500RaceRoster(TeamSide::AWAY, $race), $players, $race);
+        self::assertContains($position, array_map(static fn(MatchPlayerDTO $p) => $p->getPositionalName(), $players), $race);
+        self::assertSame($rerolls, getDevelopedTeamRerolls($race), $race);
+    }
+
+    /** @return array<string, array{string, string, int}> */
+    public static function bTeamProvider(): array
+    {
+        return [
+            'Orc B' => ['Orc B', 'Troll', 3],
+            'Human B' => ['Human B', 'Catcher', 0],
+            'Halfling B' => ['Halfling B', 'Deeproot Strongbranch', 4],
+        ];
+    }
+
+    #[DataProvider('allRacesProvider')]
+    public function testBaseRaceKeepsThreeRerolls(string $race): void
+    {
+        self::assertSame(3, getDevelopedTeamRerolls($race), $race);   // P421d: jako dřív napevno v simulate.php
+    }
+
     #[DataProvider('allRacesProvider')]
     public function testDevelopedRosterReturns11Players(string $race): void
     {

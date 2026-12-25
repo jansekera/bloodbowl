@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -16,6 +17,7 @@ use App\Enum\TeamSide;
 use App\Roster\PlayerValue;
 
 require_once __DIR__ . '/race_rosters.php';
+require_once __DIR__ . '/tv1500_rosters.php';
 
 const DEVELOPED_ROSTERS = [
     // === BASH CATEGORY ===
@@ -282,6 +284,12 @@ const DEVELOPED_ROSTERS = [
  */
 function getDevelopedRaceRoster(TeamSide $side, string $race): array
 {
+    // P421d (25.12.2026): béčka (Orc B, Human B, Halfling B) nemají základní soupisku — jen jedenáctku TV1500,
+    //   tutéž jako C++ getDevelopedRoster("orc-b"…). Dřív getRaceRoster níž hodil „Unknown race“.
+    if (isset(RACE_ROSTERS[$race]) === false && isset(TV1500_ROSTERS[$race]) === true) {
+        return getTv1500RaceRoster($side, $race);
+    }
+
     // Get base roster first
     $players = getRaceRoster($side, $race);
 
@@ -318,4 +326,13 @@ function getDevelopedRaceRoster(TeamSide $side, string $race): array
     }
 
     return $players;
+}
+
+/**
+ * P421d (25.12.2026): týmové přehozy k getDevelopedRaceRoster — béčka podle C++ soupisky (Human B 0, Halfling B 4,
+ * Orc B 3; getTv1500TeamExtras), ostatní rasy 3 jako dosud v simulate.php.
+ */
+function getDevelopedTeamRerolls(string $race): int
+{
+    return isset(RACE_ROSTERS[$race]) === true ? 3 : getTv1500TeamExtras($race)['rerolls'];
 }
