@@ -19,9 +19,11 @@ parameters:
         - cli/race_rosters.php
         - cli/developed_rosters.php
         - cli/tv1500_rosters.php
+        - cli/simulate_start.php
     paths:
         - src
         - tests
+        - cli/simulate_start.php
         - public/index.php   # front controller (8.12.2026: do té doby mimo kontrolu, 39 nálezů opraveno)
     parallel:
         maximumNumberOfProcesses: 4

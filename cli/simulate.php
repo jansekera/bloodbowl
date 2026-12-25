@@ -17,9 +17,7 @@ use App\AI\GameLogger;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\AI\RandomAICoach;
-use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
-use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
 use App\Engine\RulesEngine;
 use App\Enum\ActionType;
@@ -57,6 +55,7 @@ function createAI(string $type, ?string $weightsFile, float $epsilon): AICoachIn
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';
 require_once __DIR__ . '/dice_factory.php';   // P294 krok 0: BB_DICE_SEED ⇒ opakovatelné zápasy (refaktor = stejné zápasy)
 
 /** @var list<string> Available race names for random selection */
@@ -77,23 +76,13 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     }
     $players = $homePlayers + $awayPlayers;
 
-    $homeTeam = TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, 3);
-    $awayTeam = TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, 3);
-
-    $state = GameState::create(
-        matchId: 1,
-        homeTeam: $homeTeam,
-        awayTeam: $awayTeam,
-        players: $players,
-        receivingTeam: TeamSide::HOME,
-    );
-
-    // Začátek 1. poločasu: Halfling Master Chef (ř. 2883-2891). Dnes tu kuchař být nemůže (přehozy a týmy napevno, P422),
-    //   bez kuchaře se nehází nic. Události kuchaře jdou do logu (--log) a výpisu (--verbose); bez kuchaře žádné nejsou.
+    // Začátek 1. poločasu (`pocatecniStavSimulace` ⇒ `zacatekPolocasu`): Halfling Master Chef (ř. 2883-2891) a po něm
+    //   Leader (ř. 8259-8262). Dnes tu kuchař být nemůže (přehozy a týmy napevno, P422), bez kuchaře se nehází nic.
+    //   Události kuchaře a Leadera jdou do logu (--log) a výpisu (--verbose); bez kuchaře a Leadera žádné nejsou.
     /** @param list<\App\DTO\GameEvent> $udalosti */
-    $vypisKuchare = static function (array $udalosti) use ($logger, $verbose): void {
+    $vypisUdalostiPolocasu = static function (array $udalosti) use ($logger, $verbose): void {
         foreach ($udalosti as $udalost) {
-            if ($udalost->getType() !== 'master_chef') {
+            if (in_array($udalost->getType(), ['master_chef', 'leader'], true) === false) {
                 continue;
             }
             $logger?->logEvent($udalost);
@@ -103,8 +92,8 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
         }
     };
     $udalostiZacatku = [];
-    $state = (new \App\Engine\GameFlowResolver($dice))->zacatekPolocasu($state, $udalostiZacatku);
-    $vypisKuchare($udalostiZacatku);
+    $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
+    $vypisUdalostiPolocasu($udalostiZacatku);
 
     // Setup phase: auto-setup both teams
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
@@ -137,7 +126,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
                 // Resolve half-time (KO recovery, reset for 2nd half)
                 $htResult = $resolver->getGameFlowResolver()->resolveHalfTime($state);
                 $state = $htResult['state'];
-                $vypisKuchare($htResult['events']);
+                $vypisUdalostiPolocasu($htResult['events']);
                 $totalActions++;
                 if ($verbose) {
                     fwrite(STDERR, "Half-time resolved, entering 2nd half setup.\n");

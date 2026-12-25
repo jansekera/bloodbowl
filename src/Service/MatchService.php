@@ -183,8 +183,9 @@ final class MatchService
         $weatherRoll = $this->dice->rollD6() + $this->dice->rollD6();
         $gameState = $gameState->withWeather(Weather::fromRoll($weatherRoll));
 
-        // Začátek 1. poločasu: Halfling Master Chef (ř. 2883-2891). Entita `Team` kuchaře zatím nemá (otázka uživateli),
-        //   takže tu dnes nehází nikdo; volání je tu kvůli jednomu místu začátku poločasu.
+        // Začátek 1. poločasu: Halfling Master Chef (ř. 2883-2891) a po něm Leader (ř. 8259-8262 „at the start of the
+        //   game“ — OPRAVENO 25. 12. 2026, dřív jen o poločase). Entita `Team` kuchaře zatím nemá (otázka uživateli),
+        //   takže kuchař tu dnes nehází nikdo; události obou se uloží níž.
         $udalostiZacatku = [];
         $gameState = (new GameFlowResolver($this->dice))->zacatekPolocasu($gameState, $udalostiZacatku);
 
