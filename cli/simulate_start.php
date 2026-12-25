@@ -11,6 +11,8 @@ use App\Engine\DiceRollerInterface;
 use App\Engine\GameFlowResolver;
 use App\Enum\TeamSide;
 
+require_once __DIR__ . '/developed_rosters.php';   // P421d: getDevelopedTeamRerolls
+
 /**
  * Stav simulovaného zápasu před prvním rozestavením (`cli/simulate.php`). Samostatně, aby šel otestovat
  * (`tests/CLI/PocatecniStavSimulaceTest.php`) — simulate.php se při načtení rovnou spouští.
@@ -24,8 +26,9 @@ function pocatecniStavSimulace(array $players, string $homeRace, string $awayRac
 {
     $state = GameState::create(
         matchId: 1,
-        homeTeam: TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, 3),
-        awayTeam: TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, 3),
+        // P421d: přehozy béček podle C++ soupisky (Human B 0, Halfling B 4); ostatní rasy 3 jako dřív
+        homeTeam: TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace)),
+        awayTeam: TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace)),
         players: $players,
         receivingTeam: TeamSide::HOME,
     );
