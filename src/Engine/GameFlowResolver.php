@@ -276,12 +276,9 @@ final class GameFlowResolver
             $state = $state->withTeamState($strana, $tym->withRerolls($tym->getRerollsStart()));
         }
 
-        // Kuchař hází až po návratu přehozů (zisky z 1. poločasu propadly, odebrané se vrátily) a před Leaderem
-        //   (ř. 8259-8262 „at half time after any Master Chef rolls“).
+        // Kuchař a po něm Leader (`zacatekPolocasu`) až po návratu přehozů (zisky z 1. poločasu propadly, odebrané se
+        //   vrátily; ř. 8259-8262 „at half time after any Master Chef rolls“).
         $state = $this->zacatekPolocasu($state, $events);
-
-        // Leader: +1 reroll per team (max 1) if they have a Leader player
-        $state = $this->applyLeaderBonus($state, $events);
 
         return ['state' => $state, 'events' => $events];
     }
@@ -391,8 +388,9 @@ final class GameFlowResolver
 
     /**
      * Začátek poločasu: Halfling Master Chef (`rules_bb2016.txt` ř. 2883-2891) — tým s kuchařem hodí 3D6, každá 4+
-     * ⇒ +1 týmový přehoz a soupeř −1, „only if they have any left to lose“. Volá se na začátku zápasu (po počasí)
-     * a o poločase (po návratu přehozů, před Leaderem).
+     * ⇒ +1 týmový přehoz a soupeř −1, „only if they have any left to lose“ — a po něm Leader (ř. 8259-8262 „at the
+     * start of the game and at half time after any Master Chef rolls“). Volá se na začátku zápasu (po počasí)
+     * a o poločase (po návratu přehozů). OPRAVENO 25. 12. 2026 — Leader se dřív na začátku zápasu nepřidával.
      * Oba týmy s kuchařem (rozhodnutí uživatele 25. 12. 2026): kuchař bere jen ze startovních přehozů soupeře, ne
      * z těch, které mu v téže chvíli navařil jeho kuchař ⇒ `nový = start + vlastní − min(soupeřovy, start)`.
      * Pořadí kostek: napřed vykopávající tým poločasu, pak přijímající. Tým bez kuchaře nehází nic.
@@ -422,11 +420,11 @@ final class GameFlowResolver
                 $events[] = GameEvent::masterChef($tym->getName(), $hody[$strana->value], $uspechy[$strana->value], min($uspechy[$strana->value], $start[$souper]));
             }
         }
-        return $state;
+        return $this->applyLeaderBonus($state, $events);
     }
 
     /**
-     * Apply Leader bonus: +1 reroll for each team with a Leader player (max 1).
+     * Apply Leader bonus: +1 reroll for each team with a Leader player (max 1). Jen ze `zacatekPolocasu` (po kuchaři).
      * @param list<GameEvent> $events
      */
     private function applyLeaderBonus(GameState $state, array &$events): GameState

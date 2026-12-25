@@ -186,6 +186,15 @@ final class MasterChefTest extends TestCase
         self::assertFalse($dice->hasRemainingRolls());
     }
 
+    // 10b — totéž na začátku zápasu (ř. 8259-8262 „at the start of the game and at half time after any Master Chef
+    //   rolls“): D 1 RR + Leader, H kuchař {6,6,6} ⇒ D 1 (Leader před kuchařem ⇒ 0)
+    public function testLeaderAzPoKuchariNaZacatkuZapasu(): void
+    {
+        [$s, , $dice] = $this->prvniPolocas($this->stav(1, false, 3, true, SkillName::Leader), [6, 6, 6]);
+        self::assertSame([1, 6], self::rr($s));
+        self::assertFalse($dice->hasRemainingRolls());
+    }
+
     // 11 — JSON round-trip; uložená hra bez klíče = bez kuchaře
     public function testJsonRoundTrip(): void
     {
