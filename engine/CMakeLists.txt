@@ -11,6 +11,7 @@ add_library(bb_engine SHARED
     src/game_state.cpp
     src/dice.cpp
     src/helpers.cpp
+    src/bomb_model.cpp
     src/coach_choice.cpp
     src/injury.cpp
     src/piling_on.cpp

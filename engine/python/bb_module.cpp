@@ -822,6 +822,24 @@ PYBIND11_MODULE(bb_engine, m) {
     m.def("take_surf_setups", []() { long v[4]; bb::takeSurfSetups(v); return py::make_tuple(v[0], v[1], v[2], v[3]); });
     // P378: kolikrát se Break Tackle opravdu použil po hodu úhybu (čte a nuluje).
     m.def("take_break_tackle_used", []() { return bb::takeBreakTackleUsed(); });
+    // P418i-1: čítač výběru cíle bomby (8 čísel, viz helpers.h takeBombEvCounters) — čte a nuluje.
+    m.def("take_bomb_ev_counters", []() {
+        long v[8]; bb::takeBombEvCounters(v);
+        py::list l; for (long x : v) l.append(x); return py::tuple(l);
+    });
+    m.def("choose_bomb_target", [](const bb::GameState& s, int throwerId, bool mustThrow) {
+        const bb::BombChoice c = bb::chooseBombTarget(s, s.getPlayer(throwerId), mustThrow);
+        return py::make_tuple(c.pos.x, c.pos.y, c.value, c.hailMary, c.ev);
+    });
+    m.def("estimate_bomb_throw", [](const bb::GameState& s, int throwerId, int x, int y) {
+        const bb::BombThrowEstimate e = bb::estimateBombThrow(s, s.getPlayer(throwerId),
+                                                              bb::Position{static_cast<int8_t>(x), static_cast<int8_t>(y)});
+        py::dict d;
+        d["ev"] = e.ev; d["p_turnover"] = e.pTurnover; d["p_accurate"] = e.pAccurate; d["p_inaccurate"] = e.pInaccurate;
+        d["p_fumble"] = e.pFumble; d["p_intercept"] = e.pIntercept; d["ev_accurate"] = e.evAccurate;
+        d["ev_scatter"] = e.evScatter; d["ev_fumble"] = e.evFumble; d["ev_intercept"] = e.evIntercept;
+        return d;
+    });
 
     m.def("ai_choose_action", [](const bb::GameState& state, const std::string& ai, uint32_t seed,
                                  const std::string& weightsPath, int mctsIterations,

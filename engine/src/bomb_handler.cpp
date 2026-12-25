@@ -10,8 +10,6 @@ namespace bb {
 
 namespace {
 
-// P264: řetěz chycení / zachycení je v praxi krátký (každý pokus může selhat); strop jen pojistka proti smyčce.
-constexpr int kMaxBombHops = 8;
 
 // Výbuch (ř. 7968-7974): cílové pole srazí vždy, sousední na 4+, i ležící a omráčené. Turnover, když padl hráč
 // týmu na tahu (ř. 7956-7958).
@@ -47,8 +45,8 @@ ActionResult throwBombFrom(GameState& state, int throwerId, Position target, Dic
                            std::vector<GameEvent>* events, int hop);
 
 // Chycenou / zachycenou bombu hráč hned hodí dál (ř. 7961-7963, mimořádná akce mimo pořadí). Cíl volí engine za oba
-// kouče (chooseBombTarget, mustThrow). Výbuch v ruce jen jako pojistka: po kMaxBombHops chyceních za sebou (pravidla
-// strop nemají; v praxi nenastane) nebo když hráč nemá žádné legální pole (nemožné na hřišti 26×15).
+// kouče (chooseBombTarget, mustThrow). Výbuch v ruce: po kMaxBombHops chyceních za sebou (bomb_handler.h; pravidla
+// strop nemají, ping-pong chytačů s Catch ho dosáhne) nebo když hráč nemá žádné legální pole (nemožné na hřišti 26×15).
 ActionResult rethrowBomb(GameState& state, int holderId, DiceRollerBase& dice, std::vector<GameEvent>* events,
                          int hop) {
     const Player& holder = state.getPlayer(holderId);
