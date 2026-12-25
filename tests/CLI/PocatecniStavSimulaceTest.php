@@ -49,6 +49,10 @@ final class PocatecniStavSimulaceTest extends TestCase
         self::assertSame(1, substr_count($kod, 'pocatecniStavSimulace('));
         self::assertSame(0, substr_count($kod, 'GameState::create('));
         self::assertSame(0, substr_count($kod, '->zacatekPolocasu('));
+        // události kuchaře a Leadera se vypisují na začátku zápasu i o poločase (`VypisUdalostiPolocasuTest`)
+        self::assertSame(2, substr_count($kod, 'vypisUdalostiPolocasu('));
+        self::assertSame(1, substr_count($kod, 'vypisUdalostiPolocasu($udalostiZacatku,$logger,$verbose);'));
+        self::assertSame(1, substr_count($kod, "vypisUdalostiPolocasu(\$htResult['events'],\$logger,\$verbose);"));
     }
 
     public function testBezLeaderaSeNicNemeni(): void
