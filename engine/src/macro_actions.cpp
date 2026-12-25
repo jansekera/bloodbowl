@@ -2007,7 +2007,7 @@ int safetyDepthX(const GameState& state, TeamSide mySide) {
 
 // ─── P268 (uživatel 9.11.2026: „bomba i hod spoluhráčem“) ───────────────────────────────────────────────────
 // Bomba: cílové pole srazí vždy, sousední na 4+ (ř. 7968-7972); sražený hráč týmu na tahu = turnover (ř. 7956-7958).
-// Cíl: helpers.cpp chooseBombTarget (cena bombSquareValue, pravítko napřed, Hail Mary jen bez našeho do 4 polí).
+// Cíl: bomb_model.cpp chooseBombTarget (cena bombSquareValue, pravítko napřed, Hail Mary jen bez našeho do 4 polí).
 // Kolik to opravdu stojí, rozhodne hledání.
 // Hod spoluhráčem: sousední stojící nosič míče s Right Stuff, hod na prázdné pole (rychlá/krátká, ttmTargetLegal)
 // aspoň kTtmMinGain sloupců k endzóně — hozený se vždy 3× rozptýlí (ř. 8609-8612), a když přistane a ještě netáhl,
@@ -2020,7 +2020,8 @@ static void offerBombAndTtmMacros(const GameState& state, TeamSide mySide, std::
         // P316: hod spoluhráčem smí i ležící (resolver ho napřed postaví, ř. 670-676); bomba jen stojící (ř. 7953-7954)
         if (!p.canDeclareAction()) return;
         if (p.state == PlayerState::STANDING && p.hasSkill(SkillName::Bombardier) && !p.hasMoved) {
-            // pravidla výběru (pravítko, Hail Mary až potom, cena ≥ 1, náš mimo výbuch) na jednom místě s hodem dál
+            // pravidla výběru (pravítko, Hail Mary až potom, cena ≥ 1, náš mimo výbuch, P418i-1 kladná očekávaná hodnota
+            //   hodu s fumble a rozptylem) na jednom místě s hodem dál
             const BombChoice c = chooseBombTarget(state, p, false);
             if (c.pos.x >= 0) out.push_back({MacroType::BOMB, p.id, -1, c.pos});
         }

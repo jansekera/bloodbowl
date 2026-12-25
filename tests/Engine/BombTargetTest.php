@@ -7,9 +7,11 @@ namespace App\Tests\Engine;
 use App\DTO\GameState;
 use App\Engine\BombTarget;
 use App\Engine\ThrowTarget;
+use App\Enum\GamePhase;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\Enum\Weather;
 use App\ValueObject\Position;
 use PHPUnit\Framework\TestCase;
 
@@ -20,6 +22,18 @@ use PHPUnit\Framework\TestCase;
 final class BombTargetTest extends TestCase
 {
     private const float EPS = 1e-9;
+    // P418i-1 parita: odhad C++ (BombTtmMacros.P418iEstimateEqualsThePhpNumbers) na týchž stavech
+    /** C++ P418iEstimateEqualsThePhpNumbers: [ev, pTurnover] stavů p418iParita 0-6 (parita odhadu na 1e-9) */
+    private const array CPP_PARITA = [
+        [0.27487881978352874, 0.18534395429823133],
+        [-2.3659396789792786, 0.56095073052737943],
+        [0.54550782501487571, 0.21496674997021478],
+        [0.16015755169273704, 0.1782071888778487],
+        [0.1322066267199441, 0.25345037369926393],
+        [-0.23163863100973198, 0.33703452888834595],
+        [0.26399739583333343, 0.16666666666666666],
+        [0.28004483999444918, 0.18215223523531521],
+    ];
 
     /**
      * @param list<array{0: TeamSide, 1: int, 2: int, 3?: list<SkillName>, 4?: PlayerState, 5?: int}> $hraci [strana, x, y, skilly, stav, AG]
@@ -167,6 +181,59 @@ final class BombTargetTest extends TestCase
         self::assertSame($max, $k($v['pos']), 'při shodě ceny nejdál od našich');
     }
 
+    public function testP418iSharedCacheKeepsInterceptionPerThrower(): void
+    {
+        // P418i-1e (kontrola 5, mutace P23): mezipaměť zachycení podle [házeč, cíl] — dva naši házejí na (10,7) se
+        // sdílenou $m: zachycující (8,7) stojí jen v cestě hodu z (5,7), ne z (10,3) ⇒ druhý odhad jako čerstvý
+        $s = self::stav([[TeamSide::HOME, 5, 7, [SkillName::Bombardier]], [TeamSide::HOME, 10, 3, [SkillName::Bombardier]],
+            [TeamSide::AWAY, 8, 7], [TeamSide::AWAY, 10, 8, [SkillName::NoHands]]]);
+        $cil = new Position(10, 7);
+        $m = null;
+        $prvni = BombTarget::odhad($s, $s->requirePlayer(1), $cil, $m);
+        $cerstvy = BombTarget::odhad($s, $s->requirePlayer(2), $cil);
+        self::assertGreaterThan(0.0, $prvni['pZachyceni'], 'pozitivní kontrola: z (5,7) zachycuje (8,7)');
+        self::assertSame(0.0, $cerstvy['pZachyceni'], 'pozitivní kontrola: z (10,3) nikdo v cestě');
+        self::assertSame($cerstvy, BombTarget::odhad($s, $s->requirePlayer(2), $cil, $m));
+    }
+
+    public function testP418iSharedCacheKeepsInterceptionPerTarget(): void
+    {
+        // P418i-1f (kontrola 5b, mutace P27-P29 klíče `zach`): po hodu z (5,7) na (10,7) se zachycením (8,7) se sdílenou
+        // $m cíle lišící se jen v y (10,12), jen v x (3,7) a hod druhého házeče (id 2) na (10,6), jehož aditivní klíč
+        // id + 15x + y by kolidoval s prvním hodem — každý odhad jako čerstvý (bez zachycení)
+        $s = self::stav([[TeamSide::HOME, 5, 7, [SkillName::Bombardier]], [TeamSide::HOME, 10, 3, [SkillName::Bombardier]],
+            [TeamSide::AWAY, 8, 7], [TeamSide::AWAY, 10, 8, [SkillName::NoHands]]]);
+        $m = null;
+        self::assertGreaterThan(0.0, BombTarget::odhad($s, $s->requirePlayer(1), new Position(10, 7), $m)['pZachyceni'], 'pozitivní kontrola');
+        foreach ([[1, 10, 12], [1, 3, 7], [2, 10, 6]] as [$id, $x, $y]) {
+            $cerstvy = BombTarget::odhad($s, $s->requirePlayer($id), new Position($x, $y));
+            self::assertSame(0.0, $cerstvy['pZachyceni'], "pozitivní kontrola $id → ($x,$y): nikdo v cestě");
+            self::assertSame($cerstvy, BombTarget::odhad($s, $s->requirePlayer($id), new Position($x, $y), $m), "$id → ($x,$y)");
+        }
+    }
+
+    public function testP418iCaughtBombDistanceCountsBothAxes(): void
+    {
+        // P418i-1d (mutace PD9): dvě pole s cenou 1, k (10,7) má náš na (12,7) 2 pole, k (10,11) 4 (jen po ose y) ⇒ (10,11)
+        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::AWAY, 10, 7, [SkillName::NoHands]],
+            [TeamSide::AWAY, 10, 11, [SkillName::NoHands]], [TeamSide::HOME, 12, 7]]);
+        self::assertEqualsWithDelta(self::cena($s, 10, 7), self::cena($s, 10, 11), self::EPS, 'shoda ceny');
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), true);
+        self::assertNotNull($v);
+        self::assertTrue($v['pos']->equals(new Position(10, 11)), (string) $v['pos']);
+    }
+
+    public function testP418iCatchChanceIsPerPlayer(): void
+    {
+        // P418i-1d (mutace PD7): vyber si pamatuje šanci nechycení podle hráče — dva soupeři s jinou AG
+        $s = self::stav([[TeamSide::HOME, 5, 7], [TeamSide::AWAY, 8, 3, [], PlayerState::STANDING, 4], [TeamSide::AWAY, 8, 11, [], PlayerState::STANDING, 1]]);
+        self::assertGreaterThan(0.5, self::cena($s, 8, 11), 'pozitivní kontrola: neobratný v cíli > soused');
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), true);
+        self::assertNotNull($v);
+        self::assertTrue($v['pos']->equals(new Position(8, 11)), (string) $v['pos']);
+        self::assertSame(self::cena($s, 8, 11), $v['cena']);
+    }
+
     public function testACaughtBombPrefersTheHigherValueOverDistance(): void
     {
         // soupeř bez rukou hned vedle našich (cena 1 v cíli, vlastní 0) vs. prázdná pole daleko (0)
@@ -276,5 +343,405 @@ final class BombTargetTest extends TestCase
             ->withBallOffPitch()->build();
         self::assertSame([-1.0, true], BombTarget::cena($s, new Position(13, 7), TeamSide::HOME));
         self::assertSame([-2.8, true], BombTarget::cena($s, new Position(13, 11), TeamSide::HOME));
+    }
+
+    /**
+     * P418i-1 (uživatel 24.12.2026 „2 ano“): cíl bomby podle očekávané hodnoty hodu (fumble r. 1739-1747, Stunty −1
+     * r. 8533, výbuch fumblu v poli házeče r. 7967-7968, cílové pole vždy a sousední na 4+ r. 7968-7972). Parita s C++
+     * BombTtmMacros.P418i* (tytéž stavy a čísla). Házeč (5,7) se Stunty, soupeři bez rukou (8,6) a (8,8) ⇒ cíl (8,7).
+     */
+    private static function p418i(bool $dav, int $prehozy = 0): GameState
+    {
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::Stunty], id: 1)
+            ->addPlayer(TeamSide::AWAY, 8, 6, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 8, 8, skills: [SkillName::NoHands], id: 13);
+        if ($dav === true) {   // čtyři naši kolem bombaře, dva soupeři v kontaktu ⇒ rychlá +1, Stunty −1, zóny −2 ⇒ 6+
+            $b->addPlayer(TeamSide::HOME, 4, 7, id: 2)->addPlayer(TeamSide::HOME, 6, 7, id: 3)
+                ->addPlayer(TeamSide::HOME, 5, 6, id: 4)->addPlayer(TeamSide::HOME, 5, 8, id: 5)
+                ->addPlayer(TeamSide::AWAY, 4, 6, skills: [SkillName::NoHands], id: 14)
+                ->addPlayer(TeamSide::AWAY, 4, 8, skills: [SkillName::NoHands], id: 15);
+        }
+        $s = $b->withBallOffPitch()->build();
+
+        return $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls($prehozy));
+    }
+
+    public function testP418iLonelyBomberThrowsAtFourPlus(): void
+    {
+        $s = self::p418i(false);
+        $e = BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7));
+        self::assertEqualsWithDelta(1.0 / 6.0, $e['pFumble'], self::EPS, '4+: fumble jen kostka 1');
+        self::assertEqualsWithDelta(3.0 / 6.0, $e['pPresny'], self::EPS);
+        self::assertEqualsWithDelta(2.0 / 6.0, $e['pNepresny'], self::EPS);
+        self::assertEqualsWithDelta(-2.0 / 6.0, $e['evFumble'], self::EPS, 'výbuch v poli házeče: náš lineman −2');
+        self::assertEqualsWithDelta(0.0, $e['pZachyceni'], self::EPS);
+        self::assertGreaterThan(0.0, $e['ev']);
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v, 'osamělý bombař s 4+ hází');
+        self::assertGreaterThan(0.0, $v['ev']);
+    }
+
+    public function testP418iRerollLowersTheFumble(): void
+    {
+        $s = self::p418i(false, 1);
+        self::assertEqualsWithDelta(1.0 / 36.0, BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7))['pFumble'], self::EPS);
+        $loner = $s->withPlayer($s->requirePlayer(1)->withSkills([SkillName::Bombardier, SkillName::Stunty, SkillName::Loner]));
+        self::assertEqualsWithDelta(1.0 / 6.0, BombTarget::odhad($loner, $loner->requirePlayer(1), new Position(8, 7))['pFumble'], self::EPS, 'Loner bez týmového');
+        $pro = self::p418i(false);
+        $pro = $pro->withPlayer($pro->requirePlayer(1)->withSkills([SkillName::Bombardier, SkillName::Stunty, SkillName::Pro]));
+        self::assertEqualsWithDelta(1.0 / 6.0 * (0.5 + 0.5 / 6.0), BombTarget::odhad($pro, $pro->requirePlayer(1), new Position(8, 7))['pFumble'], self::EPS);
+    }
+
+    public function testP418iBomberAmongOwnPlayersAtSixPlusDoesNotThrow(): void
+    {
+        $s = self::p418i(true);
+        self::assertSame([1.0, false], BombTarget::cena($s, new Position(8, 7), TeamSide::HOME), 'cíl bez našich — dřívější pravidlo by hodilo');
+        $e = BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7));
+        self::assertEqualsWithDelta(3.0 / 6.0, $e['pFumble'], self::EPS, 'kostka 1-3: 3 − 2 ≤ 1');
+        self::assertLessThan(-2.0, $e['evFumble']);
+        self::assertLessThan(0.0, $e['ev']);
+        self::assertNull(BombTarget::vyber($s, $s->requirePlayer(1), false), 'ztrátový hod se nenabídne');
+        self::assertNotNull(BombTarget::vyber($s, $s->requirePlayer(1), true), 'povinný hod chycené bomby zůstává');
+    }
+
+    /**
+     * Stavy parity s C++ (test_bomb_ttm_macros.cpp p418iParityState, tytéž stavy): 0 osamělý 4+, 1 dav 6+, 2 chytač
+     * soupeře v cíli (řetěz), 3 zachycení obratným s Catch v lijáku (házeč s Pass), 4 naši v dosahu rozptylu (chytí
+     * a hodí dál), 5 Safe Throw proti zachycení, 6 Pro + týmový přehoz, 7 chytač soupeře s Catch v cíli, ležící soupeř
+     * u cíle, náš v rozptylu s týmovým přehozem.
+     *
+     * @return array{0: GameState, 1: Position}
+     */
+    private static function p418iParita(int $k): array
+    {
+        if ($k <= 1) {
+            return [self::p418i($k === 1), new Position(8, 7)];
+        }
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::AWAY, 11, 6, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 11, 8, skills: [SkillName::NoHands], id: 13);
+        $prehozy = 0;
+        if ($k === 2) {
+            $b->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+                ->addPlayer(TeamSide::AWAY, 11, 7, agility: 2, id: 14, cost: 60000);
+        } elseif ($k === 3 || $k === 5) {
+            $b->withWeather(Weather::POURING_RAIN)
+                ->addPlayer(TeamSide::HOME, 4, 7, skills: [SkillName::Bombardier, $k === 3 ? SkillName::Pass : SkillName::SafeThrow], id: 1)
+                ->addPlayer(TeamSide::AWAY, 7, 7, agility: 4, skills: [SkillName::Catch], id: 15);
+        } elseif ($k === 4) {
+            $b->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+                ->addPlayer(TeamSide::HOME, 13, 7, id: 2)->addPlayer(TeamSide::HOME, 11, 9, id: 3);
+        } elseif ($k === 6) {
+            $b->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::Stunty, SkillName::Pro], id: 1);
+            $prehozy = 1;
+        } else {
+            $b->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+                ->addPlayer(TeamSide::AWAY, 11, 7, skills: [SkillName::Catch], id: 14)->addPlayer(TeamSide::HOME, 13, 7, id: 2);
+            $prehozy = 1;
+        }
+        $s = $b->build();
+        if ($k === 7) {
+            $s = $s->withPlayer($s->requirePlayer(13)->withState(PlayerState::PRONE));
+        }
+
+        return [$s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls($prehozy)), new Position(11, 7)];
+    }
+
+    public function testP418iEstimateEqualsTheCppNumbers(): void
+    {
+        // tatáž čísla jako C++ na týchž stavech (chytač v cíli, zachycení s Catch, Safe Throw, naši v rozptylu, Pro + týmový)
+        foreach (self::CPP_PARITA as $k => [$ev, $to]) {
+            [$s, $cil] = self::p418iParita($k);
+            $e = BombTarget::odhad($s, $s->requirePlayer(1), $cil);
+            self::assertEqualsWithDelta($ev, $e['ev'], 1e-9, "stav {$k} ev");
+            self::assertEqualsWithDelta($to, $e['pTurnover'], 1e-9, "stav {$k} turnover");
+        }
+        [$s] = self::p418iParita(0);
+        self::assertSame(0.0, BombTarget::odhad($s, $s->requirePlayer(1), new Position(5, 7))['ev'], 'vlastní pole není cíl');
+        foreach ([[5, -1], [26, 7], [-1, 7]] as [$x, $y]) {   // mimo hřiště samé nuly (jako C++)
+            $z = BombTarget::odhad($s, $s->requirePlayer(1), new Position($x, $y));
+            self::assertSame(0.0, $z['ev']);
+            self::assertSame(0.0, $z['pTurnover']);
+        }
+        // P418i-1c N5: házeč mimo hřiště samé nuly (jako C++), dřív výjimka requirePosition
+        self::assertGreaterThan(0.0, BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7))['pFumble'], 'pozitivní kontrola');
+        foreach ([null, new Position(0, 0)] as $pole) {   // bez pole i záloha s polem (0,0) jako v C++
+            $mimo = $s->withPlayer($s->requirePlayer(1)->withPosition($pole)->withState(PlayerState::OFF_PITCH));
+            $z = BombTarget::odhad($mimo, $mimo->requirePlayer(1), new Position(3, 3));
+            self::assertSame(0.0, $z['ev']);
+            self::assertSame(0.0, $z['pTurnover']);
+            self::assertSame(0.0, $z['pFumble']);
+        }
+    }
+
+    public function testP418iInterceptionIsModelledWithCatchAndSafeThrow(): void
+    {
+        // zachycení (r. 1761-1771): AG4 ⇒ 5+, liják −1 ⇒ 6+, Catch přehodí ⇒ 1 − (5/6)²; Safe Throw házeče AG3
+        // ho zruší na 4+ ⇒ × ½ (ne proti Very Long Legs)
+        [$s, $cil] = self::p418iParita(3);
+        $e = BombTarget::odhad($s, $s->requirePlayer(1), $cil);
+        self::assertEqualsWithDelta(1.0 - (5 / 6) ** 2, $e['pZachyceni'], 1e-12);
+        self::assertNotSame(0.0, $e['evZachyceni']);
+        [$t, $cil] = self::p418iParita(5);
+        self::assertEqualsWithDelta((1.0 - (5 / 6) ** 2) * 0.5, BombTarget::odhad($t, $t->requirePlayer(1), $cil)['pZachyceni'], 1e-12);
+    }
+
+    public function testP418iPassAndProWithTeamRerollTheFumble(): void
+    {
+        // Pro + týmový přehoz hodu Pro ⇒ ½ + ½·½; Pass má přednost (zdarma)
+        [$s] = self::p418iParita(6);
+        self::assertEqualsWithDelta(1 / 6 * (1 - 0.75 + 0.75 / 6), BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7))['pFumble'], 1e-12);
+        $p = $s->requirePlayer(1);
+        $s = $s->withPlayer($p->withSkills([...$p->getSkills(), SkillName::Pass]));
+        self::assertEqualsWithDelta(1 / 36, BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 7))['pFumble'], 1e-12);
+    }
+
+    public function testP418iScatterEnumeratesThreeD8AndIgnoresOffPitch(): void
+    {
+        // rozptyl 3× D8 od cíle u kraje, dopad mimo hřiště bez účinku (r. 7964-7968); výčet 512 kombinací proti `cena`
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(20, 10)
+            ->addPlayer(TeamSide::HOME, 3, 3, skills: [SkillName::Bombardier], id: 1)
+            ->addPlayer(TeamSide::AWAY, 7, 0, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 9, 0, skills: [SkillName::NoHands], id: 13)
+            ->addPlayer(TeamSide::AWAY, 8, 2, skills: [SkillName::NoHands], id: 14, cost: 90000)->build();
+        $e = BombTarget::odhad($s, $s->requirePlayer(1), new Position(8, 0));
+        $smer = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+        $suma = 0.0;
+        $mimo = 0;
+        foreach ($smer as [$x1, $y1]) {
+            foreach ($smer as [$x2, $y2]) {
+                foreach ($smer as [$x3, $y3]) {
+                    $q = new Position(8 + $x1 + $x2 + $x3, $y1 + $y2 + $y3);
+                    if ($q->isOnPitch() === false) {
+                        $mimo++;
+                        continue;
+                    }
+                    $suma += BombTarget::cena($s, $q, TeamSide::HOME)[0] / 512;
+                }
+            }
+        }
+        self::assertGreaterThan(100, $mimo, 'pozitivní kontrola: velká část rozptylů mimo hřiště');
+        self::assertEqualsWithDelta($e['pNepresny'] * $suma, $e['evRozptyl'], 1e-12);
+    }
+
+    public function testP418iHailMaryOnlyWithoutARulerCandidate(): void
+    {
+        // jako C++: pravítkový kandidát se zápornou EV, Hail Mary s kladnou ⇒ nehází se (P263, beze změny P418i-1)
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::HailMaryPass], id: 1)
+            ->addPlayer(TeamSide::AWAY, 6, 6, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 6, 7, skills: [SkillName::NoHands], id: 13)
+            ->addPlayer(TeamSide::AWAY, 6, 8, skills: [SkillName::NoHands], id: 14)
+            ->addPlayer(TeamSide::HOME, 4, 6, id: 2)->addPlayer(TeamSide::HOME, 4, 8, id: 3);
+        $id = 15;
+        for ($x = 21; $x <= 23; $x++) {
+            for ($y = 6; $y <= 8; $y++) {
+                if (($x !== 22 || $y !== 7) && $id <= 22) {
+                    $b->addPlayer(TeamSide::AWAY, $x, $y, skills: [SkillName::NoHands], id: $id++);
+                }
+            }
+        }
+        $s = $b->build();
+        $h = $s->requirePlayer(1);
+        self::assertLessThan(0.0, BombTarget::odhad($s, $h, new Position(7, 7))['ev']);
+        self::assertGreaterThan(0.0, BombTarget::odhad($s, $h, new Position(22, 7))['ev'], 'pozitivní kontrola: Hail Mary by se vyplatila');
+        self::assertNull(BombTarget::vyber($s, $h, false), 'pravítkový kandidát Hail Mary nepustí');
+    }
+
+    public function testP418iThrowModifiersArePerBand(): void
+    {
+        // jako C++: první kandidát (7,7) rychlý hod, vybraný u shluku na x = 12 delší ⇒ mezipaměť modifikátorů je po pásmech
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(20, 12)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+            ->addPlayer(TeamSide::AWAY, 7, 7, skills: [SkillName::NoHands], id: 12);
+        for ($y = 5; $y <= 9; $y++) {
+            $b->addPlayer(TeamSide::AWAY, 12, $y, skills: [SkillName::NoHands], id: 8 + $y);
+        }
+        $s = $b->build();
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        self::assertGreaterThanOrEqual(11, $v['pos']->getX(), 'vybrán vzdálený shluk');
+        self::assertNotSame(ThrowTarget::posud($s, $s->requirePlayer(1), new Position(5, 7), new Position(7, 7))['range'], ThrowTarget::posud($s, $s->requirePlayer(1), new Position(5, 7), $v['pos'])['range']);
+        self::assertEqualsWithDelta(BombTarget::odhad($s, $s->requirePlayer(1), $v['pos'])['ev'], $v['ev'], 1e-12);
+    }
+
+    public function testP418iEqualEvTakesTheFirstSquare(): void
+    {
+        // zrcadlové dvojice soupeřů kolem y = 7 ⇒ shodná EV, vyhraje první pole v pořadí (jako C++)
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(20, 10)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+            ->addPlayer(TeamSide::AWAY, 8, 4, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 8, 5, skills: [SkillName::NoHands], id: 13)
+            ->addPlayer(TeamSide::AWAY, 8, 9, skills: [SkillName::NoHands], id: 14)
+            ->addPlayer(TeamSide::AWAY, 8, 10, skills: [SkillName::NoHands], id: 15)->build();
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        $zrcadlo = new Position($v['pos']->getX(), 14 - $v['pos']->getY());
+        self::assertEqualsWithDelta($v['ev'], BombTarget::odhad($s, $s->requirePlayer(1), $zrcadlo)['ev'], 1e-9, 'zrcadlo má stejnou EV');
+        self::assertLessThan(7, $v['pos']->getY(), 'ze dvou stejných první v pořadí x, y');
+    }
+
+    public function testP418iSafeThrowDoesNotWorkAgainstVeryLongLegs(): void
+    {
+        // C++ P418iSafeThrowDoesNotWorkAgainstVeryLongLegs: Safe Throw zachycení nezruší proti Very Long Legs
+        [$pass, $cil] = self::p418iParita(3);
+        [$safe] = self::p418iParita(5);
+        $vll = static fn(GameState $s): GameState => $s->withPlayer($s->requirePlayer(15)->withSkills([SkillName::Catch, SkillName::VeryLongLegs]));
+        $pass = $vll($pass);
+        $safe = $vll($safe);
+        self::assertSame(
+            BombTarget::odhad($pass, $pass->requirePlayer(1), $cil)['pZachyceni'],
+            BombTarget::odhad($safe, $safe->requirePlayer(1), $cil)['pZachyceni'],
+        );
+    }
+
+    public function testP418iDivingCatchHelpsTheAccurateCatch(): void
+    {
+        // C++ P418iDivingCatchHelpsTheAccurateCatch: Diving Catch chytače v cíli mění odhad (+1 u přesné)
+        [$s, $cil] = self::p418iParita(2);
+        $ev = BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'];
+        $s = $s->withPlayer($s->requirePlayer(14)->withSkills([SkillName::DivingCatch]));
+        self::assertGreaterThan(1e-3, abs(BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'] - $ev));
+    }
+
+    public function testP418iLonerHalvesTheTeamRerollOfTheCatch(): void
+    {
+        // C++ P418iLonerHalvesTheTeamRerollOfTheCatch: náš chytač s Lonerem bere týmový přehoz chycení jen na 4+
+        // (chytač s Pass hod dál přehodí zdarma, Loner tak mění jen chycení)
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::Pass, SkillName::NoHands], id: 1)
+            ->addPlayer(TeamSide::HOME, 11, 7, agility: 2, skills: [SkillName::Pass], id: 2)
+            ->addPlayer(TeamSide::AWAY, 11, 6, skills: [SkillName::NoHands], id: 12)->build();
+        $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls(1));
+        $ev = BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'];
+        $s = $s->withPlayer($s->requirePlayer(2)->withSkills([SkillName::Pass, SkillName::Loner]));
+        self::assertGreaterThan(1e-3, abs(BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'] - $ev));
+    }
+
+    public function testP418iProAndLonerCatcherHalvesTheTeamReroll(): void
+    {
+        // C++ P418iProAndLonerCatcherHalvesTheTeamReroll (kontrola 4, mutace P6): náš chytač s Pro a Lonerem — po
+        // neúspěšném Pro bere týmový přehoz jen na 4+ (½·½·½); chytač má Pass, Loner tak mění jen chycení
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::Pass, SkillName::NoHands], id: 1)
+            ->addPlayer(TeamSide::HOME, 11, 7, agility: 2, skills: [SkillName::Pass, SkillName::Pro], id: 2)
+            ->addPlayer(TeamSide::AWAY, 11, 6, skills: [SkillName::NoHands], id: 12)->build();
+        $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls(1));
+        $ev = BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'];
+        $s = $s->withPlayer($s->requirePlayer(2)->withSkills([SkillName::Pass, SkillName::Pro, SkillName::Loner]));
+        self::assertGreaterThan(1e-3, abs(BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'] - $ev));
+    }
+
+    public function testP418iProUsedThisTurnIsNotCounted(): void
+    {
+        // C++ P418iProUsedThisTurnIsNotCounted: Pro už použité v tahu ⇒ odhad jako bez Pro
+        [$s, $cil] = self::p418iParita(6);
+        $bezPro = $s->withPlayer($s->requirePlayer(1)->withSkills([SkillName::Bombardier, SkillName::Stunty]));
+        $bez = BombTarget::odhad($bezPro, $bezPro->requirePlayer(1), $cil)['ev'];
+        self::assertGreaterThan(1e-3, abs(BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'] - $bez), 'pozitivní kontrola: Pro mění');
+        $s = $s->withPlayer($s->requirePlayer(1)->withProUsedThisTurn(true));
+        self::assertEqualsWithDelta($bez, BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'], 1e-12);
+    }
+
+    public function testP418iOpponentNeverUsesATeamReroll(): void
+    {
+        // C++ P418iOpponentNeverUsesATeamReroll: týmový přehoz jen tým na tahu, ať má soupeř přehozů kolik chce
+        $s = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier, SkillName::Pass, SkillName::NoHands], id: 1)
+            ->addPlayer(TeamSide::AWAY, 11, 7, agility: 2, id: 14, cost: 60000)
+            ->addPlayer(TeamSide::AWAY, 11, 6, skills: [SkillName::NoHands], id: 12)
+            ->addPlayer(TeamSide::AWAY, 11, 8, skills: [SkillName::NoHands], id: 13)->build();
+        $ev = BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'];
+        $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls(1))
+            ->withTeamState(TeamSide::AWAY, $s->getTeamState(TeamSide::AWAY)->withRerolls(3));
+        self::assertSame($ev, BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev']);
+    }
+
+    public function testP418iAiCandidateNeverHasOurPlayerInTheBlast(): void
+    {
+        // C++ P418iAiCandidateNeverHasOurPlayerInTheBlast: (11,7) má nejvyšší EV, ale náš v dosahu výbuchu ho vyřadí
+        $b = (new GameStateBuilder())->withActiveTeam(TeamSide::HOME)->withNoRerolls()->withBallOnGround(2, 2)
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: [SkillName::Bombardier], id: 1)
+            ->addPlayer(TeamSide::HOME, 12, 8, skills: [SkillName::NoHands], id: 2, cost: 20000);
+        foreach ([12, 13, 14] as $id) {
+            $b->addPlayer(TeamSide::AWAY, 11, $id - 6, skills: [SkillName::NoHands], id: $id, cost: 150000);
+        }
+        $s = $b->build();
+        $v = BombTarget::vyber($s, $s->requirePlayer(1), false);
+        self::assertNotNull($v);
+        self::assertGreaterThan(1, $v['pos']->distanceTo(new Position(12, 8)));
+        self::assertGreaterThan($v['ev'] + 0.05, BombTarget::odhad($s, $s->requirePlayer(1), new Position(11, 7))['ev'], 'pozitivní kontrola');
+    }
+
+    public function testP418iNoTeamRerollDuringTheKickoff(): void
+    {
+        // C++ P418iNoTeamRerollDuringTheKickoff: během výkopu týmový přehoz nesmí nikdo (C++ kickoffInProgress)
+        [$s, $cil] = self::p418iParita(0);
+        $bez = BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'];
+        $s = $s->withTeamState(TeamSide::HOME, $s->getTeamState(TeamSide::HOME)->withRerolls(1));
+        self::assertGreaterThan(1e-3, abs(BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'] - $bez), 'pozitivní kontrola: přehoz mění');
+        $s = $s->withPhase(GamePhase::KICKOFF);
+        self::assertEqualsWithDelta($bez, BombTarget::odhad($s, $s->requirePlayer(1), $cil)['ev'], 1e-12);
+    }
+
+    public function testP418iTeamRerollIsSpentOnceInTheChain(): void
+    {
+        // C++ P418iTeamRerollIsSpentOnceInTheChain (týž stav, tam proti resolveru MC; stav b/29 kontroly 2): týmový
+        // přehoz je jeden za tah, v řetězu ho spotřebuje první, kdo ho vezme
+        $h = TeamSide::HOME;
+        $a = TeamSide::AWAY;
+        $s = (new GameStateBuilder())->withActiveTeam($h)->withNoRerolls()->withBallOnGround(2, 2)->withWeather(Weather::SWELTERING_HEAT)
+            ->addPlayer($h, 1, 6, 7, 4, 3, 9, [SkillName::Bombardier, SkillName::NervesOfSteel], 6, cost: 70000)
+            ->addPlayer($a, 11, 4, 7, 4, 4, 9, [SkillName::NervesOfSteel], 21, cost: 50000)
+            ->addPlayer($a, 10, 3, 7, 2, 5, 8, [SkillName::ExtraArms, SkillName::VeryLongLegs, SkillName::DisturbingPresence], 20, cost: 60000)
+            ->addPlayer($h, 10, 6, 7, 3, 4, 7, [], 3, cost: 140000)
+            ->addPlayer($h, 13, 1, 6, 3, 1, 9, [SkillName::Pro, SkillName::Loner], 2, cost: 60000)
+            ->addPlayer($h, 16, 7, 6, 3, 4, 8, [SkillName::DivingCatch, SkillName::ExtraArms], 8, cost: 140000)
+            ->addPlayer($h, 8, 5, 7, 2, 2, 9, [SkillName::ExtraArms], 5, cost: 110000)
+            ->addPlayer($h, 15, 1, 6, 3, 3, 7, [], 1, cost: 90000)
+            ->addPlayer($h, 14, 13, 6, 3, 5, 7, [SkillName::NoHands], 11, cost: 50000)
+            ->addPlayer($h, 19, 4, 6, 2, 1, 8, [], 10, cost: 60000)
+            ->addPlayer($a, 0, 5, 7, 4, 1, 9, [SkillName::Loner, SkillName::NervesOfSteel], 16, cost: 140000)
+            ->addPlayer($a, 15, 10, 5, 3, 3, 8, [SkillName::VeryLongLegs, SkillName::Loner], 22, cost: 40000)
+            ->addPlayer($a, 2, 3, 7, 3, 3, 9, [], 18, cost: 60000)
+            ->addPlayer($a, 4, 7, 6, 3, 3, 9, [SkillName::ExtraArms, SkillName::Loner, SkillName::DisturbingPresence], 17, cost: 90000)->build();
+        foreach ([20 => PlayerState::STUNNED, 16 => PlayerState::STUNNED, 18 => PlayerState::STUNNED, 1 => PlayerState::PRONE, 22 => PlayerState::PRONE] as $id => $stav) {
+            $s = $s->withPlayer($s->requirePlayer($id)->withState($stav));
+        }
+        $s = $s->withPlayer($s->requirePlayer(17)->withLostTacklezones(true));
+        $s = $s->withTeamState($h, $s->getTeamState($h)->withRerolls(1));
+        $e = BombTarget::odhad($s, $s->requirePlayer(6), new Position(10, 6));
+        self::assertEqualsWithDelta(-1.7168896475547262, $e['ev'], 1e-9);
+        self::assertEqualsWithDelta(0.5067721702949638, $e['pTurnover'], 1e-9);
+    }
+
+    public function testP418iChainEndsAtTheResolverHopCap(): void
+    {
+        // C++ P418iChainEndsAtTheResolverHopCap (týž stav, tam proti resolveru MC; stav 500 kontroly 3): ping-pong
+        // chytačů s Catch dosáhne stropu BombThrowHandler::MAX_PRESKOKU, pak bomba vybuchne v ruce držitele
+        $h = TeamSide::HOME;
+        $a = TeamSide::AWAY;
+        $s = (new GameStateBuilder())->withActiveTeam($h)->withNoRerolls()->withBallOnGround(2, 2)->withWeather(Weather::VERY_SUNNY)
+            ->addPlayer($h, 20, 5, 6, 3, 2, 8, [SkillName::Bombardier, SkillName::SafeThrow], 3, cost: 50000)
+            ->addPlayer($a, 9, 6, 6, 3, 3, 8, [SkillName::NoHands], 17, cost: 130000)
+            ->addPlayer($a, 11, 5, 6, 2, 2, 8, [SkillName::Catch, SkillName::Loner], 19, cost: 130000)
+            ->addPlayer($a, 11, 8, 6, 3, 2, 8, [SkillName::Pro, SkillName::Loner, SkillName::NoHands], 16, cost: 100000)
+            ->addPlayer($a, 10, 7, 6, 3, 3, 8, [SkillName::Catch, SkillName::DivingCatch, SkillName::Loner], 14, cost: 50000)
+            ->addPlayer($a, 8, 5, 6, 2, 3, 8, [SkillName::Loner], 21, cost: 50000)
+            ->addPlayer($a, 17, 5, 6, 2, 4, 8, [SkillName::VeryLongLegs, SkillName::Catch, SkillName::ExtraArms], 18, cost: 40000)
+            ->addPlayer($a, 15, 7, 6, 3, 2, 8, [SkillName::VeryLongLegs], 12, cost: 40000)
+            ->addPlayer($a, 15, 5, 6, 2, 2, 8, [SkillName::Catch, SkillName::ExtraArms], 22, cost: 130000)
+            ->addPlayer($h, 19, 6, 6, 2, 4, 8, [SkillName::Pro], 1, cost: 80000)
+            ->addPlayer($h, 19, 10, 6, 4, 3, 8, [], 10, cost: 60000)
+            ->addPlayer($h, 1, 12, 6, 3, 3, 8, [], 8, cost: 40000)
+            ->addPlayer($h, 14, 2, 6, 3, 5, 8, [], 7, cost: 50000)->build();
+        foreach ([17, 19, 16, 7] as $id) {
+            $s = $s->withPlayer($s->requirePlayer($id)->withState(PlayerState::PRONE));
+        }
+        $s = $s->withTeamState($h, $s->getTeamState($h)->withRerolls(1))->withTeamState($a, $s->getTeamState($a)->withRerolls(1));
+        $e = BombTarget::odhad($s, $s->requirePlayer(3), new Position(15, 4));
+        self::assertEqualsWithDelta(-0.68266446573610962, $e['ev'], 1e-9);
+        self::assertEqualsWithDelta(0.3512013219787557, $e['pTurnover'], 1e-9);
     }
 }

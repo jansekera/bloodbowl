@@ -109,7 +109,7 @@ final class PassResolver
 
         // Accuracy roll with reroll support
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
-        $passModifier = $this->getPassRollModifier($state, $thrower, $range);
+        $passModifier = self::passRollModifier($this->tzCalc, $state, $thrower, $range);
         $events = array_merge($animosityEvents, $passBlockEvents, $interceptResult['events']);
         ['roll' => $roll, 'fumble' => $fumble, 'accurate' => $accurate] = $this->hodSPrehozem($state, $thrower, $from, $target, $range, $accuracyTarget, $passModifier, $activeSide, true, $events);
 
@@ -159,21 +159,27 @@ final class PassResolver
 
     /**
      * P256 (review dávky 7.11.2026): modifikátory hodu pro bombu a hod spoluhráčem z pásma pravítka — Strong Arm
-     * posune pásmo (r. 8522-8524), zbytek jako přihrávka (getPassRollModifier: zóny/NoS, DP, Very Sunny, Accurate).
+     * posune pásmo (r. 8522-8524), zbytek jako přihrávka (passRollModifier: zóny/NoS, DP, Very Sunny, Accurate).
      * Bomba „using the rules for throwing the ball“ (r. 7952-7958), TTM „exactly the same … except subtract 1“
      * (r. 8605-8607, −1 přičte volající). Přihrávka si Strong Arm posouvá sama v resolve(). Parita s C++ throwRollMods.
      */
     public function getThrowRollModifierForRulerBand(GameState $state, MatchPlayerDTO $thrower, PassRange $rulerBand): int
     {
+        return self::modifikatorHoduZPasma($this->tzCalc, $state, $thrower, $rulerBand);
+    }
+
+    /** Totéž bez instance resolveru — pro odhad AI (P418i-1, BombTarget::odhad). */
+    public static function modifikatorHoduZPasma(TacklezoneCalculator $tzCalc, GameState $state, MatchPlayerDTO $thrower, PassRange $rulerBand): int
+    {
         $band = $thrower->hasSkill(SkillName::StrongArm) ? $rulerBand->reduced() : $rulerBand;
-        return $this->getPassRollModifier($state, $thrower, $band);
+        return self::passRollModifier($tzCalc, $state, $thrower, $band);
     }
 
     public function getAccuracyTarget(GameState $state, MatchPlayerDTO $thrower, PassRange $range): int
     {
         $ag = $thrower->getStats()->getAgility();
 
-        return AgilityRoll::cil($ag, $this->getPassRollModifier($state, $thrower, $range));
+        return AgilityRoll::cil($ag, self::passRollModifier($this->tzCalc, $state, $thrower, $range));
     }
 
     /**
@@ -184,18 +190,18 @@ final class PassResolver
      *   r. 1740-1745: "if the D6 roll for a pass is 1 or less before OR AFTER
      *   MODIFICATION". Na to je potreba modifikator samotny.
      */
-    private function getPassRollModifier(GameState $state, MatchPlayerDTO $thrower, PassRange $range): int
+    private static function passRollModifier(TacklezoneCalculator $tzCalc, GameState $state, MatchPlayerDTO $thrower, PassRange $range): int
     {
         $pos = $thrower->getPosition();
         $tz = 0;
         if ($pos !== null && $thrower->hasSkill(SkillName::NervesOfSteel) === false) {
-            $tz = $this->tzCalc->countTacklezones($state, $pos, $thrower->getTeamSide());
+            $tz = $tzCalc->countTacklezones($state, $pos, $thrower->getTeamSide());
         }
 
         $modifier = $range->modifier() - $tz;
         // Disturbing Presence: +1 per DP enemy within 3 squares
         if ($pos !== null) {
-            $modifier -= $this->tzCalc->countDisturbingPresence($state, $pos, $thrower->getTeamSide());
+            $modifier -= $tzCalc->countDisturbingPresence($state, $pos, $thrower->getTeamSide());
         }
 
         // Weather modifier: +1 for Very Sunny
@@ -305,14 +311,20 @@ final class PassResolver
      */
     public function getInterceptionTarget(GameState $state, MatchPlayerDTO $interceptor): int
     {
+        return self::cilZachyceni($this->tzCalc, $state, $interceptor);
+    }
+
+    /** Totéž bez instance resolveru — pro odhad AI (P418i-1, BombTarget::odhad). */
+    public static function cilZachyceni(TacklezoneCalculator $tzCalc, GameState $state, MatchPlayerDTO $interceptor): int
+    {
         $mod = -2;   // zachycení −2; dál modifikátory hodu (+ pomáhá)
         $pos = $interceptor->getPosition();
 
         if ($pos !== null) {
             if ($interceptor->hasSkill(SkillName::NervesOfSteel) === false) {
-                $mod -= $this->tzCalc->countTacklezones($state, $pos, $interceptor->getTeamSide());
+                $mod -= $tzCalc->countTacklezones($state, $pos, $interceptor->getTeamSide());
             }
-            $mod -= $this->tzCalc->countDisturbingPresence($state, $pos, $interceptor->getTeamSide());
+            $mod -= $tzCalc->countDisturbingPresence($state, $pos, $interceptor->getTeamSide());
         }
 
         if ($state->getWeather() === Weather::POURING_RAIN) {
@@ -337,13 +349,19 @@ final class PassResolver
      */
     public function najdiZachycujiciho(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to): ?MatchPlayerDTO
     {
+        return self::zachycujici($this->tzCalc, $state, $thrower, $from, $to);
+    }
+
+    /** Totéž bez instance resolveru — pro odhad AI (P418i-1, BombTarget::odhad). */
+    public static function zachycujici(TacklezoneCalculator $tzCalc, GameState $state, MatchPlayerDTO $thrower, Position $from, Position $to): ?MatchPlayerDTO
+    {
         $kandidati = array_filter(
             $state->getPlayersOnPitch($thrower->getTeamSide()->opponent()),
             static fn(MatchPlayerDTO $p): bool => self::smiZachytit($p, $from, $to),
         );
         // nejnižší cíl hodu; shoda: přednost Catch, pak nižší id (review 9.11.: výslovně, ať nerozhoduje pořadí hráčů
         //   — parita s C++). Pole se porovnávají po složkách. Pole házeče i cíle vyřadí vzdálenost (není blíž než délka).
-        $klic = fn(MatchPlayerDTO $p): array => [$this->getInterceptionTarget($state, $p), $p->hasSkill(SkillName::Catch) === false, $p->getId()];
+        $klic = static fn(MatchPlayerDTO $p): array => [self::cilZachyceni($tzCalc, $state, $p), $p->hasSkill(SkillName::Catch) === false, $p->getId()];
         usort($kandidati, static fn(MatchPlayerDTO $a, MatchPlayerDTO $b): int => $klic($a) <=> $klic($b));
 
         return $kandidati[0] ?? null;
@@ -499,7 +517,7 @@ final class PassResolver
         }
 
         $accuracyTarget = $this->getAccuracyTarget($state, $thrower, $range);
-        $passModifier = $this->getPassRollModifier($state, $thrower, $range);
+        $passModifier = self::passRollModifier($this->tzCalc, $state, $thrower, $range);
         // OPRAVENO 19. 12. 2026 (audit parity, nález 2) — Dump-Off se házel jen jednou („no rerolls“). „The normal throwing
         //   rules apply“ (ř. 8097-8098) ⇒ nepřesný hod smí přehodit Pass (ř. 8335-8337), jinak Pro (ř. 8378), jako běžná
         //   přihrávka; týmový přehoz ne: házející tým není na tahu (ř. 929-933). C++ `resolveDumpOff` (pass_handler.cpp).

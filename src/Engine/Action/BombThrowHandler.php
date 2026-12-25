@@ -79,8 +79,11 @@ final class BombThrowHandler implements ActionHandlerInterface
         return $turnover ? ActionResult::turnover($state, $events) : ActionResult::success($state, $events);
     }
 
-    /** P264: řetěz chycení / zachycení je v praxi krátký; strop jen pojistka proti smyčce (C++ kMaxBombHops). */
-    private const int MAX_PRESKOKU = 8;
+    /**
+     * P264: strop řetězu chycení / zachycení (C++ kMaxBombHops): hod dál s pořadím > MAX_PRESKOKU (první hod 0) bomba
+     * nepoletí a vybuchne v ruce. Pravidla strop nemají, ping-pong chytačů s Catch ho dosáhne; sdílí ho BombTarget.
+     */
+    public const int MAX_PRESKOKU = 8;
 
     /**
      * Jeden let bomby od `$throwerId` na `$targetPos`; po chycení / zachycení hází dál ten, kdo ji má.
@@ -205,7 +208,7 @@ final class BombThrowHandler implements ActionHandlerInterface
 
     /**
      * P264: chycenou / zachycenou bombu hráč hned hodí dál (r. 7961-7963, mimořádná akce). Cíl volí engine
-     * (BombTarget::vyber, musí hodit). Výbuch v ruce jen jako pojistka: po MAX_PRESKOKU chyceních za sebou
+     * (BombTarget::vyber, musí hodit). Výbuch v ruce: po MAX_PRESKOKU chyceních za sebou
      * (pravidla strop nemají; v praxi nenastane) nebo bez legálního pole. C++ rethrowBomb.
      *
      * P272 (10.11.2026): hráče kouče-člověka se engine ptá, kam hodit (dřív volil i za něj). Bez odpovědi akci

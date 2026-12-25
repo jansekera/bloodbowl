@@ -232,9 +232,22 @@ double bombSquareValue(const GameState& state, Position c, TeamSide side, bool& 
 //     (P263) se stejnou podmínkou a bez našeho do 4 polí od cíle (3 rozptyly + výbuch). Nic ⇒ pos {-1,-1}.
 //   mustThrow = true: hodit se musí ⇒ nejvyšší cena ze všech legálních polí, při shodě nejdál od našich
 //     (review L6: dřív při samých záporných cenách „vybuchne v ruce“, což pravidla nemají).
-struct BombChoice { Position pos{-1, -1}; double value = 0.0; bool hailMary = false; };
+//   P418i-1 (24.12.2026): AI mezi kandidáty (cena ≥ 1, náš mimo výbuch) volí nejvyšší očekávanou hodnotu hodu `ev`
+//     (estimateBombThrow: fumble po přehozu, 3× rozptyl, chycení / zachycení) a hází jen při ev > 0. `value` = cena cíle.
+struct BombChoice { Position pos{-1, -1}; double value = 0.0; bool hailMary = false; double ev = 0.0; };
 //   Cena zásahu = hodnota hráče / 50 tis. (P351): soupeř +, náš −2×; „≥ 1“ = aspoň lineman sražený jistě.
 BombChoice chooseBombTarget(const GameState& state, const Player& thrower, bool mustThrow);
+// P418i-1: odhad hodu bombou na `target` (jednotky bombSquareValue). Složky ev* se sčítají do `ev`; pTurnover = šance,
+// že padne hráč týmu házeče (fumble vždy). Nelegální cíl ⇒ samé nuly. PHP BombTarget::odhad.
+struct BombThrowEstimate {
+    double ev = 0.0, pTurnover = 0.0;
+    double pAccurate = 0.0, pInaccurate = 0.0, pFumble = 0.0, pIntercept = 0.0;
+    double evAccurate = 0.0, evScatter = 0.0, evFumble = 0.0, evIntercept = 0.0;
+};
+BombThrowEstimate estimateBombThrow(const GameState& state, const Player& thrower, Position target);
+// P418i-1 čítač volání AI větve chooseBombTarget: [volání, dřívější pravidlo by hodilo, nové hodí, zamítnuto, z toho
+// hlavně fumble, rozptyl, zachycení, hodí jinam]; čte a nuluje.
+void takeBombEvCounters(long out[8]);
 // P272: nabídka cílů pro kouče-člověka u povinného hodu chycené bomby — legální pole seřazená jako chooseBombTarget
 // (mustThrow): cena sestupně, při shodě nejdál od našich, pak x, y vzestupně; nejvýš `maxN` (odpověď kouče ≤ 30).
 // První pole = to, které by zvolil engine.
