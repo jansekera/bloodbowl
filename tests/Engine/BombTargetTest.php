@@ -212,6 +212,19 @@ final class BombTargetTest extends TestCase
         }
     }
 
+    public function testP418iSharedCacheKeepsInterceptionWhenAxesSwap(): void
+    {
+        // P418i-1g (kontrola 5c, mutace P33 — záměna os v klíči `zach`): z (10,7) na (18,7) se zachycením (14,7), pak se
+        // sdílenou $m na (3,8) bez nikoho v cestě; 15y + x je u obou 123 (15x + y 277 a 53) ⇒ druhý odhad jako čerstvý
+        $s = self::stav([[TeamSide::HOME, 10, 7, [SkillName::Bombardier]], [TeamSide::AWAY, 14, 7],
+            [TeamSide::AWAY, 18, 8, [SkillName::NoHands]]]);
+        $m = null;
+        self::assertGreaterThan(0.0, BombTarget::odhad($s, $s->requirePlayer(1), new Position(18, 7), $m)['pZachyceni'], 'pozitivní kontrola');
+        $cerstvy = BombTarget::odhad($s, $s->requirePlayer(1), new Position(3, 8));
+        self::assertSame(0.0, $cerstvy['pZachyceni'], 'pozitivní kontrola: na (3,8) nikdo v cestě');
+        self::assertSame($cerstvy, BombTarget::odhad($s, $s->requirePlayer(1), new Position(3, 8), $m));
+    }
+
     public function testP418iCaughtBombDistanceCountsBothAxes(): void
     {
         // P418i-1d (mutace PD9): dvě pole s cenou 1, k (10,7) má náš na (12,7) 2 pole, k (10,11) 4 (jen po ose y) ⇒ (10,11)
