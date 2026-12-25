@@ -9,6 +9,8 @@
 
 # C++ engine build
 /engine/build/
+# párové buildy starý × nový při měření (engine/build_old, build_new, build_base …)
+/engine/build_*/
 # R11 6.12.: ASan + UBSan build (make check-asan)
 /engine/build-asan/
 
@@ -86,6 +88,8 @@ crosses_20260821_data
 
 # zálohy konfigurace s datem v příponě
 *.bak-*
+# zálohy před úpravou souboru (*.bak_<úkol>, pravidlo „nic nemazat, jen zálohovat“) — zůstávají na disku, jen mimo git
+*.bak_*
 
 # ⭐⭐⭐ 26.08.: Z BĚHU SE COMMITUJE JEN VYHODNOCENÍ, NE MATERIÁL.
 # Uživatel dal pravidlo "výsledky běhů do gitu nedávat" a vzápětí vrátil
