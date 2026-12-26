@@ -18,10 +18,12 @@ use App\ValueObject\Position;
  * P264). Parita s C++ bomb_model.cpp bombSquareValue / chooseBombTarget / shouldInterceptBomb (review dávky 9.11.,
  * M2, M4, L6, L10).
  *
- * @phpstan-type Pamet array{obsazeni: array<int, array<int, MatchPlayerDTO>>, vybuch?: array<int, array{0: float, 1: float}>, rozptyl?: array<int, array<int, array<int, array{0: float, 1: float}>>>, retez?: array<int, array<int, array<int, array{0: float, 1: float}>>>, cil?: array<int, Position|null>, mods?: array<int, array<string, int>>, rr0?: bool, nechyti?: array<int, float>, chyceni?: array<int, float>, zach?: array<int, array{0: MatchPlayerDTO|null, 1: float}>, hodDal?: array<int, array{0: bool, 1: int}>}
+ * @phpstan-type Pamet array{obsazeni: array<int, array<int, MatchPlayerDTO>>, vybuch?: array<int, array<int, array{0: float, 1: float}>>, rozptyl?: array<int, array<int, array<int, array<int, array{0: float, 1: float}>>>>, retez?: array<int, array<int, array<int, array{0: float, 1: float}>>>, cil?: array<int, Position|null>, mods?: array<int, array<string, int>>, rr0?: bool, nechyti?: array<int, float>, chyceni?: array<int, array<int, float>>, zach?: array<int, array<int, array<int, array{0: MatchPlayerDTO|null, 1: float}>>>, hodDal?: array<int, array{0: bool, 1: int}>}
  *     mezipaměť jednoho volání vyber / odhad (P418i-1); P418i-1d (stav se v jednom volání nemění, jako C++ BombCache):
  *     nechyti = šance, že hráč přesnou bombu nechytí (cena), chyceni = šance chycení podle [id, přesná], zach =
- *     zachycující a šance zachycení podle [házeč, cíl], hodDal = Hail Mary a modifikátory hodu dál podle držitele
+ *     zachycující a šance zachycení podle [házeč, cíl], hodDal = Hail Mary a modifikátory hodu dál podle držitele.
+ *     P418i-1 N1d: každá složka klíče má vlastní úroveň pole ([x][y], [id][x][y] …) — ručně skládané číslo (id·390 + …)
+ *     se při chybě v násobcích srazí s jiným klíčem
  */
 final class BombTarget
 {
@@ -195,8 +197,9 @@ final class BombTarget
      */
     private static function vybuch(Position $q, TeamSide $strana, array &$m): array
     {
-        $k = $q->getX() * 15 + $q->getY();
-        if (isset($m['vybuch'][$k]) === false) {
+        $qx = $q->getX();
+        $qy = $q->getY();
+        if (isset($m['vybuch'][$qx][$qy]) === false) {
             $v = 0.0;
             $nasStred = false;
             $nasVedle = 0;
@@ -218,10 +221,10 @@ final class BombTarget
                     $v += $zasah * ($p->getState() === PlayerState::STANDING ? 1.0 : 0.3);
                 }
             }
-            $m['vybuch'][$k] = [$v, $nasStred ? 1.0 : 1.0 - 0.5 ** $nasVedle];
+            $m['vybuch'][$qx][$qy] = [$v, $nasStred ? 1.0 : 1.0 - 0.5 ** $nasVedle];
         }
 
-        return $m['vybuch'][$k];
+        return $m['vybuch'][$qx][$qy];
     }
 
     /**
@@ -276,8 +279,10 @@ final class BombTarget
         $vZach = 0.0;
         $toZach = 0.0;
         if ($hailMary === false && $hloubka <= self::RETEZ_HLOUBKA) {
-            $zk = $h->getId() * 390 + $cil->getX() * 15 + $cil->getY();
-            if (isset($m['zach'][$zk]) === false) {   // [zachycující, který to zkusí, nebo null; šance]
+            $hid = $h->getId();
+            $cx = $cil->getX();
+            $cy = $cil->getY();
+            if (isset($m['zach'][$hid][$cx][$cy]) === false) {   // [zachycující, který to zkusí, nebo null; šance]
                 $tz = new TacklezoneCalculator();
                 $z = PassResolver::zachycujici($tz, $state, $h, $odkud, $cil);
                 $pz = 0.0;
@@ -290,9 +295,9 @@ final class BombTarget
                 } else {
                     $z = null;
                 }
-                $m['zach'][$zk] = [$z, $pz];
+                $m['zach'][$hid][$cx][$cy] = [$z, $pz];
             }
-            [$z, $pz] = $m['zach'][$zk];
+            [$z, $pz] = $m['zach'][$hid][$cx][$cy];
             if ($z !== null) {
                 $pZach = $pz;
                 [$vZach, $toZach] = self::retez($state, $z, $strana, $hloubka, $rr, $m);
@@ -311,13 +316,12 @@ final class BombTarget
                 if ($x < 0 || $x >= Position::PITCH_WIDTH || $y < 0 || $y >= Position::PITCH_HEIGHT) {
                     continue;
                 }
-                $k = $x * 15 + $y;
                 foreach ($vetve as $b => $rrb) {
                     $ri = $rrb ? 1 : 0;
-                    $r = $m['rozptyl'][$hloubka][$ri][$k] ?? null;
+                    $r = $m['rozptyl'][$hloubka][$ri][$x][$y] ?? null;
                     if ($r === null) {
                         $r = self::dopad($state, new Position($x, $y), false, $strana, $hloubka, $rrb, $m);
-                        $m['rozptyl'][$hloubka][$ri][$k] = $r;
+                        $m['rozptyl'][$hloubka][$ri][$x][$y] = $r;
                     }
                     $sv[$b] += $w3[$dx + 3][$dy + 3] * $r[0];
                     $sto[$b] += $w3[$dx + 3][$dy + 3] * $r[1];
@@ -361,7 +365,7 @@ final class BombTarget
         if ($c === null || self::mozeChytit($c) === false || $hloubka > self::RETEZ_HLOUBKA) {
             return [$ve, $toe];
         }
-        $p = $m['chyceni'][$c->getId() * 2 + ($presna ? 1 : 0)] ??= (7 - BallResolver::cilChyceni(new TacklezoneCalculator(), $state, $c, $presna ? 1 : 0, $presna)) / 6.0;
+        $p = $m['chyceni'][$c->getId()][$presna ? 1 : 0] ??= (7 - BallResolver::cilChyceni(new TacklezoneCalculator(), $state, $c, $presna ? 1 : 0, $presna)) / 6.0;
         [$sn, $su] = self::prehoz($c, $c->hasSkill(SkillName::Catch), self::tymSmi($state, $c, $rr));
         $chyti0 = $p + (1.0 - $p) * $sn * $p;
         $chyti1 = (1.0 - $p) * $su * $p;
