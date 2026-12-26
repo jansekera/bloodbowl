@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\DTO\GameState;
+use App\Engine\Animosity;
 use App\Engine\Formation;
 use App\ValueObject\Raw;
 use App\DTO\MatchPlayerDTO;
@@ -1846,7 +1847,8 @@ final class LearningAICoach implements AICoachInterface
                 $sanceHodu = max(0.0, (7 - $cil) / 6.0);
             }
 
-            $sanceCelkem = $sanceHodu * $sanceChyceni;
+            // Animosity (ř. 7796-7811): na 1 míč nepoletí (zůstane házeči) — šance, že přihrávka vůbec proběhne
+            $sanceCelkem = $sanceHodu * $sanceChyceni * Animosity::sance($player, $prijemce);
             if ($target['range'] === 'hail_mary') {
                 // P266: HMP jen jako poslední akce tahu do volna (cileHoduProAi) — nechycení tah neukončí dřív,
                 //   míč leží u našeho hráče; riziko je jen fumble (1 na D6, r. 8165-8166) ⇒ míč u házeče.
@@ -1922,7 +1924,7 @@ final class LearningAICoach implements AICoachInterface
             //   50 % misto skutecnych 67 %, coz pri vaze 4.0 delalo falesnou
             //   pokutu -0,67 a dobra predani se zamitala. Odtud "hand_off:
             //   0 zahrani" v mereni 13.09.
-            $sance = $this->catchChance($state, $kandidat, 1);
+            $sance = $this->catchChance($state, $kandidat, 1) * Animosity::sance($player, $kandidat);   // Animosity (ř. 7796-7811)
             $ziskPole = $mojeVzdalenost - abs($pos->getX() - $endZoneX);
 
             $score = $baseScore + $ziskPole * 0.1

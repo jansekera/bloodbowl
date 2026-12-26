@@ -30,6 +30,12 @@ final class Animosity
             && $receiver->getRaceName() !== $giver->getRaceName();
     }
 
+    /** Odhad AI: šance, že Animosity míč pustí (5/6 s hodem, jinak 1.0). Na 1 míč zůstane házeči bez turnoveru. */
+    public static function sance(MatchPlayerDTO $giver, MatchPlayerDTO $receiver): float
+    {
+        return self::hazi($giver, $receiver) ? 5 / 6 : 1.0;
+    }
+
     /**
      * Na koho smí házeč po 1 přesměrovat: STOJÍCÍ spoluhráči (ležící/omráčený ⇒ zachycení nelze, jako v nabídce přihrávky), na které se Animosity nevztahuje, a na které akce jde
      * z místa („no more movement is allowed“) — předávka vedle, přihrávka legální cíl (`ThrowTarget::posud`).

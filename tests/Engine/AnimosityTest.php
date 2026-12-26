@@ -15,7 +15,9 @@ use App\Enum\ActionType;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\AI\LearningAICoach;
 use App\Roster\Catalog;
+use App\ValueObject\Raw;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -192,6 +194,29 @@ final class AnimosityTest extends TestCase
         self::assertSame([], self::animosity($r));
     }
 
+    /** Odhad AI: 5/6 jen s hodem, jinak přesně 1.0. */
+    public function testSanceProAi(): void
+    {
+        $s = self::stav(6, 7)->addPlayer(TeamSide::HOME, 5, 8, id: 3, raceName: 'Skaven')->build();
+        self::assertEqualsWithDelta(5 / 6, Animosity::sance($s->requirePlayer(1), $s->requirePlayer(2)), 1e-12);
+        self::assertSame(1.0, Animosity::sance($s->requirePlayer(1), $s->requirePlayer(3)));
+        self::assertSame(1.0, Animosity::sance($s->requirePlayer(2), $s->requirePlayer(1)), 'goblin bez Animosity');
+    }
+
+    /**
+     * Odhad PHP AI (`LearningAICoach::buildHandOffAction`): dva sousedé se stejným ziskem a AG — Goblin (id 2, v nabídce
+     * první) a Skaven 3. Bez Animosity by vyhrál první (shoda skóre); s ní Skaven (šance předání 5/6 × chycení u Goblina).
+     */
+    public function testPhpAiPrefersSameRaceReceiver(): void
+    {
+        $s = self::stav(11, 7)->addPlayer(TeamSide::HOME, 11, 8, id: 3, raceName: 'Skaven')->build();
+        $s = $s->withPlayer($s->requirePlayer(1)->withPosition(new \App\ValueObject\Position(10, 7)));
+        $s = $s->withBall(\App\DTO\BallState::carried(new \App\ValueObject\Position(10, 7), 1));
+        $build = new \ReflectionMethod(LearningAICoach::class, 'buildHandOffAction');
+        $a = $build->invoke(new LearningAICoach(null, 0.0), $s, PravidlaHry::nove(), 1, TeamSide::HOME, 0.0);
+        self::assertSame(3, Raw::int(Raw::map(Raw::toMap($a, 'akce'), 'params'), 'targetId'));
+    }
+
     /** F2: kandidáti jen STOJÍCÍ — ležící a omráčený spoluhráč téže rasy v nabídce (předávka i přihrávka) není. */
     public function testKandidatiJenStojici(): void
     {
@@ -254,6 +279,21 @@ final class AnimosityTest extends TestCase
         $r = self::resolver([4, 5], [TeamSide::HOME])->resolve($q, ActionType::RESOLVE_VOLBA, ['use' => true, 'playerId' => 4]);
         self::assertFalse($r->isTurnover());
         self::assertSame(4, $r->getNewState()->getBall()->getCarrierId());
+    }
+
+    /**
+     * F4/P11: AI přihrávka — Goblin (id 2, v nabídce první) na (10,6) a Skaven 3 na (10,8) souměrně od házeče na (5,7):
+     * shoda skóre, bez Animosity by vyhrál první; s ní Skaven (šance přihrávky 5/6 u Goblina).
+     */
+    public function testPhpAiPassPrefersSameRaceReceiver(): void
+    {
+        $s = self::stav(10, 6)->addPlayer(TeamSide::HOME, 10, 8, id: 3, raceName: 'Skaven')->build();
+        $build = new \ReflectionMethod(LearningAICoach::class, 'buildPassAction');
+        $a = $build->invoke(new LearningAICoach(null, 0.0), $s, PravidlaHry::nove(), 1, TeamSide::HOME, 0.0);
+        self::assertNotNull($a);
+        $params = Raw::map(Raw::toMap($a, 'akce'), 'params');
+        self::assertSame(10, Raw::int($params, 'targetX'));
+        self::assertSame(8, Raw::int($params, 'targetY'));
     }
 
     /**
