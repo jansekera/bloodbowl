@@ -278,6 +278,9 @@ PassChance passCompletionChance(double pThrow, double qCatch, bool passSkill, bo
 // „never hate Star Players“). Dump-Off (Quick Pass mimo Pass Action), bomba a hod spoluhráčem se neptají. PHP
 // `Animosity::hazi`.
 bool animosityRollNeeded(const Player& giver, const Player& receiver);
+// Odhad AI: šance, že Animosity míč pustí (5/6 s hodem, jinak přesně 1.0 — soupisky bez Animosity beze změny). Na 1 míč
+// zůstane házeči bez turnoveru (přesměrování AI nevolí), takže je to šance na předání, ne riziko ztráty.
+double animosityGiveChance(const Player& giver, const Player& receiver);
 
 // Přehoz neúspěšného hodu míče/bomby: Pass -> kouč (živá partie, `coachQuestion`) | Pro -> týmový přehoz (viz
 // helpers.cpp). `roll` se přepíše novým hodem; `teamAllowedForEngine=false` zakáže týmový přehoz enginu (i po

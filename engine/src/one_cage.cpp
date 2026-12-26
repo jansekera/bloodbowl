@@ -296,6 +296,7 @@ double handOffTdChance(const GameState& state, const Player& carrier, const Play
     p2 = passCompletionChance(-1.0, p2, false, receiver.hasSkill(SkillName::Catch),
                               state.getTeamState(side).canUseReroll(), false,
                               receiver.hasSkill(SkillName::Loner)).withTeam;
+    p2 *= animosityGiveChance(carrier, receiver);   // Animosity (ř. 7796-7811): na 1 předávka nebude
     // 3) příjemce do zóny
     double p3 = 0.0;
     Position bestEz{-1, -1};
@@ -787,6 +788,7 @@ void CageController::planStart(const GameState& state) {
             pc = passCompletionChance(-1.0, pc, false, m.hasSkill(SkillName::Catch),   // review P253: SSOT
                                       state.getTeamState(side).canUseReroll(), false,
                                       m.hasSkill(SkillName::Loner)).withTeam;
+            pc *= animosityGiveChance(c, m);   // Animosity (ř. 7796-7811): na 1 předávka nebude
             if (pvOk * pc <= best) return;
             // 3) bezpečné pole příjemce — i s GFI a úhybem do 3+; napřed pole nejdál od soupeřů
             struct Sq { int key; Position sq; };
@@ -3464,6 +3466,9 @@ void CageController::planLaggards(const GameState& state) {
                         chance = readyMateChance(state, p, sq, side);
                         tier = riskTier(1.0 - chance);
                     }
+                    // Animosity (ř. 7796-7811): na 1 předávka nebude — pořadí ji započte, stupeň rizika ne (míč zůstane
+                    // nosiči, ztráta to není)
+                    chance *= animosityGiveChance(carrier, p);
                     cands.push_back({p.id, sq, {tier, gfiNeed, threatsTo(state, sq, side), -static_cast<int>(chance * 100.0),
                                                 static_cast<int>(sq.distanceTo(cp)), static_cast<int>(sq.distanceTo(p.position))}});
                 }

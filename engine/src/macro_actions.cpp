@@ -3396,13 +3396,17 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             // P253: s přehozy, jak je engine opravdu hodí (P247) — dřív bez přehozů, takže brána odmítala
             // přihrávky, které s Pass / Catch / týmovým přehozem dojdou (AG3 krátká k volnému AG3: 0,33 × s
             // týmovým přehozem ~0,47; s Pass a Catch ~0,62).
-            const PassChance pc = passCompletionChance(
+            // Animosity (ř. 7796-7811): na 1 míč nepoletí (zůstane nosiči) — šance, že předání vůbec proběhne
+            const double anim = animosityGiveChance(*carrier, target);
+            PassChance pc = passCompletionChance(
                 handOff ? -1.0 : chance(throwTarget), chance(catchTarget),
                 carrier->hasSkill(SkillName::Pass), target.hasSkill(SkillName::Catch),
                 myTeam.canUseReroll(), carrier->hasSkill(SkillName::Loner), target.hasSkill(SkillName::Loner));
+            pc.withTeam *= anim;
+            pc.skillOnly *= anim;
             // vypínač kP253PassPricing (měření P253): vypnuto = dřívější cena bez přehozů a bez přednosti skillů
             const bool p253 = extraFeatureOn(kP253PassPricing);
-            const double rawComplete = handOff ? chance(catchTarget) : chance(throwTarget) * chance(catchTarget);
+            const double rawComplete = anim * (handOff ? chance(catchTarget) : chance(throwTarget) * chance(catchTarget));
             const double complete = p253 ? pc.withTeam : rawComplete;
 
             const int turnsLeft = 9 - myTeam.turnNumber;

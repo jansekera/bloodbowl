@@ -302,6 +302,19 @@ TEST(Animosity, RosterUnderworldPositionRaces) {
     for (int i = 0; i < 5; ++i) EXPECT_EQ(r.positionals[i].race, expected[i]) << "pozice " << i;
 }
 
+// Odhad AI: 5/6 jen s hodem, jinak přesně 1.0 (soupisky bez Animosity beze změny rozhodnutí).
+TEST(Animosity, GiveChanceForAi) {
+    auto gs = animState({6, 7});
+    const Player& sk = gs.getPlayer(1);
+    Player gob = gs.getPlayer(2);
+    EXPECT_DOUBLE_EQ(animosityGiveChance(sk, gob), 5.0 / 6.0);
+    gob.race = Race::SKAVEN;
+    EXPECT_EQ(animosityGiveChance(sk, gob), 1.0);
+    gob.race = Race::STAR;
+    EXPECT_EQ(animosityGiveChance(sk, gob), 1.0);
+    EXPECT_EQ(animosityGiveChance(gs.getPlayer(2), sk), 1.0) << "goblin bez Animosity";
+}
+
 // Rasa ze soupisky (ř. 9137-9146, 9175-9189): podsvětí — skaveni s Animosity, goblini a troll jiné rasy; Chaos Pact —
 // každý renegát s Animosity jiné rasy než marauder.
 TEST(Animosity, RosterRacesReachPlayers) {
@@ -324,3 +337,16 @@ TEST(Animosity, RosterRacesReachPlayers) {
     }
 }
 
+// Odhad makro AI na chokepointu předávky do zóny (`handOffTdChance`, one_cage.cpp): stejně postavení příjemci, Goblin
+// a Skaven — u Goblina přesně 5/6 šance Skavena (Animosity), u Skavena beze změny.
+TEST(Animosity, MacroHandOffTdChanceCountsAnimosity) {
+    auto gs = animState({21, 7});
+    placePlayer(gs, 3, {21, 9}, TeamSide::HOME);
+    gs.getPlayer(3).race = Race::SKAVEN;
+    gs.getPlayer(1).position = {20, 8};
+    gs.ball = BallState::carried({20, 8}, 1);
+    const double gob = handOffTdChance(gs, gs.getPlayer(1), gs.getPlayer(2), nullptr, nullptr);
+    const double sk = handOffTdChance(gs, gs.getPlayer(1), gs.getPlayer(3), nullptr, nullptr);
+    ASSERT_GT(sk, 0.0);
+    EXPECT_NEAR(gob, sk * 5.0 / 6.0, 1e-12);
+}

@@ -462,6 +462,10 @@ bool animosityRollNeeded(const Player& giver, const Player& receiver) {
     return giver.hasSkill(SkillName::Animosity) && receiver.race != Race::STAR && receiver.race != giver.race;
 }
 
+double animosityGiveChance(const Player& giver, const Player& receiver) {
+    return animosityRollNeeded(giver, receiver) ? 5.0 / 6.0 : 1.0;
+}
+
 PassChance passCompletionChance(double pThrow, double qCatch, bool passSkill, bool catchSkill,
                                 bool teamReroll, bool throwerLoner, bool catcherLoner) {
     const double lt = throwerLoner ? 0.5 : 1.0;   // Loner 4+ (ř. 8287-8290)
