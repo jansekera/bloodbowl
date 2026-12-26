@@ -7,6 +7,7 @@ namespace App\DTO;
 use App\Enum\GamePhase;
 use App\ValueObject\Raw;
 use App\Enum\PlayerState;
+use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\Enum\Weather;
 use App\ValueObject\Position;
@@ -177,6 +178,42 @@ final class GameState
     public function getTeamState(TeamSide $side): TeamStateDTO
     {
         return $side === TeamSide::HOME ? $this->homeTeam : $this->awayTeam;
+    }
+
+    /**
+     * Leader (`rules_bb2016.txt` ř. 8264-8266): „the Leader re-roll may only be used so long as at least one player with
+     * the Leader skill is on the pitch - even if they are Prone or Stunned!“ Parita s C++ `leaderOnPitch`.
+     */
+    public function leaderOnPitch(TeamSide $side): bool
+    {
+        foreach ($this->getPlayersOnPitch($side) as $p) {
+            if ($p->hasSkill(SkillName::Leader) === true) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Týmové přehozy, které teď jdou použít: běžné + Leader přehoz s Leaderem na hřišti. Parita s C++ `usableTeamRerolls`. */
+    public function usableTeamRerolls(TeamSide $side): int
+    {
+        $tym = $this->getTeamState($side);
+        return $tym->getRerolls() + ($tym->getLeaderRerolls() > 0 && $this->leaderOnPitch($side) === true ? $tym->getLeaderRerolls() : 0);
+    }
+
+    /** Smí tým teď použít týmový přehoz (jednou za kolo, ř. 929-931)? Parita s C++ `canUseTeamReroll`. */
+    public function canUseTeamReroll(TeamSide $side): bool
+    {
+        return $this->getTeamState($side)->isRerollUsedThisTurn() === false && $this->usableTeamRerolls($side) > 0;
+    }
+
+    /**
+     * Spotřebuje týmový přehoz — Leader přehoz PRVNÍ, smí-li se použít (uživatel 25. 12. 2026: „leader rr se vypotřebuje
+     * první pokud je možnost“ — ať nepropadne, až Leader z hřiště odejde). Parita s C++ `consumeTeamReroll`.
+     */
+    public function withTeamRerollConsumed(TeamSide $side): self
+    {
+        return $this->withTeamState($side, $this->getTeamState($side)->withRerollUsed($this->leaderOnPitch($side)));
     }
 
     /**
@@ -729,6 +766,20 @@ final class GameState
     }
 
     /**
+     * Klient navíc dostane `leaderRerollUsable` (Leader na hřišti, ř. 8264-8266), aby ukázal Leader přehoz jako nepoužitelný.
+     * Je odvozený, do uloženého stavu nejde (`fromArray` ho nečte).
+     * @return array<string, mixed>
+     */
+    private function tymProZapis(TeamSide $side, bool $sPrehranim): array
+    {
+        $tym = $this->getTeamState($side)->toArray();
+        if ($sPrehranim === false) {
+            $tym['leaderRerollUsable'] = $this->leaderOnPitch($side);
+        }
+        return $tym;
+    }
+
+    /**
      * @param bool $sPrehranim false = stav pro klienta (`toClientArray`)
      * @return array<string, mixed>
      */
@@ -744,8 +795,8 @@ final class GameState
             'half' => $this->half,
             'phase' => $this->phase->value,
             'activeTeam' => $this->activeTeam->value,
-            'homeTeam' => $this->homeTeam->toArray(),
-            'awayTeam' => $this->awayTeam->toArray(),
+            'homeTeam' => $this->tymProZapis(TeamSide::HOME, $sPrehranim),
+            'awayTeam' => $this->tymProZapis(TeamSide::AWAY, $sPrehranim),
             'players' => $playersArray,
             'ball' => $this->ball->toArray(),
             'kickingTeam' => $this->kickingTeam?->value,

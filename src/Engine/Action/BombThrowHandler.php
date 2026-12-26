@@ -193,7 +193,7 @@ final class BombThrowHandler implements ActionHandlerInterface
                 $state,
                 $chytajici,
                 $accurate ? 1 : 0,
-                $strana === $activeSide && $state->getTeamState($strana)->canUseReroll(),
+                $strana === $activeSide && $state->canUseTeamReroll($strana),
                 $accurate,
             );
             $state = $hod['state'];

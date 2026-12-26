@@ -66,7 +66,7 @@ final class ThrowRerollCoachTest extends TestCase
         $r = $this->resolver(array_fill(0, 8, 2))->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
         self::assertNull($r->getNewState()->getPendingReroll());
-        self::assertTrue($r->getNewState()->getHomeTeam()->canUseReroll(), 'přehoz nespotřebován');
+        self::assertTrue($r->getNewState()->canUseTeamReroll(TeamSide::HOME), 'přehoz nespotřebován');
         // P294 krok 5a: první hod kouč vidí už u otázky, v odpovědi se neopakuje
         $hody = array_values(array_filter([...$otazka->getEvents(), ...$r->getEvents()], static fn($e) => $e->getType() === 'pass'));
         self::assertCount(1, $hody, 'hází se jen jednou');
@@ -101,7 +101,7 @@ final class ThrowRerollCoachTest extends TestCase
         // přehoz 6 = přesná; chytat nikdo nechytá (prázdné pole) ⇒ odraz D8
         $r = $this->resolver([6, 2, 2, 2])->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
         self::assertCount(1, array_filter($otazka->getEvents(), static fn($e) => $e->getType() === 'pass'), 'u otázky kouč vidí nepovedený hod');
         $hody = array_values(array_filter([...$otazka->getEvents(), ...$r->getEvents()], static fn($e) => $e->getType() === 'pass'));
         self::assertCount(2, $hody);
@@ -122,7 +122,7 @@ final class ThrowRerollCoachTest extends TestCase
         // týmový přehoz hodu Pro: 5 = prošel, přihrávka 6 = přesná, odraz
         $r = $this->resolver([5, 6, 2, 2, 2])->resolve($s2, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
         self::assertNull($r->getNewState()->getPendingReroll());
-        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
     }
 
     /** Review P294 nález 3: druhá otázka (po nepovedeném hodu Pro) ukazuje stav, kde je Pro už použité. */

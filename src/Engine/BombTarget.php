@@ -411,7 +411,7 @@ final class BombTarget
         if ($range !== null) {   // modifikátory podle pásma jednou na volání vyber (C++ BombModel::mods)
             $mods = $m['mods'][$hazec->getId()][$range->value] ??= PassResolver::modifikatorHoduZPasma(new TacklezoneCalculator(), $state, $hazec, $range);
         }
-        $rr0 = $m['rr0'] ??= $state->getTeamState($state->getActiveTeam())->canUseReroll();
+        $rr0 = $m['rr0'] ??= $state->canUseTeamReroll($state->getActiveTeam());
         [$ev, $to, $pPresny, $pNepresny, $pFum, $pZach, $evFumble, $evRozptyl, $evZach] = self::hod($state, $hazec, $cil, $hailMary, $mods, $strana, 0, $rr0, $m);
 
         return [

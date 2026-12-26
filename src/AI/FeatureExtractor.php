@@ -621,8 +621,8 @@ final class FeatureExtractor
             /* 7  opp_players_ko */      $oppKo / 11.0,
             /* 8  my_players_injured */  $myInjured / 11.0,
             /* 9  opp_players_injured */ $oppInjured / 11.0,
-            /* 10 my_rerolls */          min($myTeam->getRerolls() / 4.0, 1.0),
-            /* 11 opp_rerolls */         min($oppTeam->getRerolls() / 4.0, 1.0),
+            /* 10 my_rerolls */          min($state->usableTeamRerolls($perspective) / 4.0, 1.0),   // i Leader přehoz (C++ usableTeamRerolls)
+            /* 11 opp_rerolls */         min($state->usableTeamRerolls($opp) / 4.0, 1.0),
             /* 12 i_have_ball */         $iHaveBall,
             /* 13 opp_has_ball */        $oppHasBall,
             /* 14 ball_on_ground */      $ballOnGround,

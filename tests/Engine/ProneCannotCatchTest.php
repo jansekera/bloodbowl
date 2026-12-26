@@ -148,7 +148,7 @@ final class ProneCannotCatchTest extends TestCase
         );
         $state = $state->withTeamState(
             TeamSide::HOME,
-            $state->getTeamState(TeamSide::HOME)->withRerollUsed(),
+            $state->getTeamState(TeamSide::HOME)->withRerollUsed(false),
         );
 
         $resolver = new ActionResolver(new FixedDiceRoller([6, 6, 3, 3, 3, 3]));

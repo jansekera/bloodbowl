@@ -832,7 +832,7 @@ final class BlockHandler implements ActionHandlerInterface
             isBlitz: false,
             isFrenzy: false,
             proAvailable: $bnc->hasSkill(SkillName::Pro) && $bnc->isProUsedThisTurn() === false,
-            teamRerollAvailable: $state->getTeamState($state->getActiveTeam())->canUseReroll(),
+            teamRerollAvailable: $state->canUseTeamReroll($state->getActiveTeam()),
             bncKrok: $krok,
         )), []);
     }
@@ -918,7 +918,7 @@ final class BlockHandler implements ActionHandlerInterface
             isBlitz: $isBlitz,
             isFrenzy: false,
             proAvailable: $attacker->hasSkill(SkillName::Pro) && $attacker->isProUsedThisTurn() === false,
-            teamRerollAvailable: $state->getTeamState($activeSide)->canUseReroll(),
+            teamRerollAvailable: $state->canUseTeamReroll($activeSide),
         );
 
         $state = $state->withPendingBlock($pending);
@@ -1105,7 +1105,7 @@ final class BlockHandler implements ActionHandlerInterface
                     isBlitz: $isBlitz,
                     isFrenzy: true,
                     proAvailable: $frenzyAttacker->hasSkill(SkillName::Pro) && $frenzyAttacker->isProUsedThisTurn() === false,
-                    teamRerollAvailable: $frenzyState->getTeamState($activeSide)->canUseReroll(),
+                    teamRerollAvailable: $frenzyState->canUseTeamReroll($activeSide),
                 );
 
                 $frenzyState = $frenzyState->withPendingBlock($frenzyPending);

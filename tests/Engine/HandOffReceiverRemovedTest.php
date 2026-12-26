@@ -166,7 +166,7 @@ final class HandOffReceiverRemovedTest extends TestCase
         );
         $state = $state->withTeamState(
             TeamSide::HOME,
-            $state->getTeamState(TeamSide::HOME)->withRerollUsed(),
+            $state->getTeamState(TeamSide::HOME)->withRerollUsed(false),
         );
 
         // Odraz D8 = 3 na (7,7), kde STOJÍ hráč 3 => chytá (hod 6).

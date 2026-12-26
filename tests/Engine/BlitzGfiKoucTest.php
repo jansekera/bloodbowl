@@ -54,7 +54,7 @@ final class BlitzGfiKoucTest extends TestCase
         // přehoz GFI 4 projde; kostka bloku a dál výplň
         $r = $this->kouc(array_merge([4], array_fill(0, 12, 3)))->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
 
-        self::assertFalse($r->getNewState()->getHomeTeam()->canUseReroll());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
         self::assertNotContains('player_fell', array_map(static fn($e) => $e->getType(), array_filter($r->getEvents(), static fn($e) => ($e->getData()['playerId'] ?? null) === 1)), 'útočník nespadl');
     }
 }

@@ -81,8 +81,9 @@ final class LeaderNaZacatkuZapasuTest extends TestCase
         // pozitivní kontrola vstupu: Leader se do stavu zápasu skutečně dostal (jinak by test nic neměřil)
         self::assertSame(1, self::leaderu($state, TeamSide::HOME));
         self::assertSame(0, self::leaderu($state, TeamSide::AWAY));
-        // oba týmy založené stejně ⇒ stejný počet koupených přehozů; domácí má navíc Leader přehoz
-        self::assertSame($state->getAwayTeam()->getRerolls() + 1, $state->getHomeTeam()->getRerolls());
+        // oba týmy založené stejně ⇒ stejný počet koupených přehozů; domácí má navíc Leader přehoz (vedený zvlášť)
+        self::assertSame($state->getAwayTeam()->getRerolls(), $state->getHomeTeam()->getRerolls());
+        self::assertSame([1, 0], [$state->getHomeTeam()->getLeaderRerolls(), $state->getAwayTeam()->getLeaderRerolls()]);
         // Leader přehoz není „startovní úroveň“ (ř. 941-943) — o poločase se přehozy vrací na koupené a Leader přidá znovu 1
         self::assertSame($state->getAwayTeam()->getRerollsStart(), $state->getHomeTeam()->getRerollsStart());
     }
@@ -102,6 +103,7 @@ final class LeaderNaZacatkuZapasuTest extends TestCase
         $state = $this->matches->createMatch($this->team('A', 0), $this->team('B', 2), $this->coach);
 
         self::assertSame(2, self::leaderu($state, TeamSide::AWAY));
-        self::assertSame($state->getHomeTeam()->getRerolls() + 1, $state->getAwayTeam()->getRerolls());
+        self::assertSame($state->getHomeTeam()->getRerolls(), $state->getAwayTeam()->getRerolls());
+        self::assertSame([0, 1], [$state->getHomeTeam()->getLeaderRerolls(), $state->getAwayTeam()->getLeaderRerolls()]);
     }
 }

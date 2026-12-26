@@ -39,7 +39,7 @@ final class PilingOnTest extends TestCase
     {
         $home = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, $prehozy);
         if ($prehozPouzit === true) {
-            $home = $home->withRerollUsed();
+            $home = $home->withRerollUsed(false);
         }
 
         return (new GameStateBuilder())
@@ -121,7 +121,7 @@ final class PilingOnTest extends TestCase
         self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
         self::assertSame(0, $s->getTeamState(TeamSide::HOME)->getRerolls());
-        self::assertFalse($s->getTeamState(TeamSide::HOME)->canUseReroll());
+        self::assertFalse($s->canUseTeamReroll(TeamSide::HOME));
         self::assertSame(['armour'], $this->prehozeno($r), 'přehozeno brnění');
     }
 
@@ -328,6 +328,17 @@ final class PilingOnTest extends TestCase
         $s = $this->ai($s0, [2, 6, 6, 1, 1, 4, 4])->getNewState();
         self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
         self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+    }
+
+    /** Leader přehoz s Leaderem na hřišti se počítá do zásoby (ř. 8262-8266): 1 + 1 Leader ⇒ Piling On, Leader první. */
+    public function testAiLeaderPrehozSePocitaDoZasobyASpotrebujePrvni(): void
+    {
+        $s0 = $this->stav(1, [SkillName::Leader]);
+        $s0 = $s0->withTeamState(TeamSide::HOME, $s0->getTeamState(TeamSide::HOME)->withLeaderRerolls(1));
+        $s = $this->ai($s0, [2, 6, 6, 1, 1, 4, 4])->getNewState();
+        self::assertSame(PlayerState::KO, $s->requirePlayer(2)->getState());
+        self::assertSame(PlayerState::PRONE, $s->requirePlayer(1)->getState());
+        self::assertSame([1, 0], [$s->getTeamState(TeamSide::HOME)->getRerolls(), $s->getTeamState(TeamSide::HOME)->getLeaderRerolls()]);
     }
 
     /** „2 ano“ (neotevřít cestu k míči): útočník vedle soupeřova nosiče ho kryje — ležící by ho pustil. */

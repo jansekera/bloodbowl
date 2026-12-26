@@ -182,16 +182,18 @@ final class MasterChefTest extends TestCase
     public function testLeaderAzPoKuchari(): void
     {
         [$s, , $dice] = $this->druhyPolocas($this->stav(1, false, 3, true, SkillName::Leader), [6, 6, 6]);
-        self::assertSame([1, 6], self::rr($s));   // D: 1 − min(3,1) = 0, Leader +1 ⇒ 1 (Leader před kuchařem ⇒ 0)
+        self::assertSame([0, 6], self::rr($s));   // D: 1 − min(3,1) = 0; Leader přehoz zvlášť, kuchař ho nevezme
+        self::assertSame(1, $s->getHomeTeam()->getLeaderRerolls());
         self::assertFalse($dice->hasRemainingRolls());
     }
 
     // 10b — totéž na začátku zápasu (ř. 8259-8262 „at the start of the game and at half time after any Master Chef
-    //   rolls“): D 1 RR + Leader, H kuchař {6,6,6} ⇒ D 1 (Leader před kuchařem ⇒ 0)
+    //   rolls“): D 1 RR + Leader, H kuchař {6,6,6} ⇒ D 0 běžných + 1 Leader (Leader zvlášť, kuchař ho nebere)
     public function testLeaderAzPoKuchariNaZacatkuZapasu(): void
     {
         [$s, , $dice] = $this->prvniPolocas($this->stav(1, false, 3, true, SkillName::Leader), [6, 6, 6]);
-        self::assertSame([1, 6], self::rr($s));
+        self::assertSame([0, 6], self::rr($s));
+        self::assertSame(1, $s->getHomeTeam()->getLeaderRerolls());
         self::assertFalse($dice->hasRemainingRolls());
     }
 

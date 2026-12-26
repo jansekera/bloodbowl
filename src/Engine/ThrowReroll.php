@@ -34,7 +34,7 @@ final class ThrowReroll
     {
         return [
             'pro' => $player->hasSkill(SkillName::Pro) && $player->isProUsedThisTurn() === false,
-            'team' => $teamAllowed && $state->getTeamState($player->getTeamSide())->canUseReroll(),
+            'team' => $teamAllowed && $state->canUseTeamReroll($player->getTeamSide()),
         ];
     }
 
@@ -100,7 +100,7 @@ final class ThrowReroll
      * P294 /simplify: přehoz nepovedeného hodu „na cíl“ (hod ≥ `$cil`) a nový hod — skill zdarma (Sure Hands, Catch),
      * jinak Pro → týmový přehoz; kouč-člověk otázkou (`$kam` = pole hodu). Jediné místo pro pohyb, zvednutí, chytání
      * a přistání (dřív tentýž ocas „přehoz → hod → událost“ ve čtyřech kopiích). Týmový přehoz se odečte ve stavu hned —
-     * kdo ho už použil, pozná `canUseReroll()`. Bez čeho přehodit vrátí hned (AI: bez kopírování stavu).
+     * kdo ho už použil, pozná `GameState::canUseTeamReroll`. Bez čeho přehodit vrátí hned (AI: bez kopírování stavu).
      *
      * @param list<GameEvent> $events
      * @param (callable(int, bool): GameEvent)|null $udalost událost nového hodu
@@ -145,7 +145,7 @@ final class ThrowReroll
      */
     public static function teamReroll(DiceRollerInterface $dice, GameState $state, MatchPlayerDTO $thrower, TeamSide $side, array &$events): array
     {
-        $state = $state->withTeamState($side, $state->getTeamState($side)->withRerollUsed());
+        $state = $state->withTeamRerollConsumed($side);   // Leader přehoz první, je-li použitelný
         if ($thrower->hasSkill(SkillName::Loner) === true) {
             $lonerRoll = $dice->rollD6();
             $events[] = GameEvent::lonerCheck($thrower->getId(), $lonerRoll, $lonerRoll >= 4);

@@ -40,7 +40,7 @@ final class HandOffBounceTest extends TestCase
         //    poprvé spadlo.)
         $state = $state->withTeamState(
             TeamSide::HOME,
-            $state->getTeamState(TeamSide::HOME)->withRerollUsed(),
+            $state->getTeamState(TeamSide::HOME)->withRerollUsed(false),
         );
 
         // SEBEKONTROLA FIXTURY: míč nese podávající a spoluhráč stojí přesně
@@ -91,7 +91,7 @@ final class HandOffBounceTest extends TestCase
             ->build();
         $state = $state->withTeamState(
             TeamSide::HOME,
-            $state->getTeamState(TeamSide::HOME)->withRerollUsed(),
+            $state->getTeamState(TeamSide::HOME)->withRerollUsed(false),
         );
 
         self::assertNull(

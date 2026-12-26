@@ -251,6 +251,10 @@ export interface TeamState {
     side: 'home' | 'away';
     score: number;
     rerolls: number;
+    /** Leader přehoz (0/1) vedený zvlášť — jde použít jen s Leaderem na hřišti (rules ř. 8264-8266). */
+    leaderRerolls?: number;
+    /** Server (`GameState::toClientArray`): je Leader na hřišti, takže Leader přehoz jde použít. */
+    leaderRerollUsable?: boolean;
     rerollUsedThisTurn: boolean;
     turnNumber: number;
     blitzUsedThisTurn: boolean;

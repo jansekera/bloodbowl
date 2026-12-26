@@ -424,7 +424,11 @@ final class GameFlowResolver
     }
 
     /**
-     * Apply Leader bonus: +1 reroll for each team with a Leader player (max 1). Jen ze `zacatekPolocasu` (po kuchaři).
+     * Leader (`rules_bb2016.txt` ř. 8259-8268): tým s hráčem s Leader dostane jeden Leader přehoz (i s více Leadery) na
+     * začátku zápasu a o poločase po kuchaři. Jen ze `zacatekPolocasu`. Vede se zvlášť (`TeamStateDTO::leaderRerolls`) a
+     * nastavuje se znovu (nevyužitý z 1. poločasu nepřibývá — „a single … counter“). Nedává ho Leader zraněný, mrtvý ani
+     * vyloučený (do zápasu se nevrátí, použít by ho nešlo); KO ano. Parita s C++ `applyLeaderReroll`.
+     * OPRAVENO (LEADER-PHP2) — dřív se přičítal k běžným přehozům (šel použít i bez Leadera na hřišti) a mrtvý ho dával.
      * @param list<GameEvent> $events
      */
     private function applyLeaderBonus(GameState $state, array &$events): GameState
@@ -433,14 +437,14 @@ final class GameFlowResolver
             $hasLeader = false;
             foreach ($state->getPlayers() as $player) {
                 if ($player->getTeamSide() === $side && $player->hasSkill(SkillName::Leader)
-                    && in_array($player->getState(), [PlayerState::INJURED, PlayerState::EJECTED], true) === false) {
+                    && in_array($player->getState(), [PlayerState::INJURED, PlayerState::DEAD, PlayerState::EJECTED], true) === false) {
                     $hasLeader = true;
                     break;
                 }
             }
+            $teamState = $state->getTeamState($side);
+            $state = $state->withTeamState($side, $teamState->withLeaderRerolls($hasLeader === true ? 1 : 0));
             if ($hasLeader === true) {
-                $teamState = $state->getTeamState($side);
-                $state = $state->withTeamState($side, $teamState->withRerolls($teamState->getRerolls() + 1));
                 $events[] = GameEvent::leaderBonus($teamState->getName());
             }
         }

@@ -356,7 +356,7 @@ final class DivingCatchKandidatiTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, skills: [SkillName::Pass], id: 1)
             ->addPlayer(TeamSide::HOME, 10, 7, agility: 3, skills: [SkillName::DivingCatch, ...$skilly2], id: 2)
             ->addPlayer(TeamSide::HOME, 9, 7, agility: $agilita3, skills: [SkillName::DivingCatch, ...$skilly3], id: 3)
-            ->withHomeTeam($prehozPouzity ? $tym->withRerollUsed() : $tym)
+            ->withHomeTeam($prehozPouzity ? $tym->withRerollUsed(false) : $tym)
             ->withBallCarried(1)
             ->build();
     }

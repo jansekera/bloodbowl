@@ -269,3 +269,59 @@ def _make_simple_state() -> dict:
         'weather': 'nice',
         'kickingTeam': 'away',
     }
+
+
+class TestLeaderRerollFeatures:
+    """Rysy 10/11 počítají Leader přehoz jen s Leaderem na hřišti (rules_bb2016.txt ř. 8262-8266), jako PHP FeatureExtractor."""
+
+    @staticmethod
+    def _state(leader_state: str) -> dict:
+        state = _make_simple_state()
+        state['homeTeam']['rerolls'] = 1
+        state['homeTeam']['leaderRerolls'] = 1
+        state['players'].append({
+            'id': 4, 'teamSide': 'home', 'state': leader_state,
+            'position': None if leader_state == 'ko' else {'x': 12, 'y': 9},
+            'skills': ['Leader'],
+            'stats': {'movement': 6, 'strength': 3, 'agility': 3, 'armour': 8},
+        })
+        return state
+
+    @pytest.mark.parametrize('leader_state,expected', [
+        ('standing', 0.5), ('prone', 0.5), ('stunned', 0.5), ('ko', 0.25),
+    ])
+    def test_my_and_opp_rerolls_count_leader_on_pitch(self, leader_state, expected):
+        state = self._state(leader_state)
+        assert extract_features(state, 'home')[10] == expected
+        assert extract_features(state, 'away')[11] == expected
+
+    def test_opponent_leader_does_not_count_for_me(self):
+        state = self._state('standing')
+        state['players'][-1]['teamSide'] = 'away'
+        assert extract_features(state, 'home')[10] == 0.25
+
+    @pytest.mark.skipif(shutil.which('php') is None,
+                        reason='php binary not available in this environment')
+    def test_cross_validation_with_php_leader(self):
+        """PHP FeatureExtractor a Python dávají stejné rysy 10/11 s Leaderem na hřišti i KO."""
+        php = (
+            'require "vendor/autoload.php";'
+            'use App\\Enum\\{TeamSide, SkillName, PlayerState}; use App\\DTO\\TeamStateDTO; use App\\AI\\FeatureExtractor;'
+            '$s = (new App\\Tests\\Engine\\GameStateBuilder())'
+            '->addPlayer(TeamSide::HOME, 10, 7, id: 1)->addPlayer(TeamSide::AWAY, 15, 7, id: 2)'
+            '->addPlayer(TeamSide::HOME, 12, 9, skills: [SkillName::Leader], id: 4)'
+            '->withHomeTeam(TeamStateDTO::create(1, "H", "Human", TeamSide::HOME, 1)->withLeaderRerolls(1))->build();'
+            '$k = $s->withPlayer($s->requirePlayer(4)->withState(PlayerState::KO)->withPosition(null));'
+            '$o = []; foreach (["standing" => $s, "ko" => $k] as $n => $g) {'
+            '$o[$n] = [FeatureExtractor::extract($g, TeamSide::HOME), FeatureExtractor::extract($g, TeamSide::AWAY), $g->toArray()]; }'
+            'echo json_encode($o);'
+        )
+        result = subprocess.run(['php', '-r', php], capture_output=True, text=True, timeout=60,
+                                cwd=get_project_root())
+        assert result.returncode == 0, result.stderr
+        data = json.loads(result.stdout)
+        for ls, exp in (('standing', 0.5), ('ko', 0.25)):
+            php_home, php_away, state = data[ls]
+            assert php_home[10] == exp and php_away[11] == exp
+            assert extract_features(state, 'home')[10] == php_home[10]
+            assert extract_features(state, 'away')[11] == php_away[11]

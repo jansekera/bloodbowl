@@ -32,8 +32,12 @@ final class TeamStateDTO
         private int $bribes = 0,
         private bool $headCoachEjected = false,
         // Halfling Master Chef (`rules_bb2016.txt` ř. 2883-2891): 3D6 na začátku každého poločasu
-        //   (`GameFlowResolver::zacatekPolocasu`). Parita s C++ `TeamRoster::masterChef`.
+        //   (`GameFlowResolver::zacatekPolocasu`). V C++ enginu kuchař zatím není (je ve worktree chef1).
         private bool $masterChef = false,
+        // Leader (`rules_bb2016.txt` ř. 8259-8268, 25. 12. 2026): Leader přehoz (0/1) MIMO `rerolls` — použít ho smí tým
+        //   jen s hráčem s Leader na hřišti (`GameState::canUseTeamReroll`), spotřebuje se první. Parita s C++
+        //   `TeamState::leaderRerolls`.
+        private int $leaderRerolls = 0,
     ) {
         $this->rerollsStart ??= $this->rerolls;
     }
@@ -187,9 +191,16 @@ final class TeamStateDTO
         return $clone;
     }
 
-    public function canUseReroll(): bool
+    public function getLeaderRerolls(): int
     {
-        return $this->rerolls > 0 && $this->rerollUsedThisTurn === false;
+        return $this->leaderRerolls;
+    }
+
+    public function withLeaderRerolls(int $leaderRerolls): self
+    {
+        $clone = clone $this;
+        $clone->leaderRerolls = $leaderRerolls;
+        return $clone;
     }
 
     public function withScore(int $score): self
@@ -206,11 +217,19 @@ final class TeamStateDTO
         return $clone;
     }
 
-    public function withRerollUsed(): self
+    /**
+     * Spotřebuje týmový přehoz: Leader přehoz, smí-li se použít (`$leaderPouzitelny`, Leader na hřišti), jinak běžný.
+     * Volá jen `GameState::withTeamRerollConsumed` (tam se pozná Leader na hřišti).
+     */
+    public function withRerollUsed(bool $leaderPouzitelny): self
     {
         $clone = clone $this;
         $clone->rerollUsedThisTurn = true;
-        $clone->rerolls--;
+        if ($leaderPouzitelny === true && $clone->leaderRerolls > 0) {
+            $clone->leaderRerolls--;
+        } else {
+            $clone->rerolls--;
+        }
         return $clone;
     }
 
@@ -293,6 +312,7 @@ final class TeamStateDTO
             'bribes' => $this->bribes,
             'headCoachEjected' => $this->headCoachEjected,
             'masterChef' => $this->masterChef,
+            'leaderRerolls' => $this->leaderRerolls,
         ];
     }
 
@@ -320,6 +340,7 @@ final class TeamStateDTO
             bribes: Raw::intOr($data, 'bribes', 0),
             headCoachEjected: (bool) ($data['headCoachEjected'] ?? false),
             masterChef: (bool) ($data['masterChef'] ?? false),   // uložené hry bez klíče = bez kuchaře
+            leaderRerolls: Raw::intOr($data, 'leaderRerolls', 0),   // uložené hry bez klíče = bez Leader přehozu
         );
     }
 }

@@ -119,7 +119,7 @@ final class HandOffHandler implements ActionHandlerInterface
 
         // Receiver attempts catch with +1 modifier
         $activeSide = $state->getActiveTeam();
-        $teamRerollAvailable = $state->getTeamState($activeSide)->canUseReroll();
+        $teamRerollAvailable = $state->canUseTeamReroll($activeSide);
         $catchResult = $this->ballResolver->resolveCatch($state, $receiver, modifier: 1, teamRerollAvailable: $teamRerollAvailable);
         $events = array_merge($events, $catchResult['events']);
         $state = $catchResult['state'];   // P294 krok 5d: týmový přehoz už odečetl `hodNaChyceni`

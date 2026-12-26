@@ -1,5 +1,6 @@
 import type { GameState } from '../api/types';
 import { escapeHtml } from './escapeHtml';
+import { formatRerolls } from './ScoreBoard';
 
 export type ActionCallback = (action: string) => void;
 
@@ -51,7 +52,7 @@ export class ActionPanel {
             html += `<span class="action-panel__winner">${winner ? `${winner} wins!` : 'Draw!'}</span>`;
         } else {
             html += `<span class="action-panel__turn">Turn ${teamState.turnNumber}/8</span>`;
-            html += `<span class="action-panel__rerolls">Rerolls: ${teamState.rerolls}</span>`;
+            html += `<span class="action-panel__rerolls">Rerolls: ${formatRerolls(teamState)}</span>`;
             html += `<span class="action-panel__team">${escapeHtml(teamState.name)}'s turn</span>`;
         }
         html += `</div>`;

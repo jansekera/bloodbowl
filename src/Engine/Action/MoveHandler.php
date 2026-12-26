@@ -591,7 +591,7 @@ final class MoveHandler implements ActionHandlerInterface
         }
         $playerId = $hrac->getId();
         $hrac = $state->getPlayer($playerId) ?? $hrac;
-        // týmový přehoz jednou za kolo hlídá stav týmu (`canUseReroll`), P294 /simplify
+        // týmový přehoz jednou za kolo hlídá stav týmu (`GameState::canUseTeamReroll`), P294 /simplify
         $pickupResult = $this->ballResolver->resolvePickup($state, $hrac, true);
         $events = array_merge($events, $pickupResult['events']);
         $state = $pickupResult['state'];

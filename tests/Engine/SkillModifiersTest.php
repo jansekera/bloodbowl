@@ -460,7 +460,7 @@ final class SkillModifiersTest extends TestCase
         $res = $r2->resolve($s, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
         self::assertNull($res->getNewState()->getPendingReroll());
         self::assertSame(PlayerState::STANDING, $res->getNewState()->requirePlayer(1)->getState());
-        self::assertFalse($res->getNewState()->getHomeTeam()->canUseReroll(), 'týmový přehoz spotřebován');
+        self::assertFalse($res->getNewState()->canUseTeamReroll(TeamSide::HOME), 'týmový přehoz spotřebován');
     }
 
     public function testP303JumpUpMultipleBlockFailedRollWastesTheAction(): void

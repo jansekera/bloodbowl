@@ -28,7 +28,7 @@ final class PilingOn
 
         return $attacker->hasSkill(SkillName::PilingOn) && $attacker->getState() === PlayerState::STANDING
             && $a !== null && $d !== null && $a->distanceTo($d) === 1
-            && $state->getTeamState($attacker->getTeamSide())->canUseReroll();
+            && $state->canUseTeamReroll($attacker->getTeamSide());
     }
 
     /**
@@ -63,7 +63,7 @@ final class PilingOn
         // Uživatel 24.11. (2): „1 ano - zvlášť na tah s možností dát TD šetřit aspoň jeden reroll“ ⇒ po Piling On musí
         //   zbýt aspoň jeden týmový přehoz; v našem posledním tahu poločasu ne (přehozy se o poločase obnovují).
         $tym = $state->getTeamState($attacker->getTeamSide());
-        if ($tym->getRerolls() < 2 && $tym->getTurnNumber() < 8) {
+        if ($state->usableTeamRerolls($attacker->getTeamSide()) < 2 && $tym->getTurnNumber() < 8) {   // i Leader přehoz (C++)
             return false;
         }
         // „2 ano“ (neotevřít soupeři cestu k míči): vedle nosiče (roh naší klece / kdo kryje soupeřova nosiče) ne.

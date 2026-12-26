@@ -316,10 +316,10 @@ def extract_features(state: dict, perspective: str) -> list[float]:
         my_injured / 11.0,
         # 9  opp_players_injured
         opp_injured / 11.0,
-        # 10 my_rerolls
-        min(my_team.get('rerolls', 0) / 4.0, 1.0),
+        # 10 my_rerolls (použitelné: běžné + Leader přehoz s Leaderem na hřišti, jako PHP usableTeamRerolls)
+        min(_usable_team_rerolls(my_team, players, perspective) / 4.0, 1.0),
         # 11 opp_rerolls
-        min(opp_team.get('rerolls', 0) / 4.0, 1.0),
+        min(_usable_team_rerolls(opp_team, players, opp) / 4.0, 1.0),
         # 12 i_have_ball
         i_have_ball,
         # 13 opp_has_ball
@@ -658,6 +658,21 @@ def _compute_strategic_features(
         my_nearest_to_ball,                                              # 71 (fix #3)
         pickup_clear,                                                    # 72 (fix #3)
     ]
+
+
+def _usable_team_rerolls(team: dict, players: list[dict], side: str) -> int:
+    """Týmové přehozy, které teď jdou použít — parita s PHP `GameState::usableTeamRerolls` a C++ `usableTeamRerolls`.
+
+    Leader přehoz jde použít jen s hráčem s Leader na hřišti, i ležícím nebo omráčeným (rules_bb2016.txt ř. 8262-8266).
+    Dřív se počítaly jen běžné přehozy (`rerolls`) a rysy 10/11 se s PHP rozcházely, jakmile měl tým Leader přehoz.
+    """
+    leader = team.get('leaderRerolls', 0)
+    leader_on_pitch = any(
+        p.get('teamSide') == side and p.get('state') in ('standing', 'prone', 'stunned')
+        and 'Leader' in p.get('skills', [])
+        for p in players
+    )
+    return team.get('rerolls', 0) + (leader if leader > 0 and leader_on_pitch else 0)
 
 
 def _find_player(players: list[dict], player_id: int) -> dict | None:

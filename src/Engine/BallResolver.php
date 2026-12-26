@@ -137,11 +137,11 @@ final class BallResolver
      * Recenze P239 (2.11.2026, LOW-2): JEDINÉ místo podmínky „hráč strany `$strana` smí na chytání použít týmový
      * přehoz“ — jen tým `$rerollSide`, který určil volající (tým na tahu ve fázi hry; výkop a tah soupeře null,
      * ř. 929-933, 1261-1263), a jen s přehozem po ruce. Dřív tři kopie (resolveLanding, chytání odrazu, volba
-     * Diving Catch). Parita: C++ `teamRerollAllowed` + `canUseReroll`.
+     * Diving Catch). Parita: C++ `teamRerollAllowed` + `canUseTeamReroll`.
      */
     private static function tymovyPrehozPoRuce(GameState $state, TeamSide $strana, ?TeamSide $rerollSide): bool
     {
-        return $strana === $rerollSide && $state->getTeamState($strana)->canUseReroll();
+        return $strana === $rerollSide && $state->canUseTeamReroll($strana);
     }
 
     /**

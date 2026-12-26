@@ -65,7 +65,7 @@ final class CoachRerollDialogTest extends TestCase
         self::assertNull($s->getPendingReroll());
         self::assertSame(7, $s->requirePlayer(1)->requirePosition()->getX(), 'ohlášený pohyb doběhl');
         self::assertFalse($s->requirePlayer(1)->isBigGuyStupefied());
-        self::assertFalse($s->getTeamState(TeamSide::HOME)->canUseReroll(), 'týmový přehoz spotřebován');
+        self::assertFalse($s->canUseTeamReroll(TeamSide::HOME), 'týmový přehoz spotřebován');
         // P294 krok 5e: kouč v logu vidí přehoz a co padlo
         self::assertSame(['reroll', 'bone_head'], array_slice(array_map(static fn($e) => $e->getType(), $r->getEvents()), 0, 2));
         self::assertTrue($r->getEvents()[1]->getData()['success']);
@@ -90,7 +90,7 @@ final class CoachRerollDialogTest extends TestCase
         $r = $resolver->resolve($r->getNewState(), ActionType::RESOLVE_REROLL, ['choice' => 'decline']);
 
         self::assertTrue($r->getNewState()->requirePlayer(1)->isBigGuyStupefied());
-        self::assertTrue($r->getNewState()->getTeamState(TeamSide::HOME)->canUseReroll(), 'přehoz zůstal');
+        self::assertTrue($r->getNewState()->canUseTeamReroll(TeamSide::HOME), 'přehoz zůstal');
     }
 
     public function testReallyStupidNabidneCilBezSouseda(): void
@@ -134,7 +134,7 @@ final class CoachRerollDialogTest extends TestCase
 
         self::assertNull($r->getNewState()->getPendingReroll());
         self::assertTrue($r->getNewState()->requirePlayer(1)->isBigGuyStupefied());
-        self::assertTrue($r->getNewState()->getTeamState(TeamSide::HOME)->canUseReroll());
+        self::assertTrue($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
     }
 
     public function testBezPrehozuSeNenabizi(): void

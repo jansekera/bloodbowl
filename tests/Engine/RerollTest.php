@@ -389,7 +389,7 @@ final class RerollTest extends TestCase
 
         self::assertTrue($result['success']);
         // týmový přehoz se odečte ve stavu hned (P294 /simplify; dřív příznak pro volajícího)
-        self::assertFalse($result['state']->getHomeTeam()->canUseReroll());
+        self::assertFalse($result['state']->canUseTeamReroll(TeamSide::HOME));
         self::assertTrue($result['state']->getBall()->isHeld());
     }
 
@@ -409,6 +409,6 @@ final class RerollTest extends TestCase
         $result = $resolver->resolveCatch($state, $player, teamRerollAvailable: true);
 
         self::assertTrue($result['success']);
-        self::assertFalse($result['state']->getHomeTeam()->canUseReroll());
+        self::assertFalse($result['state']->canUseTeamReroll(TeamSide::HOME));
     }
 }

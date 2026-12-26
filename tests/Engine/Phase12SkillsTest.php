@@ -268,8 +268,9 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $gfr->resolveHalfTime($state);
 
-        // Home should have 3+1=4 rerolls
-        self::assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
+        // Home: 3 běžné + 1 Leader přehoz zvlášť (ř. 8259-8268)
+        self::assertEquals(3, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals(1, $result['state']->getHomeTeam()->getLeaderRerolls());
         // Away should have 2 (no Leader)
         self::assertEquals(2, $result['state']->getAwayTeam()->getRerolls());
     }
@@ -290,8 +291,9 @@ final class Phase12SkillsTest extends TestCase
 
         $result = $gfr->resolveHalfTime($state);
 
-        // Still 3+1=4, not 3+2=5
-        self::assertEquals(4, $result['state']->getHomeTeam()->getRerolls());
+        // Still 1 Leader přehoz, not 2
+        self::assertEquals(3, $result['state']->getHomeTeam()->getRerolls());
+        self::assertEquals(1, $result['state']->getHomeTeam()->getLeaderRerolls());
     }
 
     public function testNoKickNormalScatter(): void

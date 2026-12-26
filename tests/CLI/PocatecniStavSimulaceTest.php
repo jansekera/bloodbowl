@@ -27,8 +27,8 @@ final class PocatecniStavSimulaceTest extends TestCase
 
         $state = pocatecniStavSimulace($domaci + getRaceRoster(TeamSide::AWAY, 'Orc'), 'Human', 'Orc', new FixedDiceRoller([]), $events);
 
-        self::assertSame(4, $state->getHomeTeam()->getRerolls());
-        self::assertSame(3, $state->getAwayTeam()->getRerolls());
+        self::assertSame([3, 1], [$state->getHomeTeam()->getRerolls(), $state->getHomeTeam()->getLeaderRerolls()]);
+        self::assertSame([3, 0], [$state->getAwayTeam()->getRerolls(), $state->getAwayTeam()->getLeaderRerolls()]);
         self::assertSame(3, $state->getHomeTeam()->getRerollsStart());
         self::assertSame(['leader'], array_map(static fn($e) => $e->getType(), $events));
     }

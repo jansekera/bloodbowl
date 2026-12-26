@@ -14,6 +14,20 @@ export function getWeatherDisplay(weather: string): { label: string; color: stri
 }
 
 /**
+ * Týmové přehozy k zobrazení: běžné a Leader přehoz zvlášť (`TeamStateDTO::leaderRerolls`, rules ř. 8259-8268).
+ * Bez Leadera na hřišti (server posílá `leaderRerollUsable`, ř. 8264-8266) je Leader přehoz označený jako nepoužitelný.
+ */
+export function formatRerolls(team: Pick<GameState['homeTeam'], 'rerolls' | 'leaderRerolls' | 'leaderRerollUsable'>): string {
+    const leader = team.leaderRerolls ?? 0;
+    if (leader <= 0) {
+        return `${team.rerolls}`;
+    }
+    return team.leaderRerollUsable === false
+        ? `${team.rerolls} +${leader} Leader (unusable: no Leader on pitch)`
+        : `${team.rerolls} +${leader} Leader`;
+}
+
+/**
  * Updates the scoreboard DOM elements with current game state.
  */
 export class ScoreBoard {
@@ -42,7 +56,7 @@ export class ScoreBoard {
                 <span class="scoreboard__name">${escapeHtml(state.homeTeam.name)}</span>
                 <span class="scoreboard__race">${escapeHtml(state.homeTeam.raceName)}</span>
                 <span class="scoreboard__score">${state.homeTeam.score}</span>
-                <span class="scoreboard__rerolls">RR: ${state.homeTeam.rerolls}${state.homeTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
+                <span class="scoreboard__rerolls">RR: ${formatRerolls(state.homeTeam)}${state.homeTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
             </div>
             <div class="scoreboard__center">
                 <div class="scoreboard__weather">${weatherIcon} <span class="scoreboard__weather-label">${weather.label}</span></div>
@@ -59,7 +73,7 @@ export class ScoreBoard {
                 <span class="scoreboard__name">${escapeHtml(state.awayTeam.name)}</span>
                 <span class="scoreboard__race">${escapeHtml(state.awayTeam.raceName)}</span>
                 <span class="scoreboard__score">${state.awayTeam.score}</span>
-                <span class="scoreboard__rerolls">RR: ${state.awayTeam.rerolls}${state.awayTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
+                <span class="scoreboard__rerolls">RR: ${formatRerolls(state.awayTeam)}${state.awayTeam.rerollUsedThisTurn ? ' <span class="scoreboard__used">(used)</span>' : ''}</span>
             </div>
         `;
         // R34 (CSP style-src 'self'): barva přes CSSOM, ne atributem style v HTML

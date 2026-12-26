@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getWeatherDisplay } from './ScoreBoard';
+import { formatRerolls, getWeatherDisplay } from './ScoreBoard';
 
 describe('getWeatherDisplay', () => {
     it('returns correct label and color for each weather type', () => {
@@ -28,5 +28,23 @@ describe('getWeatherDisplay', () => {
         const unknown = getWeatherDisplay('tornado');
         expect(unknown.label).toBe('tornado');
         expect(unknown.color).toBe('#ccc');
+    });
+});
+
+describe('formatRerolls', () => {
+    it('shows the Leader re-roll separately', () => {
+        expect(formatRerolls({ rerolls: 3, leaderRerolls: 1 })).toBe('3 +1 Leader');
+        expect(formatRerolls({ rerolls: 0, leaderRerolls: 1 })).toBe('0 +1 Leader');
+    });
+
+    it('shows plain re-rolls without a Leader re-roll (also for saved games without the key)', () => {
+        expect(formatRerolls({ rerolls: 2, leaderRerolls: 0 })).toBe('2');
+        expect(formatRerolls({ rerolls: 2 })).toBe('2');
+    });
+
+    it('marks the Leader re-roll unusable when the server says no Leader is on the pitch', () => {
+        expect(formatRerolls({ rerolls: 1, leaderRerolls: 1, leaderRerollUsable: false })).toBe('1 +1 Leader (unusable: no Leader on pitch)');
+        expect(formatRerolls({ rerolls: 1, leaderRerolls: 1, leaderRerollUsable: true })).toBe('1 +1 Leader');
+        expect(formatRerolls({ rerolls: 1, leaderRerolls: 0, leaderRerollUsable: false })).toBe('1');
     });
 });

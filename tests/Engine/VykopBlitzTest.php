@@ -49,7 +49,7 @@ final class VykopBlitzTest extends TestCase
         $s = self::priprava()->withActiveTeam(TeamSide::HOME)->withKickingTeam(TeamSide::AWAY);
         $s = $r->resolve($s, ActionType::AUTO_SETUP, [])->getNewState();
         if ($kopajiciPrehozPouzil === true) {   // přehoz použitý v jejich posledním kole (např. tahu s touchdownem)
-            $s = $s->withAwayTeam($s->getAwayTeam()->withRerollUsed());
+            $s = $s->withAwayTeam($s->getAwayTeam()->withRerollUsed(false));
         }
 
         return [$r->resolve($s, ActionType::END_SETUP, [])->getNewState(), $r];

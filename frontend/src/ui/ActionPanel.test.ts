@@ -77,3 +77,19 @@ describe('ActionPanel escapes team names', () => {
         expect(c.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     });
 });
+
+/** Leader přehoz (rules ř. 8264-8266): panel kola ukáže, že bez Leadera na hřišti nejde použít (příznak ze serveru). */
+describe('ActionPanel rerolls', () => {
+    it('shows the Leader re-roll and whether it is usable', () => {
+        const c = mockContainer();
+        const panel = new ActionPanel(c as unknown as HTMLElement, vi.fn());
+        const s = state([player(1, 'home', ['Leader'])]);
+        s.homeTeam = { ...s.homeTeam, leaderRerolls: 1, leaderRerollUsable: true };
+        panel.update(s, true);
+        expect(c.innerHTML).toContain('Rerolls: 2 +1 Leader</span>');
+
+        s.homeTeam = { ...s.homeTeam, leaderRerollUsable: false };
+        panel.update(s, true);
+        expect(c.innerHTML).toContain('Rerolls: 2 +1 Leader (unusable: no Leader on pitch)</span>');
+    });
+});

@@ -239,7 +239,7 @@ final class BombThrowTest extends TestCase
     {
         $team = \App\DTO\TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, $rerolls);
         if ($used === true) {
-            $team = $team->withRerollUsed();
+            $team = $team->withRerollUsed(false);
         }
 
         return (new GameStateBuilder())
