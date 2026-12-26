@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Roster;
 
+use App\DTO\MatchPlayerDTO;
+
 /**
  * Katalog soupisek BB2016 — skilly s kategorií, rasy a pozice (cena, vlastnosti, přístup, startovní skilly).
  * P351 (8.12.2026): přesunuto ze seed.php, aby z jednoho místa četly databáze (seed.php), CLI soupisky i výpočet
@@ -330,6 +332,43 @@ final class Catalog
         ['Chaos Pact', 'Minotaur', 1, 150000, 5, 5, 2, 8, 'S', 'GAPM', ['Loner', 'Frenzy', 'Horns', 'Mighty Blow', 'Thick Skull', 'Wild Animal']], // P321: přístup S/GAPM (ř. 9187-9189)
 
     ];
+
+    /**
+     * Animosity (ř. 7796-7811, uživatel 25. 12. 2026 „přidej animosity všude“): rasa pozice v soupiskách s Animosity
+     * (podsvětí ř. 9137-9146, Chaos Pact ř. 9175-9189) — komu hráč s Animosity dá míč bez hodu. Jinde rasa pozice
+     * nehraje roli (null). C++ `PlayerTemplate::race`.
+     *
+     * @var array<string, array<string, string>>
+     */
+    public const array RASY_POZIC = [
+        'Underworld' => [
+            'Underworld Goblin' => 'Goblin',
+            'Skaven Lineman' => 'Skaven',
+            'Skaven Thrower' => 'Skaven',
+            'Skaven Blitzer' => 'Skaven',
+            'Warpstone Troll' => 'Troll',
+        ],
+        'Chaos Pact' => [
+            'Marauder' => 'Human',
+            'Dark Elf Renegade' => 'DarkElf',
+            'Goblin Renegade' => 'Goblin',
+            'Skaven Renegade' => 'Skaven',
+            'Orc Renegade' => 'Orc',
+            'Troll' => 'Troll',
+            'Ogre' => 'Ogre',
+            'Minotaur' => 'Minotaur',
+        ],
+    ];
+
+    /** Rasa hráče pro Animosity: hvězda (`STAR_PLAYERS`) = `MatchPlayerDTO::RASA_HVEZDY`, jinak `RASY_POZIC`, jinak null. */
+    public static function rasaHrace(string $rasaTymu, string $pozice): ?string
+    {
+        if (isset(self::STAR_PLAYERS[$pozice]) === true) {
+            return MatchPlayerDTO::RASA_HVEZDY;
+        }
+
+        return self::RASY_POZIC[$rasaTymu][$pozice] ?? null;
+    }
 
     /**
      * Hvězdní hráči v soupiskách enginů (ř. 2899-2913; ceny ř. 8836-8838) — jméno => cena.

@@ -9,16 +9,18 @@ use App\ValueObject\Raw;
 use App\DTO\BallState;
 use App\DTO\GameEvent;
 use App\DTO\GameState;
-use App\DTO\MatchPlayerDTO;
+use App\Engine\Animosity;
 use App\Engine\BallResolver;
+use App\Engine\Coach;
 use App\Engine\DiceRollerInterface;
-use App\Enum\SkillName;
 
 final class HandOffHandler implements ActionHandlerInterface
 {
     public function __construct(
         private readonly BallResolver $ballResolver,
         private readonly DiceRollerInterface $dice,
+        // Animosity: přesměrování předávky volí kouč-člověk (ActionResolver); výchozí = nikdo (testy)
+        private readonly Coach $coach = new Coach(),
     ) {}
 
     /**
@@ -90,19 +92,7 @@ final class HandOffHandler implements ActionHandlerInterface
             throw new \InvalidArgumentException('Players must be adjacent for hand-off');
         }
 
-        $events = [GameEvent::handOff($playerId, $targetId)];
-
-        // Animosity check: if giver has Animosity and receiver has different raceName
-        if ($giver->hasSkill(SkillName::Animosity) && $this->isDifferentRace($giver, $receiver)) {
-            $animRoll = $this->dice->rollD6();
-            $animSuccess = $animRoll >= 2;
-            $events[] = GameEvent::animosity($playerId, $targetId, $animRoll, $animSuccess);
-            if ($animSuccess === false) {
-                // Ball stays with giver, mark acted, not a turnover
-                $state = $state->withPlayer($giver->withHasActed(true)->withHasMoved(true));
-                return ActionResult::success($state, $events);
-            }
-        }
+        $events = [];
 
         // Mark giver as acted
         $state = $state->withPlayer($giver->withHasActed(true)->withHasMoved(true));
@@ -113,6 +103,20 @@ final class HandOffHandler implements ActionHandlerInterface
             $handOffSide,
             $state->getTeamState($handOffSide)->withHandOffUsed(),
         );
+
+        // Animosity (ř. 7796-7811): na 1 míč zůstane (bez turnoveru), nebo kouč přesměruje na sousedního spoluhráče téže
+        //   rasy. ZMĚNĚNO 25. 12. 2026 — dřív bez přesměrování a propadlá předávka NESPOTŘEBOVALA týmovou Hand-off Action
+        //   (ř. 360-362: „may NOT BE DECLARED by more than one player per turn“ — deklarace, ne dokončení; C++ ji
+        //   spotřebuje vždy).
+        $komu = Animosity::hod($this->dice, $this->coach, $state, $giver, $receiver, true, $events);
+        if ($komu === null) {
+            return ActionResult::success($state, $events);
+        }
+        if ($komu->getId() !== $receiver->getId()) {
+            $receiver = $komu;
+            $receiverPos = $komu->requirePosition();
+        }
+        $events[] = GameEvent::handOff($playerId, $receiver->getId());
 
         // Move ball to receiver's position for the catch attempt
         $state = $state->withBall(BallState::onGround($receiverPos));
@@ -155,13 +159,4 @@ final class HandOffHandler implements ActionHandlerInterface
         return ActionResult::success($state, $events);
     }
 
-    private function isDifferentRace(MatchPlayerDTO $a, MatchPlayerDTO $b): bool
-    {
-        $raceA = $a->getRaceName();
-        $raceB = $b->getRaceName();
-        if ($raceA === null && $raceB === null) {
-            return false;
-        }
-        return $raceA !== $raceB;
-    }
 }

@@ -13,6 +13,9 @@ use App\ValueObject\Position;
 
 final class MatchPlayerDTO
 {
+    /** Rasa hvězdy (`raceName`): „Players with Animosity never hate Star Players, regardless of their race“ (FAQ ř. 9285-9290). */
+    public const string RASA_HVEZDY = 'Star';
+
     /**
      * @param list<SkillName> $skills
      * @param list<string> $learnedSkills

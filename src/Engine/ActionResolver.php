@@ -82,7 +82,7 @@ final class ActionResolver
         $this->blockHandler = new BlockHandler($dice, $strCalc, $this->tzCalc, $injuryResolver, $this->ballResolver, $this->moveHandler, $this->getPassResolver(), coach: $this->coach);
         $this->blitzHandler = new BlitzHandler($this->moveHandler, $this->blockHandler, $pathfinder);
         $this->foulHandler = new FoulHandler($dice, $injuryResolver, $this->ballResolver, coach: $this->coach);
-        $this->handOffHandler = new HandOffHandler($this->ballResolver, $dice);
+        $this->handOffHandler = new HandOffHandler($this->ballResolver, $dice, $this->coach);
         $this->ttmHandler = new ThrowTeamMateHandler($dice, $this->tzCalc, $this->scatterCalc, $injuryResolver, $this->ballResolver, $this->getPassResolver(), coach: $this->coach);
         $this->bombThrowHandler = new BombThrowHandler($dice, $this->scatterCalc, $injuryResolver, $this->ballResolver, $this->getPassResolver(), coach: $this->coach);
         // P294 krok 3: jeden kouč-člověk pro všechny otázky uprostřed akce

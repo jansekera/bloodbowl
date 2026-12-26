@@ -50,29 +50,30 @@ final class PassResolver
         $thrower = $state->requirePlayer($playerId);
         $from = $thrower->requirePosition();
 
-        // Animosity check: if passer has Animosity and receiver has different raceName
-        $animosityEvents = [];
-        if ($thrower->hasSkill(SkillName::Animosity) === true) {
-            $receiver = $state->getPlayerAtPosition($target);
-            if ($receiver !== null && $this->isDifferentRace($thrower, $receiver)) {
-                $animRoll = $this->dice->rollD6();
-                $animSuccess = $animRoll >= 2;
-                $animosityEvents[] = GameEvent::animosity($playerId, $receiver->getId(), $animRoll, $animSuccess);
-                if ($animSuccess === false) {
-                    // Ball stays with passer, mark acted, not a turnover
-                    $activeSide = $thrower->getTeamSide();
-                    $teamState = $state->getTeamState($activeSide);
-                    $state = $state->withTeamState($activeSide, $teamState->withPassUsed());
-                    $state = $state->withPlayer($thrower->withHasActed(true)->withHasMoved(true));
-                    return ActionResult::success($state, $animosityEvents);
-                }
-            }
-        }
-
         // Pásmo, vánice a Hail Mary (r. 8164-8171) — jedno místo pro přihrávku, bombu i validátor (P265).
         ['range' => $range, 'hailMary' => $isHailMary, 'chyba' => $chyba] = ThrowTarget::posud($state, $thrower, $from, $target);
         if ($chyba !== null) {
             throw new \InvalidArgumentException($chyba);
+        }
+
+        // Animosity (ř. 7796-7811): přihrávka spoluhráči jiné rasy. Na 1 míč zůstane (akce propadla, turnover není), nebo
+        //   kouč přesměruje na spoluhráče téže rasy (legální cíl z `Animosity::kandidati`). ZMĚNĚNO 25. 12. 2026 — dřív
+        //   hod PŘED kontrolou cíle a bez přesměrování; C++ to nemělo vůbec.
+        $animosityEvents = [];
+        $receiver = $state->getPlayerAtPosition($target);
+        if ($receiver !== null && $receiver->getTeamSide() === $thrower->getTeamSide()) {
+            $komu = Animosity::hod($this->dice, $this->coach, $state, $thrower, $receiver, false, $animosityEvents);
+            if ($komu === null) {
+                $activeSide = $thrower->getTeamSide();
+                $state = $state->withTeamState($activeSide, $state->getTeamState($activeSide)->withPassUsed());
+                $state = $state->withPlayer($thrower->withHasActed(true)->withHasMoved(true));
+
+                return ActionResult::success($state, $animosityEvents);
+            }
+            if ($komu->getId() !== $receiver->getId()) {
+                $target = $komu->requirePosition();
+                ['range' => $range, 'hailMary' => $isHailMary] = ThrowTarget::posud($state, $thrower, $from, $target);
+            }
         }
 
         // Strong Arm: reduce effective range by one band (not for HMP)
@@ -90,7 +91,7 @@ final class PassResolver
 
         // Hail Mary Pass: special handling
         if ($isHailMary === true) {
-            return $this->resolveHailMaryPass($state, $thrower, $from, $target);
+            return $this->resolveHailMaryPass($state, $thrower, $from, $target, $animosityEvents);
         }
 
         // After HMP early return, range is guaranteed non-null
@@ -452,11 +453,13 @@ final class PassResolver
     /**
      * Resolve Hail Mary Pass: always inaccurate, no interception, scatter 3x from target.
      * Fumble on natural 1.
+     *
+     * @param list<GameEvent> $predtim události před hodem (Animosity)
      */
-    private function resolveHailMaryPass(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $target): ActionResult
+    private function resolveHailMaryPass(GameState $state, MatchPlayerDTO $thrower, Position $from, Position $target, array $predtim): ActionResult
     {
         $activeSide = $thrower->getTeamSide();
-        $events = [GameEvent::hailMaryPass($thrower->getId(), (string) $from, (string) $target)];
+        $events = [...$predtim, GameEvent::hailMaryPass($thrower->getId(), (string) $from, (string) $target)];
 
         // Roll D6 for fumble check
         $roll = $this->dice->rollD6();
@@ -594,12 +597,6 @@ final class PassResolver
         }
 
         return [$pos, $pos];
-    }
-
-    private function isDifferentRace(MatchPlayerDTO $a, MatchPlayerDTO $b): bool
-    {
-        // obě bez rasy = táž (výchozí), jen jedna = různá
-        return $a->getRaceName() !== $b->getRaceName();
     }
 
     /** ⭐ 11.09.2026: telo presunuto na `GameState::isBallHeldBy` -- mel to

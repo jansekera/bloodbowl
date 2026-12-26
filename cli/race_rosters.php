@@ -14,6 +14,7 @@ use App\DTO\MatchPlayerDTO;
 use App\Enum\PlayerState;
 use App\Enum\SkillName;
 use App\Enum\TeamSide;
+use App\Roster\Catalog;
 use App\Roster\PlayerValue;
 use App\ValueObject\PlayerStats;
 use App\ValueObject\Position;
@@ -159,11 +160,11 @@ const RACE_ROSTERS = [
     'Underworld' => [
         // OPRAVENO 8.12.2026 (P351) — tady byl „Troll“ a 4 Skaven Linemani. Pravidla ř. 9140-9146: Skaven Linemen 0-2,
         //   jediný Warpstone Troll (P321 to opravil v databázi i v C++, tady ne). Táž jedenáctka jako C++ getUnderworldRoster.
-        ['Warpstone Troll',    1, [4, 5, 1, 9], [SkillName::Loner, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::AlwaysHungry], 'Troll'],
-        ['Skaven Blitzer',     2, [7, 3, 3, 8], [SkillName::Animosity, SkillName::Block], 'Skaven'],
-        ['Skaven Thrower',     2, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands], 'Skaven'],
-        ['Underworld Goblin',  4, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty], 'Goblin'],  // P321: bez Animosity (ř. 9137-9139)
-        ['Skaven Lineman',     2, [7, 3, 3, 7], [SkillName::Animosity], 'Skaven'],
+        ['Warpstone Troll',    1, [4, 5, 1, 9], [SkillName::Loner, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::AlwaysHungry]],
+        ['Skaven Blitzer',     2, [7, 3, 3, 8], [SkillName::Animosity, SkillName::Block]],
+        ['Skaven Thrower',     2, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands]],
+        ['Underworld Goblin',  4, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty]],  // P321: bez Animosity (ř. 9137-9139)
+        ['Skaven Lineman',     2, [7, 3, 3, 7], [SkillName::Animosity]],
     ],
     'Khorne' => [
         ['Bloodthirster',  1, [6, 5, 1, 9], [SkillName::Loner, SkillName::WildAnimal, SkillName::Claw, SkillName::Frenzy, SkillName::Horns, SkillName::Juggernaut, SkillName::Regeneration]],
@@ -172,12 +173,12 @@ const RACE_ROSTERS = [
         ['Pit Fighter',    4, [6, 3, 3, 8], [SkillName::Frenzy]],
     ],
     'Chaos Pact' => [
-        ['Minotaur',           1, [5, 5, 2, 8], [SkillName::Loner, SkillName::Frenzy, SkillName::Horns, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::WildAnimal], 'Minotaur'],
-        ['Ogre',               1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate], 'Ogre'],
-        ['Troll',              1, [4, 5, 1, 9], [SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate], 'Troll'],
-        ['Dark Elf Renegade',  1, [6, 3, 4, 8], [SkillName::Animosity], 'DarkElf'],
-        ['Goblin Renegade',    1, [6, 2, 3, 7], [SkillName::Animosity, SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty], 'Goblin'],
-        ['Skaven Renegade',    1, [7, 3, 3, 7], [SkillName::Animosity], 'Skaven'],
+        ['Minotaur',           1, [5, 5, 2, 8], [SkillName::Loner, SkillName::Frenzy, SkillName::Horns, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::WildAnimal]],
+        ['Ogre',               1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate]],
+        ['Troll',              1, [4, 5, 1, 9], [SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate]],
+        ['Dark Elf Renegade',  1, [6, 3, 4, 8], [SkillName::Animosity]],
+        ['Goblin Renegade',    1, [6, 2, 3, 7], [SkillName::Animosity, SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty]],
+        ['Skaven Renegade',    1, [7, 3, 3, 7], [SkillName::Animosity]],
         ['Marauder',           5, [6, 3, 3, 8], []],
     ],
 ];
@@ -193,10 +194,10 @@ function getRaceRoster(TeamSide $side, string $race): array
 }
 
 /**
- * Jedenáctka z řádků [pozice, počet, [MA, ST, AG, AV], skilly, (rasa)] — společné pro základní
+ * Jedenáctka z řádků [pozice, počet, [MA, ST, AG, AV], skilly] — společné pro základní
  * soupisky i pro úroveň TV1500 (cli/tv1500_rosters.php).
  *
- * @param list<array{0: string, 1: int, 2: array{int, int, int, int}, 3: list<SkillName>, 4?: string}> $entries
+ * @param list<array{0: string, 1: int, 2: array{int, int, int, int}, 3: list<SkillName>}> $entries
  * @param string $race rasa soupisky v katalogu (App\Roster\Catalog) — hodnota hráče, P351
  * @return array<int, MatchPlayerDTO>
  */
@@ -212,7 +213,7 @@ function buildRosterFromEntries(TeamSide $side, array $entries, string $race): a
         $count = $entry[1];
         $statArr = $entry[2];
         $skills = $entry[3];
-        $raceName = $entry[4] ?? null;
+        $raceName = Catalog::rasaHrace($race, $positionalName);   // Animosity (ř. 7796-7811): rasa pozice z katalogu
         [$ma, $st, $ag, $av] = $statArr;
         for ($i = 0; $i < $count; $i++) {
             $id = $idOffset + $idx;
