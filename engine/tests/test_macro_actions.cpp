@@ -7425,3 +7425,47 @@ TEST(MacroActions, P389CountersCarryEveryItemToTheRealTurn) {
     takeP389LaneHelper(out);
     for (int i = 0; i < kP389Counters; ++i) EXPECT_EQ(out[i], 0) << "take vynuluje položku " << i;
 }
+
+// Leader (26.12.2026; kontrola přenosu LEADER-CPP, F1): nabídka přihrávky `buildMacroOffer` bere týmový přehoz přes
+//   `canUseTeamReroll`, tedy i Leader přehoz — jen s Leaderem (hráč 3) na hřišti a dokud není přehoz v kole použit. Běžné
+//   přehozy 0, Leader přehoz 1. Animosity (ř. 7796-7811) cenu násobí 5/6. Nosič 1 (AG3, skaven) na (5,7), příjemce 2 na (x,7).
+namespace {
+GameState leaderPassState(bool leaderOnPitch, bool animosity, bool used, int receiverAg, int x) {
+    GameState state = p253PassState();
+    state.homeTeam.rerolls = 0;
+    state.homeTeam.leaderRerolls = 1;
+    state.homeTeam.rerollUsedThisTurn = used;
+    p253Receiver(state, 2, {static_cast<int8_t>(x), 7});
+    state.getPlayer(2).stats.agility = static_cast<int8_t>(receiverAg);
+    state.getPlayer(1).race = Race::SKAVEN;
+    state.getPlayer(2).race = animosity ? Race::GOBLIN : Race::SKAVEN;
+    if (animosity) state.getPlayer(1).skills.add(SkillName::Animosity);
+    p253Receiver(state, 3, {1, 1});
+    state.getPlayer(3).skills.add(SkillName::Leader);
+    if (!leaderOnPitch) {
+        state.getPlayer(3).state = PlayerState::OFF_PITCH;
+        state.getPlayer(3).position = {-1, -1};
+    }
+    return state;
+}
+}  // namespace
+
+// AG3 → AG3, 5 polí: bez přehozu 0,33; s Leader přehozem ≈0,61 (s Animosity ×5/6 ≈0,51 — stále nad 0,5)
+TEST(MacroActions, LeaderRerollMakesAPassLikelyOnlyWithTheLeaderOnThePitch) {
+    EXPECT_TRUE(p253Offered(leaderPassState(true, false, false, 3, 10), 2));
+    EXPECT_FALSE(p253Offered(leaderPassState(false, false, false, 3, 10), 2)) << "Leader v záloze: přehoz nejde použít";
+    EXPECT_FALSE(p253Offered(leaderPassState(true, false, true, 3, 10), 2)) << "přehoz už použit v tomto kole";
+}
+
+TEST(MacroActions, LeaderRerollWithAnimosityStillClearsTheGate) {
+    EXPECT_TRUE(p253Offered(leaderPassState(true, true, false, 3, 10), 2));
+    EXPECT_FALSE(p253Offered(leaderPassState(false, true, false, 3, 10), 2));
+    EXPECT_FALSE(p253Offered(leaderPassState(true, true, true, 3, 10), 2));
+}
+
+// Animosity faktor 5/6 rozhoduje: AG3 → AG4 na 8 polí (dlouhá) s Leader přehozem je nad 0,5, s Animosity pod ním
+TEST(MacroActions, AnimosityFactorPushesTheLeaderRerollPassBelowTheGate) {
+    EXPECT_TRUE(p253Offered(leaderPassState(true, false, false, 4, 13), 2)) << "pozitivní kontrola: bez Animosity nabídnuto";
+    EXPECT_FALSE(p253Offered(leaderPassState(true, true, false, 4, 13), 2)) << "s Animosity × 5/6 pod 0,5";
+    EXPECT_FALSE(p253Offered(leaderPassState(false, false, false, 4, 13), 2)) << "bez použitelného přehozu nenabídnuto";
+}
