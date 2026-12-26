@@ -25,6 +25,7 @@ use App\Exception\ForbiddenException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Repository\MatchEventRepository;
+use App\Roster\Catalog;
 use App\Roster\PlayerValue;
 use App\Repository\MatchPlayerRepository;
 use App\Repository\MatchRepository;
@@ -146,6 +147,7 @@ final class MatchService
                         $player->getPositionalName() ?? throw new \LogicException("Hráč {$player->getId()} bez pozice"),
                         $skills,
                     ),
+                    raceName: Catalog::rasaHrace($team->getRaceName(), $player->getPositionalName()),   // Animosity (ř. 7796-7811)
                     learnedSkills: $learnedSkills,
                 );
                 $mp = $mp->withPosition(null)->withState(\App\Enum\PlayerState::OFF_PITCH);

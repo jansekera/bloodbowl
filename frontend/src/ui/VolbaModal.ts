@@ -23,6 +23,7 @@ const NADPISY: Record<PendingVolba['druh'], string> = {
     kick: 'Kick — halve the kick-off scatter?',
     dump_off: 'Dump-Off — quick pass before the block: to whom?',
     kick_target: 'Kick-off — click the square in the opponent\'s half where you place the ball',
+    animosity: 'Animosity — rolled a 1: he refuses to give the ball to a team-mate of another race. Give it to one of his own race instead?',
 };
 
 /** Popisek možnosti: směr šablony, jen hráč (touchback), nebo hráč a pole. */
@@ -30,7 +31,7 @@ function popisek(druh: PendingVolba['druh'], o: Record<string, number>, nameOf: 
     if (druh === 'bnc_smer') return SMERY[`${o.dx},${o.dy}`] ?? `(${o.dx}, ${o.dy})`;
     if (druh === 'bnc_gfi') return `${nameOf(o.playerId)}: Go For It`;
     if (druh === 'kick') return `${o.pul === 1 ? 'Halve the scatter' : 'Full scatter'}: ball lands on (${o.x}, ${o.y})`;
-    if (druh === 'touchback' || druh === 'diving_tackle' || druh === 'shadowing' || druh === 'shadowing_kdo' || druh === 'dodge_blok' || druh === 'break_tackle' || druh === 'dump_off') return nameOf(o.playerId);
+    if (druh === 'touchback' || druh === 'diving_tackle' || druh === 'shadowing' || druh === 'shadowing_kdo' || druh === 'dodge_blok' || druh === 'break_tackle' || druh === 'dump_off' || druh === 'animosity') return nameOf(o.playerId);
     return `${nameOf(o.playerId)} to (${o.x}, ${o.y})`;
 }
 
