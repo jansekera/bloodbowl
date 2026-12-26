@@ -6,6 +6,34 @@
 
 namespace bb {
 
+// Jeden rozptyl hozeného. Bez Swoop 8směrná šablona (D8). P321 — Swoop (ř. 8549-8558): šablona vhazování natočená
+// koučem, D6, o jedno pole. Natočení volí engine: nejmenší očekávaná vzdálenost od cíle hodu, pole mimo hřiště
+// drahé, při shodě dopředu na soupeřovu zónu. Vzor PHP ThrowTeamMateHandler::rozptylHozeneho.
+// P418b1: vytaženo z lambdy v resolveru (týž kód, kostka se hází v resolveru před voláním — pořadí kostek beze změny).
+int ttmScatterDieSides(const Player& projectile) {
+    return projectile.hasSkill(SkillName::Swoop) ? 6 : 8;
+}
+
+Position ttmScatterStep(const Player& projectile, Position from, Position aim, int die) {
+    if (!projectile.hasSkill(SkillName::Swoop)) {
+        Position step = scatterDirection(die);
+        return {static_cast<int8_t>(from.x + step.x), static_cast<int8_t>(from.y + step.y)};
+    }
+    const int8_t fwd = projectile.teamSide == TeamSide::HOME ? 1 : -1;
+    const Position dirs[4] = {{fwd, 0}, {0, 1}, {0, -1}, {static_cast<int8_t>(-fwd), 0}};
+    Position best = dirs[0];
+    double bestCost = 1e18;
+    for (const Position& dir : dirs) {
+        double cost = 0.0;
+        for (int d6 : {1, 3, 5}) {
+            const Position sq = throwInTemplateStep(from, dir, d6);
+            cost += sq.isOnPitch() ? sq.distanceTo(aim) : 100.0;
+        }
+        if (cost < bestCost) { bestCost = cost; best = dir; }
+    }
+    return throwInTemplateStep(from, best, die);
+}
+
 ActionResult resolveThrowTeamMate(GameState& state, int throwerId, int projectileId,
                                   Position target, DiceRollerBase& dice,
                                   std::vector<GameEvent>* events) {
@@ -95,27 +123,10 @@ ActionResult resolveThrowTeamMate(GameState& state, int throwerId, int projectil
                           target, passTarget, !fumble, roll});
     }
 
-    // Jeden rozptyl hozeného. Bez Swoop 8směrná šablona (D8). P321 — Swoop (ř. 8549-8558): šablona vhazování natočená
-    // koučem, D6, o jedno pole. Natočení volí engine: nejmenší očekávaná vzdálenost od cíle hodu, pole mimo hřiště
-    // drahé, při shodě dopředu na soupeřovu zónu. Vzor PHP ThrowTeamMateHandler::rozptylHozeneho.
+    // Jeden rozptyl hozeného (`ttmScatterStep` výše — P321 Swoop, P418b1 jedno místo s odhadem řetězu).
     auto scatterStep = [&](Position from, Position aim) -> Position {
-        if (!projectile.hasSkill(SkillName::Swoop)) {
-            Position step = scatterDirection(dice.rollD8());
-            return {static_cast<int8_t>(from.x + step.x), static_cast<int8_t>(from.y + step.y)};
-        }
-        const int8_t fwd = projectile.teamSide == TeamSide::HOME ? 1 : -1;
-        const Position dirs[4] = {{fwd, 0}, {0, 1}, {0, -1}, {static_cast<int8_t>(-fwd), 0}};
-        Position best = dirs[0];
-        double bestCost = 1e18;
-        for (const Position& dir : dirs) {
-            double cost = 0.0;
-            for (int d6 : {1, 3, 5}) {
-                const Position sq = throwInTemplateStep(from, dir, d6);
-                cost += sq.isOnPitch() ? sq.distanceTo(aim) : 100.0;
-            }
-            if (cost < bestCost) { bestCost = cost; best = dir; }
-        }
-        return throwInTemplateStep(from, best, dice.rollD6());
+        const int die = ttmScatterDieSides(projectile) == 6 ? dice.rollD6() : dice.rollD8();
+        return ttmScatterStep(projectile, from, aim, die);
     };
 
     Position landPos;

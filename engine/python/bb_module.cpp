@@ -17,6 +17,7 @@
 #include "bb/rules_engine.h"
 #include "bb/action_resolver.h"
 #include "bb/game_simulator.h"
+#include "bb/ttm_chain.h"
 #include "bb/kickoff_handler.h"
 #include "bb/pass_handler.h"
 #include "bb/roster.h"
@@ -736,6 +737,12 @@ PYBIND11_MODULE(bb_engine, m) {
     m.def("take_p418a", []() {   // P418a: (rozestavení s 1 zbývajícím tahem, s dvojicí TTM + RS, dvojice postavená, vrhač na lajně bez souseda); čte a nuluje
         long v[4]; bb::takeP418a(v);
         return py::make_tuple(v[0], v[1], v[2], v[3]);
+    });
+    m.def("take_p418b", []() {   // P418b1: řetěz E suchý běh — 18 čítačů (bb/ttm_chain.h kP418bCounters); čte a nuluje
+        long v[bb::kP418bCounters]; bb::takeP418b(v);
+        py::tuple t(bb::kP418bCounters);
+        for (int i = 0; i < bb::kP418bCounters; ++i) t[static_cast<size_t>(i)] = v[i];
+        return t;
     });
     m.def("take_p407", []() {   // P407: (výkopů, s hráčem s Kick, půleno, touchback); čte a nuluje
         long v[4]; bb::takeP407Kickoffs(v);

@@ -70,6 +70,16 @@ int pathStepsToward(const GameState& state, const Player& player,
 double pathFailProb(const GameState& state, const Player& player,
                     Position target, int budget, Position blockedSquare);
 
+// P418b1 (24.12.2026, řetěz E v posledním tahu): nejlevnější cesta jako `pathFailProb`, ale s hody jednotlivě —
+//   `success` = 1 − pathFailProb (−1 = nedosažitelné), `steps` = délka cesty, `teamRerollable` = úspěch každého hodu,
+//   na který může padnout týmový přehoz (úhyb bez Dodge, GFI bez Sure Feet). Šance „projde díky jednomu týmovému
+//   přehozu“ = success × L × Σ(1 − s_k) (L = 0,5 u Loner). `endzoneRolls`: nejlepší pole TD zóny (jedno hledání,
+//   plný `budget` od hráče, jak stojí), pole do `square`.
+struct PathRolls { double success = -1.0; int steps = -1; std::vector<double> teamRerollable; };
+PathRolls pathRolls(const GameState& state, const Player& player, Position target, int budget,
+                    Position blockedSquare);
+PathRolls endzoneRolls(const GameState& state, const Player& player, int budget, Position* square = nullptr);
+
 // ⭐ P349 (8.12.2026): šance, že hráč NEDOJDE na `target`, ČTENÁ místo hledané — pro nejhorší odpověď SOUPEŘE
 //   (doktrína „nejhorší případ se čte“). Jen nevyhnutelné hody: GFI podle vzdálenosti, úhyb ze startu v zóně, úhyb
 //   do cíle, když jsou v zóně všechna pole před ním. Objížďky a úhyby po cestě se nepočítají ⇒ ≤ `pathFailProb`.

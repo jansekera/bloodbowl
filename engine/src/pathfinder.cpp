@@ -826,6 +826,91 @@ static double chainFailProb(const GameState& state, const Player& player, const 
     return 1.0 - dodges.success() * gfiSuccess(state, player, n);
 }
 
+// P418b1: hody nalezené cesty do uzlu `targetIdx` jednotlivě — týž průchod a tatáž čísla jako `chainFailProb`
+//   (`success` = 1 − chainFailProb), jen bez čítačů P395a (měřidlo P418b nesmí měnit cizí čítače) a navíc seznam
+//   úspěchů hodů, na které padne TÝMOVÝ přehoz (hod bez vlastního přehozu). Úhyby hráče s Dodge a GFI hráče se Sure
+//   Feet v seznamu nejsou (vlastní přehoz; týmový jen po jeho spotřebě — vědomé podhodnocení, P418b návrh §1.4).
+static PathRolls chainRolls(const GameState& state, const Player& player, const int16_t* parent, int targetIdx) {
+    PathRolls out;
+    const int startIdx = gridIdx(player.position.x, player.position.y);
+    int chain[kNodeCount];
+    int n = 0;
+    for (int idx = targetIdx; idx != startIdx; idx = parent[idx]) {
+        if (idx < 0 || n >= kNodeCount) return out;
+        chain[n++] = idx;
+    }
+    DodgeRolls dodges(state, player);
+    Position cur = player.position;
+    for (int i = n - 1; i >= 0; --i) {
+        const int nSq = chain[i] % GRID_SIZE;
+        const Position np{static_cast<int8_t>(nSq % GRID_W), static_cast<int8_t>(nSq / GRID_W)};
+        if (countTacklezones(state, cur, player.teamSide) > 0) {
+            const double before = dodges.success();
+            dodges.leave(cur, np);
+            if (!dodges.hasDodge && before > 0.0) out.teamRerollable.push_back(dodges.success() / before);
+        }
+        cur = np;
+    }
+    const int gfi = std::clamp(n - movementAfterStandUp(player), 0, maxGfiSquares(player));
+    const bool sureFeet = player.hasSkill(SkillName::SureFeet) && !player.sureFeetRerollUsedThisTurn &&
+                          g_p395aSureFeet;
+    if (!sureFeet)
+        for (int g = 0; g < gfi; ++g)
+            out.teamRerollable.push_back(1.0 - gfiSequenceFailProb(1, false, state.weather));
+    out.success = dodges.success() * (1.0 - gfiSequenceFailProb(gfi, sureFeet, state.weather));
+    out.steps = n;
+    return out;
+}
+
+PathRolls pathRolls(const GameState& state, const Player& player, Position target, int budget,
+                    Position blockedSquare) {
+    PathRolls out;
+    if (target == player.position) { out.success = 1.0; out.steps = 0; return out; }
+    if (budget <= 0) return out;
+    int key[kNodeCount];
+    int8_t steps[kNodeCount];
+    int16_t parent[kNodeCount];
+    searchRoutes(state, player, budget, blockedSquare, key, steps, parent, /*preferStraight=*/true,
+                 [&](const int* k, const int8_t*) { return bestLayerIdx(k, gridIdx(target.x, target.y)) >= 0; });
+    const int targetIdx = bestLayerIdx(key, gridIdx(target.x, target.y));
+    if (targetIdx < 0) return out;
+    return chainRolls(state, player, parent, targetIdx);
+}
+
+PathRolls endzoneRolls(const GameState& state, const Player& player, int budget, Position* square) {
+    PathRolls best;
+    const int ezX = (player.teamSide == TeamSide::HOME) ? 25 : 0;
+    if (player.position.x == ezX) { best.success = 1.0; best.steps = 0; if (square) *square = player.position; return best; }
+    if (budget <= 0 || std::abs(player.position.x - ezX) > budget) return best;
+    int key[kNodeCount];
+    int8_t steps[kNodeCount];
+    int16_t parent[kNodeCount];
+    // týž spouštěč druhého hledání jako `carrierNextTurnOutlook` (některé pole zóny dosažitelné)
+    searchRoutes(state, player, budget, Position{-1, -1}, key, steps, parent, /*preferStraight=*/true,
+                 [&](const int* k, const int8_t*) {
+                     for (int y = 0; y < GRID_H; ++y) if (bestLayerIdx(k, gridIdx(ezX, y)) >= 0) return true;
+                     return false;
+                 });
+    bool occupied[GRID_SIZE];
+    markOccupied(state, occupied);
+    double bestB = -1.0;
+    for (int y = 0; y < GRID_H; ++y) {
+        if (occupied[gridIdx(ezX, y)]) continue;
+        const int idx = bestLayerIdx(key, gridIdx(ezX, y));
+        if (idx < 0) continue;
+        const PathRolls r = chainRolls(state, player, parent, idx);
+        if (r.success < 0.0) continue;
+        double b = 0.0;   // pořadí shodných: víc ze sdíleného přehozu
+        for (double s : r.teamRerollable) b += 1.0 - s;
+        if (r.success > best.success + 1e-12 || (std::abs(r.success - best.success) <= 1e-12 && b > bestB)) {
+            best = r;
+            bestB = b;
+            if (square) *square = Position{static_cast<int8_t>(ezX), static_cast<int8_t>(y)};
+        }
+    }
+    return best;
+}
+
 // ⭐ P349 (uživatel 8.12.2026: „hledání cest jsem vždy chtěl nahradit nejnebezpečnějším číslem bez složitých výpočtů“ —
 //   „1 ano“; doktrína 3.9. „nejhorší případ se čte, ne hledá“). Šance, že hráč NEDOJDE na `target`, ČTENÁ, ne hledaná:
 //   jen hody, kterým se žádná cesta nevyhne —

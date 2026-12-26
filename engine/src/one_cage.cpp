@@ -11,6 +11,7 @@
 #include "bb/pathfinder.h"
 #include "bb/turn_planner.h"
 #include "bb/turn_plan_record.h"
+#include "bb/ttm_chain.h"
 #include <algorithm>
 #include <climits>
 #include <cstdlib>
@@ -552,11 +553,35 @@ bool CageController::stillValid(const GameState& state, const Macro& m) const {
     return false;
 }
 
+// ⭐ P418b1 (uživatel 24.12.2026: „3 pro celotah ano“) — SUCHÝ BĚH řetězu E v posledním tahu: spočítá nejlepší
+//   řetěz (sběrač → předávka RS → hod spoluhráčem → doběh, `bestTtmChain`), porovná ho s dnešní možností a jen ho
+//   započítá a vypíše (BB_CAGE_DEBUG). Chování se NEMĚNÍ — zařazení maker je b2/b3 (návrh P418b §2–3).
+//   Srovnání (`alternative`) týmž modelem jako řetěz: volný míč „zvednout a doběhnout“, držený míč „nosič sám nebo
+//   předávka a doběh“ (kontrola 25.12., N1 — dřív u drženého míče `lastTurnBestTd` bez týmového přehozu).
+static void p418bDryRun(const GameState& state, bool ballLoose) {
+    const TtmChainPlan plan = bestTtmChain(state);
+    if (plan.pairs <= 0) return;
+    double alternative = 0.0;
+    if (plan.p > 0.0) alternative = ballLoose ? pickupAndRunChance(state) : heldBallChance(state);
+    noteP418bDryRun(plan, ballLoose, alternative);
+    if (std::getenv("BB_CAGE_DEBUG")) {
+        const double* d = plan.part;
+        std::fprintf(stderr, "[cage ctl] poslední kolo: řetěz E %.3f (sběrač %d → RS %d, vrhač %d, via (%d,%d), cíl (%d,%d)%s,"
+                     " dílčí z/ch/RS/AH/f/rozptyl/př/doběh %.2f·%.2f/%.2f/%.2f/%.2f/%.2f/%.2f/%.2f/%.2f/%.2f, z pole původu %.3f) | %s %.2f"
+                     " — suchý běh P418b1, nehraje se\n",
+                     plan.p, plan.picker, plan.rs, plan.thrower, plan.via.x, plan.via.y, plan.aim.x, plan.aim.y,
+                     plan.rsActed ? ", RS jednal" : "", d[kTcPathToBall], d[kTcPickup], d[kTcPathToVia], d[kTcCatch],
+                     d[kTcActivation], d[kTcHungry], d[kTcFumble], d[kTcScatter], d[kTcLanding], d[kTcRun], d[kTcFromOrigin],
+                     ballLoose ? "zvednout a doběhnout" : "nosič sám / předávka", alternative);
+    }
+}
+
 void CageController::planStart(const GameState& state) {
     stage_ = Stage::DONE;
     const TurnGoal goal = classifyTurnGoal(state);
 
     if (goal == TurnGoal::PICKUP_BALL) {
+        if (state.getTeamState(state.activeTeam).turnNumber >= 8) p418bDryRun(state, /*ballLoose=*/true);
         // Fáze 1: zvedá nejlepší z kandidátů, které nabízí i MCTS — napřed
         // ten, kdo k míči dojde bez hodu, pak Sure Hands, pak obratnost.
         std::vector<Macro> macros;
@@ -689,6 +714,7 @@ void CageController::planStart(const GameState& state) {
             if (p > pm) { pm = p; rid = m.id; via = v; ez = e; }
         });
         if (dbg) std::fprintf(stderr, "[cage ctl] poslední kolo: TD nosičem %.2f, předávkou %.2f (hráč %d)\n", own, pm, rid);
+        p418bDryRun(state, /*ballLoose=*/false);   // P418b1: jen měření, výsledek se nepoužije
         if (own <= 0.0 && pm <= 0.0) return false;
         phase_ = CagePhase::CAGE;
         if (pm > own) {
