@@ -280,4 +280,10 @@ inline KickoffEvent kickoffEventFromRoll(int roll) {
 // --- RosterSpeed ---
 enum class RosterSpeed : uint8_t { SLOW, MIXED, FAST };
 
+// --- Race ---
+// Animosity (ř. 7796-7811, uživatel 25.12.2026 „přidej animosity všude“): rasa hráče — komu hráč s Animosity dá míč
+// bez hodu. NONE = soupiska rasu pozice neuvádí (týmy bez Animosity: všichni si jsou rovni). STAR = hvězda: „Players
+// with Animosity never hate Star Players, regardless of their race“ (FAQ ř. 9285-9290). PHP: `Catalog::RASY_POZIC`.
+enum class Race : uint8_t { NONE, HUMAN, GOBLIN, ORC, SKAVEN, DARK_ELF, TROLL, OGRE, MINOTAUR, STAR };
+
 } // namespace bb

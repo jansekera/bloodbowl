@@ -31,6 +31,8 @@ struct Player {
     const char* positionName = "";
     // P351: hodnota hráče v tisících ze soupisky (PlayerTemplate::cost) — váha zásahu bombou.
     int16_t cost = 0;
+    // Animosity (ř. 7796-7811): rasa ze soupisky (PlayerTemplate::race).
+    Race race = Race::NONE;
     int8_t movementRemaining = 0;
     bool hasMoved = false;
     // BB2016 l. 703-708: "All face-down players are turned face up at the END

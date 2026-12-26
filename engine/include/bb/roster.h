@@ -22,6 +22,8 @@ struct PlayerTemplate {
     //   sedí na místech lavičky místo řádku 0 (nastoupí jako náhradníci). Jen výslovně: soupisky s víc než 11 specialisty
     //   (základní orkové, nemrtví) dál přebytek zahazují (kontrola P407d, nález M1).
     bool bench = false;
+    // Animosity (ř. 7796-7811): rasa pozice — vyplněná u soupisek s Animosity (podsvětí, Chaos Pact) a u hvězd (STAR).
+    Race race = Race::NONE;
 };
 
 struct TeamRoster {

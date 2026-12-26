@@ -433,15 +433,16 @@ const TeamRoster& getUnderworldRoster() {
         {
             // P321 (ř. 9137-9145): Goblins bez Animosity; Skaven Linemen 0-2; jediný Warpstone Troll.
             // Goblins 0-12 podle Teams of Legend v4 (text ř. 9137 má 0-16; uživatel 23.11. „goblinů max 12“)
+            // Animosity (ř. 7796-7811): rasa pozice (ř. 9137-9146) — skaveni nesnášejí gobliny a trolla
             {{6, 2, 3, 7}, makeSkills({SkillName::Dodge,
-                SkillName::RightStuff, SkillName::Stunty}), 12, 40},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 2, 50},
+                SkillName::RightStuff, SkillName::Stunty}), 12, 40, "", false, Race::GOBLIN},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 2, 50, "", false, Race::SKAVEN},
             {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Pass,
-                SkillName::SureHands}), 2, 70},
-            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block}), 2, 90},
+                SkillName::SureHands}), 2, 70, "", false, Race::SKAVEN},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block}), 2, 90, "", false, Race::SKAVEN},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry,
                 SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 1, 110},
+                SkillName::ThrowTeamMate}), 1, 110, "", false, Race::TROLL},
         },
         5, 70, true
     };
@@ -475,23 +476,25 @@ const TeamRoster& getChaosPactRoster() {
     static const TeamRoster roster = {
         "Chaos Pact",
         {
-            {{6, 3, 3, 8}, {}, 12, 50},
-            {{6, 3, 4, 8}, makeSkills({SkillName::Animosity}), 1, 70},
+            // Animosity (ř. 7796-7811): rasa pozice (ř. 9175-9189) — Human / Dark Elf / Goblin / Skaven / Troll / Ogre /
+            //   Minotaur / Orc Renegade
+            {{6, 3, 3, 8}, {}, 12, 50, "", false, Race::HUMAN},
+            {{6, 3, 4, 8}, makeSkills({SkillName::Animosity}), 1, 70, "", false, Race::DARK_ELF},
             // P321 (ř. 9175-9188): Goblin Renegade + Dodge; Orc Renegade doplněn;
             // Troll, Ogre a Minotaur bez Animosity; Minotaur + Thick Skull
             {{6, 2, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Stunty,
-                SkillName::RightStuff, SkillName::Dodge}), 1, 40},
-            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 1, 50},
+                SkillName::RightStuff, SkillName::Dodge}), 1, 40, "", false, Race::GOBLIN},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity}), 1, 50, "", false, Race::SKAVEN},
             {{4, 5, 1, 9}, makeSkills({SkillName::Loner,
                 SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid,
-                SkillName::Regeneration, SkillName::ThrowTeamMate}), 1, 110},
+                SkillName::Regeneration, SkillName::ThrowTeamMate}), 1, 110, "", false, Race::TROLL},
             {{5, 5, 2, 9}, makeSkills({SkillName::Loner,
                 SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull,
-                SkillName::ThrowTeamMate}), 1, 140},
+                SkillName::ThrowTeamMate}), 1, 140, "", false, Race::OGRE},
             {{5, 5, 2, 8}, makeSkills({SkillName::Loner,
                 SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
-                SkillName::MightyBlow, SkillName::ThickSkull}), 1, 150},
-            {{5, 3, 3, 9}, makeSkills({SkillName::Animosity}), 1, 50},
+                SkillName::MightyBlow, SkillName::ThickSkull}), 1, 150, "", false, Race::MINOTAUR},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Animosity}), 1, 50, "", false, Race::ORC},
         },
         8, 70, true
     };
@@ -1030,9 +1033,9 @@ const TeamRoster& getHalflingRosterB1500() {
                 SkillName::ThrowTeamMate, SkillName::StrongArm, SkillName::Timmmber, SkillName::Block, SkillName::Guard}), 2, 170,
                 "Treeman +Block+Guard"},
             {{2, 7, 1, 10}, makeSkills({SkillName::Loner, SkillName::Block, SkillName::MightyBlow, SkillName::StandFirm,
-                SkillName::StrongArm, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 1, 300, "Deeproot Strongbranch (star)"},
+                SkillName::StrongArm, SkillName::ThickSkull, SkillName::ThrowTeamMate}), 1, 300, "Deeproot Strongbranch (star)", false, Race::STAR},
             {{5, 3, 3, 6}, makeSkills({SkillName::Loner, SkillName::Block, SkillName::Dodge, SkillName::NervesOfSteel,
-                SkillName::RightStuff, SkillName::Stunty}), 1, 140, "Puggy Baconbreath (star)"},
+                SkillName::RightStuff, SkillName::Stunty}), 1, 140, "Puggy Baconbreath (star)", false, Race::STAR},
             {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureHands}), 1, 60,
                 "Halfling +Sure Hands"},   // sběrač míče
             {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SureFeet,
@@ -1096,9 +1099,9 @@ const TeamRoster& getGoblinRoster1500() {
                 SkillName::Guard}), 1, 160, "Troll +Block+Guard"},
             {{7, 2, 3, 7}, makeSkills({SkillName::Loner, SkillName::DirtyPlayer, SkillName::Dodge, SkillName::Leap,
                 SkillName::RightStuff, SkillName::Sprint, SkillName::Stunty, SkillName::SureFeet,
-                SkillName::VeryLongLegs}), 1, 150, "Scrappa Sorehead (star)"},
+                SkillName::VeryLongLegs}), 1, 150, "Scrappa Sorehead (star)", false, Race::STAR},
             {{4, 6, 1, 9}, makeSkills({SkillName::Loner, SkillName::Grab, SkillName::MightyBlow, SkillName::Regeneration,
-                SkillName::ThrowTeamMate}), 1, 270, "Ripper Bolgrot (star)"},
+                SkillName::ThrowTeamMate}), 1, 270, "Ripper Bolgrot (star)", false, Race::STAR},
             // P407d: Doom Diver na lavičce (`bench` ⇒ první místo lavičky, druhé dál řádek 0) — úkol P418: hod
             //   trollem na jednokolový TD v posledním kole celotahu.
             {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Stunty, SkillName::Swoop}), 1, 60, "Doom Diver",

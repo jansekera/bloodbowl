@@ -174,6 +174,7 @@ void buildTeam(GameState& state, TeamSide side, const TeamRoster& roster,
         if (i == korSlot) p.skills.add(SkillName::KickOffReturn);
         p.positionName = tpl.name;
         p.cost = tpl.cost;
+        p.race = tpl.race;
         p.movementRemaining = p.stats.movement;
         p.hasMoved = false;
         p.hasActed = false;
