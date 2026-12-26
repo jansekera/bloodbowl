@@ -212,3 +212,16 @@ TEST(RosterCost, P421bHalflingBHasFourRerollsInPlayAndTheAgreedEleven) {
     EXPECT_EQ(jedenactka, 1250);
     EXPECT_EQ(hraci, 1310);
 }
+
+// Halfling Master Chef (ř. 2883-2885): hobiti 100, ostatní 300, bez kuchaře 0.
+TEST(RosterCost, MasterChefCost) {
+    TeamRoster hobiti = getHalflingRoster();
+    TeamRoster hobitiB = *getDevelopedRoster("halfling-b", 1500);
+    TeamRoster lide = getHumanRoster();
+    EXPECT_EQ(masterChefCost(hobiti), 0);
+    EXPECT_EQ(masterChefCost(lide), 0);
+    hobiti.masterChef = hobitiB.masterChef = lide.masterChef = true;
+    EXPECT_EQ(masterChefCost(hobiti), 100);
+    EXPECT_EQ(masterChefCost(hobitiB), 100);
+    EXPECT_EQ(masterChefCost(lide), 300);
+}

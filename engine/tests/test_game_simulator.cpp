@@ -1976,3 +1976,278 @@ TEST(GameSimulator, P418aTwoRowsKeepTheCollector) {
     EXPECT_EQ(c[1], 1) << "dvojice k dispozici (test není vakuózní)";
     EXPECT_EQ(c[2], 0);
 }
+
+// Halfling Master Chef (ř. 2883-2891), krok 1 (25.12.2026). Zkušební soupisky = kopie lidí s upraveným počtem přehozů
+//   a příznakem kuchaře (žádná skutečná soupiska ho zatím nemá). Každý test hlídá i přesnou spotřebu kostek
+//   (remaining() == 0): kuchař hází právě 3 kostky na tým s kuchařem a poločas, tým bez kuchaře nehází nic.
+namespace {
+
+TeamRoster chefRoster(int rerolls, bool chef) {
+    TeamRoster r = getHumanRoster();
+    r.rerolls = rerolls;
+    r.masterChef = chef;
+    return r;
+}
+
+std::vector<GameEvent> chefEvents(const std::vector<GameEvent>& ev) {
+    std::vector<GameEvent> out;
+    for (const auto& e : ev) if (e.type == GameEvent::Type::MASTER_CHEF) out.push_back(e);
+    return out;
+}
+
+void clearChefCounter() { long c[12]; takeMasterChef(c); }
+
+}  // namespace
+
+TEST(MasterChef, ChefGainsAndOpponentLoses) {
+    clearChefCounter();
+    GameState s;
+    FixedDiceRoller dice({4, 1, 6});
+    std::vector<GameEvent> ev;
+    setupHalf(s, chefRoster(3, true), chefRoster(3, false), TeamSide::HOME, &dice, &ev);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 5);
+    EXPECT_EQ(s.awayTeam.rerolls, 1);
+    const auto ch = chefEvents(ev);
+    ASSERT_EQ(ch.size(), 1u);
+    EXPECT_EQ(ch[0].targetId, 0);
+    EXPECT_EQ(ch[0].roll, 2);
+    EXPECT_EQ(ch[0].die1, 2);
+    EXPECT_EQ(ch[0].die2, 416);
+    long c[12]; takeMasterChef(c);
+    EXPECT_EQ(c[0], 1); EXPECT_EQ(c[1], 2); EXPECT_EQ(c[2], 2); EXPECT_EQ(c[3], 0);
+    EXPECT_EQ(c[4], 0);                                          // hosté kuchaře nemají
+    EXPECT_EQ(c[8] + c[9] + c[10] + c[11], 1); EXPECT_EQ(c[10], 1);
+}
+
+TEST(MasterChef, ChefOpponentWithoutRerolls) {
+    clearChefCounter();
+    GameState s;
+    FixedDiceRoller dice({6, 6, 6});
+    setupHalf(s, chefRoster(3, true), chefRoster(0, false), TeamSide::AWAY, &dice);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 6);
+    EXPECT_EQ(s.awayTeam.rerolls, 0);   // ne záporně
+    long c[12]; takeMasterChef(c);
+    EXPECT_EQ(c[1], 3); EXPECT_EQ(c[2], 0); EXPECT_EQ(c[3], 3);
+    EXPECT_EQ(c[11], 1);
+}
+
+TEST(MasterChef, ChefOpponentPartial) {
+    clearChefCounter();
+    GameState s;
+    FixedDiceRoller dice({5, 5, 2});
+    std::vector<GameEvent> ev;
+    setupHalf(s, chefRoster(3, false), chefRoster(1, true), TeamSide::HOME, &dice, &ev);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 1);   // 3 − 2
+    EXPECT_EQ(s.awayTeam.rerolls, 3);   // 1 + 2
+    // kuchař hostů: 2 úspěchy, domácí měli 3 ⇒ odebráno 2 (bez stropu). Teď kuchař domácích proti 1 RR ⇒ strop.
+    GameState t;
+    FixedDiceRoller dice2({5, 5, 2});
+    setupHalf(t, chefRoster(3, true), chefRoster(1, false), TeamSide::HOME, &dice2);
+    EXPECT_EQ(dice2.remaining(), 0u);
+    EXPECT_EQ(t.homeTeam.rerolls, 5);
+    EXPECT_EQ(t.awayTeam.rerolls, 0);
+    long c[12]; takeMasterChef(c);
+    // 1. hra: hosté kuchař, 2 úspěchy, domácí 3 ⇒ odebráno 2; 2. hra: domácí kuchař, hosté 1 ⇒ odebráno 1, propadlo 1
+    EXPECT_EQ(c[4], 1); EXPECT_EQ(c[5], 2); EXPECT_EQ(c[6], 2); EXPECT_EQ(c[7], 0);
+    EXPECT_EQ(c[0], 1); EXPECT_EQ(c[1], 2); EXPECT_EQ(c[2], 1); EXPECT_EQ(c[3], 1);
+    EXPECT_EQ(chefEvents(ev).at(0).targetId, 1);
+}
+
+// Oba s kuchařem, varianta A (uživatel 25.12.2026): domácí 0 RR {4,4,4}, hosté 1 RR {1,1,4} ⇒ domácí 3, hosté 1
+//   (sekvenčně „domácí první“ by dalo domácí 2). Napřed hází vykopávající — kostky v obou pořadích stran.
+TEST(MasterChef, ChefBothTeamsSimultaneous) {
+    {
+        GameState s;
+        FixedDiceRoller dice({4, 4, 4, 1, 1, 4});   // kope HOME ⇒ HOME hází první
+        setupHalf(s, chefRoster(0, true), chefRoster(1, true), TeamSide::HOME, &dice);
+        EXPECT_EQ(dice.remaining(), 0u);
+        EXPECT_EQ(s.homeTeam.rerolls, 3);
+        EXPECT_EQ(s.awayTeam.rerolls, 1);
+    }
+    {
+        GameState s;
+        FixedDiceRoller dice({1, 1, 4, 4, 4, 4});   // kope AWAY ⇒ AWAY hází první
+        setupHalf(s, chefRoster(0, true), chefRoster(1, true), TeamSide::AWAY, &dice);
+        EXPECT_EQ(dice.remaining(), 0u);
+        EXPECT_EQ(s.homeTeam.rerolls, 3);
+        EXPECT_EQ(s.awayTeam.rerolls, 1);
+    }
+}
+
+// Vektory z rozhodnutí uživatele (odd. 7): A 1 RR / 2 úspěchy × B 2 RR / 3 ⇒ A 2, B 3; A 2 / 2 × B 2 / 1 ⇒ A 3, B 1.
+TEST(MasterChef, UserVectors) {
+    {
+        GameState s;
+        FixedDiceRoller dice({4, 5, 1, 6, 6, 6});   // A = HOME kope
+        setupHalf(s, chefRoster(1, true), chefRoster(2, true), TeamSide::HOME, &dice);
+        EXPECT_EQ(dice.remaining(), 0u);
+        EXPECT_EQ(s.homeTeam.rerolls, 2);
+        EXPECT_EQ(s.awayTeam.rerolls, 3);
+    }
+    {
+        GameState s;
+        FixedDiceRoller dice({4, 5, 1, 6, 1, 1});
+        setupHalf(s, chefRoster(2, true), chefRoster(2, true), TeamSide::HOME, &dice);
+        EXPECT_EQ(dice.remaining(), 0u);
+        EXPECT_EQ(s.homeTeam.rerolls, 3);
+        EXPECT_EQ(s.awayTeam.rerolls, 1);
+    }
+}
+
+// Pořadí kostek (uživatel 25.12.2026: „první vykopávající tým“): oba 3 RR a kuchař, kostky {6,6,6,1,1,1}. Vykopávající
+//   spotřebuje první tři kostky (3 úspěchy ⇒ 6, soupeř 0) — v 1. poločase kope hosté, ve 2. domácí (prohozeně).
+TEST(MasterChef, KickingTeamRollsFirstInBothHalves) {
+    const TeamRoster h = chefRoster(3, true), a = chefRoster(3, true);
+    GameState s;
+    s.half = 1;
+    FixedDiceRoller d1({6, 6, 6, 1, 1, 1});
+    std::vector<GameEvent> ev1;
+    setupHalf(s, h, a, TeamSide::AWAY, &d1, &ev1);
+    EXPECT_EQ(d1.remaining(), 0u);
+    EXPECT_EQ(s.awayTeam.rerolls, 6);
+    EXPECT_EQ(s.homeTeam.rerolls, 0);
+    auto c1 = chefEvents(ev1);
+    ASSERT_EQ(c1.size(), 2u);
+    EXPECT_EQ(c1[0].targetId, 1); EXPECT_EQ(c1[0].die2, 666);
+    EXPECT_EQ(c1[1].targetId, 0); EXPECT_EQ(c1[1].die2, 111);
+
+    s.half = 2;
+    FixedDiceRoller d2({6, 6, 6, 1, 1, 1});
+    std::vector<GameEvent> ev2;
+    setupHalf(s, h, a, TeamSide::HOME, &d2, &ev2);
+    EXPECT_EQ(d2.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 6);
+    EXPECT_EQ(s.awayTeam.rerolls, 0);
+    auto c2 = chefEvents(ev2);
+    ASSERT_EQ(c2.size(), 2u);
+    EXPECT_EQ(c2[0].targetId, 0); EXPECT_EQ(c2[0].die2, 666);
+    EXPECT_EQ(c2[1].targetId, 1); EXPECT_EQ(c2[1].die2, 111);
+}
+
+// Ve 2. poločase zisky kuchaře propadnou a odebrané se vrátí (ř. 937-943), pak kuchař hází znovu.
+TEST(MasterChef, ChefSecondHalfResets) {
+    const TeamRoster h = chefRoster(3, true), a = chefRoster(3, false);
+    GameState s;
+    FixedDiceRoller d1({4, 1, 6});
+    setupHalf(s, h, a, TeamSide::AWAY, &d1);
+    ASSERT_EQ(s.homeTeam.rerolls, 5);
+    ASSERT_EQ(s.awayTeam.rerolls, 1);
+    s.homeTeam.rerolls = 2;   // část spotřebována v 1. poločase
+    s.half = 2;
+    FixedDiceRoller d2({1, 1, 1});
+    setupHalf(s, h, a, TeamSide::HOME, &d2);
+    EXPECT_EQ(d2.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    EXPECT_EQ(s.awayTeam.rerolls, 3);
+    // a nový hod ve 2. poločase opravdu působí
+    s.half = 2;
+    FixedDiceRoller d3({6, 1, 1});
+    setupHalf(s, h, a, TeamSide::HOME, &d3);
+    EXPECT_EQ(s.homeTeam.rerolls, 4);
+    EXPECT_EQ(s.awayTeam.rerolls, 2);
+}
+
+TEST(MasterChef, ChefNotOnDriveRestart) {
+    const TeamRoster h = chefRoster(3, true), a = chefRoster(3, true);
+    GameState s;
+    FixedDiceRoller d1({1, 1, 1, 1, 1, 1});
+    setupHalf(s, h, a, TeamSide::AWAY, &d1);
+    s.homeTeam.rerolls = 2;
+    s.awayTeam.rerolls = 1;
+    FixedDiceRoller none({});
+    EXPECT_NO_THROW(setupDrive(s, h, a, TeamSide::HOME, &none));
+    EXPECT_EQ(s.homeTeam.rerolls, 2);
+    EXPECT_EQ(s.awayTeam.rerolls, 1);
+}
+
+TEST(MasterChef, NoChefRollsNoDice) {
+    GameState s;
+    FixedDiceRoller none({});
+    EXPECT_NO_THROW(setupHalf(s, chefRoster(3, false), chefRoster(2, false), TeamSide::AWAY, &none));
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    EXPECT_EQ(s.awayTeam.rerolls, 2);
+}
+
+// Bez kostek (Python setup_half) kuchař nehází: přehozy podle soupisky (krok 4 doplní kostky).
+// Hranice prahu 4+: kostka 3 není úspěch, kostka 4 je (mutace >=3 i >=5 test shodí).
+TEST(MasterChef, ThresholdBoundaryFourPlus) {
+    clearChefCounter();
+    GameState s;
+    FixedDiceRoller dice({3, 3, 3});
+    std::vector<GameEvent> ev;
+    setupHalf(s, chefRoster(3, true), chefRoster(3, false), TeamSide::HOME, &dice, &ev);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    EXPECT_EQ(s.awayTeam.rerolls, 3);
+    ASSERT_EQ(chefEvents(ev).size(), 1u);
+    EXPECT_EQ(chefEvents(ev)[0].roll, 0);
+
+    GameState t;
+    FixedDiceRoller dice2({3, 4, 3});
+    std::vector<GameEvent> ev2;
+    setupHalf(t, chefRoster(3, true), chefRoster(3, false), TeamSide::HOME, &dice2, &ev2);
+    EXPECT_EQ(dice2.remaining(), 0u);
+    EXPECT_EQ(t.homeTeam.rerolls, 4);
+    EXPECT_EQ(t.awayTeam.rerolls, 2);
+    ASSERT_EQ(chefEvents(ev2).size(), 1u);
+    EXPECT_EQ(chefEvents(ev2)[0].roll, 1);
+}
+
+// Logovaná hra: událost kuchaře je v turnLogs, 1 za poločas na stranu s kuchařem; bez kuchaře žádná.
+TEST(MasterChef, LoggedGameHasChefEventPerHalf) {
+    for (int mode = 0; mode < 3; ++mode) {   // 0 nikdo, 1 jen domácí, 2 oba
+        TeamRoster h = chefRoster(3, mode >= 1);
+        TeamRoster a = chefRoster(3, mode == 2);
+        DiceRoller dice(777 + mode);
+        LoggedGameResult lgr = simulateGameLogged(
+            h, a,
+            [&dice](const GameState& st) { return randomPolicy(st, dice); },
+            [&dice](const GameState& st) { return randomPolicy(st, dice); },
+            dice);
+        int perSide[2] = {0, 0};
+        for (const auto& t : lgr.turnLogs)
+            for (const auto& e : t.events)
+                if (e.type == GameEvent::Type::MASTER_CHEF) ++perSide[e.targetId];
+        EXPECT_EQ(perSide[0], mode >= 1 ? 2 : 0) << "mode " << mode;
+        EXPECT_EQ(perSide[1], mode == 2 ? 2 : 0) << "mode " << mode;
+    }
+}
+
+// Hra bez kuchaře: do turnLogs nepřibývá nic ze setupHalf. KO_RECOVERY se emituje jen v setupHalfOrDrive (positivní
+//   kontrola níže: setupHalf ho do vektoru dá), takže v logu hry být nesmí; log se musí chovat jako před kuchařem.
+TEST(MasterChef, LoggedGameWithoutChefLogsNoSetupEvents) {
+    GameState s;
+    FixedDiceRoller d0({});
+    setupHalf(s, getHumanRoster(), getOrcRoster(), TeamSide::HOME, &d0);
+    s.players[0].setState(PlayerState::KO);
+    FixedDiceRoller d1({6});
+    std::vector<GameEvent> ev;
+    setupHalf(s, getHumanRoster(), getOrcRoster(), TeamSide::AWAY, &d1, &ev);
+    int ko = 0;
+    for (const auto& e : ev) if (e.type == GameEvent::Type::KO_RECOVERY) ++ko;
+    ASSERT_EQ(ko, 1) << "pozitivní kontrola: setupHalf KO_RECOVERY emituje";
+
+    for (uint32_t seed = 900; seed < 930; ++seed) {
+        DiceRoller dice(seed);
+        LoggedGameResult lgr = simulateGameLogged(
+            getHumanRoster(), getOrcRoster(),
+            [&dice](const GameState& st) { return randomPolicy(st, dice); },
+            [&dice](const GameState& st) { return randomPolicy(st, dice); },
+            dice);
+        for (const auto& t : lgr.turnLogs)
+            for (const auto& e : t.events) {
+                EXPECT_NE(e.type, GameEvent::Type::MASTER_CHEF) << "seed " << seed;
+                EXPECT_NE(e.type, GameEvent::Type::KO_RECOVERY) << "seed " << seed;
+            }
+    }
+}
+
+TEST(MasterChef, ChefNeedsDice) {
+    GameState s;
+    EXPECT_NO_THROW(setupHalf(s, chefRoster(3, true), chefRoster(2, true), TeamSide::AWAY, nullptr));
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    EXPECT_EQ(s.awayTeam.rerolls, 2);
+}

@@ -22,6 +22,10 @@ struct GameResult {
 
 // P404 (22.12.2026): (rozestavení stran, z toho s náhradníkem na hřišti, náhradníků celkem); čte a nuluje.
 void takeP404BenchSubs(long* out3);
+// Halfling Master Chef (25.12.2026): out12 = po stranách HOME [0..3], AWAY [4..7]: poločasů s kuchařem, získaných
+//   přehozů (4+), soupeři skutečně odebraných, propadlých odebrání (soupeř neměl); [8..11] = poločasů s 0/1/2/3
+//   úspěchy (obě strany). Čte a nuluje.
+void takeMasterChef(long* out12);
 // P418a (24.12.2026): (rozestavení přijímajících s 1 zbývajícím tahem, s dvojicí TTM + Right Stuff, dvojice postavená, vrhač na lajně bez sousedního soupeře); čte a nuluje.
 void takeP418a(long* out4);
 // P418a: přijímající s 1 zbývajícím tahem (odehráno 7) postaví vrhače s Throw Team-Mate na lajnu bez sousedního soupeře

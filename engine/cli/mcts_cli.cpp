@@ -195,6 +195,12 @@ int main(int argc, char* argv[]) {
     // P404: náhradníci z lavičky po rozestavení (uživatel 22.12.2026: „umíme zkontrolovat, že při zranění nastoupí náhradník?“)
     long p404[3]; takeP404BenchSubs(p404);
     std::cout << "P404 lavička: rozestavení " << p404[0] << ", s náhradníkem " << p404[1] << ", náhradníků na hřišti " << p404[2] << "\n";
+    // Halfling Master Chef (25.12.2026): po stranách poločasů / získáno / odebráno soupeři / propadlo; histogram úspěchů.
+    long chef[12]; takeMasterChef(chef);
+    std::cout << "Kuchař: domácí poločasů " << chef[0] << ", získáno " << chef[1] << ", odebráno soupeři " << chef[2]
+              << ", propadlo " << chef[3] << " | hosté poločasů " << chef[4] << ", získáno " << chef[5]
+              << ", odebráno soupeři " << chef[6] << ", propadlo " << chef[7] << " | úspěchů 0/1/2/3: " << chef[8]
+              << "/" << chef[9] << "/" << chef[10] << "/" << chef[11] << "\n";
     // P389: blitz do pruhu klece ve skutečném tahu makro AI (greedy/mcts tu makra nehrají ⇒ 0; Python `take_p389`).
     long p389[kP389Counters]; takeP389LaneHelper(p389);
     std::cout << "P389 pruh klece: napřed pomocník " << p389[0] << " (padl " << p389[1] << "), na 2+ kostky " << p389[2]

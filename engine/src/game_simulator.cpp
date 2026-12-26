@@ -495,7 +495,56 @@ void placeTtmPairForLastTurn(GameState& state, TeamSide side) {
     ++g_p418a[2];
 }
 
+// Halfling Master Chef (25.12.2026): [strana][poločasů s kuchařem, získáno, soupeři odebráno, propadlo]; histogram
+//   poločasů s 0/1/2/3 úspěchy. Viz resolveMasterChef.
+static thread_local long g_chef[2][4] = {};
+static thread_local long g_chefHist[4] = {};
+
 namespace {
+
+// Halfling Master Chef (ř. 2883-2891): „Roll 3D6 at the start of each half … For each dice that rolls 4 or more, the team
+//   … gain[s] a Team Re-roll, and in addition the opposing team … lose[s] a Team Re-roll (but only if they have any left
+//   to lose).“ Volá se až po návratu přehozů na stav soupisky (buildTeam, ř. 937-943 „restored to their starting
+//   level“) ⇒ zisky z 1. poločasu propadly a odebrané se vrátily. Leader (ř. 8259-8262 „after any Master Chef rolls“)
+//   by šel až po kuchaři — v C++ Leader zatím není.
+// Rozhodnutí uživatele 25.12.2026 (oba týmy s kuchařem): napřed hází VYKOPÁVAJÍCÍ tým daného poločasu, pak přijímající
+//   (pořadí kostek jednoznačné); výpočet současně: nový = start + vlastní úspěchy − min(soupeřovy úspěchy, start), kde
+//   start = přehozy před kuchaři ⇒ kuchař nebere přehozy, které soupeři v téže chvíli navařil jeho kuchař.
+// Tým bez kuchaře nehází nic (proud kostek her bez kuchaře se nemění).
+void resolveMasterChef(GameState& state, const TeamRoster& home, const TeamRoster& away, TeamSide kickingTeam,
+                       DiceRollerBase& dice, std::vector<GameEvent>* events) {
+    int successes[2] = {0, 0};
+    int faces[2] = {0, 0};
+    bool hasChef[2] = {home.masterChef, away.masterChef};
+    for (TeamSide side : {kickingTeam, opponent(kickingTeam)}) {
+        const int s = static_cast<int>(side);
+        if (!hasChef[s]) continue;
+        for (int k = 0; k < 3; ++k) {
+            const int d = dice.rollD6();
+            faces[s] = faces[s] * 10 + d;
+            if (d >= 4) ++successes[s];
+        }
+    }
+    const int start[2] = {state.homeTeam.rerolls, state.awayTeam.rerolls};
+    int removed[2] = {0, 0};   // removed[s] = kolik kuchař strany s soupeři skutečně vzal
+    for (int s = 0; s < 2; ++s)
+        if (hasChef[s]) removed[s] = std::min(successes[s], start[1 - s]);
+    state.homeTeam.rerolls = start[0] + successes[0] - removed[1];
+    state.awayTeam.rerolls = start[1] + successes[1] - removed[0];
+    for (TeamSide side : {kickingTeam, opponent(kickingTeam)}) {
+        const int s = static_cast<int>(side);
+        if (!hasChef[s]) continue;
+        ++g_chef[s][0];
+        g_chef[s][1] += successes[s];
+        g_chef[s][2] += removed[s];
+        g_chef[s][3] += successes[s] - removed[s];
+        ++g_chefHist[successes[s]];
+        GameEvent e{GameEvent::Type::MASTER_CHEF, -1, s, {}, {}, successes[s], false};
+        e.die1 = removed[s];
+        e.die2 = faces[s];
+        emitEvent(events, e);
+    }
+}
 
 void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster& away,
                       TeamSide kickingTeam, bool isNewHalf, DiceRollerBase* dice,
@@ -621,6 +670,9 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
     buildTeam(state, TeamSide::HOME, home, homeForm, isNewHalf, kickingTeam == TeamSide::HOME);
     buildTeam(state, TeamSide::AWAY, away, awayForm, isNewHalf, kickingTeam == TeamSide::AWAY);
+    // Kuchař na začátku poločasu, po návratu přehozů (buildTeam). Bez kostek (Python setup_half) se nehází — přehozy
+    //   zůstanou podle soupisky. Restart drivu po TD (isNewHalf=false) nehází.
+    if (isNewHalf && dice) resolveMasterChef(state, home, away, kickingTeam, *dice, events);
     if (!isNewHalf) placeTtmPairForLastTurn(state, opponent(kickingTeam));   // P418a
 
     // P407a (uživatel 23.12.2026: „kick zdarma … oprav“; plán T5.13c z 24.08.): Kick má jen hráč, který ho má
@@ -650,6 +702,11 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
 void takeP418a(long* out4) { for (int i = 0; i < 4; ++i) { out4[i] = g_p418a[i]; g_p418a[i] = 0; } }
 void takeP404BenchSubs(long* out3) { for (int i = 0; i < 3; ++i) { out3[i] = g_p404[i]; g_p404[i] = 0; } }
+void takeMasterChef(long* out12) {
+    for (int s = 0; s < 2; ++s)
+        for (int i = 0; i < 4; ++i) { out12[s * 4 + i] = g_chef[s][i]; g_chef[s][i] = 0; }
+    for (int i = 0; i < 4; ++i) { out12[8 + i] = g_chefHist[i]; g_chefHist[i] = 0; }
+}
 
 void setupHalf(GameState& state, const TeamRoster& home, const TeamRoster& away,
                TeamSide kickingTeam, DiceRollerBase* dice, std::vector<GameEvent>* events) {
@@ -922,7 +979,9 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
     const TeamSide openingKickingTeam = rollOpeningKickingTeam(dice, home, away);
     state.half = 1;
     state.kickingTeam = openingKickingTeam;
-    setupHalf(state, home, away, state.kickingTeam, &dice);
+    // Události kuchaře ze setupHalf (jen když nějaký je) se připojí k záznamu kola, které po rozestavení začne.
+    std::vector<GameEvent> setupEvents;
+    setupHalf(state, home, away, state.kickingTeam, &dice, &setupEvents);
     doKickoff();
 
     std::vector<Action> actions;
@@ -940,6 +999,9 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
         logged.states.push_back(log);
 
         logged.turnLogs.push_back(captureTurnSnapshot(state));
+        for (auto& ev : setupEvents)
+            if (ev.type == GameEvent::Type::MASTER_CHEF) logged.turnLogs.back().events.push_back(ev);
+        setupEvents.clear();
         resetTurnPlanRecord();
     }
 
@@ -986,7 +1048,7 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
             // H2 reverses the OPENING kickoff roles, not the last H1 drive;
             // see the comment in simulateGame().
             state.kickingTeam = opponent(openingKickingTeam);
-            setupHalf(state, home, away, state.kickingTeam, &dice);
+            setupHalf(state, home, away, state.kickingTeam, &dice, &setupEvents);
             doKickoff();
             continue;
         }
@@ -1007,6 +1069,9 @@ LoggedGameResult simulateGameLogged(const TeamRoster& home, const TeamRoster& aw
 
             // Save previous turn events and start new turn log
             logged.turnLogs.push_back(captureTurnSnapshot(state));
+            for (auto& ev : setupEvents)
+            if (ev.type == GameEvent::Type::MASTER_CHEF) logged.turnLogs.back().events.push_back(ev);
+            setupEvents.clear();
             turnEvents.clear();
             resetTurnPlanRecord();   // the planner writes it during this turn
 

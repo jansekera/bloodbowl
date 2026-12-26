@@ -33,6 +33,9 @@ struct TeamRoster {
     // P287 (10.11.2026): počet týmových přehozů a úplatků (ř. 2871-2879) ze soupisky; dřív všem napevno 3 přehozy.
     int rerolls = 3;
     int bribes = 0;
+    // Halfling Master Chef (ř. 2883-2891): na začátku každého poločasu 3D6, každá 4+ ⇒ +1 týmový přehoz a soupeři −1
+    //   („only if they have any left to lose“). Krok 1 (25.12.2026): jen mechanika, žádná soupiska ho zatím nemá.
+    bool masterChef = false;
 };
 
 const TeamRoster& getHumanRoster();
@@ -73,6 +76,9 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv);
 // P374 (15.12.2026): hraje tým za Khemri, Necromantic, Undead nebo Vampire? Stakes ř. 8506-8508 „against any player
 //   playing for a Khemri, Necromantic, Undead or Vampire team“ — jméno soupisky začíná rasou.
 bool isStakesTarget(const TeamRoster& roster);
+// Halfling Master Chef (ř. 2883-2885): hobiti 100, ostatní 300 (v tisících); bez kuchaře 0. Hobiti = jméno soupisky
+//   začíná „Halfling“ (jako isStakesTarget).
+int masterChefCost(const TeamRoster& roster);
 
 // Classify roster speed based on average MA of an 11-player team
 RosterSpeed classifyRosterSpeed(const TeamRoster& roster);

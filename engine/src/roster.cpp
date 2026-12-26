@@ -1226,4 +1226,9 @@ bool isStakesTarget(const TeamRoster& roster) {
     return false;
 }
 
+int masterChefCost(const TeamRoster& roster) {
+    if (!roster.masterChef) return 0;
+    return std::string(roster.name).rfind("Halfling", 0) == 0 ? 100 : 300;
+}
+
 } // namespace bb
