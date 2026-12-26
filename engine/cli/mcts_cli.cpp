@@ -1,3 +1,4 @@
+#include "bb/pass_handler.h"
 #include "bb/block_handler.h"   // P225: čítač odmítnutých Stand Firm
 #include "bb/macro_actions.h"   // P157: čítač stropu úhybu
 #include "bb/pathfinder.h"   // P395a: čítač Sure Feet v odhadu GFI
@@ -171,6 +172,9 @@ int main(int argc, char* argv[]) {
               << " - " << (1.0 * totalAwayScore / opts.games) << "\n";
     std::cout << "Time:      " << totalSec << "s ("
               << (opts.games / totalSec) << " games/sec)\n";
+    // Animosity (ř. 7796-7811): hody, z nich 1 (míč zůstal / přesměrován), přesměrování kouče (kumulativně, i v hledání).
+    long anim[3]; takeAnimosityCounts(anim);
+    std::cout << "Animosity: hodů " << anim[0] << ", odmítnuto (1) " << anim[1] << ", přesměrováno " << anim[2] << "\n";
     // P225: pozitivní kontrola mechanismu (u mcts tiká i v simulacích hledání, u greedy jen v partiích).
     std::cout << "P225 Stand Firm odmítnut (past na Frenzy): " << takeStandFirmDeclinedForFrenzy() << "\n";
     // P309: četnost volby Juggernautu (Both Down útočníka s Juggernautem v blitzu; ponecháno = nepřevedeno na Pushed).

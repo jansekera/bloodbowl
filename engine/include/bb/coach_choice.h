@@ -114,7 +114,12 @@ enum class CoachQuestion : int {
     PASS_BLOCK_TARGET = 31,
     // Natočení šablony Ball & Chain (ř. 7810-7812 „the coach … places the throw-in template“) před každým krokem.
     // playerId = B&C, target = směr AI (1..4 = ballAndChainDirections), roll = 4. Odpověď 0 = směr AI, i = i-tý směr.
-    BNC_ORIENTATION = 32
+    BNC_ORIENTATION = 32,
+    // Animosity (ř. 7796-7811, uživatel 25.12.2026): na 1 hráč odmítne dát míč spoluhráči jiné rasy; „the coach may
+    // choose to change the target of the pass/hand-off to another team-mate of the same race“. playerId = házeč,
+    // otherId = původní příjemce, roll = počet kandidátů (animosityTargets; pole v CoachChoicePending::squares),
+    // target = doporučení AI (0 = míč si nechat). Odpověď 0 = nechat si míč (bez turnoveru), i = i-tý kandidát.
+    ANIMOSITY_TARGET = 33
 };
 
 namespace CoachAnswer {

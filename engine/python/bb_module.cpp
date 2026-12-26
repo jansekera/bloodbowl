@@ -556,7 +556,7 @@ PYBIND11_MODULE(bb_engine, m) {
                                           "USE_GRAB", "USE_DIVING_CATCH", "BOMB_REROLL", "BOMB_RETHROW_TARGET",
                                           "REFEREE_CALL", "USE_JUGGERNAUT", "USE_PILING_ON", "USE_DIVING_TACKLE",
                                           "USE_BNC_GFI", "SHADOWING_ATTEMPT", "USE_SHADOWING", "USE_BREAK_TACKLE", "USE_KICK", "DUMP_OFF_TARGET", "KICK_TARGET",
-                                          "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION"};
+                                          "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION", "ANIMOSITY_TARGET"};
             const size_t k = static_cast<size_t>(q.question);
             d["question"] = k < sizeof(names) / sizeof(names[0]) ? names[k] : "?";
             d["player"] = q.playerId;
@@ -571,6 +571,11 @@ PYBIND11_MODULE(bb_engine, m) {
             }
             if (q.question == bb::CoachQuestion::TOUCHBACK_PLAYER)   // P385 A4: komu dát míč
                 d["players"] = bb::touchbackCandidates(state, bb::opponent(state.kickingTeam));
+            if (q.question == bb::CoachQuestion::ANIMOSITY_TARGET) {   // Animosity: komu míč přesměrovat (hráči na polích nabídky)
+                py::list ids;
+                for (const bb::Position& p : q.squares) ids.append(state.getPlayerAtPosition(p)->id);
+                d["players"] = ids;
+            }
             if (q.question == bb::CoachQuestion::DUMP_OFF_TARGET)    // P375: komu hodit (dřív jen počet)
                 d["players"] = bb::dumpOffCandidates(state, state.getPlayer(q.playerId));
             if (q.question == bb::CoachQuestion::KICKOFF_RETURN) {   // P200 (1): nabízená pole
@@ -754,6 +759,10 @@ PYBIND11_MODULE(bb_engine, m) {
     });
     m.def("take_p250", []() {   // P250: (zvedač změněn kvůli riziku cesty, přesun k obestoupení nabídnut, hráč odtlačen na míč); čte a nuluje
         long v[3]; bb::takeP250(v);
+        return py::make_tuple(v[0], v[1], v[2]);
+    });
+    m.def("take_animosity", []() {   // Animosity (ř. 7796-7811): (hodů, z nich 1, přesměrováno); čte a nuluje
+        long v[3]; bb::takeAnimosityCounts(v);
         return py::make_tuple(v[0], v[1], v[2]);
     });
     m.def("take_p253", []() {   // P253: (přihrávka nabídnuta jen díky přehozům, nabídka vyřazena kvůli přednosti skillů); čte a nuluje

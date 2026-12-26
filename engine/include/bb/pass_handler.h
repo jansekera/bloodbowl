@@ -14,6 +14,14 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
 ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
                             DiceRollerBase& dice, std::vector<GameEvent>* events);
 
+// Animosity (ř. 7796-7811): na koho smí házeč po hodu 1 přesměrovat přihrávku / předávku — STOJÍCÍ spoluhráči (jako nabídka přihrávky / předávky, rules_engine.cpp), na které
+// se Animosity nevztahuje (táž rasa, hvězda), a na které akce jde z místa („no more movement is allowed“): předávka vedle,
+// přihrávka legální cíl (`passTargetLegal`). Pořadí = pořadí id. PHP `Animosity::kandidati`.
+std::vector<int> animosityTargets(const GameState& state, const Player& giver, bool handOff);
+// Čítač (pozitivní kontrola, kumulativní, vynuluje se přečtením): [0] hodů Animosity, [1] z nich 1 (odmítnutí),
+// [2] přesměrováno na spoluhráče téže rasy. Řádek výpisu `mcts_cli` „Animosity:“, Python `take_animosity`.
+void takeAnimosityCounts(long* out3);
+
 // Dump-Off (ř. 8093-8103; P375 14.12.2026, dřív v C++ chyběl — P311): rychlá přihrávka nosiče, na kterého soupeř hlásí
 // blok, „neither team's turn ends as a result of the throw“. Vrací true = hráč týmu na tahu sražen Pass Blockem
 // (turnover až po bloku). Stojící spoluhráči v dosahu rychlé přihrávky (ř. 8094) = `dumpOffCandidates`.

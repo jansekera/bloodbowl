@@ -648,7 +648,8 @@ SKILL_OTAZKY = {"USE_DODGE": "Dodge", "USE_WRESTLE": "Wrestle", "USE_STAND_FIRM"
 # Otázky s odpovědí číslem (index nabídky). P385 A4 (19.12.2026): dřív jen pět, DUMP_OFF_TARGET a KICK_TARGET šly přeložit
 # jen jako „ne / tym / pro“.
 CISELNE = ("BLOCK_FACE", "KICKOFF_RETURN", "KICKOFF_RETURN_PLAYER", "BOMB_RETHROW_TARGET", "REFEREE_CALL",
-           "DUMP_OFF_TARGET", "KICK_TARGET", "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION")
+           "DUMP_OFF_TARGET", "KICK_TARGET", "TOUCHBACK_PLAYER", "PASS_BLOCK_TARGET", "BNC_ORIENTATION",
+           "ANIMOSITY_TARGET")
 SMERY_BNC = ["+x (doprava)", "−x (doleva)", "+y (dolů)", "−y (nahoru)"]   # kBallAndChainDirections
 
 
@@ -698,6 +699,10 @@ def otazka_str(q):
         kdo = " · ".join(f"{i} = hráč {pid}" for i, pid in enumerate(q.get("players", []), 1))
         return (f"❓ DUMP-OFF: na nosiče {p} hlásí blok hráč {o} — komu hodit rychlou přihrávku? (AI: {q['target']})"
                 f"  ->  odp 0 = nehodit · {kdo}")
+    if t == "ANIMOSITY_TARGET":   # Animosity ř. 7796-7811: na 1 odmítl dát míč hráči jiné rasy
+        kdo = " · ".join(f"{i} = hráč {pid}" for i, pid in enumerate(q.get("players", []), 1))
+        return (f"❓ ANIMOSITY: hráč {p} odmítl dát míč hráči {o} (padla 1) — přesměrovat na spoluhráče téže rasy?"
+                f"  ->  odp 0 = nechat si míč · {kdo}")
     if t == "KICK_TARGET":   # P376: pole výkopu
         return (f"❓ POLE VÝKOPU: engine by kopl na ({q['target'] // 100},{q['target'] % 100})  ->  odp 0 = toto pole"
                 "   (jiné pole: vykoppole x y)")

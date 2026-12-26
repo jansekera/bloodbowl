@@ -458,6 +458,10 @@ bool hailMaryPassWorthOffering(const GameState& state, const Player& thrower, co
     return ahead && hailMaryLandingClear(state, target.position, thrower.teamSide);
 }
 
+bool animosityRollNeeded(const Player& giver, const Player& receiver) {
+    return giver.hasSkill(SkillName::Animosity) && receiver.race != Race::STAR && receiver.race != giver.race;
+}
+
 PassChance passCompletionChance(double pThrow, double qCatch, bool passSkill, bool catchSkill,
                                 bool teamReroll, bool throwerLoner, bool catcherLoner) {
     const double lt = throwerLoner ? 0.5 : 1.0;   // Loner 4+ (ř. 8287-8290)

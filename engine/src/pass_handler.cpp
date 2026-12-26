@@ -251,6 +251,37 @@ bool resolvePassBlock(GameState& state, const Player& passer, Position target, D
     return false;
 }
 
+static long g_animosity[3] = {0, 0, 0};
+
+// Animosity (ř. 7796-7811): „If this player at the end of his Hand-off or Pass Action attempts to hand-off or pass the
+// ball to a team-mate that is not the same race as the Animosity player, roll a D6. On a 2+, the pass/hand-off is
+// carried out as normal. On a 1, the player refuses to try to give the ball to any team-mate except one of his own race.
+// The coach may choose to change the target … to another team-mate of the same race …, however no more movement is
+// allowed …, so the current Action may be lost for the turn.“ Vrací id příjemce (původní = hod prošel nebo hod nebyl,
+// jiný = přesměrováno), -1 = házeč si míč nechá (akce propadla, turnover není — žádné pravidlo ho nedává).
+// AI míč nepřesměruje (bez hodu si ho nechá — přesměrovaná přihrávka by nesla nové riziko, které plán nepočítal);
+// kouč volí `ANIMOSITY_TARGET`. Přehoz hodu: samostatný úkol (zatím se nepřehazuje, jako dřív v PHP).
+static int animosityCheck(GameState& state, const Player& giver, const Player& receiver, bool handOff,
+                          DiceRollerBase& dice, std::vector<GameEvent>* events) {
+    if (!animosityRollNeeded(giver, receiver)) return receiver.id;
+    const int roll = dice.rollD6();
+    ++g_animosity[0];
+    emitEvent(events, {GameEvent::Type::SKILL_USED, giver.id, receiver.id, giver.position, receiver.position,
+                       static_cast<int>(SkillName::Animosity), roll >= 2, roll});
+    if (roll >= 2) return receiver.id;
+    ++g_animosity[1];
+    if (!coachDecides(giver.teamSide)) return -1;
+    const std::vector<int> cands = animosityTargets(state, giver, handOff);
+    if (cands.empty()) return -1;
+    std::vector<Position> squares;
+    for (int id : cands) squares.push_back(state.getPlayer(id).position);
+    const int a = askCoach(CoachQuestion::ANIMOSITY_TARGET, giver.id, receiver.id, static_cast<int>(cands.size()), 0,
+                           static_cast<int>((1u << (cands.size() + 1)) - 1u), squares);
+    if (a == 0) return -1;
+    ++g_animosity[2];
+    return cands[static_cast<size_t>(a - 1)];
+}
+
 static ActionResult thrownBallTurnover(const GameState& state, TeamSide throwingSide) {
     const bool ours = state.ball.isHeld && state.ball.carrierId > 0 &&
                       state.getPlayer(state.ball.carrierId).teamSide == throwingSide;
@@ -281,10 +312,8 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     // ZMĚNĚNO 6.11.2026 (P254 + review) — legalita hodu PŘED puštěním míče (dřív míč puštěn, zachycení, pak fail).
     // ZMĚNĚNO 7.11.2026 (P255/P257) — jedno místo `passTargetLegal` (helpers.cpp); Hail Mary jen MIMO pravítko
     // (dřív u každé přihrávky hráče s HMP, i rychlé — PHP to má jen mimo dosah). Ř. 8164-8171, CRP vánice.
-    const PassLegality legality = passTargetLegal(state, passer, target);
+    PassLegality legality = passTargetLegal(state, passer, target);
     if (!legality.legal) return ActionResult::fail();
-    const bool isHailMary = legality.hailMary;
-    PassRange range = legality.band;
 
     // Mark pass used
     state.getTeamState(passer.teamSide).passUsedThisTurn = true;
@@ -294,6 +323,19 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     if (!state.ball.isHeld || state.ball.carrierId != passerId) {
         return ActionResult::turnovr();
     }
+
+    // Animosity (ř. 7796-7811): přihrávka na spoluhráče jiné rasy. Na 1 míč zůstane (akce propadla), nebo kouč
+    // přesměruje na spoluhráče téže rasy — nový cíl (legální z `animosityTargets`). Prázdné pole = žádný spoluhráč.
+    if (const Player* rcv = state.getPlayerAtPosition(target); rcv && rcv->teamSide == passer.teamSide) {
+        const int to = animosityCheck(state, passer, *rcv, /*handOff=*/false, dice, events);
+        if (to < 0) return ActionResult::ok();
+        if (to != rcv->id) {
+            target = state.getPlayer(to).position;
+            legality = passTargetLegal(state, passer, target);
+        }
+    }
+    const bool isHailMary = legality.hailMary;
+    PassRange range = legality.band;
 
     // Release the ball from passer
     state.ball = BallState::onGround(passer.position);
@@ -407,6 +449,20 @@ ActionResult resolvePass(GameState& state, int passerId, Position target,
     return thrownBallTurnover(state, passer.teamSide);
 }
 
+std::vector<int> animosityTargets(const GameState& state, const Player& giver, bool handOff) {
+    std::vector<int> ids;
+    state.forEachOnPitch(giver.teamSide, [&](const Player& p) {
+        if (p.id == giver.id || p.state != PlayerState::STANDING || animosityRollNeeded(giver, p)) return;
+        if (handOff ? giver.position.distanceTo(p.position) == 1 : passTargetLegal(state, giver, p.position).legal)
+            ids.push_back(p.id);
+    });
+    return ids;
+}
+
+void takeAnimosityCounts(long* out3) {
+    for (int i = 0; i < 3; ++i) { out3[i] = g_animosity[i]; g_animosity[i] = 0; }
+}
+
 std::vector<int> dumpOffCandidates(const GameState& state, const Player& carrier) {
     std::vector<int> ids;
     state.forEachOnPitch(carrier.teamSide, [&](const Player& p) {
@@ -460,7 +516,7 @@ bool resolveDumpOff(GameState& state, int throwerId, Position target, int blocke
 ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
                             DiceRollerBase& dice, std::vector<GameEvent>* events) {
     Player& giver = state.getPlayer(giverId);
-    Player& receiver = state.getPlayer(receiverId);
+    const Player* rcv = &state.getPlayer(receiverId);
 
     // Mark the HAND-OFF allowance used, not the pass one (P4/P26, 2026-08-17).
     // CRP gives the hand-off its own once-per-turn declaration.
@@ -468,7 +524,7 @@ ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
     giver.hasActed = true;
 
     // Must be adjacent
-    if (giver.position.distanceTo(receiver.position) != 1) {
+    if (giver.position.distanceTo(rcv->position) != 1) {
         return ActionResult::fail();
     }
 
@@ -476,6 +532,12 @@ ActionResult resolveHandOff(GameState& state, int giverId, int receiverId,
     if (!state.ball.isHeld || state.ball.carrierId != giverId) {
         return ActionResult::turnovr();
     }
+
+    // Animosity (ř. 7796-7811): na 1 míč zůstane (akce propadla, bez turnoveru), nebo kouč přesměruje na sousedního
+    // spoluhráče téže rasy.
+    receiverId = animosityCheck(state, giver, *rcv, /*handOff=*/true, dice, events);
+    if (receiverId < 0) return ActionResult::ok();
+    const Player& receiver = state.getPlayer(receiverId);
 
     // A hand-off left no trace of its own in the log: this function calls
     // resolveCatch and what came out was a bare CATCH, which reads exactly like

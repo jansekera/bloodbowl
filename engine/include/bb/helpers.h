@@ -273,6 +273,12 @@ struct PassChance { double withTeam; double skillOnly; };
 PassChance passCompletionChance(double pThrow, double qCatch, bool passSkill, bool catchSkill,
                                 bool teamReroll, bool throwerLoner, bool catcherLoner);
 
+// Animosity (ř. 7796-7811, uživatel 25.12.2026 „přidej animosity všude“): hází `giver` D6, když na konci Pass / Hand-off
+// Action dává míč spoluhráči `receiver`? Ano, když má Animosity a příjemce je jiné rasy — ne hvězda (FAQ ř. 9285-9290
+// „never hate Star Players“). Dump-Off (Quick Pass mimo Pass Action), bomba a hod spoluhráčem se neptají. PHP
+// `Animosity::hazi`.
+bool animosityRollNeeded(const Player& giver, const Player& receiver);
+
 // Přehoz neúspěšného hodu míče/bomby: Pass -> kouč (živá partie, `coachQuestion`) | Pro -> týmový přehoz (viz
 // helpers.cpp). `roll` se přepíše novým hodem; `teamAllowedForEngine=false` zakáže týmový přehoz enginu (i po
 // neúspěšném Pro), kouč smí vždy.
