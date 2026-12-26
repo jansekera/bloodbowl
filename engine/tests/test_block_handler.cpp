@@ -2982,3 +2982,40 @@ TEST(BlockHandler, HornsApplyToFrenzySecondBlockInBlitz) {
     EXPECT_EQ(bloky, 2) << "po Pushed přijde druhý blok Frenzy";
     EXPECT_EQ(dice.remaining(), 0u);
 }
+
+// Leader (25.12.2026, ř. 8259-8268; nález F1/M09): Pro v bloku bere týmový přehoz přes `canUseTeamReroll`, tedy i Leader
+//   přehoz — jen s Leaderem na hřišti. Běžné přehozy 0, Leader přehoz 1 (mutace `rerolls > 0` přežila).
+namespace {
+GameState proBlockWithLeader(PlayerState leaderState) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME);
+    gs.getPlayer(1).skills.add(SkillName::Pro);
+    placePlayer(gs, 12, {11, 7}, TeamSide::AWAY);
+    placePlayer(gs, 2, {2, 2}, TeamSide::HOME);
+    gs.getPlayer(2).skills.add(SkillName::Leader);
+    gs.getPlayer(2).state = leaderState;
+    if (leaderState == PlayerState::OFF_PITCH) gs.getPlayer(2).position = {-1, -1};
+    gs.homeTeam.rerolls = 0;
+    gs.homeTeam.leaderRerolls = 1;
+    return gs;
+}
+}  // namespace
+
+TEST(BlockHandler, LeaderRerollOnPitchRerollsAFailedProRoll) {
+    GameState gs = proBlockWithLeader(PlayerState::STANDING);
+    FixedDiceRoller dice({1, 2, 5, 6, 3, 3});   // jako TymovyPrehozHODUPROmuzeUspet
+    resolveBlock(gs, BlockParams{1, 12, false, false}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::PRONE) << "Leader přehoz přehodil hod Pro, nový blok srazil obránce";
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(dice.remaining(), 0u);
+}
+
+TEST(BlockHandler, LeaderRerollWithoutLeaderOnPitchIsNotUsedForPro) {
+    GameState gs = proBlockWithLeader(PlayerState::OFF_PITCH);
+    FixedDiceRoller dice({1, 2, 3, 3});         // hod Pro 2, přehoz nesmí; platí ATTACKER_DOWN, brnění 3+3
+    resolveBlock(gs, BlockParams{1, 12, false, false}, dice, nullptr);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::PRONE);
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 1);
+    EXPECT_EQ(dice.remaining(), 0u);
+}

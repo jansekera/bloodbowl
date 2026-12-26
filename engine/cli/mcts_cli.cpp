@@ -196,6 +196,10 @@ int main(int argc, char* argv[]) {
     long p407[4]; takeP407Kickoffs(p407);
     std::cout << "P407 výkop: výkopů " << p407[0] << ", s Kick " << p407[1] << ", půleno " << p407[2] << ", touchback "
               << p407[3] << "\n";
+    // Leader (25.12.2026): poločasů s Leader přehozem a z nich využitých, po stranách.
+    long leader[4]; takeLeaderRerolls(leader);
+    std::cout << "Leader: domácí poločasů s přehozem " << leader[0] << ", využito " << leader[1] << " | hosté poločasů "
+              << leader[2] << ", využito " << leader[3] << "\n";
     // P404: náhradníci z lavičky po rozestavení (uživatel 22.12.2026: „umíme zkontrolovat, že při zranění nastoupí náhradník?“)
     long p404[3]; takeP404BenchSubs(p404);
     std::cout << "P404 lavička: rozestavení " << p404[0] << ", s náhradníkem " << p404[1] << ", náhradníků na hřišti " << p404[2] << "\n";

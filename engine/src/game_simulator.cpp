@@ -359,6 +359,33 @@ static thread_local long g_p404[3] = {};   // P404: viz konec setupHalfOrDrive
 
 static thread_local long g_p418a[4] = {};  // P418a: viz placeTtmPairForLastTurn
 
+// Leader (25.12.2026): [strana][poločasů s Leader přehozem, z nich přehoz využit]; viz applyLeaderReroll a executeMeasured.
+static thread_local long g_leader[2][2] = {};
+
+namespace {
+
+// Leader (ř. 8259-8262): „A team with one or more players with the Leader skill may take a single Leader Re-roll counter
+//   and add it to their team re-rolls at the start of the game and at half time after any Master Chef rolls.“ Jeden
+//   přehoz na tým i s více Leadery, vedený zvlášť (`TeamState::leaderRerolls`): použít ho smí tým jen s Leaderem na
+//   hřišti (ř. 8264-8266, `canUseTeamReroll`). Volá se po buildTeam a AŽ PO kuchaři ⇒ kuchař ho nesebere; o poločase se
+//   nastavuje znovu (nevyužitý z 1. poločasu nepřibývá — „a single … counter“). Jako PHP GameFlowResolver::
+//   applyLeaderBonus se nedává za Leadera zraněného nebo vyloučeného (do zápasu se nevrátí, použít by ho nešlo); tak ani
+//   za mrtvého (PHP 5d8bd4839 ho také nepočítá). KO Leader přehoz dá — použít půjde, až se vrátí na hřiště.
+void applyLeaderReroll(GameState& state) {
+    for (TeamSide side : {TeamSide::HOME, TeamSide::AWAY}) {
+        bool has = false;
+        state.forEachPlayer(side, [&](const Player& p) {
+            if (p.hasSkill(SkillName::Leader) && p.state != PlayerState::INJURED && p.state != PlayerState::DEAD &&
+                p.state != PlayerState::EJECTED)
+                has = true;
+        });
+        state.getTeamState(side).leaderRerolls = has ? 1 : 0;
+        if (has) ++g_leader[static_cast<int>(side)][0];
+    }
+}
+
+} // anonymous namespace
+
 // ⭐ P418a (uživatel 24.12.2026: „oponent dal TD v posledním kole jeho — my se stavíme na naše poslední kolo — správně
 //   tak, ať můžeme hodit hráčem“; situace A14b v evidence/celotah_situace.md). Přijímajícímu zbývá po výkopu JEDINÝ tah
 //   ⇒ řetěz E (sběrač zvedne míč → předávka hráči s Right Stuff → hod spoluhráčem → přistání → doběh) musí být
@@ -675,6 +702,8 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
     //   zůstanou podle soupisky. Restart drivu po TD (isNewHalf=false) nehází.
     if (isNewHalf && dice) resolveMasterChef(state, home, away, kickingTeam, *dice, events);
     if (!isNewHalf) placeTtmPairForLastTurn(state, opponent(kickingTeam));   // P418a
+    // Leader na začátku zápasu a o poločase, až po kuchaři (ř. 8261-8262) — hod kuchaře patří PŘED tento řádek.
+    if (isNewHalf) applyLeaderReroll(state);
 
     // P407a (uživatel 23.12.2026: „kick zdarma … oprav“; plán T5.13c z 24.08.): Kick má jen hráč, který ho má
     //   (ř. 8205-8213). Dřív se tu při každém rozestavení přidával nejhlubšímu hráči kopajících — schopnost, kterou nikdo
@@ -701,6 +730,10 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
 } // anonymous namespace
 
+void takeLeaderRerolls(long* out4) {
+    for (int s = 0; s < 2; ++s)
+        for (int i = 0; i < 2; ++i) { out4[s * 2 + i] = g_leader[s][i]; g_leader[s][i] = 0; }
+}
 void takeP418a(long* out4) { for (int i = 0; i < 4; ++i) { out4[i] = g_p418a[i]; g_p418a[i] = 0; } }
 void takeP404BenchSubs(long* out3) { for (int i = 0; i < 3; ++i) { out3[i] = g_p404[i]; g_p404[i] = 0; } }
 void takeMasterChef(long* out12) {
@@ -767,7 +800,10 @@ static void executeMeasured(GameState& state, const Action& a, DiceRollerBase& d
     const TeamSide before = state.activeTeam;
     const bool inPlay = state.phase == GamePhase::PLAY;
     const long s0[2] = {crowdSurfsTotalOf(TeamSide::HOME), crowdSurfsTotalOf(TeamSide::AWAY)};
+    const int lr0[2] = {state.homeTeam.leaderRerolls, state.awayTeam.leaderRerolls};
     executeAction(state, a, dice, nullptr);
+    g_leader[0][1] += lr0[0] - state.homeTeam.leaderRerolls;   // Leader: využité Leader přehozy
+    g_leader[1][1] += lr0[1] - state.awayTeam.leaderRerolls;
     g_p381[0][5] += crowdSurfsTotalOf(TeamSide::HOME) - s0[0];
     g_p381[1][5] += crowdSurfsTotalOf(TeamSide::AWAY) - s0[1];
     if (!inPlay || state.phase != GamePhase::PLAY || state.activeTeam == before) return;

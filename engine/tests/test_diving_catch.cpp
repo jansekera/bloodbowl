@@ -730,3 +730,28 @@ TEST(DivingCatchAiChoice, ChanceIncludesTheAccuratePassModifier) {
     ASSERT_TRUE(gs.ball.isHeld);
     EXPECT_EQ(gs.ball.carrierId, 3);
 }
+
+// Leader (25.12.2026; nález F1/M13): Leader přehoz s Leaderem na hřišti se do šance chycení počítá jako týmový přehoz
+//   (jako TeamRerollCountsInTheOwnTurn, jen běžné přehozy 0). Leader mimo hřiště ne.
+TEST(DivingCatchAiChoice, LeaderRerollCountsWithTheLeaderOnThePitch) {
+    GameState gs = twoHomeCandidates();
+    gs.getPlayer(2).skills.add(SkillName::Catch);
+    gs.getPlayer(3).stats.agility = 4;
+    placePlayer(gs, 4, {2, 2}, TeamSide::HOME);
+    gs.getPlayer(4).skills.add(SkillName::Leader);
+    gs.homeTeam.rerolls = 0;
+    gs.homeTeam.leaderRerolls = 1;
+    EXPECT_EQ(aiDiver(gs), 3);
+}
+
+TEST(DivingCatchAiChoice, LeaderRerollDoesNotCountWithTheLeaderOffThePitch) {
+    GameState gs = twoHomeCandidates();
+    gs.getPlayer(2).skills.add(SkillName::Catch);
+    gs.getPlayer(3).stats.agility = 4;
+    placePlayer(gs, 4, {2, 2}, TeamSide::HOME);
+    gs.getPlayer(4).skills.add(SkillName::Leader);
+    gs.getPlayer(4).state = PlayerState::KO;
+    gs.homeTeam.rerolls = 0;
+    gs.homeTeam.leaderRerolls = 1;
+    EXPECT_EQ(aiDiver(gs), 2);
+}

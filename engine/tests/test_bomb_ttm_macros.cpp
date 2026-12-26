@@ -380,7 +380,37 @@ TEST(BombTtmMacros, P418iFixedDiceMatchTheModelBranches) {
 //  0 osamělý 4+, 1 dav 6+, 2 chytač soupeře v cíli (chycení +1, hod dál = řetěz), 3 zachycení obratným s Catch v lijáku
 //  (házeč s Pass), 4 naši stojí v dosahu rozptylu (chytí a hodí dál), 5 Safe Throw proti zachycení, 6 Pro + týmový přehoz,
 //  7 chytač soupeře s Catch v cíli, ležící soupeř u cíle, náš v rozptylu s týmovým přehozem.
+// Leader (26.12.2026; kontrola leader-cpp2, G3): stavy 10-17 s týmovým přehozem v různých podobách, parita s PHP
+//   BombTarget::odhad na týchž stavech. Házeč 1 (Bombardier) na (5,7), cíl (8,7) s chytačem soupeře 14 (Catch), soupeři 12, 13
+//   (NoHands) vedle, Leader = hráč 2 na (4,7). 10 Leader leží, 11 omráčený, 12 v záloze, 13 přehoz už použit (běžný 1 + Leader
+//   přehoz, spotřeboval se Leader), 14 Pro + Leader na hřišti, 15 Pro + přehoz už použit, 16 Pro + Leader KO, 17 běžný přehoz 1
+//   bez Leader přehozu (Leader hráč 2 na hřišti).
+static GameState p418iLeaderState(int k, Position& t) {
+    GameState gs = base();
+    t = {8, 7};
+    const bool pro = k == 14 || k == 15 || k == 16;
+    place(gs, 1, {5, 7}, TeamSide::HOME, pro ? std::initializer_list<SkillName>{SkillName::Bombardier, SkillName::Pro}
+                                             : std::initializer_list<SkillName>{SkillName::Bombardier});
+    place(gs, 12, {8, 6}, TeamSide::AWAY, {SkillName::NoHands});
+    place(gs, 13, {8, 8}, TeamSide::AWAY, {SkillName::NoHands});
+    place(gs, 14, {8, 7}, TeamSide::AWAY, {SkillName::Catch});
+    gs.ball.isHeld = false;
+    gs.ball.position = {2, 2};
+    place(gs, 2, {4, 7}, TeamSide::HOME, {SkillName::Leader});   // i ve stavu 17 (jako PHP skript): jen bez Leader přehozu
+    gs.homeTeam.leaderRerolls = k == 17 ? 0 : 1;
+    Player& l = gs.getPlayer(2);
+    if (k == 10) l.state = PlayerState::PRONE;
+    if (k == 11) l.state = PlayerState::STUNNED;
+    if (k == 12) { l.state = PlayerState::OFF_PITCH; l.position = {-1, -1}; }
+    if (k == 16) { l.state = PlayerState::KO; l.position = {-1, -1}; }
+    gs.homeTeam.rerolls = (k == 13 || k == 15 || k == 17) ? 1 : 0;
+    if (k == 13) gs.homeTeam.rerolls = 1, gs.homeTeam.leaderRerolls = 0, gs.homeTeam.rerollUsedThisTurn = true;
+    if (k == 15) gs.homeTeam.rerolls = 0, gs.homeTeam.leaderRerolls = 0, gs.homeTeam.rerollUsedThisTurn = true;
+    return gs;
+}
+
 static GameState p418iParityState(int k, Position& t) {
+    if (k >= 10) return p418iLeaderState(k, t);
     if (k <= 1) { t = {8, 7}; return p418iState(k == 1); }
     GameState gs = base();
     t = {11, 7};
@@ -407,6 +437,16 @@ static GameState p418iParityState(int k, Position& t) {
         case 6:
             place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier, SkillName::Stunty, SkillName::Pro});
             gs.homeTeam.rerolls = 1;
+            break;
+        case 8:   // Leader (26.12.2026, parita s PHP 5d8bd4839): stav 7, běžný přehoz 0, Leader přehoz 1, Leader (hráč 2) na hřišti
+        case 9:   // totéž, Leader KO ⇒ Leader přehoz nejde použít
+            place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier});
+            place(gs, 14, {11, 7}, TeamSide::AWAY, {SkillName::Catch});
+            gs.getPlayer(13).state = PlayerState::PRONE;
+            place(gs, 2, {13, 7}, TeamSide::HOME, {SkillName::Leader});
+            gs.homeTeam.rerolls = 0;
+            gs.homeTeam.leaderRerolls = 1;
+            if (k == 9) { gs.getPlayer(2).state = PlayerState::KO; gs.getPlayer(2).position = {-1, -1}; }
             break;
         default:
             place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier});
@@ -447,13 +487,20 @@ TEST(BombTtmMacros, P418iEstimateMatchesTheEngine) {
 
 // Parita s PHP (BombTargetTest::testP418iEstimateEqualsTheCppNumbers): týž odhad na týchž stavech (na 1e-9).
 TEST(BombTtmMacros, P418iEstimateEqualsThePhpNumbers) {
-    const double want[8][2] = {
+    const double want[18][2] = {
         {0.27487881978352874, 0.18534395429823133}, {-2.3659396789792786, 0.56095073052737943},
         {0.54550782501487571, 0.21496674997021478}, {0.16015755169273704, 0.1782071888778487},
         {0.1322066267199441, 0.25345037369926393}, {-0.23163863100973198, 0.33703452888834595},
         {0.26399739583333343, 0.16666666666666666}, {0.28004483999444918, 0.18215223523531521},
+        // Leader (stavy 8, 9): PHP BombTarget::odhad v kopii main 5d8bd4839 (rr 0, Leader přehoz 1; Leader na hřišti / KO)
+        {0.28004483996922991, 0.18215223524935287}, {0.0071424802846350999, 0.26314702221391512},
+        // Leader (stavy 10-17, viz p418iLeaderState): PHP BombTarget::odhad na main, skript php_bomb_g3.php
+        {-0.61488512152223473, 0.42128171320857566}, {-0.61488512152223473, 0.42128171320857566},
+        {-0.19028137559145575, 0.34828712206501433}, {-0.69630934524420907, 0.43422306209334727},
+        {-0.35400704083121659, 0.35032929212239816}, {-0.4754446725870754, 0.38007736730214858},
+        {-0.017605291797488459, 0.28691330546165944}, {-0.2507002284755746, 0.32498288156478822},
     };
-    for (int k = 0; k <= 7; ++k) {
+    for (int k = 0; k <= 17; ++k) {
         Position t;
         const GameState gs = p418iParityState(k, t);
         const BombThrowEstimate e = estimateBombThrow(gs, gs.getPlayer(1), t);
@@ -848,4 +895,25 @@ TEST(BombTtmMacros, P418iChainEndsAtTheResolverHopCap) {
     EXPECT_NEAR(e.pTurnover, 0.3512013219787557, 1e-9);
     const double mc = bombMcValue(gs, 3, t, 40000, 4182);
     EXPECT_NEAR(e.ev, mc, 0.08) << "MC " << mc;   // chyba MC ~0,012
+}
+
+// Leader (26.12.2026; kontrola leader-cpp2, G1): „nejvýš jeden týmový přehoz za kolo“ (`rerollUsedThisTurn`) platí i pro odhad
+//   bomby (`rr0_`): po použitém přehozu je odhad stejný jako bez přehozu, a to jak s běžným, tak s Leader přehozem.
+TEST(BombTtmMacros, RerollAlreadyUsedThisTurnIsNotCountedInTheEstimate) {
+    Position t;
+    auto est = [&](int rr, int leaderRr, bool used) {
+        GameState gs = p418iParityState(17, t);   // běžný přehoz 1, hráč 2 s Leader, bez Leader přehozu
+        gs.homeTeam.rerolls = rr;
+        gs.homeTeam.leaderRerolls = leaderRr;
+        gs.homeTeam.rerollUsedThisTurn = used;
+        return estimateBombThrow(gs, gs.getPlayer(1), t);
+    };
+    const BombThrowEstimate none = est(0, 0, false), ordinary = est(1, 0, false), ordinaryUsed = est(1, 0, true);
+    const BombThrowEstimate leader = est(0, 1, false), leaderUsed = est(0, 1, true);
+    ASSERT_GT(std::fabs(ordinary.pTurnover - none.pTurnover), 1e-3) << "pozitivní kontrola: přehoz odhad mění";
+    EXPECT_DOUBLE_EQ(ordinaryUsed.ev, none.ev);
+    EXPECT_DOUBLE_EQ(ordinaryUsed.pTurnover, none.pTurnover);
+    EXPECT_DOUBLE_EQ(leader.pTurnover, ordinary.pTurnover) << "Leader přehoz s Leaderem na hřišti jako běžný";
+    EXPECT_DOUBLE_EQ(leaderUsed.ev, none.ev);
+    EXPECT_DOUBLE_EQ(leaderUsed.pTurnover, none.pTurnover);
 }

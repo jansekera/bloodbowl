@@ -512,8 +512,9 @@ void extractFeatures(const GameState& state, TeamSide perspective, float* out) {
     out[8] = static_cast<float>(myInjured) / 11.0f;
     out[9] = static_cast<float>(oppInjured) / 11.0f;
     // [10-11] rerolls
-    out[10] = std::min(static_cast<float>(myTeam.rerolls) / 4.0f, 1.0f);
-    out[11] = std::min(static_cast<float>(oppTeam.rerolls) / 4.0f, 1.0f);
+    // Leader (25.12.2026): přehozy, které tým teď smí použít (běžné + Leader s Leaderem na hřišti)
+    out[10] = std::min(static_cast<float>(usableTeamRerolls(state, perspective)) / 4.0f, 1.0f);
+    out[11] = std::min(static_cast<float>(usableTeamRerolls(state, opponent(perspective))) / 4.0f, 1.0f);
     // [12-14] ball possession
     out[12] = iHaveBall ? 1.0f : 0.0f;
     out[13] = oppHasBall ? 1.0f : 0.0f;

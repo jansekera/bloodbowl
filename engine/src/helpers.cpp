@@ -391,9 +391,30 @@ bool attemptRollLogged(GameState& state, int playerId, DiceRollerBase& dice, int
     return ok;
 }
 
-void spendTeamRerollByEngine(TeamState& team, int playerId, std::vector<GameEvent>* events) {
-    team.rerolls--;
+bool leaderOnPitch(const GameState& state, TeamSide side) {
+    bool on = false;
+    state.forEachOnPitch(side, [&](const Player& p) { on = on || p.hasSkill(SkillName::Leader); });
+    return on;
+}
+
+int usableTeamRerolls(const GameState& state, TeamSide side) {
+    const TeamState& team = state.getTeamState(side);
+    return team.rerolls + (team.leaderRerolls > 0 && leaderOnPitch(state, side) ? team.leaderRerolls : 0);
+}
+
+bool canUseTeamReroll(const GameState& state, TeamSide side) {
+    return !state.getTeamState(side).rerollUsedThisTurn && usableTeamRerolls(state, side) > 0;
+}
+
+void consumeTeamReroll(GameState& state, TeamSide side) {
+    TeamState& team = state.getTeamState(side);
+    if (team.leaderRerolls > 0 && leaderOnPitch(state, side)) team.leaderRerolls--;
+    else team.rerolls--;
     team.rerollUsedThisTurn = true;
+}
+
+void spendTeamRerollByEngine(GameState& state, TeamSide side, int playerId, std::vector<GameEvent>* events) {
+    consumeTeamReroll(state, side);
     if (coachModeOn()) emitEvent(events, {GameEvent::Type::REROLL, playerId, -1, {}, {}, 4, true});
 }
 
@@ -538,9 +559,8 @@ bool coachAskReroll(GameState& state, Player& player, DiceRollerBase& dice,
                     CoachQuestion question, int otherId, int shown, int target,
                     bool teamAllowed, std::vector<GameEvent>* events, bool& viaPro) {
     viaPro = false;
-    TeamState& team = state.getTeamState(player.teamSide);
     const bool proAvail = player.hasSkill(SkillName::Pro) && !player.proUsedThisTurn;
-    const bool teamAvail = teamAllowed && team.canUseReroll();
+    const bool teamAvail = teamAllowed && canUseTeamReroll(state, player.teamSide);
     if (!proAvail && !teamAvail) return false;
     const int opts = (1 << CoachAnswer::NONE) | (teamAvail ? 1 << CoachAnswer::TEAM : 0) |
                      (proAvail ? 1 << CoachAnswer::PRO : 0);
@@ -549,8 +569,7 @@ bool coachAskReroll(GameState& state, Player& player, DiceRollerBase& dice,
     // Týmový přehoz: spotřebuje se, Loner napřed 4+ (l. 8287-8290: na 1-3
     // "the original result stands ... but the team re-roll is lost").
     auto spendTeamReroll = [&]() {
-        team.rerolls--;
-        team.rerollUsedThisTurn = true;
+        consumeTeamReroll(state, player.teamSide);
         return lonerAllowsTeamReroll(player, dice, events);
     };
     if (answer == CoachAnswer::TEAM) return spendTeamReroll();
@@ -599,12 +618,11 @@ static void engineRerollProTeam(GameState& state, Player& thrower, DiceRollerBas
                                 std::vector<GameEvent>* events, int& roll, int target, int fumbleMods,
                                 bool teamAllowed) {
     auto ok = [&](int r) { return r >= target && !isThrowFumble(r, fumbleMods); };
-    TeamState& team = state.getTeamState(thrower.teamSide);
     if (thrower.hasSkill(SkillName::Pro) && !thrower.proUsedThisTurn) {
         thrower.proUsedThisTurn = true;
         int proRoll = dice.rollD6();
-        if (proRoll < 4 && teamAllowed && team.canUseReroll()) {
-            spendTeamRerollByEngine(team, thrower.id, events);
+        if (proRoll < 4 && teamAllowed && canUseTeamReroll(state, thrower.teamSide)) {
+            spendTeamRerollByEngine(state, thrower.teamSide, thrower.id, events);
             if (lonerAllowsTeamReroll(thrower, dice, events)) proRoll = dice.rollD6();
         }
         if (proRoll >= 4) {
@@ -612,8 +630,8 @@ static void engineRerollProTeam(GameState& state, Player& thrower, DiceRollerBas
             emitEvent(events, {GameEvent::Type::SKILL_USED, thrower.id, -1, {}, {},
                               static_cast<int>(SkillName::Pro), ok(roll), roll});   // review P247: kostka do záznamu
         }
-    } else if (teamAllowed && team.canUseReroll()) {
-        spendTeamRerollByEngine(team, thrower.id, events);
+    } else if (teamAllowed && canUseTeamReroll(state, thrower.teamSide)) {
+        spendTeamRerollByEngine(state, thrower.teamSide, thrower.id, events);
         if (lonerAllowsTeamReroll(thrower, dice, events)) {
             const int original = roll;
             roll = dice.rollD6();

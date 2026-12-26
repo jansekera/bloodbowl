@@ -178,7 +178,7 @@ Position scatterDirection(int d8);
 Position looseBallSquare(const GameState& state);
 
 // Recenze P239 (2.11.2026, LOW-2): JEDINÉ místo podmínky „hráč smí na svůj hod použít týmový přehoz“
-// (bez ohledu na zásobu — tu hlídá `TeamState::canUseReroll`): jen hráč týmu na tahu a nikdy během
+// (bez ohledu na zásobu — tu hlídá `canUseTeamReroll`): jen hráč týmu na tahu a nikdy během
 // výkopu (P64; BB2016 ř. 929-933 "during their own turn", ř. 1261-1263). Dřív tři kopie (attemptRoll,
 // velcí hráči, volba Diving Catch).
 bool teamRerollAllowed(const GameState& state, const Player& player);
@@ -192,7 +192,18 @@ bool teamRerollAllowed(const GameState& state, const Player& player);
 // P201 (11), 14.10.2026: týmový reroll, který bere ENGINE (AI, strana bez kouče). Jedno místo
 // pro odečet i zápis: dřív se v živé partii počítadlo snížilo bez události. REROLL druh 4 se
 // emituje jen v živé partii (coachModeOn), proudy událostí měření se nemění.
-void spendTeamRerollByEngine(TeamState& team, int playerId, std::vector<GameEvent>* events);
+void spendTeamRerollByEngine(GameState& state, TeamSide side, int playerId, std::vector<GameEvent>* events);
+// Leader (ř. 8264-8266): „the Leader re-roll may only be used so long as at least one player with the Leader skill is
+//   on the pitch - even if they are Prone or Stunned!“ ⇒ KO, zraněný, vyloučený ani hráč v záloze nestačí.
+bool leaderOnPitch(const GameState& state, TeamSide side);
+// Týmové přehozy, které tým TEĎ smí použít: běžné + Leader přehoz, je-li Leader na hřišti (bez ohledu na „1 za kolo“).
+int usableTeamRerolls(const GameState& state, TeamSide side);
+// JEDINÉ místo dostupnosti týmového přehozu: zásoba (`usableTeamRerolls`) a nejvýš jeden za kolo (ř. 925-927; Leader
+//   přehoz „exactly the same … with all the same restrictions“, ř. 8263-8264). Dřív `TeamState::canUseReroll`.
+bool canUseTeamReroll(const GameState& state, TeamSide side);
+// Spotřeba týmového přehozu (kouč i engine): napřed Leader přehoz, smí-li se použít (je přísnější — běžný zůstane
+//   použitelný vždy), jinak běžný; značí „přehoz v tomto kole použit“.
+void consumeTeamReroll(GameState& state, TeamSide side);
 // Loner 4+ po spotřebovaném týmovém přehozu; neúspěch v živé partii = REROLL druh 3 (P244).
 bool lonerAllowsTeamReroll(const Player& player, DiceRollerBase& dice, std::vector<GameEvent>* events);
 

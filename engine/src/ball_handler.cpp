@@ -144,7 +144,7 @@ double divingCatchChance(const GameState& state, const Player& p, int modifier, 
     const double once = (7 - calculateCatchTarget(state, p, modifier)) / 6.0;
     teamReroll = false;
     if (p.hasSkill(SkillName::Catch)) return once + (1 - once) * once;
-    if (!teamRerollAllowed(state, p) || !state.getTeamState(p.teamSide).canUseReroll()) return once;
+    if (!teamRerollAllowed(state, p) || !canUseTeamReroll(state, p.teamSide)) return once;
     teamReroll = true;
     const double gate = p.hasSkill(SkillName::Loner) ? 0.5 : 1.0;
     return once + (1 - once) * gate * once;

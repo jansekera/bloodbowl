@@ -20,6 +20,9 @@ struct GameResult {
     int totalActions = 0;
 };
 
+// Leader (25.12.2026): out4 = HOME [poločasů s Leader přehozem, z nich přehoz využit], AWAY totéž. „Využit“ čítá jen
+//   simulateGame (executeMeasured: úbytek `leaderRerolls`); poločasy čítá každé setupHalf. Čte a nuluje.
+void takeLeaderRerolls(long* out4);
 // P404 (22.12.2026): (rozestavení stran, z toho s náhradníkem na hřišti, náhradníků celkem); čte a nuluje.
 void takeP404BenchSubs(long* out3);
 // Halfling Master Chef (25.12.2026): out12 = po stranách HOME [0..3], AWAY [4..7]: poločasů s kuchařem, získaných

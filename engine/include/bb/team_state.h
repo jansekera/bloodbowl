@@ -9,6 +9,9 @@ struct TeamState {
     TeamSide side = TeamSide::HOME;
     int score = 0;
     int rerolls = 0;
+    // Leader (ř. 8259-8268, 25.12.2026): Leader přehoz (0/1) MIMO `rerolls` — smí se použít jen s hráčem s Leader na
+    //   hřišti (`canUseTeamReroll`, helpers.h); kuchař ho nebere (dává se až po kuchaři), o poločase se dává znovu.
+    int leaderRerolls = 0;
     bool rerollUsedThisTurn = false;
     int turnNumber = 0;
     bool blitzUsedThisTurn = false;
@@ -31,10 +34,6 @@ struct TeamState {
     // P374 (15.12.2026): tým hraje za Khemri, Necromantic, Undead nebo Vampire — proti němu Stakes +1 k brnění při
     //   Stab (ř. 8504-8508). Nastavuje buildTeam ze jména soupisky.
     bool stakesTarget = false;
-
-    bool canUseReroll() const {
-        return rerolls > 0 && !rerollUsedThisTurn;
-    }
 
     void resetForNewTurn() {
         rerollUsedThisTurn = false;

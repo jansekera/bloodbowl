@@ -215,9 +215,7 @@ static void armPilingOn(GameState& state, int attId, int defId, InjuryContext& c
         ++(armourStage ? g_pilingOn.armour : g_pilingOn.injury);
         emitEvent(events, {GameEvent::Type::SKILL_USED, attId, defId, {}, {},
                            static_cast<int>(SkillName::PilingOn), true, armourStage ? 1 : 2});
-        TeamState& team = state.getTeamState(att.teamSide);
-        team.rerolls--;
-        team.rerollUsedThisTurn = true;
+        consumeTeamReroll(state, att.teamSide);
         if (!lonerAllowsTeamReroll(att, dice, events)) return false;
         used = true;
         return true;
@@ -1623,9 +1621,8 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
 
             // Tymovy prehoz smi prehodit jen HOD PRO, ne kostky.
             if (proRoll < 4) {
-                TeamState& team = state.getTeamState(att.teamSide);
-                if (team.canUseReroll()) {
-                    spendTeamRerollByEngine(team, att.id, events);
+                if (canUseTeamReroll(state, att.teamSide)) {
+                    spendTeamRerollByEngine(state, att.teamSide, att.id, events);
                     if (lonerAllowsTeamReroll(att, dice, events)) proRoll = dice.rollD6();
                 }
             }
@@ -1641,9 +1638,8 @@ static ActionResult resolveBlockCore(GameState& state, const BlockParams& params
         // Team reroll -- jen kdyz se Pro vubec nezkouselo (r. 8386: po neuspesnem
         //   Pro uz kostky prehodit nelze ani tymovym prehozem)
         if (!rerolled && !proAttempted && wantsReroll(chosen)) {
-            TeamState& team = state.getTeamState(att.teamSide);
-            if (team.canUseReroll()) {
-                spendTeamRerollByEngine(team, att.id, events);
+            if (canUseTeamReroll(state, att.teamSide)) {
+                spendTeamRerollByEngine(state, att.teamSide, att.id, events);
 
                 if (lonerAllowsTeamReroll(att, dice, events)) {
                     for (int i = 0; i < diceInfo.count; i++) faces[i] = dice.rollBlockDie();

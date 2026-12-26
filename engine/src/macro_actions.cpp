@@ -3401,7 +3401,7 @@ static void buildMacroOffer(const GameState& state, std::vector<Macro>& out,
             PassChance pc = passCompletionChance(
                 handOff ? -1.0 : chance(throwTarget), chance(catchTarget),
                 carrier->hasSkill(SkillName::Pass), target.hasSkill(SkillName::Catch),
-                myTeam.canUseReroll(), carrier->hasSkill(SkillName::Loner), target.hasSkill(SkillName::Loner));
+                canUseTeamReroll(state, mySide), carrier->hasSkill(SkillName::Loner), target.hasSkill(SkillName::Loner));
             pc.withTeam *= anim;
             pc.skillOnly *= anim;
             // vypínač kP253PassPricing (měření P253): vypnuto = dřívější cena bez přehozů a bez přednosti skillů
@@ -5218,8 +5218,8 @@ static MacroExpansionResult expandFoul(GameState& state, const Macro& macro,
 
 // ⭐⭐⭐ W-GFI (04.09.2026): pravdepodobnost, ze `gfiSquares` GFI hodu za
 //   sebou VŠECHNY neuspeji -- tedy ze aktivace skonci turnoverem kvuli GFI.
-//   ⛔ NENÍ to proste `1 - (1-p)^n` -- tymovy reroll (`TeamState::canUseReroll`,
-//   team_state.h) je omezen na JEDEN ZA CELE KOLO, ne jeden na hod, a
+//   ⛔ NENÍ to proste `1 - (1-p)^n` -- tymovy reroll (`canUseTeamReroll`,
+//   helpers.h) je omezen na JEDEN ZA CELE KOLO, ne jeden na hod, a
 //   `attemptRoll` (helpers.cpp) ho automaticky spotrebuje na PRVNI hod, ktery
 //   ho potrebuje. Kdyz je pri vstupu do teto aktivace jeste volny, kryje jen
 //   TEN prvni neuspech v cestě -- druhy GFI uz jede bez nej.

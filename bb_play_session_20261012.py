@@ -399,6 +399,7 @@ def vykop_pred(state, dice, kope, rozestaveni):
     out = [f"rozestavení + výkop, kope {strana_str(kope)}"]
     out += ["   " + event_str(e) for e in rozestaveni(state, kope, dice)]
     pred = {"rr": (state.home_team.rerolls, state.away_team.rerolls),
+            "lrr": (state.home_team.leader_rerolls, state.away_team.leader_rerolls),   # Leader přehoz (25.12.2026)
             "kolo": (state.home_team.turn_number, state.away_team.turn_number),
             "pole": {p.id: (p.position.x, p.position.y) for p in enum_players(state)},
             "pocasi": pocasi_str(state)}
@@ -408,6 +409,7 @@ def vykop_pred(state, dice, kope, rozestaveni):
 def vykop_po(state, kope, pred, ev):
     """Řádky výpisu výkopu: události a co výkopová tabulka změnila (rozdíl proti snímku)."""
     pred_rr, pred_kolo, pred_pole, pred_pocasi = pred["rr"], pred["kolo"], pred["pole"], pred["pocasi"]
+    pred_lrr = pred["lrr"]
     out = ["   " + event_str(e) for e in ev]
     kor = {e["player"] for e in ev if e["type"] in ("SKILL", "SKILL_USED")}
     for p in enum_players(state):
@@ -420,6 +422,9 @@ def vykop_po(state, kope, pred, ev):
     for jm, a, b in (("HOME", pred_rr[0], state.home_team.rerolls), ("AWAY", pred_rr[1], state.away_team.rerolls)):
         if a != b:
             out.append(f"   týmové rerolly {jm}: {a} -> {b}")
+    for jm, a, b in (("HOME", pred_lrr[0], state.home_team.leader_rerolls), ("AWAY", pred_lrr[1], state.away_team.leader_rerolls)):
+        if a != b:
+            out.append(f"   Leader reroll {jm}: {a} -> {b}")
     prijima = druha(kope)   # výkop přijímajícím vždy začne další kolo; jiný posun = Riot
     if pred_kolo != (state.home_team.turn_number - (prijima == bb.TeamSide.HOME),
                      state.away_team.turn_number - (prijima == bb.TeamSide.AWAY)):
@@ -594,6 +599,7 @@ def board(state):
     lines.append("")
     for jm, t in ((strana_str(bb.TeamSide.HOME), state.home_team), (strana_str(bb.TeamSide.AWAY), state.away_team)):
         lines.append(f"{jm}: skóre {t.score} · týmové rerolly {t.rerolls}"
+                     + (f" + Leader reroll {t.leader_rerolls} (jen s Leaderem na hřišti)" if t.leader_rerolls else "")
                      + (" (v tomto tahu už použit)" if t.reroll_used_this_turn else ""))
     lines.append("")
     lines.append("--- hráči (staty, skilly) ---")

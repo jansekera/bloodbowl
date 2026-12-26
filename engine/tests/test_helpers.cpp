@@ -540,3 +540,67 @@ TEST(Helpers, GfiTargetTwoPlusBlizzardThreePlus) {
     EXPECT_EQ(gfiTarget(Weather::POURING_RAIN), 2);
     EXPECT_EQ(gfiTarget(Weather::BLIZZARD), 3);
 }
+
+// Leader (25.12.2026; nález F1/M14, M18): běžné přehozy 0, Leader přehoz 1, Leader (hráč 2) na hřišti / mimo něj.
+namespace {
+GameState leaderGame(PlayerState leaderState) {
+    GameState gs;
+    gs.phase = GamePhase::PLAY;
+    gs.activeTeam = TeamSide::HOME;
+    placePlayer(gs, 1, {10, 7}, TeamSide::HOME);
+    placePlayer(gs, 2, {12, 7}, TeamSide::HOME);
+    gs.getPlayer(2).skills.add(SkillName::Leader);
+    gs.getPlayer(2).state = leaderState;
+    if (leaderState == PlayerState::OFF_PITCH) gs.getPlayer(2).position = {-1, -1};
+    gs.homeTeam.rerolls = 0;
+    gs.homeTeam.leaderRerolls = 1;
+    return gs;
+}
+}  // namespace
+
+// kouč (coachAskReroll): s Leaderem na hřišti se TEAM nabídne a spotřebuje Leader přehoz
+TEST(Helpers, LeaderRerollCoachTeamAnswerSpendsItWithTheLeaderOnThePitch) {
+    GameState gs = leaderGame(PlayerState::STANDING);
+    CoachChoiceScope scope(TeamSide::HOME, {CoachAnswer::TEAM});
+    FixedDiceRoller dice({2, 5});
+    EXPECT_TRUE(attemptRoll(gs, 1, dice, 4, SkillName::SKILL_COUNT, false, true, nullptr));
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0);
+    EXPECT_TRUE(gs.homeTeam.rerollUsedThisTurn);
+}
+
+// protipříklad: Leader mimo hřiště (KO i záloha) ⇒ kouč nedostane otázku (prázdná fronta by vyhodila)
+TEST(Helpers, LeaderRerollCoachIsNotAskedWithTheLeaderOffThePitch) {
+    for (PlayerState st : {PlayerState::KO, PlayerState::OFF_PITCH}) {
+        GameState gs = leaderGame(st);
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        FixedDiceRoller dice({2, 5});
+        EXPECT_NO_THROW({ EXPECT_FALSE(attemptRoll(gs, 1, dice, 4, SkillName::SKILL_COUNT, false, true, nullptr)); });
+        EXPECT_EQ(gs.homeTeam.leaderRerolls, 1);
+    }
+}
+
+// engine (engineRerollProTeam), větev Pro: neúspěšný hod Pro 3 ⇒ Leader přehoz přehodí hod Pro (4), pak přehoz hodu 5
+TEST(Helpers, LeaderRerollEngineProBranchSpendsItWithTheLeaderOnThePitch) {
+    GameState gs = leaderGame(PlayerState::STANDING);
+    gs.getPlayer(1).skills.add(SkillName::Pro);
+    FixedDiceRoller dice({2, 3, 4, 5});
+    EXPECT_TRUE(attemptRoll(gs, 1, dice, 4, SkillName::SKILL_COUNT, false, true, nullptr));
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(dice.remaining(), 0u);
+}
+
+TEST(Helpers, LeaderRerollEngineProBranchDoesNotSpendItWithTheLeaderOffThePitch) {
+    GameState gs = leaderGame(PlayerState::KO);
+    gs.getPlayer(1).skills.add(SkillName::Pro);
+    FixedDiceRoller dice({2, 3, 5});   // hod 2, Pro 3 (přehoz Pro nesmí); hod 5 už nepřijde ⇒ neúspěch
+    EXPECT_FALSE(attemptRoll(gs, 1, dice, 4, SkillName::SKILL_COUNT, false, true, nullptr));
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 1);
+}
+
+// engine (engineRerollProTeam), větev bez Pro (nález M15): jen Leader přehoz s Leaderem na hřišti ⇒ přehodí se hod
+TEST(Helpers, LeaderRerollEnginePlainBranchSpendsItWithTheLeaderOnThePitch) {
+    GameState gs = leaderGame(PlayerState::STANDING);
+    FixedDiceRoller dice({2, 5});
+    EXPECT_TRUE(attemptRoll(gs, 1, dice, 4, SkillName::SKILL_COUNT, false, true, nullptr));
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0);
+}

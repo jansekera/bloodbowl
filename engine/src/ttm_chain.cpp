@@ -337,8 +337,7 @@ double chainSuffix(const GameState& board, int rsId, int throwerId, Position aim
 
 Vec startVec(const GameState& state) {
     Vec v;
-    const TeamState& ts = state.getTeamState(state.activeTeam);
-    if (ts.canUseReroll() && !state.kickoffInProgress) v.n = 1.0; else v.u = 1.0;
+    if (canUseTeamReroll(state, state.activeTeam) && !state.kickoffInProgress) v.n = 1.0; else v.u = 1.0;
     return v;
 }
 

@@ -4701,3 +4701,26 @@ TEST(OneCageWallShift, P395aSureFeetCarrierRushNeverNeedsADodge) {
     EXPECT_GT(sameRush, 0) << "negativní případ: přes GFI i bez Sure Feet ⇒ bez tiku (mutant „tik za každý hod“)";
     std::printf("[P395a A] přes hod %d, jiná volba %d, stejný hod v obou ramenech %d\n", rushes, changed, sameRush);
 }
+
+// Leader (25.12.2026; nález F1/M11): `teamRerollFor` (GFI při doběhu blitzu) bere i Leader přehoz — jen s Leaderem na
+//   hřišti. Běžné přehozy 0, Leader přehoz 1 (mutace `rerolls > 0` přežila). Jako TwoGfiWithATeamRerollAreAllowed / ...Not.
+namespace {
+Board gfiWallWithLeader(PlayerState leaderState) {
+    Board b = gfiWall(3, 0, false);
+    Player& l = b.put(11, TeamSide::HOME, {1, 1}, 6, 3, {SkillName::Leader});
+    l.state = leaderState;
+    if (leaderState == PlayerState::OFF_PITCH) l.position = {-1, -1};
+    b.s.homeTeam.leaderRerolls = 1;
+    return b;
+}
+}  // namespace
+TEST(OneCageWallBreakGfi, TwoGfiWithALeaderRerollAndTheLeaderOnThePitchAreAllowed) {
+    Board b = gfiWallWithLeader(PlayerState::STANDING);
+    EXPECT_TRUE(hasMacro(cageTurn(b), MacroType::BLITZ, 8, 15));
+}
+TEST(OneCageWallBreakGfi, TwoGfiWithALeaderRerollAndTheLeaderOffThePitchAreNot) {
+    for (PlayerState st : {PlayerState::KO, PlayerState::OFF_PITCH}) {
+        Board b = gfiWallWithLeader(st);
+        EXPECT_FALSE(hasMacro(cageTurn(b), MacroType::BLITZ, 8, 15));
+    }
+}

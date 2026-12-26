@@ -55,7 +55,7 @@ def stav_do_json(bb, s, jmena):
                       "zbyva_pohyb": p.movement_remaining, "hybal": p.has_moved, "blitzoval": p.used_blitz,
                       "jednal": p.has_acted,
                       "skilly": sorted(n for i, n in enumerate(jmena) if p.has_skill_index(i))})
-    tym = lambda t: {"skore": t.score, "rerolly": t.rerolls, "reroll_pouzit": getattr(t, "reroll_used_this_turn", False),  # starý engine pole nemá  # noqa: E731
+    tym = lambda t: {"skore": t.score, "rerolly": t.rerolls, "leader_rerolly": getattr(t, "leader_rerolls", 0), "reroll_pouzit": getattr(t, "reroll_used_this_turn", False),  # starý engine pole nemá  # noqa: E731
                      "kolo": t.turn_number, "blitz": t.blitz_used_this_turn, "prihravka": t.pass_used_this_turn,
                      "predani": t.hand_off_used_this_turn, "faul": t.foul_used_this_turn}
     return {"polocas": s.half, "faze": jm(s.phase), "na_tahu": jm(s.active_team), "pocasi": jm(s.weather),
@@ -102,6 +102,8 @@ def sloz(bb, ps, d):
     for klic, t in (("home", s.home_team), ("away", s.away_team)):
         j = d[klic]
         t.score, t.rerolls, t.reroll_used_this_turn, t.turn_number = j["skore"], j["rerolly"], j["reroll_pouzit"], j["kolo"]
+        if hasattr(t, "leader_rerolls"):   # starý engine pole nemá
+            t.leader_rerolls = j.get("leader_rerolly", 0)
         t.blitz_used_this_turn, t.pass_used_this_turn = j["blitz"], j["prihravka"]
         t.hand_off_used_this_turn, t.foul_used_this_turn = j["predani"], j["faul"]
     for h in d["hraci"]:

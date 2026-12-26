@@ -187,7 +187,7 @@ class BombModel {
 public:
     using Out = BombOut;
     BombModel(const GameState& state, const Occupancy& occ, TeamSide side)
-        : state_(state), occ_(occ), side_(side), rr0_(state.getTeamState(state.activeTeam).canUseReroll()), c_(lease()) {
+        : state_(state), occ_(occ), side_(side), rr0_(canUseTeamReroll(state, state.activeTeam)), c_(lease()) {
         c_.busy = true;
         c_.clear();
     }

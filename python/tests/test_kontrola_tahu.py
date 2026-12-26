@@ -300,7 +300,7 @@ def nova_partie(semínko=7):
 
 def otisk(s):
     hr = [(p.id, kt._xy(p), p.state, p.has_acted, p.has_moved, p.used_blitz) for p in vsichni(s)]
-    tymy = [(t.score, t.rerolls, t.turn_number, t.blitz_used_this_turn, t.foul_used_this_turn)
+    tymy = [(t.score, t.rerolls, t.leader_rerolls, t.turn_number, t.blitz_used_this_turn, t.foul_used_this_turn)
             for t in (s.home_team, s.away_team)]
     return (hr, tymy, s.active_team, s.phase, s.ball.is_held, s.ball.carrier_id,
             (s.ball.position.x, s.ball.position.y))

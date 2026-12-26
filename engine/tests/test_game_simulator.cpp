@@ -5,6 +5,7 @@
 #include "bb/policies.h"
 #include "bb/dice.h"
 #include "bb/coach_choice.h"
+#include "bb/helpers.h"
 #include <set>
 
 using namespace bb;
@@ -525,6 +526,202 @@ TEST(GameSimulator, PressureFormationNoOverlaps) {
         positions.insert(pos);
     }
     EXPECT_EQ(positions.size(), 22u);
+}
+
+// Leader (25.12.2026), ř. 8259-8268: „A team with one or more players with the Leader skill may take a single Leader
+//   Re-roll counter and add it to their team re-rolls at the start of the game and at half time after any Master Chef
+//   rolls. … the Leader re-roll may only be used so long as at least one player with the Leader skill is on the pitch -
+//   even if they are Prone or Stunned!“ Leader přehoz se vede zvlášť (`leaderRerolls`). Lidé mají 3 přehozy; Leader
+//   dostane Ogre (řádek 4, 1 hráč) nebo Throweři (řádek 2, 2 hráči).
+static TeamRoster humanWithLeader(int row) {
+    TeamRoster r = getHumanRoster();
+    r.positionals[row].skills.add(SkillName::Leader);
+    return r;
+}
+static int leaderCount(const GameState& s, TeamSide side) {
+    int n = 0;
+    s.forEachPlayer(side, [&](const Player& p) { n += p.hasSkill(SkillName::Leader); });
+    return n;
+}
+static Player& theLeader(GameState& s, TeamSide side) {
+    Player* found = nullptr;
+    s.forEachPlayer(side, [&](Player& p) { if (!found && p.hasSkill(SkillName::Leader)) found = &p; });
+    return *found;
+}
+// Druhý poločas: Leader hráči napřed nastaví stav (KO zůstane v KO — bez kostek se návrat nehází).
+static GameState secondHalfWithLeaderState(const TeamRoster& home, PlayerState st) {
+    GameState s;
+    s.half = 1;
+    setupHalf(s, home, getHumanRoster(), TeamSide::AWAY);
+    s.forEachPlayer(TeamSide::HOME, [&](Player& p) {
+        if (p.hasSkill(SkillName::Leader)) { p.setState(st); p.position = {-1, -1}; }
+    });
+    s.half = 2;
+    setupHalf(s, home, getHumanRoster(), TeamSide::HOME);
+    return s;
+}
+
+TEST(GameSimulator, LeaderRerollAtStartOfGame) {
+    const TeamRoster leader = humanWithLeader(4);
+    GameState s;
+    s.half = 1;
+    setupHalf(s, leader, getHumanRoster(), TeamSide::AWAY);
+    ASSERT_EQ(leaderCount(s, TeamSide::HOME), 1);
+    EXPECT_EQ(s.homeTeam.rerolls, 3) << "běžné ze soupisky beze změny";
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 1) << "+ Leader přehoz zvlášť";
+    EXPECT_EQ(s.awayTeam.leaderRerolls, 0) << "soupeř bez Leadera nic";
+    EXPECT_EQ(s.awayTeam.rerolls, 3);
+    GameState m;   // zrcadlo: Leader u hostů
+    setupHalf(m, getHumanRoster(), leader, TeamSide::HOME);
+    EXPECT_EQ(m.homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(m.awayTeam.leaderRerolls, 1);
+    EXPECT_EQ(m.awayTeam.rerolls, 3);
+}
+
+TEST(GameSimulator, LeaderRerollIsASingleCounterEachHalf) {
+    // O poločase se Leader přehoz dává znovu, ale je to „a single … counter“: nevyužitý z 1. poločasu nepřibývá (1, ne 2),
+    //   využitý se vrací (0 → 1).
+    const TeamRoster leader = humanWithLeader(4);
+    GameState s;
+    s.half = 1;
+    setupHalf(s, leader, getHumanRoster(), TeamSide::AWAY);
+    s.half = 2;
+    setupHalf(s, leader, getHumanRoster(), TeamSide::HOME);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 1);
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    s.homeTeam.leaderRerolls = 0;
+    s.homeTeam.rerolls = 0;
+    setupHalf(s, leader, getHumanRoster(), TeamSide::AWAY);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 1);
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+}
+
+TEST(GameSimulator, LeaderTwoLeadersStillOneReroll) {
+    const TeamRoster two = humanWithLeader(2);
+    GameState s;
+    setupHalf(s, two, getHumanRoster(), TeamSide::AWAY);
+    ASSERT_EQ(leaderCount(s, TeamSide::HOME), 2);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 1) << "„a single Leader Re-roll“";
+    EXPECT_EQ(usableTeamRerolls(s, TeamSide::HOME), 4);
+}
+
+TEST(GameSimulator, LeaderNotGrantedAfterTouchdownRestart) {
+    const TeamRoster leader = humanWithLeader(4);
+    GameState s;
+    setupHalf(s, leader, getHumanRoster(), TeamSide::AWAY);
+    s.homeTeam.leaderRerolls = 0;
+    setupDrive(s, leader, getHumanRoster(), TeamSide::HOME);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 0) << "jen začátek zápasu a poločas";
+}
+
+TEST(GameSimulator, LeaderAtHalfTimeByPlayerState) {
+    // KO se může vrátit (ř. 1007-1012) ⇒ přehoz ano (jako PHP). Zraněný, mrtvý a vyloučený se do zápasu nevrátí, přehoz
+    //   by nesměl použít (ř. 8264-8266) ⇒ ne.
+    const TeamRoster leader = humanWithLeader(4);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::KO).homeTeam.leaderRerolls, 1);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::OFF_PITCH).homeTeam.leaderRerolls, 1);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::INJURED).homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::DEAD).homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::EJECTED).homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(secondHalfWithLeaderState(leader, PlayerState::INJURED).homeTeam.rerolls, 3) << "běžné beze změny";
+    // dva Leadeři, jeden zraněný: druhý přehoz dá
+    GameState s;
+    setupHalf(s, humanWithLeader(2), getHumanRoster(), TeamSide::AWAY);
+    Player& first = theLeader(s, TeamSide::HOME);
+    first.setState(PlayerState::INJURED);
+    first.position = {-1, -1};
+    s.half = 2;
+    setupHalf(s, humanWithLeader(2), getHumanRoster(), TeamSide::HOME);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 1);
+}
+
+TEST(GameSimulator, LeaderRerollUsableOnlyWithALeaderOnThePitch) {
+    GameState s;
+    setupHalf(s, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+    Player& ogre = theLeader(s, TeamSide::HOME);
+    ASSERT_TRUE(ogre.isOnPitch());
+    const Position at = ogre.position;
+    EXPECT_EQ(usableTeamRerolls(s, TeamSide::HOME), 4);
+    ogre.setState(PlayerState::PRONE);
+    EXPECT_EQ(usableTeamRerolls(s, TeamSide::HOME), 4) << "„even if they are Prone“";
+    ogre.setState(PlayerState::STUNNED);
+    EXPECT_EQ(usableTeamRerolls(s, TeamSide::HOME), 4) << "„or Stunned“";
+    for (PlayerState out : {PlayerState::KO, PlayerState::INJURED, PlayerState::EJECTED, PlayerState::OFF_PITCH}) {
+        ogre.setState(out);
+        ogre.position = {-1, -1};
+        EXPECT_EQ(usableTeamRerolls(s, TeamSide::HOME), 3) << "mimo hřiště: Leader přehoz nejde použít";
+        EXPECT_EQ(s.homeTeam.leaderRerolls, 1) << "… ale zůstává";
+    }
+    // jen Leader přehoz, Leader mimo hřiště ⇒ přehoz není; vrátí se na hřiště ⇒ je
+    s.homeTeam.rerolls = 0;
+    EXPECT_FALSE(canUseTeamReroll(s, TeamSide::HOME));
+    ogre.setState(PlayerState::STANDING);
+    ogre.position = at;
+    EXPECT_TRUE(canUseTeamReroll(s, TeamSide::HOME)) << "vrátil se ⇒ přehoz zase jde použít";
+    // nejvýš jeden týmový přehoz za kolo platí i pro Leader přehoz (ř. 8263-8264 „with all the same restrictions“)
+    s.homeTeam.rerollUsedThisTurn = true;
+    EXPECT_FALSE(canUseTeamReroll(s, TeamSide::HOME));
+}
+
+TEST(GameSimulator, LeaderRerollIsSpentFirstWhileUsable) {
+    // Uživatel 25.12.2026: „leader rr se vypotřebuje první pokud je možnost – ať se zbytečně nezvyšuje nebezpečí, že
+    //   později leader už nebude na hřišti“. Tým s 1 běžným + 1 Leader přehozem:
+    {
+        GameState u;
+        setupHalf(u, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+        u.homeTeam.rerolls = 1;
+        consumeTeamReroll(u, TeamSide::HOME);
+        EXPECT_EQ(u.homeTeam.leaderRerolls, 0) << "Leader na hřišti ⇒ napřed Leader přehoz";
+        EXPECT_EQ(u.homeTeam.rerolls, 1) << "… běžný zbývá";
+        GameState v;
+        setupHalf(v, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+        v.homeTeam.rerolls = 1;
+        Player& o = theLeader(v, TeamSide::HOME);
+        o.setState(PlayerState::KO);
+        o.position = {-1, -1};
+        consumeTeamReroll(v, TeamSide::HOME);
+        EXPECT_EQ(v.homeTeam.rerolls, 0) << "Leader mimo hřiště ⇒ běžný";
+        EXPECT_EQ(v.homeTeam.leaderRerolls, 1) << "… Leader přehoz zůstane";
+    }
+    GameState s;
+    setupHalf(s, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+    consumeTeamReroll(s, TeamSide::HOME);
+    EXPECT_EQ(s.homeTeam.leaderRerolls, 0) << "s Leaderem na hřišti napřed Leader přehoz";
+    EXPECT_EQ(s.homeTeam.rerolls, 3);
+    EXPECT_TRUE(s.homeTeam.rerollUsedThisTurn);
+    GameState t;
+    setupHalf(t, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+    Player& ogre = theLeader(t, TeamSide::HOME);
+    ogre.setState(PlayerState::KO);
+    ogre.position = {-1, -1};
+    consumeTeamReroll(t, TeamSide::HOME);
+    EXPECT_EQ(t.homeTeam.leaderRerolls, 1) << "Leader mimo hřiště: Leader přehoz zůstává";
+    EXPECT_EQ(t.homeTeam.rerolls, 2) << "… a jde běžný";
+}
+
+TEST(GameSimulator, LeaderCounterCountsHalvesAndUse) {
+    long c[4];
+    takeLeaderRerolls(c);   // vynulovat
+    GameState s;
+    setupHalf(s, humanWithLeader(4), getHumanRoster(), TeamSide::AWAY);
+    takeLeaderRerolls(c);
+    EXPECT_EQ(c[0], 1);
+    EXPECT_EQ(c[2], 0);
+    // 4 celé hry: hosté bez Leadera 0; „využito“ 1..poločasů (greedy přehozy utrácí, Leader přehoz napřed)
+    for (uint32_t seed = 5; seed < 9; ++seed) {
+        DiceRoller dice(seed);
+        simulateGame(humanWithLeader(4), getHumanRoster(),
+                     [&](const GameState& st) { return greedyPolicy(st, dice); },
+                     [&](const GameState& st) { return greedyPolicy(st, dice); }, dice);
+    }
+    takeLeaderRerolls(c);
+    // začátek každé hry vždy (4); o poločase jen když Ogre není zraněný/mrtvý/vyloučený ⇒ 4..8
+    EXPECT_GE(c[0], 4);
+    EXPECT_LE(c[0], 8);
+    EXPECT_GE(c[1], 1) << "pozitivní kontrola čítače využití";
+    EXPECT_LE(c[1], c[0]);
+    EXPECT_EQ(c[2], 0);
+    EXPECT_EQ(c[3], 0);
 }
 
 TEST(GameSimulator, SetupDrivePreservesTurnClockAndRerolls) {

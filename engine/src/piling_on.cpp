@@ -1,4 +1,5 @@
 #include "bb/piling_on.h"
+#include "bb/helpers.h"
 
 namespace bb {
 
@@ -38,7 +39,7 @@ double armourThenOutChance(const Player& victim, int armourMod, bool mightyBlow,
 
 bool pilingOnAllowed(const GameState& state, const Player& att, const Player& def) {
     return att.hasSkill(SkillName::PilingOn) && att.state == PlayerState::STANDING &&
-           att.position.distanceTo(def.position) == 1 && state.getTeamState(att.teamSide).canUseReroll();
+           att.position.distanceTo(def.position) == 1 && canUseTeamReroll(state, att.teamSide);
 }
 
 double foulOutChance(const GameState& state, const Player& p, int excludeId) {
@@ -68,7 +69,7 @@ bool aiPilingOn(const GameState& state, const Player& att, const Player& def, bo
     // Uživatel 24.11. (2): „1 ano - zvlášť na tah s možností dát TD šetřit aspoň jeden reroll“ ⇒ po Piling On musí
     //   zbýt aspoň jeden týmový přehoz; v našem posledním tahu poločasu ne (přehozy se o poločase obnovují).
     const TeamState& team = state.getTeamState(att.teamSide);
-    if (team.rerolls < 2 && team.turnNumber < 8) return false;
+    if (usableTeamRerolls(state, att.teamSide) < 2 && team.turnNumber < 8) return false;
     // „2 ano“ (neotevřít soupeři cestu k míči): vedle nosiče (roh naší klece / kdo kryje soupeřova nosiče) ne —
     //   ležící nemá tackle zónu.
     if (ball.isHeld && state.getPlayer(ball.carrierId).position.distanceTo(att.position) <= 1) return false;

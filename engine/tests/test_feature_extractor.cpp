@@ -224,6 +224,35 @@ TEST(FeatureExtractor, RerollFeatures) {
     EXPECT_NEAR(features[11], 0.25f, 0.001f);  // 1/4
 }
 
+// Leader (26.12.2026, nález F7): rysy [10-11] jsou přehozy, které tým teď smí použít (běžné + Leader přehoz s Leaderem
+//   na hřišti). Oba týmy: 1 běžný + 1 Leader přehoz; hráč 2 (domácí) a 13 (hosté) mají Leader. Na hřišti 2/4, KO 1/4.
+TEST(FeatureExtractor, LeaderRerollCountsOnlyWithTheLeaderOnThePitch) {
+    auto board = [](PlayerState st) {
+        GameState state;
+        state.phase = GamePhase::PLAY;
+        for (int id : {2, 13}) {
+            Player& p = state.getPlayer(id);
+            p.skills.add(SkillName::Leader);
+            p.state = st;
+            p.position = st == PlayerState::STANDING ? Position{static_cast<int8_t>(id == 2 ? 5 : 20), 7} : Position{-1, -1};
+        }
+        state.homeTeam.rerolls = 1;
+        state.homeTeam.leaderRerolls = 1;
+        state.awayTeam.rerolls = 1;
+        state.awayTeam.leaderRerolls = 1;
+        return state;
+    };
+    for (TeamSide persp : {TeamSide::HOME, TeamSide::AWAY}) {
+        float on[NUM_FEATURES], ko[NUM_FEATURES];
+        extractFeatures(board(PlayerState::STANDING), persp, on);
+        extractFeatures(board(PlayerState::KO), persp, ko);
+        EXPECT_NEAR(on[10], 0.5f, 0.001f) << "vlastní: běžný + Leader (Leader na hřišti)";
+        EXPECT_NEAR(on[11], 0.5f, 0.001f) << "soupeř: totéž";
+        EXPECT_NEAR(ko[10], 0.25f, 0.001f) << "Leader KO: jen běžný";
+        EXPECT_NEAR(ko[11], 0.25f, 0.001f);
+    }
+}
+
 TEST(FeatureExtractor, TurnProgress) {
     GameState state;
     state.phase = GamePhase::PLAY;

@@ -33,7 +33,7 @@ int blitzGfiCount(const Player& p, int steps) { return std::max(0, steps + 1 - s
 // Vědomě přísnější než pravidla: Loner (týmový přehoz na 4+) se počítá jako bez přehozu, Sure Feet se v bráně blitzu
 //   (`wallBlitzGfiOk`, `cageBlitzGfiOk`) nepočítá (odhad cesty `gfiSuccess` ho od P395a počítá).
 bool teamRerollFor(const GameState& state, const Player& p) {
-    return state.getTeamState(p.teamSide).canUseReroll() && !p.hasSkill(SkillName::Loner);
+    return canUseTeamReroll(state, p.teamSide) && !p.hasSkill(SkillName::Loner);
 }
 // Ostatní blitzy řadiče (uvolnění klece, proboření cesty P172) — uživatel 30.10.2026: „povol jedno GFI obecně“.
 //   OPRAVENO 30. 10. — dřív žádné GFI. Jedno GFI jen s týmovým přehozem po ruce (bez něj 1/6 turnover).
@@ -294,7 +294,7 @@ double handOffTdChance(const GameState& state, const Player& carrier, const Play
     // Review P253 (SSOT): přes passCompletionChance (helpers.cpp) — dřív vlastní vzorec, který bral Catch i týmový
     // přehoz jako plný přehoz a ignoroval Loner příjemce (ř. 8287-8290).
     p2 = passCompletionChance(-1.0, p2, false, receiver.hasSkill(SkillName::Catch),
-                              state.getTeamState(side).canUseReroll(), false,
+                              canUseTeamReroll(state, side), false,
                               receiver.hasSkill(SkillName::Loner)).withTeam;
     p2 *= animosityGiveChance(carrier, receiver);   // Animosity (ř. 7796-7811): na 1 předávka nebude
     // 3) příjemce do zóny
@@ -786,7 +786,7 @@ void CageController::planStart(const GameState& state) {
             const int target = calculateCatchTarget(state, m, 1);
             double pc = (7 - target) / 6.0;
             pc = passCompletionChance(-1.0, pc, false, m.hasSkill(SkillName::Catch),   // review P253: SSOT
-                                      state.getTeamState(side).canUseReroll(), false,
+                                      canUseTeamReroll(state, side), false,
                                       m.hasSkill(SkillName::Loner)).withTeam;
             pc *= animosityGiveChance(c, m);   // Animosity (ř. 7796-7811): na 1 předávka nebude
             if (pvOk * pc <= best) return;

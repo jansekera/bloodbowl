@@ -116,7 +116,7 @@ TEST(P310PilingOn, OnlyOneReroll_ArmourThenStunnedNotAskedAgain) {
 
 // Bez týmového přehozu, nebo když už byl v tahu použit, se Piling On použít nedá — kouče se ani neptá.
 // OPRAVENO 3.12.2026 (měsíční review H3): odpověď NONE ve frontě by otázku na Piling On tiše zodpověděla „ne“ a test
-//   prošel i s otázkou (mutace bez canUseReroll() v pilingOnAllowed přežila). Teď je fronta prázdná: každá otázka kouči
+//   prošel i s otázkou (mutace bez canUseTeamReroll() v pilingOnAllowed přežila). Teď je fronta prázdná: každá otázka kouči
 //   vyhodí CoachChoicePending a EXPECT_NO_THROW spadne; sražení obránce hlídá, že situace pro Piling On opravdu nastala.
 TEST(P310PilingOn, NoTeamRerollLeft_NotOffered) {
     GameState gs = pair(0);
@@ -275,4 +275,64 @@ TEST(P310PilingOn, InjuryOutChance_StuntyAndThickSkull) {
     Player t;
     t.skills.add(SkillName::ThickSkull);
     EXPECT_NEAR(injuryOutChance(t, 0), 10.0 / 36, 1e-9);
+}
+
+// Leader (25.12.2026; nález F1/M10 a F3): běžné přehozy 0 / 1, Leader přehoz 1, Leader (hráč 2) na hřišti.
+namespace {
+GameState pairWithLeader(int rerolls, PlayerState leaderState = PlayerState::STANDING) {
+    GameState gs = pair(rerolls);
+    place(gs, 2, {3, 3});
+    gs.getPlayer(2).skills.add(SkillName::Leader);
+    gs.getPlayer(2).state = leaderState;
+    if (leaderState == PlayerState::OFF_PITCH) gs.getPlayer(2).position = {-1, -1};
+    gs.homeTeam.leaderRerolls = 1;
+    return gs;
+}
+}  // namespace
+
+// kouč: Leader přehoz s Leaderem na hřišti ⇒ Piling On se nabídne a spotřebuje ho (ne běžný — ten je 0)
+TEST(P310PilingOn, LeaderReroll_OnPitch_OfferedAndSpent) {
+    GameState gs = pairWithLeader(0);
+    FixedDiceRoller dice({2, 6, 6, 1, 1, 4, 4});
+    CoachChoiceScope scope(TeamSide::HOME, {CoachAnswer::NONE, CoachAnswer::TEAM});
+    block(gs, dice);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::KO);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::PRONE);
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0);
+    EXPECT_EQ(gs.homeTeam.rerolls, 0);
+}
+
+// protipříklad: Leader mimo hřiště (KO / v záloze) ⇒ přehoz nelze použít, kouče se ani neptá
+TEST(P310PilingOn, LeaderReroll_LeaderNotOnPitch_NotOffered) {
+    for (PlayerState st : {PlayerState::KO, PlayerState::OFF_PITCH}) {
+        GameState gs = pairWithLeader(0, st);
+        FixedDiceRoller dice({2, 1, 1});
+        CoachChoiceScope scope(TeamSide::HOME, {});
+        EXPECT_NO_THROW(block(gs, dice));
+        EXPECT_NE(gs.getPlayer(12).state, PlayerState::STANDING);
+        EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
+        EXPECT_EQ(gs.homeTeam.leaderRerolls, 1);
+    }
+}
+
+// F3: AI — „po Piling On musí zbýt aspoň jeden přehoz“ počítá i Leader přehoz: 1 běžný + Leader na hřišti = 2 použitelné
+TEST(P310PilingOn, Ai_LeaderRerollCountsTowardsTheSpareReroll) {
+    GameState gs = pairWithLeader(1);
+    FixedDiceRoller dice({2, 6, 6, 1, 1, 4, 4});
+    block(gs, dice);
+    EXPECT_EQ(gs.getPlayer(12).state, PlayerState::KO);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::PRONE);
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 0) << "Leader přehoz se spotřebuje první";
+    EXPECT_EQ(gs.homeTeam.rerolls, 1);
+}
+
+// ... protipříklad: Leader mimo hřiště ⇒ použitelný jen 1 ⇒ poslední se šetří (jako Ai_LastRerollKeptForATouchdownTurn)
+TEST(P310PilingOn, Ai_LeaderNotOnPitch_LastRerollKept) {
+    GameState gs = pairWithLeader(1, PlayerState::KO);
+    gs.homeTeam.turnNumber = 5;
+    FixedDiceRoller dice({2, 6, 6, 1, 1});
+    block(gs, dice);
+    EXPECT_EQ(gs.getPlayer(1).state, PlayerState::STANDING);
+    EXPECT_EQ(gs.homeTeam.rerolls, 1);
+    EXPECT_EQ(gs.homeTeam.leaderRerolls, 1);
 }

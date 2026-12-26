@@ -825,3 +825,41 @@ TEST(TtmChain, P418b1DryRunCountsInTheLastTurnOnly) {
     EXPECT_EQ(last.playerId, seventh.playerId);
     EXPECT_EQ(last.targetPos, seventh.targetPos);
 }
+
+// Leader (26.12.2026, přenos na main 85757d48f): počáteční zásoba týmového přehozu řetězu (`startVec`) jde přes
+//   `canUseTeamReroll` ⇒ s Leader přehozem a Leaderem na hřišti je odhad totéž jako s běžným přehozem, s Leaderem KO totéž
+//   jako bez přehozu (dřív tu zbylo odstraněné `TeamState::canUseReroll`, které Leader přehoz nečetlo).
+TEST(TtmChain, LeaderRerollCountsInTheChainEstimateOnlyWithTheLeaderOnThePitch) {
+    auto withLeader = [](PlayerState st) {
+        GameState gs = looseBallBoard(0);
+        placePlayer(gs, 4, {2, 2}, TeamSide::HOME);
+        gs.getPlayer(4).skills.add(SkillName::Leader);
+        gs.getPlayer(4).state = st;
+        if (st != PlayerState::STANDING) gs.getPlayer(4).position = {-1, -1};
+        gs.homeTeam.leaderRerolls = 1;
+        return gs;
+    };
+    const double ordinary = bestTtmChain(looseBallBoard(1)).p;
+    const double none = bestTtmChain(looseBallBoard(0)).p;
+    ASSERT_GT(ordinary, none + 1e-6) << "pozitivní kontrola: přehoz odhad mění";
+    EXPECT_DOUBLE_EQ(bestTtmChain(withLeader(PlayerState::STANDING)).p, ordinary);
+    EXPECT_DOUBLE_EQ(bestTtmChain(withLeader(PlayerState::KO)).p, none);
+}
+
+// Leader (26.12.2026; kontrola leader-cpp2, G1): přehoz už použitý v tomto tahu se do odhadu řetězu nepočítá (`startVec`),
+//   ani běžný, ani Leader přehoz s Leaderem na hřišti.
+TEST(TtmChain, RerollAlreadyUsedThisTurnIsNotCountedInTheChainEstimate) {
+    const double none = bestTtmChain(looseBallBoard(0)).p;
+    GameState ord = looseBallBoard(1);
+    ord.homeTeam.rerollUsedThisTurn = true;
+    GameState lead = looseBallBoard(0);
+    placePlayer(lead, 4, {2, 2}, TeamSide::HOME);
+    lead.getPlayer(4).skills.add(SkillName::Leader);
+    lead.homeTeam.leaderRerolls = 1;
+    const double leaderFree = bestTtmChain(lead).p;
+    lead.homeTeam.rerollUsedThisTurn = true;
+    ASSERT_GT(bestTtmChain(looseBallBoard(1)).p, none + 1e-6) << "pozitivní kontrola: přehoz odhad mění";
+    EXPECT_DOUBLE_EQ(bestTtmChain(ord).p, none);
+    EXPECT_GT(leaderFree, none + 1e-6);
+    EXPECT_DOUBLE_EQ(bestTtmChain(lead).p, none);
+}
