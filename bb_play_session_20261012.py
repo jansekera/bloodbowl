@@ -442,7 +442,7 @@ def vykop(state, dice, kope, rozestaveni):
 
 def zahaj(state, dice, kope):
     """Rozestavení a první výkop; `kope` = strana, která kope. Vrací řádky výpisu."""
-    return vykop(state, dice, kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k) or [])
+    return vykop(state, dice, kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k, dice=d))
 
 
 def enum_players(state):
@@ -1090,7 +1090,7 @@ def main():
                     kopou = bb.ai_toss_elects_kick(ROSTERS[0] if vitez == bb.TeamSide.HOME else ROSTERS[1])
                     prvni_kope = vitez if kopou else druha(vitez)
                     result_lines.append(f"AI volí: {'KOPAT' if kopou else 'PŘIJÍMAT'} -> první výkop kopou {strana_str(prvni_kope)}")
-                    result_lines += kopni(prvni_kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k) or [])
+                    result_lines += kopni(prvni_kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k, dice=d))
                     zalozeno = True
                     result_lines.append(board(state))
             elif cmd == "volba" and len(parts) == 2 and los_vitez is not None:
@@ -1101,7 +1101,7 @@ def main():
                     prvni_kope = los_vitez if v == "kopat" else druha(los_vitez)
                     los_vitez = None
                     result_lines.append(f"první výkop kopou {strana_str(prvni_kope)}")
-                    result_lines += kopni(prvni_kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k) or [])
+                    result_lines += kopni(prvni_kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k, dice=d))
                     zalozeno = True
                     result_lines.append(board(state))
             elif cmd == "pozice" and not zalozeno and MA_POZICI:

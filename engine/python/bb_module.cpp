@@ -942,17 +942,22 @@ PYBIND11_MODULE(bb_engine, m) {
        py::arg("weights_path") = "", py::arg("mcts_iterations") = 50, py::arg("max_actions") = 200,
        py::arg("vf_blend") = 0.0f, py::arg("policy_blend") = 0.0f, py::arg("risk_deferral") = true);
 
-    // KO recovery (package G) needs a dice source; the Python binding keeps
-    // its old 4-argument shape and passes nullptr, which simply means KO'd
-    // players stay out rather than rolling to return.
+    // KO recovery (package G) needs a dice source; without `dice` the binding keeps
+    // its old shape and passes nullptr, which simply means KO'd players stay out
+    // rather than rolling to return — and no Master Chef roll (stavba pozice, zrcadlo).
+    // P425 (27.12.2026): s `dice` (začátek zápasu v živé partii) hází kuchař jako v simulateGame;
+    //   vrací události (MASTER_CHEF), bez kostek prázdný seznam.
     m.def("setup_half",
-          [](bb::GameState& state, const bb::TeamRoster& home,
-             const bb::TeamRoster& away, bb::TeamSide kickingTeam) {
+          [eventsToList](bb::GameState& state, const bb::TeamRoster& home,
+             const bb::TeamRoster& away, bb::TeamSide kickingTeam, bb::DiceRoller* dice) {
               // state.kickingTeam nastavuje setupHalf sám (P163; dřív tady, P195 12.10.2026).
-              bb::setupHalf(state, home, away, kickingTeam, nullptr);
+              std::vector<bb::GameEvent> events;
+              bb::DiceRollerBase* base = dice;
+              bb::setupHalf(state, home, away, kickingTeam, base, &events);
+              return eventsToList(events);
           },
           py::arg("state"), py::arg("home"), py::arg("away"),
-          py::arg("kicking_team") = bb::TeamSide::AWAY);
+          py::arg("kicking_team") = bb::TeamSide::AWAY, py::arg("dice") = static_cast<bb::DiceRoller*>(nullptr));
     // 02.10.2026 (živá partie): rozestavení po touchdownu uvnitř poločasu (KO hráči hází na návrat).
     m.def("setup_drive",
           [eventsToList](bb::GameState& state, const bb::TeamRoster& home, const bb::TeamRoster& away,
@@ -964,7 +969,7 @@ PYBIND11_MODULE(bb_engine, m) {
           },
           py::arg("state"), py::arg("home"), py::arg("away"), py::arg("kicking_team"), py::arg("dice"));
     // 02.10.2026 (živá partie): začátek 2. poločasu jako v simulateGame (half=2, kopou přijímající z 1. poločasu,
-    // KO hráči hází na návrat — proto s kostkami, na rozdíl od setup_half).
+    // KO hráči hází na návrat — proto vždy s kostkami; setup_half je má od P425 jen volitelně).
     m.def("setup_second_half",
           [eventsToList](bb::GameState& state, const bb::TeamRoster& home, const bb::TeamRoster& away,
              bb::TeamSide kickingTeam, bb::DiceRoller& dice) {

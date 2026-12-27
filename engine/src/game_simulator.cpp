@@ -698,7 +698,7 @@ void setupHalfOrDrive(GameState& state, const TeamRoster& home, const TeamRoster
 
     buildTeam(state, TeamSide::HOME, home, homeForm, isNewHalf, kickingTeam == TeamSide::HOME);
     buildTeam(state, TeamSide::AWAY, away, awayForm, isNewHalf, kickingTeam == TeamSide::AWAY);
-    // Kuchař na začátku poločasu, po návratu přehozů (buildTeam). Bez kostek (Python setup_half) se nehází — přehozy
+    // Kuchař na začátku poločasu, po návratu přehozů (buildTeam). Bez kostek (Python setup_half bez `dice`) se nehází — přehozy
     //   zůstanou podle soupisky. Restart drivu po TD (isNewHalf=false) nehází.
     if (isNewHalf && dice) resolveMasterChef(state, home, away, kickingTeam, *dice, events);
     if (!isNewHalf) placeTtmPairForLastTurn(state, opponent(kickingTeam));   // P418a
