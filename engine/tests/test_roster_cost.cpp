@@ -131,7 +131,12 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              {"human-b", 1500, 1400},
              // P421b (uživatel 23.12.2026): hobiti B — jedenáctka 1250 (2× Treeman 170, Deeproot 300, Puggy 140, 60, 2× 70, 60,
              //   3× 70), lavička 2× Halfling 30 = 60, 4 přehozy 240, lékárník 50 ⇒ 1600 (kuchař 100 ⇒ 1700, v enginu zatím není)
-             {"halfling-b", 1500, 1600}})
+             {"halfling-b", 1500, 1600},
+             // P421i (kouč 27.12.2026: „U2 – mutace“, „C4 Minotaur a Ogre, 20 guard“): 13 hráčů + 3 přehozy po 70 + lékárník
+             //   50. Ceny z tabulek ř. 9137-9146 a 9175-9189 (normal +20, double +30), vlastní součet hráčů:
+             //   podsvětí 180+150+160+130+140+90+90+100+80+4×80 = 1440 ⇒ 1700; Chaos Pact 180+170+180+90+130+80+110+90+110
+             //   +100+3×70 = 1450 ⇒ 1710
+             {"underworld", 1500, 1700}, {"chaospact", 1500, 1710}})
         EXPECT_EQ(hodnotaTymu(*getDevelopedRoster(o.rasa, o.tv)), o.hodnota) << o.rasa << " TV" << o.tv;
 }
 
@@ -224,4 +229,58 @@ TEST(RosterCost, MasterChefCost) {
     EXPECT_EQ(masterChefCost(hobiti), 100);
     EXPECT_EQ(masterChefCost(hobitiB), 100);
     EXPECT_EQ(masterChefCost(lide), 300);
+}
+
+// P421i (kouč 27.12.2026): soupisky TV1500 podsvětí U2 a Chaos Pact C4 — všech 13 hráčů (11 + lavička) jsou pozice
+//   základní soupisky téže rasy (MA/ST/AG/AV, rasa pro Animosity ř. 7796-7811, startovní skilly) a počty drží limity
+//   (podsvětí ř. 9137-9146: Skaven Linemen/Throwers/Blitzers 0-2, Warpstone Troll 0-1, goblini 0-12 podle Teams of Legend;
+//   Chaos Pact ř. 9175-9189: Marauder 0-12, renegáti a velcí po 0-1). Hráč se přiřadí k nejbohatší šabloně, jejíž startovní
+//   skilly má (Skaven Thrower před Linemanem). Pozitivní kontrola: TV1500 orkové B mají Trolla a Goblina, které základní
+//   soupiska podsvětí nezná ⇒ proti ní neprojdou.
+namespace {
+std::vector<std::string> mimoLimity(const TeamRoster& r, const TeamRoster& zaklad) {
+    GameState s;
+    setupHalf(s, r, r);
+    std::vector<int> pocet(zaklad.positionalCount, 0);
+    std::vector<std::string> chyby;
+    for (int i = 0; i < GameState::SQUAD_SIZE; ++i) {
+        const Player& p = s.getPlayer(GameState::squadId(TeamSide::HOME, i));
+        int best = -1;
+        for (int t = 0; t < zaklad.positionalCount; ++t) {
+            const PlayerTemplate& z = zaklad.positionals[t];
+            if (z.stats.movement != p.stats.movement || z.stats.strength != p.stats.strength
+                || z.stats.agility != p.stats.agility || z.stats.armour != p.stats.armour || z.race != p.race)
+                continue;
+            bool podmnozina = true;
+            for (int k = 0; k < static_cast<int>(SkillName::SKILL_COUNT); ++k)
+                if (z.skills.has(static_cast<SkillName>(k)) && !p.hasSkill(static_cast<SkillName>(k))) podmnozina = false;
+            if (podmnozina && (best < 0 || z.skills.count() > zaklad.positionals[best].skills.count())) best = t;
+        }
+        if (best < 0) chyby.push_back(std::string("bez pozice: ") + p.positionName);
+        else ++pocet[best];
+    }
+    for (int t = 0; t < zaklad.positionalCount; ++t)
+        if (pocet[t] > zaklad.positionals[t].quantity)
+            chyby.push_back("řádek " + std::to_string(t) + ": " + std::to_string(pocet[t]) + " > " + std::to_string(zaklad.positionals[t].quantity));
+    return chyby;
+}
+}  // namespace
+
+TEST(RosterCost, P421iUnderworldAndChaosPactSquadsArePositionsOfTheBaseRosterWithinLimits) {
+    for (const char* rasa : {"underworld", "chaospact"}) {
+        const TeamRoster* r = getDevelopedRoster(rasa, 1500);
+        ASSERT_NE(r, nullptr) << rasa;
+        ASSERT_NE(r, getRosterByName(rasa)) << rasa << ": TV1500 má vlastní soupisku, ne základní";
+        EXPECT_EQ(mimoLimity(*r, *getRosterByName(rasa)), std::vector<std::string>{}) << rasa;
+        EXPECT_EQ(r->rerolls, 3) << rasa;
+        EXPECT_EQ(r->rerollCost, 70) << rasa;   // ř. 9146, 9190
+    }
+    EXPECT_FALSE(mimoLimity(*getDevelopedRoster("orc-b", 1500), *getRosterByName("underworld")).empty())
+        << "pozitivní kontrola: cizí soupiska neprojde";
+    // pozitivní kontrola limitu: výplň a lavička (řádek 0) ze Skaven Linemanů ⇒ víc než 0-2
+    const TeamRoster* u = getDevelopedRoster("underworld", 1500);
+    ASSERT_NE(u, nullptr);
+    TeamRoster prekroceno = *u;
+    prekroceno.positionals[0] = getRosterByName("underworld")->positionals[1];
+    EXPECT_FALSE(mimoLimity(prekroceno, *getRosterByName("underworld")).empty()) << "pozitivní kontrola: 0-2 překročeno";
 }

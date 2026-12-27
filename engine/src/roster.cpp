@@ -1144,8 +1144,87 @@ const TeamRoster& getChaosRoster1500() {
     return roster;
 }
 
+// P421i (kouč 27.12.2026: „U2 – mutace“, „soupisky stejně jako vše do obou enginů“): Podsvětí TV1500, varianta U2.
+//   Pozice, staty, startovní skilly a rasa (Animosity ř. 7796-7811) jako getUnderworldRoster; tabulka ř. 9137-9146 (přístupy:
+//   Underworld Goblin AM/GSP, Skaven Lineman GM/ASP, Thrower GPM/AS, Blitzer GSM/AP, Warpstone Troll SM/GAP; přehoz 70).
+//   Strop goblinů 0-12 podle Teams of Legend (kouč 27.12. ověřil v tištěných pravidlech; text ř. 9137 má 0-16) — tady 6.
+//   13 hráčů: Warpstone Troll +Block+Guard+Claw 180 · Blitzer +Guard+Mighty Blow+Horns 150 · Blitzer +Tackle+Strip Ball+Dodge
+//   160 · Thrower +Block+Pro+Accurate 130 · Thrower +Block+Sure Feet+Accurate 140 · Lineman +Block+Kick 90 · Lineman
+//   +Block+Wrestle 90 · Goblin +Catch+Sure Feet+Two Heads 100 · Goblin +Catch+Side Step 80 · 4× Goblin +Foul Appearance+Side
+//   Step 80 (2 v jedenáctce, 2 na lavičce = řádek 0) = 1440; 3 přehozy 210 + lékárník 50 ⇒ **TV 1700**.
+//   Thrower +Pro je řádek ZA Throwerem +Sure Feet ⇒ dostane Kick-Off Return (nejnižší slot s Pass) jako v PHP (první záznam).
+const TeamRoster& getUnderworldRoster1500() {
+    static const TeamRoster roster = {
+        "Underworld (TV1500)",
+        {
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::FoulAppearance,
+                SkillName::SideStep}), 11, 80, "Underworld Goblin +Foul Appearance+Side Step", false, Race::GOBLIN},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Catch,
+                SkillName::SureFeet, SkillName::TwoHeads}), 1, 100, "Underworld Goblin +Catch+Sure Feet+Two Heads", false,
+                Race::GOBLIN},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Catch,
+                SkillName::SideStep}), 1, 80, "Underworld Goblin +Catch+Side Step", false, Race::GOBLIN},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::Block,
+                SkillName::SureFeet, SkillName::Accurate}), 1, 140, "Skaven Thrower +Block+Sure Feet+Accurate", false, Race::SKAVEN},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::Block,
+                SkillName::Pro, SkillName::Accurate}), 1, 130, "Skaven Thrower +Block+Pro+Accurate", false, Race::SKAVEN},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Tackle, SkillName::StripBall,
+                SkillName::Dodge}), 1, 160, "Skaven Blitzer +Tackle+Strip Ball+Dodge", false, Race::SKAVEN},
+            {{7, 3, 3, 8}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Guard, SkillName::MightyBlow,
+                SkillName::Horns}), 1, 150, "Skaven Blitzer +Guard+Mighty Blow+Horns", false, Race::SKAVEN},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Wrestle}), 1, 90,
+                "Skaven Lineman +Block+Wrestle", false, Race::SKAVEN},
+            {{4, 5, 1, 9}, makeSkills({SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid,
+                SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::Block, SkillName::Guard, SkillName::Claw}), 1, 180,
+                "Warpstone Troll +Block+Guard+Claw", false, Race::TROLL},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Kick}), 1, 90,
+                "Skaven Lineman +Block+Kick", false, Race::SKAVEN},   // kopáč stojí hluboko (P407b)
+        },
+        10, 70, true
+    };
+    return roster;
+}
+
+// P421i (kouč 27.12.2026: „C4 Minotaur a Ogre, 20 guard“): Chaos Pact TV1500, varianta C4. Pozice, staty, startovní skilly
+//   a rasa (Animosity ř. 7796-7811) jako getChaosPactRoster; tabulka ř. 9175-9189 (přístupy: Marauder GSPM/A, Goblin Renegade
+//   AM/GSP, Orc a Skaven Renegade GM/ASP, Dark Elf Renegade GAM/SP, Ogre a Minotaur S/GAPM; přehoz 70; velcí každý 0-1).
+//   13 hráčů: Minotaur +Block 180 · Chaos Ogre +Block 170 · Dark Elf Renegade +Pass+Sure Hands+Sure Feet+Block+Dodge 180 ·
+//   Skaven Renegade +Block+Tackle 90 · Orc Renegade +Block+Guard+Mighty Blow 130 · Goblin Renegade +Side Step+Sure Feet 80 ·
+//   Marauder +Block+Guard+Tackle 110 · +Block+Mighty Blow 90 · +Block+Kick+Guard 110 · +Block+Catch 100 · 3× Marauder +Block
+//   70 (1 v jedenáctce, 2 na lavičce = řádek 0) = 1450; 3 přehozy 210 + lékárník 50 ⇒ **TV 1710**.
+const TeamRoster& getChaosPactRoster1500() {
+    static const TeamRoster roster = {
+        "Chaos Pact (TV1500)",
+        {
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 11, 70, "Marauder +Block", false, Race::HUMAN},
+            {{6, 2, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Stunty, SkillName::RightStuff, SkillName::Dodge,
+                SkillName::SideStep, SkillName::SureFeet}), 1, 80, "Goblin Renegade +Side Step+Sure Feet", false, Race::GOBLIN},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Catch}), 1, 100, "Marauder +Block+Catch", false, Race::HUMAN},
+            {{6, 3, 4, 8}, makeSkills({SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::SureFeet,
+                SkillName::Block, SkillName::Dodge}), 1, 180, "Dark Elf Renegade +Pass+Sure Hands+Sure Feet+Block+Dodge", false,
+                Race::DARK_ELF},
+            {{7, 3, 3, 7}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Tackle}), 1, 90,
+                "Skaven Renegade +Block+Tackle", false, Race::SKAVEN},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::MightyBlow}), 1, 90, "Marauder +Block+Mighty Blow", false,
+                Race::HUMAN},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::Tackle}), 1, 110,
+                "Marauder +Block+Guard+Tackle", false, Race::HUMAN},
+            {{5, 3, 3, 9}, makeSkills({SkillName::Animosity, SkillName::Block, SkillName::Guard, SkillName::MightyBlow}), 1, 130,
+                "Orc Renegade +Block+Guard+Mighty Blow", false, Race::ORC},
+            {{5, 5, 2, 9}, makeSkills({SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull,
+                SkillName::ThrowTeamMate, SkillName::Block}), 1, 170, "Chaos Ogre +Block", false, Race::OGRE},
+            {{5, 5, 2, 8}, makeSkills({SkillName::Loner, SkillName::Horns, SkillName::Frenzy, SkillName::WildAnimal,
+                SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, 180, "Minotaur +Block", false, Race::MINOTAUR},
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Kick, SkillName::Guard}), 1, 110, "Marauder +Block+Kick+Guard",
+                false, Race::HUMAN},   // kopáč stojí hluboko (P407b)
+        },
+        11, 70, true
+    };
+    return roster;
+}
+
 const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
-    if (tv >= 1500) {   // P165: úroveň TV1500 pro pět měřených ras + goblini (P267, ověření pravidel) + chaos (2.12.2026); ostatní propadnou níž
+    if (tv >= 1500) {   // P165: úroveň TV1500 pro pět měřených ras + goblini (P267, ověření pravidel) + chaos (2.12.2026) + podsvětí a Chaos Pact (P421i); ostatní propadnou níž
         std::string normalized;
         for (char c : toLower(name)) {
             if (c != ' ' && c != '_' && c != '-') normalized += c;
@@ -1160,6 +1239,8 @@ const TeamRoster* getDevelopedRoster(const std::string& name, int tv) {
         if (normalized == "woodelf") return &getWoodElfRoster1500();
         if (normalized == "goblin") return &getGoblinRoster1500();   // P267
         if (normalized == "chaos") return &getChaosRoster1500();     // uživatel 2.12.2026
+        if (normalized == "underworld") return &getUnderworldRoster1500();   // P421i: kouč 27.12.2026, U2
+        if (normalized == "chaospact") return &getChaosPactRoster1500();     // P421i: kouč 27.12.2026, C4
     }
     if (tv >= 1200) {
         std::string lower = toLower(name);

@@ -69,7 +69,10 @@ final class RostersMatchCatalogTest extends TestCase
         $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560,
             'Orc B' => 1590,   // P421: zkušební orkové B, TV stejná jako orkové
             'Human B' => 1260,   // P421c: jedenáctka 1210 + lékárník 50, 0 přehozů (C++ 1400 vč. lavičky 2× Lineman +Block 140)
-            'Halfling B' => 1540];   // P421b: jedenáctka 1250 + 4 přehozy 240 + lékárník 50 (C++ 1600 vč. lavičky 2× Halfling 60)
+            'Halfling B' => 1540,   // P421b: jedenáctka 1250 + 4 přehozy 240 + lékárník 50 (C++ 1600 vč. lavičky 2× Halfling 60)
+            // P421i (kouč 27.12.2026): jedenáctka + 3 přehozy po 70 + lékárník; C++ 1700 / 1710 vč. lavičky (2× řádek 0)
+            'Underworld' => 1540,   // jedenáctka 1440 − lavička 2× Underworld Goblin +Foul Appearance+Side Step 160 = 1280
+            'Chaos Pact' => 1570];   // jedenáctka 1450 − lavička 2× Marauder +Block 140 = 1310
         $php = [];
         foreach (array_keys($cpp) as $rasa) {
             $hraci = array_sum(array_map(static fn($p) => $p->getCost(), getTv1500RaceRoster(TeamSide::HOME, $rasa)));

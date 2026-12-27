@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Úroveň TV1500 pro pět měřených ras (kniha P165, uživatel 07.10.2026) + goblini (P288) a chaos (P397) —
+ * Úroveň TV1500 pro pět měřených ras (kniha P165, uživatel 07.10.2026) + goblini (P288), chaos (P397), podsvětí a Chaos Pact (P421i) —
  * TATÁŽ jedenáctka jako
  * v C++ (`engine/src/roster.cpp`, `get*Roster1500`). Dva enginy, jedna sestava: kdo změní jednu
  * stranu, změní i druhou.
@@ -167,6 +167,36 @@ const TV1500_ROSTERS = [
         ['Beastman',      2, [6, 3, 3, 8], [SkillName::Horns, SkillName::Wrestle]],
         ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns]],
         ['Beastman',      1, [6, 3, 3, 8], [SkillName::Horns, SkillName::Kick]],   // P407e (23.12.2026): Kick z P407b (uživatel „2 ano“), parita s C++ roster.cpp
+    ],
+    // P421i (kouč 27.12.2026: „U2 – mutace“, „soupisky stejně jako vše do obou enginů“): táž jedenáctka jako C++
+    //   getUnderworldRoster1500 (ř. 9137-9146; goblini 0-12 podle Teams of Legend, kouč ověřil v tištěných pravidlech — text
+    //   ř. 9137 má 0-16). C++ má navíc lavičku 2× Underworld Goblin +Foul Appearance+Side Step (PHP lavičku nemá — P402).
+    'Underworld' => [
+        ['Warpstone Troll',   1, [4, 5, 1, 9], [SkillName::Loner, SkillName::AlwaysHungry, SkillName::MightyBlow, SkillName::ReallyStupid, SkillName::Regeneration, SkillName::ThrowTeamMate, SkillName::Block, SkillName::Guard, SkillName::Claw]],
+        ['Skaven Blitzer',    1, [7, 3, 3, 8], [SkillName::Animosity, SkillName::Block, SkillName::Guard, SkillName::MightyBlow, SkillName::Horns]],
+        ['Skaven Blitzer',    1, [7, 3, 3, 8], [SkillName::Animosity, SkillName::Block, SkillName::Tackle, SkillName::StripBall, SkillName::Dodge]],
+        ['Skaven Thrower',    1, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::Block, SkillName::Pro, SkillName::Accurate]],
+        ['Skaven Thrower',    1, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::Block, SkillName::SureFeet, SkillName::Accurate]],
+        ['Skaven Lineman',    1, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Block, SkillName::Kick]],
+        ['Skaven Lineman',    1, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Block, SkillName::Wrestle]],
+        ['Underworld Goblin', 1, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Catch, SkillName::SureFeet, SkillName::TwoHeads]],
+        ['Underworld Goblin', 1, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::Catch, SkillName::SideStep]],
+        ['Underworld Goblin', 2, [6, 2, 3, 7], [SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::FoulAppearance, SkillName::SideStep]],
+    ],
+    // P421i (kouč 27.12.2026: „C4 Minotaur a Ogre, 20 guard“): táž jedenáctka jako C++ getChaosPactRoster1500 (ř. 9175-9189).
+    //   C++ má navíc lavičku 2× Marauder +Block (PHP lavičku nemá — P402).
+    'Chaos Pact' => [
+        ['Minotaur',          1, [5, 5, 2, 8], [SkillName::Loner, SkillName::Frenzy, SkillName::Horns, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::WildAnimal, SkillName::Block]],
+        ['Ogre',              1, [5, 5, 2, 9], [SkillName::Loner, SkillName::BoneHead, SkillName::MightyBlow, SkillName::ThickSkull, SkillName::ThrowTeamMate, SkillName::Block]],
+        ['Dark Elf Renegade', 1, [6, 3, 4, 8], [SkillName::Animosity, SkillName::Pass, SkillName::SureHands, SkillName::SureFeet, SkillName::Block, SkillName::Dodge]],
+        ['Skaven Renegade',   1, [7, 3, 3, 7], [SkillName::Animosity, SkillName::Block, SkillName::Tackle]],
+        ['Orc Renegade',      1, [5, 3, 3, 9], [SkillName::Animosity, SkillName::Block, SkillName::Guard, SkillName::MightyBlow]],
+        ['Goblin Renegade',   1, [6, 2, 3, 7], [SkillName::Animosity, SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep, SkillName::SureFeet]],
+        ['Marauder',          1, [6, 3, 3, 8], [SkillName::Block, SkillName::Guard, SkillName::Tackle]],
+        ['Marauder',          1, [6, 3, 3, 8], [SkillName::Block, SkillName::MightyBlow]],
+        ['Marauder',          1, [6, 3, 3, 8], [SkillName::Block, SkillName::Kick, SkillName::Guard]],
+        ['Marauder',          1, [6, 3, 3, 8], [SkillName::Block, SkillName::Catch]],
+        ['Marauder',          1, [6, 3, 3, 8], [SkillName::Block]],
     ],
 ];
 
