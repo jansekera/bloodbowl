@@ -768,7 +768,8 @@ const TeamRoster& getWoodElfRoster1200Agile() {
 // Důvod z měření 07.10.: soupeř klec otevírá hlavně ODTLAČENÍM rohů (76× odtlačen, 30× sražen).
 //
 // ⛔ P401 (22.12.2026): čísla níž jsou JEN JEDENÁCTKA (stará čísla, bez lavičky a bez P400). TV podle pravidel (ř. 2288-2294)
-//   zahrnuje i 2 náhradníky (řádek 0) a platná čísla drží test `RosterCost.PlayersInTheMatchCarry…`
+//   zahrnuje i 2 náhradníky (řádek 0; P433 27.12.2026: u Wood Elf, Orc, Orc B, Human a Chaos je první náhradník řádek
+//   `bench`) a platná čísla drží test `RosterCost.PlayersInTheMatchCarry…`
 //   (TV1500 1630–1710 po P400a).
 // Výsledná hodnota týmu (ceny BB2016; 11 hráčů na hřišti + 3 týmové rerolly + lékárník;
 // dokoupený skill 20 tis., na double 30, +MA 30):
@@ -821,6 +822,8 @@ const TeamRoster& getWoodElfRoster1500() {
         "Wood Elf (TV1500)",
         {
             {{7, 3, 4, 7}, makeSkills({SkillName::Block}), 11, 90, "Lineman +Block"},
+            // P433 (uživatel 27.12.2026, vyrovnání TV na 1700–1720 lavičkou): jeden náhradník bez Blocku (−20) ⇒ TV 1730 → 1710
+            {{7, 3, 4, 7}, {}, 1, 70, "Lineman", /*bench=*/true},
             // 4.11.2026 (uživatel: „uprav welfy ať mají lovce taky“; lovec = AG ≥ 4 + Strip Ball + Wrestle, P245):
             //   Wrestle přešel z Linemana na tohoto Wardancera ⇒ TV beze změny, Wrestle v týmu dál jedno (16.10.).
             {{8, 3, 4, 7}, makeSkills({SkillName::Block, SkillName::Dodge, SkillName::Leap, SkillName::StripBall,
@@ -843,7 +846,7 @@ const TeamRoster& getWoodElfRoster1500() {
             {{7, 3, 4, 7}, makeSkills({SkillName::Dodge, SkillName::Kick}), 1, 110, "Lineman +Dodge+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{7, 3, 4, 7}, makeSkills({SkillName::Dodge}), 1, 90, "Lineman +Dodge (Wrestle 4.11. Wardancerovi)"},
         },
-        9, 50, true
+        10, 50, true   // P433: + náhradník Lineman (bez Blocku)
     };
     return roster;
 }
@@ -887,6 +890,8 @@ const TeamRoster& getOrcRoster1500() {
         "Orc (TV1500)",
         {
             {{5, 3, 3, 9}, {}, 11, 50, "Lineman"},
+            // P433 (uživatel 27.12.2026, vyrovnání TV na 1700–1720 lavičkou): jeden náhradník +Block (+20) ⇒ TV 1690 → 1710
+            {{5, 3, 3, 9}, makeSkills({SkillName::Block}), 1, 70, "Lineman +Block", /*bench=*/true},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 2, 100, "Blitzer +Guard"},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Pro}), 1, 120, "Blitzer +Mighty Blow+Pro"},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},
@@ -905,7 +910,7 @@ const TeamRoster& getOrcRoster1500() {
             {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Kick}), 1, 90, "Lineman +Wrestle+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
             {{5, 3, 3, 9}, makeSkills({SkillName::Wrestle, SkillName::Tackle}), 1, 90, "Lineman +Wrestle+Tackle"},  // P400b (uživatel 22.12.2026, vyrovnání TV)
         },
-        11, 60, true   // P400b: + 2 řádky (Black Orc +MB, Lineman +Tackle)
+        12, 60, true   // P400b: + 2 řádky (Black Orc +MB, Lineman +Tackle); P433: + náhradník +Block
     };
     return roster;
 }
@@ -913,12 +918,14 @@ const TeamRoster& getOrcRoster1500() {
 // P421 (uživatel 23.12.2026, „1 ano“): Orkové B — JEN zkušební tým pro P418 (jednokolový TD hodem spoluhráčem; „jinak je
 //   méně efektivní a více riskantní než áčkový“), ne do běžných měření. Jako orkové TV1500, ale místo Lineman
 //   +Wrestle+Tackle (90) a jednoho Blitzera +Guard (100) Troll (110; ř. 9073-9075) a Goblin +Sure Feet+Sprint (40 + 2× A
-//   normal 20 = 80; ř. 9069) ⇒ TV stejná 1690.
+//   normal 20 = 80; ř. 9069) ⇒ TV stejná 1690 (P433: + náhradník +Block ⇒ 1710).
 const TeamRoster& getOrcRosterB1500() {
     static const TeamRoster roster = {
         "Orc B (TV1500)",
         {
             {{5, 3, 3, 9}, {}, 11, 50, "Lineman"},
+            // P433 (uživatel 27.12.2026, vyrovnání TV na 1700–1720 lavičkou): jeden náhradník +Block (+20) ⇒ TV 1690 → 1710
+            {{5, 3, 3, 9}, makeSkills({SkillName::Block}), 1, 70, "Lineman +Block", /*bench=*/true},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::Guard}), 1, 100, "Blitzer +Guard"},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::MightyBlow, SkillName::Pro}), 1, 120, "Blitzer +Mighty Blow+Pro"},
             {{6, 3, 3, 9}, makeSkills({SkillName::Block, SkillName::StripBall, SkillName::Tackle}), 1, 120, "Blitzer ball-hunter"},
@@ -937,7 +944,7 @@ const TeamRoster& getOrcRosterB1500() {
             {{6, 2, 3, 7}, makeSkills({SkillName::RightStuff, SkillName::Dodge, SkillName::Stunty, SkillName::SureFeet,
                 SkillName::Sprint}), 1, 80, "Goblin +Sure Feet+Sprint"},
         },
-        12, 60, true
+        13, 60, true   // P433: + náhradník +Block
     };
     return roster;
 }
@@ -950,6 +957,8 @@ const TeamRoster& getHumanRoster1500() {
         "Human (TV1500)",
         {
             {{6, 3, 3, 8}, makeSkills({SkillName::Block}), 11, 70, "Lineman +Block"},
+            // P433 (uživatel 27.12.2026, vyrovnání TV na 1700–1720 lavičkou): jeden náhradník +Block+Tackle (+20) ⇒ TV 1690 → 1710
+            {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Tackle}), 1, 90, "Lineman +Block+Tackle", /*bench=*/true},
             {{7, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Guard, SkillName::StandFirm, SkillName::MightyBlow}), 1, 150,
                 "Blitzer +Guard+Stand Firm+Mighty Blow"},
             // Uživatel 07.10.2026: „ještě mi chybí u lidí proti orkům Dauntless na jednom
@@ -974,7 +983,7 @@ const TeamRoster& getHumanRoster1500() {
             {{6, 3, 3, 8}, makeSkills({SkillName::Wrestle}), 2, 70, "Lineman +Wrestle"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Kick}), 1, 90, "Lineman +Block+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
         },
-        11, 50, true   // P400: + řádek Catcher +Sure Feet; P407b: + Lineman +Block+Kick
+        12, 50, true   // P400: + řádek Catcher +Sure Feet; P407b: + Lineman +Block+Kick; P433: + náhradník +Block+Tackle
     };
     return roster;
 }
@@ -1127,6 +1136,8 @@ const TeamRoster& getChaosRoster1500() {
         "Chaos (TV1500)",
         {
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns}), 11, 60, "Beastman"},
+            // P433 (uživatel 27.12.2026, vyrovnání TV na 1700–1720 lavičkou): jeden náhradník +Block (+20) ⇒ TV 1680 → 1700
+            {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Block}), 1, 80, "Beastman +Block", /*bench=*/true},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Wrestle}), 2, 80, "Beastman +Wrestle"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Leap}), 1, 90, "Beastman +Leap"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::SureHands, SkillName::TwoHeads, SkillName::SureFeet}), 1,
@@ -1140,7 +1151,7 @@ const TeamRoster& getChaosRoster1500() {
                 SkillName::MightyBlow, SkillName::ThickSkull, SkillName::Block}), 1, 180, "Minotaur +Block"},
             {{6, 3, 3, 8}, makeSkills({SkillName::Horns, SkillName::Kick}), 1, 80, "Beastman +Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
         },
-        10, 60, true   // P407b: + Beastman +Kick
+        11, 60, true   // P407b: + Beastman +Kick; P433: + náhradník Beastman +Block
     };
     return roster;
 }

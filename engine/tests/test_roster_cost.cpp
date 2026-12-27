@@ -8,6 +8,7 @@
 #include "bb/roster.h"
 #include "bb/policies.h"
 #include "bb/dice.h"
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -122,13 +123,15 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              // P400 (22.12.2026): + Sure Feet ⇒ dwarf +30, woodelf +20, orc +30, human +20, chaos +30;
              // P400b: orc +MB +Tackle (+40), human +Accurate +Diving Catch (+40), goblin 3. přehoz (+60)
              // P407b (23.12.2026): + Kick jednomu hráči (+20) všem TV1500 kromě goblinů (čeká na kouče)
-             {"human", 1200, 1370}, {"dwarf", 1500, 1720}, {"woodelf", 1500, 1730}, {"skaven", 1500, 1700},
+             // P433 (uživatel 27.12.2026, pásmo 1700–1720 lavičkou): woodelf −20 (náhradník bez Blocku), orc, orc-b, human +20,
+             //   chaos +20 (náhradník se skillem navíc)
+             {"human", 1200, 1370}, {"dwarf", 1500, 1720}, {"woodelf", 1500, 1710}, {"skaven", 1500, 1700},
              // P407d (23.12.2026): goblini Goblin +SS+SF+Kick 110 v jedenáctce místo Doom Divera (60), ten na lavičce místo
              //   goblina +SS+SF (80) ⇒ 1690 + 50 − 20 = 1720
-             {"orc", 1500, 1690}, {"human", 1500, 1690}, {"goblin", 1500, 1720}, {"chaos", 1500, 1680},
+             {"orc", 1500, 1710}, {"human", 1500, 1710}, {"goblin", 1500, 1720}, {"chaos", 1500, 1700},
              // P421 (23.12.2026): orkové B (zkušební P418) − Lineman +Wrestle+Tackle 90 − Blitzer +Guard 100 + Troll 110
-             //   + Goblin +SF+Sprint 80 ⇒ stejně jako orkové 1690
-             {"orc-b", 1500, 1690},
+             //   + Goblin +SF+Sprint 80 ⇒ stejně jako orkové 1690; P433 + náhradník +Block ⇒ 1710
+             {"orc-b", 1500, 1710},
              // P421c (24.12.2026): lidé B − Ogre +Block 170 + Lineman +Block 70 − 2× Wrestle 20 (jedenáctka 1210), lavička
              //   2× Lineman +Block 140, 0 přehozů, lékárník 50 ⇒ 1400; P423 (27.12.2026) + kuchař 300 ⇒ 1700
              {"human-b", 1500, 1700},
@@ -187,7 +190,11 @@ TEST(RosterCost, P407dGoblinKickerPlaysAndDoomDiverSitsOnTheBench) {
             if (!o || (tv == 1500 && std::string(race) == "goblin")) continue;
             GameState t;
             setupHalf(t, *o, *o);
-            for (int i = GameState::STARTERS; i < GameState::SQUAD_SIZE; ++i) {
+            // P433 (27.12.2026): u TV1500 woodelf, orc, human, chaos (a orc-b, tady neprochází) je první náhradník řádek
+            //   `bench` — hlídá P433AllTv1500TeamsWithinTwentyAndOnlyTheBenchChanged; tady jen druhé místo
+            const std::string rs(race);
+            const bool p433 = tv == 1500 && (rs == "woodelf" || rs == "orc" || rs == "human" || rs == "chaos");
+            for (int i = GameState::STARTERS + (p433 ? 1 : 0); i < GameState::SQUAD_SIZE; ++i) {
                 const Player& p = t.getPlayer(GameState::squadId(TeamSide::HOME, i));
                 EXPECT_EQ(p.cost, o->positionals[0].cost) << race << " TV" << tv;
                 EXPECT_EQ(p.stats.movement, o->positionals[0].stats.movement) << race << " TV" << tv;
@@ -312,5 +319,38 @@ TEST(RosterCost, P423MasterChefOnlyForTheBTeamsAndRollsInLivePlay) {
         EXPECT_EQ(c[0], h.polocasuD) << h.domaci << " × " << h.hoste;
         EXPECT_EQ(c[4], h.polocasuH) << h.domaci << " × " << h.hoste;
         EXPECT_EQ(c[8] + c[9] + c[10] + c[11], h.polocasuD + h.polocasuH) << "histogram = počet hodů";
+    }
+}
+
+// P433 (uživatel 27.12.2026: „Dej rozdíl na max 20“, „Ano úprav TV s pomocí úprav lavičky jak píšeš“): všechny týmy TV1500
+//   (vč. béček s kuchařem) v pásmu 1700–1720; změna jen na lavičce — první náhradník (squad index 11) má upravený skill,
+//   druhý (12) je dál řádek 0. Pozitivní kontrola pásma: bez P433 by woodelf 1730 a chaos 1680 (rozdíl 50).
+TEST(RosterCost, P433AllTv1500TeamsWithinTwentyAndOnlyTheBenchChanged) {
+    int lo = 100000, hi = 0;
+    for (const char* rasa : {"dwarf", "woodelf", "skaven", "orc", "human", "goblin", "chaos", "orc-b", "human-b", "halfling-b",
+                             "underworld", "chaospact"}) {
+        const int tv = hodnotaTymu(*getDevelopedRoster(rasa, 1500));
+        lo = std::min(lo, tv);
+        hi = std::max(hi, tv);
+    }
+    EXPECT_EQ(lo, 1700);
+    EXPECT_EQ(hi, 1720);
+    // skilly náhradníka: přesně Block / Tackle podle návrhu (cena se v soupisce píše ručně — hlídá i skilly, kontrola P433)
+    struct Lav { const char* rasa; const char* nahradnik; int cena; bool block; bool tackle; };
+    for (const Lav& l : std::vector<Lav>{{"woodelf", "Lineman", 70, false, false}, {"orc", "Lineman +Block", 70, true, false},
+                                         {"orc-b", "Lineman +Block", 70, true, false},
+                                         {"human", "Lineman +Block+Tackle", 90, true, true},
+                                         {"chaos", "Beastman +Block", 80, true, false}}) {
+        GameState s;
+        setupHalf(s, *getDevelopedRoster(l.rasa, 1500), *getDevelopedRoster("orc", 1500), TeamSide::AWAY);
+        const Player& p = s.getPlayer(GameState::squadId(TeamSide::HOME, GameState::STARTERS));
+        EXPECT_FALSE(p.isOnPitch()) << l.rasa;
+        EXPECT_EQ(std::string(p.positionName), l.nahradnik) << l.rasa;
+        EXPECT_EQ(p.cost, l.cena) << l.rasa;
+        EXPECT_EQ(p.hasSkill(SkillName::Block), l.block) << l.rasa;
+        EXPECT_EQ(p.hasSkill(SkillName::Tackle), l.tackle) << l.rasa;
+        int naHristi = 0;
+        s.forEachOnPitch(TeamSide::HOME, [&](const Player& q) { naHristi += std::string(q.positionName) == p.positionName; });
+        EXPECT_EQ(naHristi, 0) << l.rasa << ": náhradník se do jedenáctky nedostal";
     }
 }

@@ -1062,6 +1062,7 @@ TEST(DevelopedRoster, Tv1500ChaosElevenAndSkills) {
     int total = 0, mino = 0, warriors = 0, guard = 0, wrestle = 0, pro = 0;
     for (int i = 1; i < r->positionalCount; ++i) {   // řádek 0 = výplň do jedenácti
         const PlayerTemplate& t = r->positionals[i];
+        if (t.bench) continue;   // P433 (27.12.2026): náhradník Beastman +Block jen na lavičce, v jedenáctce není
         total += t.quantity;
         auto has = [&](SkillName s) { return t.skills.has(s); };
         if (t.stats.strength == 5) { mino += t.quantity; EXPECT_TRUE(has(SkillName::Block)) << "big guy s Block"; }

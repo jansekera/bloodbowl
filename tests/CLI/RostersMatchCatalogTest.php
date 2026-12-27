@@ -65,7 +65,8 @@ final class RostersMatchCatalogTest extends TestCase
         // P397: + chaos; P400: + Sure Feet (dwarf, elf, ork, člověk, chaos); P400b: orc +40, human +40, goblin +60
         // P407d (23.12.2026): goblini Goblin +SS+SF+Kick (110) v jedenáctce místo Doom Divera (60) ⇒ +50
         // P407e (23.12.2026): + Kick jednomu hráči (+20) — v P407b do PHP nedotaženo a tady nepřepočítáno (hodnoty natvrdo).
-        //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80).
+        //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80; P433
+        //   27.12.2026: Wood Elf, Orc, Orc B, Human, Chaos — první náhradník je řádek `bench`, PHP hodnoty se nemění).
         $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560,
             'Orc B' => 1590,   // P421: zkušební orkové B, TV stejná jako orkové
             // P423 (27.12.2026): + kuchař (ř. 2883-2885: hobiti 100, ostatní 300), C++ masterChefCost

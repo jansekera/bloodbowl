@@ -15,7 +15,8 @@ declare(strict_types=1);
  * rerolly + lékárník): trpaslíci 1490 · wood-elf 1520 · skaven 1520 · ork 1500 · člověk 1490 (stav 7.10.; platná čísla
  * v RostersMatchCatalogTest — 15.12.2026 Troll Slayeři a Rat Ogre +Break Tackle: trpaslíci 1530, skaven 1540).
  * ⛔ P401 (22.12.2026): to je jen jedenáctka; TV podle pravidel počítá i náhradníky — C++ lavička 2 hráči (řádek 0),
- * platná čísla v C++ `RosterCost.PlayersInTheMatchCarry…`; PHP lavičku nemá (P402).
+ * platná čísla v C++ `RosterCost.PlayersInTheMatchCarry…`; PHP lavičku nemá (P402). P433 (27.12.2026): u Wood Elf, Orc,
+ * Orc B, Human a Chaos má první náhradník v C++ upravený skill (vyrovnání TV na 1700–1720) — jen C++, jedenáctka beze změny.
  *
  * Řádek: [pozice, počet, [MA, ST, AG, AV], skilly]. Skilly jsou ÚPLNÉ (vrozené i dokoupené).
  */
