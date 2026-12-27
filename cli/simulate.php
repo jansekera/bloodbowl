@@ -77,7 +77,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     $players = $homePlayers + $awayPlayers;
 
     // Začátek 1. poločasu (`pocatecniStavSimulace` ⇒ `zacatekPolocasu`): Halfling Master Chef (ř. 2883-2891) a po něm
-    //   Leader (ř. 8259-8262). Dnes tu kuchař být nemůže (přehozy a týmy napevno, P422), bez kuchaře se nehází nic.
+    //   Leader (ř. 8259-8262). Kuchaře mají jen Human B a Halfling B (P423, --tv 1500); bez kuchaře se nehází nic.
     //   Události kuchaře a Leadera jdou do logu (--log) a výpisu (--verbose) přes `vypisUdalostiPolocasu`; bez kuchaře a
     //   Leadera žádné nejsou.
     $udalostiZacatku = [];

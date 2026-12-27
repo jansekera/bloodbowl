@@ -982,7 +982,7 @@ const TeamRoster& getHumanRoster1500() {
 // P421c (uživatel 23.12.2026 „ano“): Lidé B — JEN kontrola kuchaře (Master Chef za 300, ř. 2625/2883), ne do běžných
 //   měření. Jako lidé TV1500, ale 0 přehozů, místo Ogra +Block (170) Lineman +Block (70) a místo 2× Lineman +Wrestle (70)
 //   2× obyčejný Lineman (50): jedenáctka 1350 − 170 + 70 − 2×20 = 1210, lavička 2× Lineman +Block 140, lékárník 50
-//   ⇒ TV 1400 (kuchař 300 ⇒ 1700; Master Chef v enginu zatím není — samostatný úkol).
+//   ⇒ bez kuchaře 1400; P423 (uživatel 27.12.2026 „ano kuchaře doplň“): s kuchařem 300 ⇒ TV 1700.
 const TeamRoster& getHumanRosterB1500() {
     static const TeamRoster roster = {
         "Human B (TV1500)",
@@ -1011,18 +1011,18 @@ const TeamRoster& getHumanRosterB1500() {
             {{6, 3, 3, 8}, {}, 2, 50, "Lineman"},   // místo 2× Lineman +Wrestle (70)
             {{6, 3, 3, 8}, makeSkills({SkillName::Block, SkillName::Kick}), 1, 90, "Lineman +Block+Kick"},  // P407b (uživatel 23.12.2026, „2 ano“): Kick (General, normal 20) — kopáč stojí hluboko, mimo lajnu a křídlo
         },
-        11, 50, true, /*rerolls=*/0   // 0 přehozů; jedenáctka 1210 + lavička 2× Lineman +Block 140 + lékárník 50 = 1400
+        11, 50, true, /*rerolls=*/0, /*bribes=*/0, /*masterChef=*/true   // 0 přehozů; jedenáctka 1210 + lavička 2× Lineman +Block 140
+        //   + lékárník 50 = 1400 + kuchař 300 (P423) = 1700
     };
     return roster;
 }
 
-// P421b (uživatel 23.12.2026): Hobiti TV1500 — JEN kontrola kuchaře (Master Chef 100, mechanika v enginu ZATÍM NENÍ —
-//   samostatný úkol) a hodu spoluhráčem (P418), ne běžná měření (klíč „halfling-b“, aby se „halfling“ na TV1500 nezměnil).
+// P421b (uživatel 23.12.2026): Hobiti TV1500 — JEN kontrola kuchaře (Master Chef 100; P423 27.12.2026: kuchař zapnutý) a hodu spoluhráčem (P418), ne běžná měření (klíč „halfling-b“, aby se „halfling“ na TV1500 nezměnil).
 //   Ceny (rules_bb2016.txt ř. 8861-8862): Halfling 30 (normal A, double GSP), Treeman 120 (normal S, double GAP); hvězdy ř. 8867:
 //   Deeproot Strongbranch 300 (ř. 7367), Puggy Baconbreath 140 (ř. 7598); skill normal +20, double +30; přehoz 60.
 //   Jedenáctka: 2× Treeman +Block (double 30) +Guard (normal 20) 170 = 340 + Deeproot 300 + Puggy 140 + Halfling +Sure Hands 60
 //   + 2× Halfling +Sure Feet+Sprint 70 = 140 + Halfling +Kick (double 30) 60 + 3× Halfling +Side Step+Sure Feet 70 = 210 ⇒ 1250;
-//   lavička 2× Halfling 30 = 60 (řádek 0) ⇒ hráči 1310; 4 přehozy 240 + lékárník 50 ⇒ TV 1600 (s kuchařem 100 ⇒ 1700).
+//   lavička 2× Halfling 30 = 60 (řádek 0) ⇒ hráči 1310; 4 přehozy 240 + lékárník 50 = 1600 + kuchař 100 ⇒ TV 1700.
 const TeamRoster& getHalflingRosterB1500() {
     static const TeamRoster roster = {
         "Halfling B (TV1500)",
@@ -1045,7 +1045,8 @@ const TeamRoster& getHalflingRosterB1500() {
             {{5, 2, 3, 6}, makeSkills({SkillName::Dodge, SkillName::RightStuff, SkillName::Stunty, SkillName::SideStep,
                 SkillName::SureFeet}), 3, 70, "Halfling +Side Step+Sure Feet"},
         },
-        8, 60, true, /*rerolls=*/4   // jedenáctka 1250 + lavička 60 + 4 přehozy 240 + lékárník 50 = 1600
+        8, 60, true, /*rerolls=*/4, /*bribes=*/0, /*masterChef=*/true   // jedenáctka 1250 + lavička 60 + 4 přehozy 240
+        //   + lékárník 50 = 1600 + kuchař 100 (P423) = 1700
     };
     return roster;
 }

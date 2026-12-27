@@ -36,7 +36,8 @@ struct TeamRoster {
     int rerolls = 3;
     int bribes = 0;
     // Halfling Master Chef (ř. 2883-2891): na začátku každého poločasu 3D6, každá 4+ ⇒ +1 týmový přehoz a soupeři −1
-    //   („only if they have any left to lose“). Krok 1 (25.12.2026): jen mechanika, žádná soupiska ho zatím nemá.
+    //   („only if they have any left to lose“). Krok 1 (25.12.2026): mechanika; P423 (27.12.2026):
+    //   zapnutý u Human B a Halfling B (TV1500).
     bool masterChef = false;
 };
 

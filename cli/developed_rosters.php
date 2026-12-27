@@ -336,3 +336,9 @@ function getDevelopedTeamRerolls(string $race): int
 {
     return isset(RACE_ROSTERS[$race]) === true ? 3 : getTv1500TeamExtras($race)['rerolls'];
 }
+
+/** P423 (27.12.2026): kuchař k getDevelopedRaceRoster — jen béčka Human B a Halfling B (getTv1500MasterChef). */
+function getDevelopedTeamMasterChef(string $race): bool
+{
+    return isset(RACE_ROSTERS[$race]) === false && getTv1500MasterChef($race);
+}

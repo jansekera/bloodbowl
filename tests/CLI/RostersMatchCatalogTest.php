@@ -68,8 +68,9 @@ final class RostersMatchCatalogTest extends TestCase
         //   Hodnoty = C++ RosterCost (TV1500 vč. lavičky) − lavička 2× řádek 0 (goblini: Doom Diver 60 + goblin 80).
         $cpp = ['Dwarf' => 1580, 'Wood Elf' => 1550, 'Skaven' => 1560, 'Orc' => 1590, 'Human' => 1550, 'Goblin' => 1580, 'Chaos' => 1560,
             'Orc B' => 1590,   // P421: zkušební orkové B, TV stejná jako orkové
-            'Human B' => 1260,   // P421c: jedenáctka 1210 + lékárník 50, 0 přehozů (C++ 1400 vč. lavičky 2× Lineman +Block 140)
-            'Halfling B' => 1540,   // P421b: jedenáctka 1250 + 4 přehozy 240 + lékárník 50 (C++ 1600 vč. lavičky 2× Halfling 60)
+            // P423 (27.12.2026): + kuchař (ř. 2883-2885: hobiti 100, ostatní 300), C++ masterChefCost
+            'Human B' => 1560,   // P421c: jedenáctka 1210 + lékárník 50 + kuchař 300, 0 přehozů (C++ 1700 vč. lavičky 2× Lineman +Block 140)
+            'Halfling B' => 1640,   // P421b: jedenáctka 1250 + 4 přehozy 240 + lékárník 50 + kuchař 100 (C++ 1700 vč. lavičky 2× Halfling 60)
             // P421i (kouč 27.12.2026): jedenáctka + 3 přehozy po 70 + lékárník; C++ 1700 / 1710 vč. lavičky (2× řádek 0)
             'Underworld' => 1540,   // jedenáctka 1440 − lavička 2× Underworld Goblin +Foul Appearance+Side Step 160 = 1280
             'Chaos Pact' => 1570];   // jedenáctka 1450 − lavička 2× Marauder +Block 140 = 1310
@@ -85,7 +86,8 @@ final class RostersMatchCatalogTest extends TestCase
                 }
             }
             self::assertNotNull($reroll);
-            $php[$rasa] = intdiv($hraci + $tym['rerolls'] * $reroll + ($lekarnik ? 50000 : 0) + $tym['bribes'] * 50000, 1000);
+            $kuchar = getTv1500MasterChef($rasa) === true ? (tv1500BaseRace($rasa) === 'Halfling' ? 100000 : 300000) : 0;   // P423
+            $php[$rasa] = intdiv($hraci + $tym['rerolls'] * $reroll + ($lekarnik ? 50000 : 0) + $tym['bribes'] * 50000 + $kuchar, 1000);
         }
         self::assertSame($cpp, $php);
     }

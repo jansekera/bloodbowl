@@ -11,7 +11,7 @@ use App\Engine\DiceRollerInterface;
 use App\Engine\GameFlowResolver;
 use App\Enum\TeamSide;
 
-require_once __DIR__ . '/developed_rosters.php';   // P421d: getDevelopedTeamRerolls
+require_once __DIR__ . '/developed_rosters.php';   // P421d: getDevelopedTeamRerolls; P423: getDevelopedTeamMasterChef
 
 /**
  * Stav simulovaného zápasu před prvním rozestavením (`cli/simulate.php`). Samostatně, aby šel otestovat
@@ -27,8 +27,9 @@ function pocatecniStavSimulace(array $players, string $homeRace, string $awayRac
     $state = GameState::create(
         matchId: 1,
         // P421d: přehozy béček podle C++ soupisky (Human B 0, Halfling B 4); ostatní rasy 3 jako dřív
-        homeTeam: TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace)),
-        awayTeam: TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace)),
+        //   P423 (27.12.2026): kuchař béčkům Human B a Halfling B jako C++ soupiska
+        homeTeam: TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace), masterChef: getDevelopedTeamMasterChef($homeRace)),
+        awayTeam: TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace), masterChef: getDevelopedTeamMasterChef($awayRace)),
         players: $players,
         receivingTeam: TeamSide::HOME,
     );

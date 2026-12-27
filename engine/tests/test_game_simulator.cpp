@@ -2175,7 +2175,7 @@ TEST(GameSimulator, P418aTwoRowsKeepTheCollector) {
 }
 
 // Halfling Master Chef (ř. 2883-2891), krok 1 (25.12.2026). Zkušební soupisky = kopie lidí s upraveným počtem přehozů
-//   a příznakem kuchaře (žádná skutečná soupiska ho zatím nemá). Každý test hlídá i přesnou spotřebu kostek
+//   a příznakem kuchaře (skutečné soupisky s kuchařem: Human B a Halfling B, P423 27.12.2026). Každý test hlídá i přesnou spotřebu kostek
 //   (remaining() == 0): kuchař hází právě 3 kostky na tým s kuchařem a poločas, tým bez kuchaře nehází nic.
 namespace {
 

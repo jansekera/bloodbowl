@@ -125,7 +125,7 @@ const TV1500_ROSTERS = [
     // P421b (uživatel 23.12.2026) — hobiti s kuchařem, jen kontrola kuchaře a hodu spoluhráčem (P418), ne běžná měření.
     //   Parita C++ getHalflingRosterB1500: 2× Treeman +Block+Guard 170, hvězdy Deeproot Strongbranch 300 (ř. 7367) a Puggy
     //   Baconbreath 140 (ř. 7598), Halfling +Sure Hands / 2× +Sure Feet+Sprint / +Kick / 3× +Side Step+Sure Feet. Jedenáctka 1250,
-    //   4 přehozy; PHP lavičku nemá. Master Chef 100 v enginu zatím není.
+    //   4 přehozy; PHP lavičku nemá. Master Chef 100: P423 (27.12.2026) zapnutý, getTv1500MasterChef.
     'Halfling B' => [
         ['Treeman',  2, [2, 6, 1, 10], [SkillName::StrongArm, SkillName::MightyBlow, SkillName::StandFirm, SkillName::ThickSkull, SkillName::TakeRoot, SkillName::ThrowTeamMate, SkillName::Timmmber, SkillName::Block, SkillName::Guard]],
         ['Deeproot Strongbranch', 1, [2, 7, 1, 10], [SkillName::Loner, SkillName::Block, SkillName::MightyBlow, SkillName::StandFirm, SkillName::StrongArm, SkillName::ThickSkull, SkillName::ThrowTeamMate]],
@@ -229,6 +229,15 @@ function getTv1500TeamExtras(string $race): array
         'Halfling B' => ['rerolls' => 4, 'bribes' => 0],   // P421b: hobiti 4 přehozy
         default => ['rerolls' => 3, 'bribes' => 0],
     };
+}
+
+/**
+ * P423 (uživatel 27.12.2026: „ano kuchaře doplň“): Halfling Master Chef (ř. 2883-2891) mají jen Human B a Halfling B —
+ * parita C++ `TeamRoster.masterChef` (getHumanRosterB1500, getHalflingRosterB1500).
+ */
+function getTv1500MasterChef(string $race): bool
+{
+    return in_array($race, ['Human B', 'Halfling B'], true);
 }
 
 /**

@@ -6,6 +6,8 @@
 #include "bb/game_simulator.h"
 #include "bb/game_state.h"
 #include "bb/roster.h"
+#include "bb/policies.h"
+#include "bb/dice.h"
 #include <string>
 #include <vector>
 
@@ -36,7 +38,8 @@ int hodnotaTymu(const TeamRoster& r) {
     //   i náhradníci na lavičce — dřív jen 11 na hřišti. Úplatky zůstávají (uživatel 22.12.: kupují se vždy před zápasem
     //   kvůli vyrovnání TV).
     for (int i = 0; i < GameState::SQUAD_SIZE; ++i) hraci += s.getPlayer(GameState::squadId(TeamSide::HOME, i)).cost;
-    return hraci + r.rerolls * r.rerollCost + (r.hasApothecary ? 50 : 0) + 50 * r.bribes;
+    // P423 (27.12.2026): + kuchař (ř. 2883-2885: hobiti 100, ostatní 300)
+    return hraci + r.rerolls * r.rerollCost + (r.hasApothecary ? 50 : 0) + 50 * r.bribes + masterChefCost(r);
 }
 
 }  // namespace
@@ -127,11 +130,11 @@ TEST(RosterCost, PlayersInTheMatchCarryTheirValueAndAddUpToTheTeamValue) {
              //   + Goblin +SF+Sprint 80 ⇒ stejně jako orkové 1690
              {"orc-b", 1500, 1690},
              // P421c (24.12.2026): lidé B − Ogre +Block 170 + Lineman +Block 70 − 2× Wrestle 20 (jedenáctka 1210), lavička
-             //   2× Lineman +Block 140, 0 přehozů, lékárník 50 ⇒ 1400 (bez kuchaře; kuchař 300 ⇒ 1700, v enginu zatím není)
-             {"human-b", 1500, 1400},
+             //   2× Lineman +Block 140, 0 přehozů, lékárník 50 ⇒ 1400; P423 (27.12.2026) + kuchař 300 ⇒ 1700
+             {"human-b", 1500, 1700},
              // P421b (uživatel 23.12.2026): hobiti B — jedenáctka 1250 (2× Treeman 170, Deeproot 300, Puggy 140, 60, 2× 70, 60,
-             //   3× 70), lavička 2× Halfling 30 = 60, 4 přehozy 240, lékárník 50 ⇒ 1600 (kuchař 100 ⇒ 1700, v enginu zatím není)
-             {"halfling-b", 1500, 1600},
+             //   3× 70), lavička 2× Halfling 30 = 60, 4 přehozy 240, lékárník 50 ⇒ 1600; P423 + kuchař 100 ⇒ 1700
+             {"halfling-b", 1500, 1700},
              // P421i (kouč 27.12.2026: „U2 – mutace“, „C4 Minotaur a Ogre, 20 guard“): 13 hráčů + 3 přehozy po 70 + lékárník
              //   50. Ceny z tabulek ř. 9137-9146 a 9175-9189 (normal +20, double +30), vlastní součet hráčů:
              //   podsvětí 180+150+160+130+140+90+90+100+80+4×80 = 1440 ⇒ 1700; Chaos Pact 180+170+180+90+130+80+110+90+110
@@ -283,4 +286,31 @@ TEST(RosterCost, P421iUnderworldAndChaosPactSquadsArePositionsOfTheBaseRosterWit
     TeamRoster prekroceno = *u;
     prekroceno.positionals[0] = getRosterByName("underworld")->positionals[1];
     EXPECT_FALSE(mimoLimity(prekroceno, *getRosterByName("underworld")).empty()) << "pozitivní kontrola: 0-2 překročeno";
+}
+
+// P423 (uživatel 27.12.2026: „ano kuchaře doplň“): kuchař jen u Human B a Halfling B (TV1500) a v živé hře opravdu hází —
+//   čítač takeMasterChef po celé hře: poločasů s kuchařem = 2 na tým s kuchařem. Pozitivní kontrola: lidé a hobiti bez „-b“
+//   a orkové kuchaře nemají (0 poločasů s kuchařem).
+TEST(RosterCost, P423MasterChefOnlyForTheBTeamsAndRollsInLivePlay) {
+    for (const char* rasa : {"human-b", "halfling-b"})
+        EXPECT_TRUE(getDevelopedRoster(rasa, 1500)->masterChef) << rasa;
+    for (const char* rasa : {"human", "orc", "dwarf", "woodelf", "skaven", "goblin", "chaos", "orc-b", "underworld",
+                             "chaospact"})
+        EXPECT_FALSE(getDevelopedRoster(rasa, 1500)->masterChef) << rasa;
+    EXPECT_FALSE(getHalflingRoster().masterChef);
+    EXPECT_FALSE(getHumanRoster().masterChef);
+
+    struct Hra { const char* domaci; const char* hoste; long polocasuD; long polocasuH; };
+    for (const Hra& h : std::vector<Hra>{{"halfling-b", "orc", 2, 0}, {"orc", "human-b", 0, 2},
+                                         {"human-b", "halfling-b", 2, 2}, {"orc", "human", 0, 0}}) {
+        long c[12];
+        takeMasterChef(c);   // vynulovat
+        DiceRoller dice(7);
+        auto pol = [&dice](const GameState& s) { return randomPolicy(s, dice); };
+        simulateGame(*getDevelopedRoster(h.domaci, 1500), *getDevelopedRoster(h.hoste, 1500), pol, pol, dice);
+        takeMasterChef(c);
+        EXPECT_EQ(c[0], h.polocasuD) << h.domaci << " × " << h.hoste;
+        EXPECT_EQ(c[4], h.polocasuH) << h.domaci << " × " << h.hoste;
+        EXPECT_EQ(c[8] + c[9] + c[10] + c[11], h.polocasuD + h.polocasuH) << "histogram = počet hodů";
+    }
 }

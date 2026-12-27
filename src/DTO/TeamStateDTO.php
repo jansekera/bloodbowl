@@ -32,7 +32,7 @@ final class TeamStateDTO
         private int $bribes = 0,
         private bool $headCoachEjected = false,
         // Halfling Master Chef (`rules_bb2016.txt` ř. 2883-2891): 3D6 na začátku každého poločasu
-        //   (`GameFlowResolver::zacatekPolocasu`). V C++ enginu kuchař zatím není (je ve worktree chef1).
+        //   (`GameFlowResolver::zacatekPolocasu`). Parita C++ `TeamRoster.masterChef`; zapnutý u Human B a Halfling B (P423).
         private bool $masterChef = false,
         // Leader (`rules_bb2016.txt` ř. 8259-8268, 25. 12. 2026): Leader přehoz (0/1) MIMO `rerolls` — použít ho smí tým
         //   jen s hráčem s Leader na hřišti (`GameState::canUseTeamReroll`), spotřebuje se první. Parita s C++
