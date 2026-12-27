@@ -2,6 +2,7 @@
 
 Pozitivní kontrola: test projde jen tehdy, když se v odehraných akcích objeví KAŽDÝ druh otázky,
 který soupisky lidí a orků TV1500 umožňují — měřidlo, které se nikdy nezeptá, by jinak prošlo.
+Výjimka: touchback (test_tri_otazky_a4_v_zive_partii) kopou orkové TV1100 bez Kick (P428).
 """
 import os
 import sys
@@ -472,10 +473,15 @@ def test_kazda_otazka_enginu_ma_text_a_odpoved():
 def test_tri_otazky_a4_v_zive_partii():
     # P385 A4: touchback se kouče přijímajících ptá a Python dostane nabídku hráčů (Pass Block a B&C hlídají C++ testy
     # KoucPassBlock / KoucBallAndChain).
+    # P428 (27.12.2026): kopající orkové TV1100, ne TV1500. Od P407c (23.12.: s Kick z P407b míří AI 5 polí od zadní
+    # lajny; Kick půlí rozptyl, ř. 8205-8213) je ve 299 výkopech TV1500 0 touchbacků (změřeno; po samotném P407b 10),
+    # test padal na „žádný touchback“. Hlídá se otázka touchbacku, ne cíl výkopu — kopáč bez Kick dá touchback
+    # v 59 z 299 výkopů (první semínko 4).
+    bb.take_p407()   # vynulovat čítač výkopů (výkopů, s hráčem s Kick, půleno, touchback)
     nalezeno = set()
     for seed in range(1, 300):
         s = bb.GameState()
-        bb.setup_half(s, bb.get_developed_roster("human", 1500), bb.get_developed_roster("orc", 1500), A)
+        bb.setup_half(s, bb.get_developed_roster("human", 1500), bb.get_developed_roster("orc", 1100), A)
         d = bb.DiceRoller(seed)
         odp = []
         for _ in range(12):
@@ -489,4 +495,6 @@ def test_tri_otazky_a4_v_zive_partii():
             odp.append(0)
         if nalezeno:
             break
+    vykopu, s_kick, _, _ = bb.take_p407()
+    assert s_kick == 0, f"kopající tým má hráče s Kick ({s_kick} z {vykopu} výkopů) — touchback je pak vzácný, vyber kopáče bez Kick"
     assert "TOUCHBACK_PLAYER" in nalezeno, "pozitivní kontrola: ve 300 výkopech žádný touchback s otázkou"
