@@ -397,7 +397,10 @@ def vykop_pred(state, dice, kope, rozestaveni):
     """P200 (14.10.2026): rozestavení a snímek stavu před výkopem. `rozestaveni` = funkce
     (state, kope, dice) -> události rozestavení (návrat z KO). Vrací (řádky, snímek)."""
     out = [f"rozestavení + výkop, kope {strana_str(kope)}"]
-    out += ["   " + event_str(e) for e in rozestaveni(state, kope, dice)]
+    ev = rozestaveni(state, kope, dice)
+    out += ["   " + event_str(e) for e in ev]
+    if any(e["type"] == "MASTER_CHEF" for e in ev):   # P438: snímek níž je až po kuchaři ⇒ výsledek tady
+        out.append(f"   týmové přehozy po kuchaři: HOME {state.home_team.rerolls}, AWAY {state.away_team.rerolls}")
     pred = {"rr": (state.home_team.rerolls, state.away_team.rerolls),
             "lrr": (state.home_team.leader_rerolls, state.away_team.leader_rerolls),   # Leader přehoz (25.12.2026)
             "kolo": (state.home_team.turn_number, state.away_team.turn_number),
@@ -851,6 +854,12 @@ def event_str(e):
         return f"VÝKOPOVÁ TABULKA: 2D6 = {e['roll']} -> {VYKOPOVA_TABULKA.get(e['target'], e['target'])}"
     if t == "WEATHER":
         return f"ZMĚNA POČASÍ: 2D6 = {e['roll']}"
+    if t == "MASTER_CHEF":
+        # P438 (27.12.2026): kuchař (ř. 2883-2891) — target = strana (0 HOME), roll = úspěchy 4+, die1 = kolik vzal
+        #   soupeři, die2 = hody po číslicích (416 = 4, 1, 6; game_simulator.cpp resolveMasterChef)
+        strana = strana_str(bb.TeamSide.HOME if e["target"] == 0 else bb.TeamSide.AWAY)
+        return (f"KUCHAŘ {strana}: 3D6 = {', '.join(str(e['die2']))} (4+) -> týmové přehozy +{e['roll']}, "
+                f"soupeři −{e['die1']}")
     if t == "KO_RECOVERY":
         return f"NÁVRAT Z KO {who}: D6 = {e['roll']} -> {'vrací se' if e['success'] else 'zůstává v KO'} (4+)"
     if t == "MOVE":

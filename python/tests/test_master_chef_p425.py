@@ -54,11 +54,20 @@ def test_zahaj_zive_partie_hodi_kuchare(monkeypatch):
     """bb_play_session `zahaj` (první výkop) s béčkem: kuchař hodí a jeho řádek je ve výpisu. Pozitivní kontrola:
     lidé × orkové bez kuchaře — žádný řádek kuchaře."""
     monkeypatch.setattr(ps, "ROSTERS", getattr(ps, "ROSTERS", None), raising=False)   # new_game ho přepisuje
+    monkeypatch.delenv("BB_SEED", raising=False)   # new_game by jím přebil semínko (očekávání bere DiceRoller(seed))
     for soupisky, kuchari in ((["halfling-b", "orc"], 1), (["human-b", "halfling-b"], 2), (["human", "orc"], 0)):
-        monkeypatch.setattr(ps, "P", dict(ps.P, soupisky=soupisky, tv=1500, seminko=5))
-        state, dice = ps.new_game()
-        radky = ps.zahaj(state, dice, bb.TeamSide.AWAY)
-        assert sum("MASTER_CHEF" in r for r in radky) == kuchari, (soupisky, radky)
+        for seed in range(1, 31):
+            monkeypatch.setattr(ps, "P", dict(ps.P, soupisky=soupisky, tv=1500, seminko=seed))
+            state, dice = ps.new_game()
+            radky = ps.zahaj(state, dice, bb.TeamSide.AWAY)
+            assert sum("KUCHAŘ" in r for r in radky) == kuchari, (soupisky, seed, radky)   # P438: čitelný řádek kuchaře
+            # očekávání nezávisle: samostatné setup_half se stejnými kostkami (kuchař hází jako první hod partie) —
+            #   ne stav po výkopu (Brilliant Coaching / Cheering Fans přidávají přehoz až potom; kontrola P438)
+            s = bb.GameState()
+            bb.setup_half(s, *ps.ROSTERS, bb.TeamSide.AWAY, dice=bb.DiceRoller(seed))
+            po = [r for r in radky if "týmové přehozy po kuchaři" in r]
+            assert po == ([f"   týmové přehozy po kuchaři: HOME {s.home_team.rerolls}, AWAY {s.away_team.rerolls}"]
+                          if kuchari else []), (soupisky, seed, radky)
 
 
 def test_los_a_volba_predavaji_kostky():
@@ -66,3 +75,26 @@ def test_los_a_volba_predavaji_kostky():
     kod = open(ps.__file__, encoding="utf-8").read()
     assert "bb.setup_half(s, ROSTERS[0], ROSTERS[1], k) or []" not in kod
     assert kod.count("kopni(prvni_kope, lambda s, k, d: bb.setup_half(s, ROSTERS[0], ROSTERS[1], k, dice=d))") == 2
+
+
+def test_p438_radek_kuchare_je_citelny(monkeypatch):
+    """P438: event_str kuchaře — kdo, hody, zisk, kolik vzal soupeři (dřív obecné „MASTER_CHEF hráč -1 cíl 0 hod 1“).
+    Hodnoty události z C++ (game_simulator.cpp resolveMasterChef) i ze skutečného setup_half."""
+    monkeypatch.setattr(ps, "P", dict(ps.P, jmena=["Hobiti", "Orkové"]))
+    e = {"type": "MASTER_CHEF", "player": -1, "target": 0, "roll": 2, "die1": 2, "die2": 416, "success": False}
+    assert ps.event_str(e) == "KUCHAŘ Hobiti (HOME): 3D6 = 4, 1, 6 (4+) -> týmové přehozy +2, soupeři −2"
+    e2 = dict(e, target=1, roll=0, die1=0, die2=123)
+    assert ps.event_str(e2) == "KUCHAŘ Orkové (AWAY): 3D6 = 1, 2, 3 (4+) -> týmové přehozy +0, soupeři −0"
+    # zisk ≠ vzato (soupeř bez přehozů, např. lidé B) — hlídá prohození roll a die1 (kontrola P438)
+    e3 = dict(e, target=1, roll=3, die1=0, die2=646)
+    assert ps.event_str(e3) == "KUCHAŘ Orkové (AWAY): 3D6 = 6, 4, 6 (4+) -> týmové přehozy +3, soupeři −0"
+    for seed in range(1, 21):
+        s = bb.GameState()
+        ev = bb.setup_half(s, bb.get_developed_roster("orc", 1500), bb.get_developed_roster("halfling-b", 1500),
+                           bb.TeamSide.HOME, dice=bb.DiceRoller(seed))
+        (k,) = [x for x in ev if x["type"] == "MASTER_CHEF"]
+        hody = [int(c) for c in str(k["die2"])]
+        assert len(hody) == 3 and k["roll"] == sum(h >= 4 for h in hody), (seed, k)
+        assert (s.home_team.rerolls, s.away_team.rerolls) == (3 - k["die1"], 4 + k["roll"]), (seed, k)
+        assert ps.event_str(k) == (f"KUCHAŘ Orkové (AWAY): 3D6 = {hody[0]}, {hody[1]}, {hody[2]} (4+) -> "
+                                   f"týmové přehozy +{k['roll']}, soupeři −{k['die1']}"), (seed, k)
