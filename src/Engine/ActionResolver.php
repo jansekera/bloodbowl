@@ -142,7 +142,7 @@ final class ActionResolver
      * (`GameOrchestrator`) i tah AI (`AITurnService`) — dřív dvě kopie a tah AI po turnoveru touchdown nekontroloval.
      *
      * @param GameState $pred stav před akcí (kdo byl na tahu)
-     * @return array{state: GameState, events: list<GameEvent>, turnover: bool, touchdown: bool}
+     * @return array{state: GameState, events: list<GameEvent>, turnover: bool, touchdown: bool, skoruje: ?TeamSide}
      */
     public function dohratAkci(GameState $pred, ActionType $akce, ActionResult $vysledek): array
     {
@@ -172,7 +172,7 @@ final class ActionResolver
 
         $skoruje = $this->gameFlowResolver->checkTouchdown($state);
         if ($skoruje === null) {
-            return ['state' => $state, 'events' => $events, 'turnover' => $turnover, 'touchdown' => false];
+            return ['state' => $state, 'events' => $events, 'turnover' => $turnover, 'touchdown' => false, 'skoruje' => null];
         }
         // dopad výkopu: hned po rozestavení, nebo po bonusovém kole Blitz! (P358 — míč byl před akcí ve vzduchu)
         $priVykopu = $akce === ActionType::END_SETUP || $pred->getKickoffLanding() !== null;
@@ -180,7 +180,7 @@ final class ActionResolver
         $td = $this->gameFlowResolver->resolveTouchdown($state, $skoruje);
         $po = $this->gameFlowResolver->resolvePostTouchdown($td['state'], $skoruje);
 
-        return ['state' => $po['state'], 'events' => [...$events, ...$td['events'], ...$po['events']], 'turnover' => $turnover, 'touchdown' => true];
+        return ['state' => $po['state'], 'events' => [...$events, ...$td['events'], ...$po['events']], 'turnover' => $turnover, 'touchdown' => true, 'skoruje' => $skoruje];
     }
 
     /**

@@ -97,11 +97,9 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
 
-    // Kickoff
+    // Kickoff — i výkop dohrát (touchdown kopajících po Blitz!, P355) jako webová hra (`GameOrchestrator`)
     $resolver = new ActionResolver($dice);
-    $result = $resolver->resolve($state, ActionType::END_SETUP, []);
-    $state = $result->getNewState();
-    $gameFlow = $resolver->getGameFlowResolver();
+    $state = dohratAkciSimulace($resolver, $state, ActionType::END_SETUP, $resolver->resolve($state, ActionType::END_SETUP, []), $logger, $verbose)['state'];
 
     $totalActions = 0;
     $maxTotalActions = 2000;
@@ -117,8 +115,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
                 if (count($onPitch) < 11) {
                     $state = $ai->setupFormation($state, $side);
                 }
-                $endSetupResult = $resolver->resolve($state, ActionType::END_SETUP, []);
-                $state = $endSetupResult->getNewState();
+                $state = dohratAkciSimulace($resolver, $state, ActionType::END_SETUP, $resolver->resolve($state, ActionType::END_SETUP, []), $logger, $verbose)['state'];
                 $totalActions++;
             } elseif ($state->getPhase() === GamePhase::HALF_TIME) {
                 // Resolve half-time (KO recovery, reset for 2nd half)
@@ -160,46 +157,32 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
             $turnActions = 0;
         }
 
+        $akce = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akce, $decision['params']);
         } catch (\Exception $e) {
             if ($verbose === true) {
                 fwrite(STDERR, "Error: {$e->getMessage()} - forcing END_TURN\n");
             }
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akce = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akce, []);
         }
 
         $prevActiveTeam = $activeTeam;
-        $state = $result->getNewState();
+        // P440 (29.12.2026): turnover, touchdown, ukazatele kol a další drive přes `ActionResolver::dohratAkci` — jedno
+        //   místo s webovou hrou (`AITurnService`, `GameOrchestrator`). Dřív vlastní kopie bez `ukazatelPriTouchdownu`
+        //   (TD v kole soupeře, po turnoveru i po dopadu výkopu po Blitz!, ř. 997-1004) a bez turnoveru po Pass Block
+        //   (ř. 8357-8360).
+        $po = dohratAkciSimulace($resolver, $state, $akce, $result, $logger, $verbose);
+        $state = $po['state'];
 
-        if ($result->isTurnover() || $decision['action'] === ActionType::END_TURN) {
-            if ($decision['action'] !== ActionType::END_TURN) {
-                $endResult = $resolver->resolve($state, ActionType::END_TURN, []);
-                $state = $endResult->getNewState();
-            }
+        if ($po['turnover'] === true || $po['touchdown'] === true || $decision['action'] === ActionType::END_TURN) {
             $turnActions = 0;
         }
 
         // Reset turn actions when active team changes
         if ($state->getActiveTeam() !== $prevActiveTeam) {
             $turnActions = 0;
-        }
-
-        // Check touchdown
-        $gameFlow = $resolver->getGameFlowResolver();
-        $scoringTeam = $gameFlow->checkTouchdown($state);
-        if ($scoringTeam !== null) {
-            $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
-            $state = $tdResult['state'];
-
-            // P434 (29.12.2026): když touchdown ukončí 1. poločas, `resolvePostTouchdown` ⇒ `resolveHalfTime` hodí kuchaře
-            //   a Leadera 2. poločasu; jejich události jdou do logu a výpisu stejně jako o poločase výše.
-            $state = poTouchdownuSimulace($gameFlow, $state, $scoringTeam, $logger, $verbose);
-            $turnActions = 0;
-
-            if ($verbose === true) {
-                fwrite(STDERR, "TOUCHDOWN by {$scoringTeam->value}! Score: {$state->getHomeTeam()->getScore()} - {$state->getAwayTeam()->getScore()}\n");
-            }
         }
     }
 

@@ -66,6 +66,7 @@ final class TouchdownUkazatelKolTest extends TestCase
         $po = $r->dohratAkci($s, ActionType::BLOCK, $r->resolve($s, ActionType::BLOCK, ['playerId' => 1, 'targetId' => 2, 'followUp' => false]));
 
         self::assertTrue($po['touchdown']);
+        self::assertSame(TeamSide::AWAY, $po['skoruje']);
         self::assertSame(1, $po['state']->getAwayTeam()->getScore());
         self::assertSame([3, 3], [$po['state']->getHomeTeam()->getTurnNumber(), $po['state']->getAwayTeam()->getTurnNumber()]);
         self::assertSame(GamePhase::SETUP, $po['state']->getPhase());
@@ -93,6 +94,7 @@ final class TouchdownUkazatelKolTest extends TestCase
         $po = $r->dohratAkci($s, ActionType::MOVE, $tah);
 
         self::assertTrue($po['touchdown']);
+        self::assertSame(TeamSide::HOME, $po['skoruje']);
         self::assertSame(1, $po['state']->getHomeTeam()->getScore());
         self::assertSame([3, 2], [$po['state']->getHomeTeam()->getTurnNumber(), $po['state']->getAwayTeam()->getTurnNumber()]);
     }

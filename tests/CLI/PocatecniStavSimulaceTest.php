@@ -53,9 +53,12 @@ final class PocatecniStavSimulaceTest extends TestCase
         self::assertSame(2, substr_count($kod, 'vypisUdalostiPolocasu('));
         self::assertSame(1, substr_count($kod, 'vypisUdalostiPolocasu($udalostiZacatku,$logger,$verbose);'));
         self::assertSame(1, substr_count($kod, "vypisUdalostiPolocasu(\$htResult['events'],\$logger,\$verbose);"));
-        // P434: po touchdownu jen přes `poTouchdownuSimulace` (`PoTouchdownuSimulaceTest`), ne přímé `resolvePostTouchdown`
-        self::assertSame(1, substr_count($kod, 'poTouchdownuSimulace($gameFlow,$state,$scoringTeam,$logger,$verbose);'));
-        self::assertSame(0, substr_count($kod, '->resolvePostTouchdown('));
+        // P440: akce i výkop se dohrávají jen přes `dohratAkciSimulace` (`DohratAkciSimulaceTest`) ⇒ `dohratAkci`, ne
+        //   vlastní kopií touchdownu a turnoveru
+        self::assertSame(3, substr_count($kod, 'dohratAkciSimulace($resolver,$state,'));
+        foreach (['->resolvePostTouchdown(', '->resolveTouchdown(', '->checkTouchdown(', '->isTurnover()'] as $kopie) {
+            self::assertSame(0, substr_count($kod, $kopie), $kopie);
+        }
     }
 
     public function testBezLeaderaSeNicNemeni(): void
