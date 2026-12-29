@@ -56,3 +56,18 @@ function vypisUdalostiPolocasu(array $udalosti, ?GameLogger $logger, bool $verbo
         }
     }
 }
+
+/**
+ * Po touchdownu v simulaci (`cli/simulate.php`): `resolvePostTouchdown` a jeho události začátku poločasu do logu a výpisu.
+ * P434 (29.12.2026): když touchdown ukončí 1. poločas, `resolvePostTouchdown` ⇒ `resolveHalfTime` ⇒ `zacatekPolocasu`
+ * hodí kuchaře (ř. 2883-2891) a Leadera (ř. 8259-8262) 2. poločasu — dřív simulace jejich události zahodila.
+ *
+ * @param resource $vystup
+ */
+function poTouchdownuSimulace(GameFlowResolver $gameFlow, GameState $state, TeamSide $skoruje, ?GameLogger $logger, bool $verbose, $vystup = STDERR): GameState
+{
+    $vysledek = $gameFlow->resolvePostTouchdown($state, $skoruje);
+    vypisUdalostiPolocasu($vysledek['events'], $logger, $verbose, $vystup);
+
+    return $vysledek['state'];
+}

@@ -183,8 +183,9 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
             $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
             $state = $tdResult['state'];
 
-            $postResult = $gameFlow->resolvePostTouchdown($state, $scoringTeam);
-            $state = $postResult['state'];
+            // P434 (29.12.2026): když touchdown ukončí 1. poločas, `resolvePostTouchdown` ⇒ `resolveHalfTime` hodí kuchaře
+            //   a Leadera 2. poločasu; jejich události jdou do logu a výpisu stejně jako o poločase výše.
+            $state = poTouchdownuSimulace($gameFlow, $state, $scoringTeam, $logger, $verbose);
             $turnActions = 0;
 
             if ($verbose) {
