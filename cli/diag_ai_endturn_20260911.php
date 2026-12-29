@@ -282,7 +282,7 @@ for ($g = 0; $g < $games; $g++) {
             $pojistka = true;
         }
 
-        // ⛔⛔ POZOR: tenhle catch je TÁŽ ZÁPLATA jako `cli/simulate.php:157`
+        // ⛔⛔ POZOR: tenhle catch je TÁŽ ZÁPLATA jako `cli/simulate.php` (`simulateMatch`, `catch` kolem `resolve`)
         //    -- a je to přesně to, co vadu maskuje. `AITurnService::playTurn`
         //    (živá hra) try/catch NEMÁ, takže tam táž výjimka spadne ven.
         //    Proto se tu nepolyká, ale POČÍTÁ.

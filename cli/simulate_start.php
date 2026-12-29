@@ -71,3 +71,23 @@ function poTouchdownuSimulace(GameFlowResolver $gameFlow, GameState $state, Team
 
     return $vysledek['state'];
 }
+
+/**
+ * Textová volba simulace z `getopt` (`cli/simulate.php`), nebo `null`, když zadaná není. P441 (29.12.2026): `getopt`
+ * u zopakované volby vrací pole — dřív šlo dál a simulace spadla až hluboko (TypeError v `createAI` / `is_dir`), teď
+ * hned se jménem volby. `false` dává getopt jen u přepínačů bez hodnoty (`verbose`); tady jen pro úplnost typu.
+ *
+ * @param array<string, mixed> $volby
+ */
+function volbaSimulace(array $volby, string $klic): ?string
+{
+    if (array_key_exists($klic, $volby) === false) {
+        return null;
+    }
+    $hodnota = $volby[$klic];
+    if (is_string($hodnota) === false) {
+        throw new \InvalidArgumentException("Volba --{$klic} má být zadaná jednou a s hodnotou (--{$klic}=…).");
+    }
+
+    return $hodnota;
+}

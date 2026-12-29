@@ -20,10 +20,13 @@ parameters:
         - cli/developed_rosters.php
         - cli/tv1500_rosters.php
         - cli/simulate_start.php
+        - cli/dice_factory.php   # P441: bbDice pro cli/simulate.php
     paths:
         - src
         - tests
         - cli/simulate_start.php
+        - cli/simulate.php       # P441 (29.12.2026): do té doby mimo kontrolu, 26 nálezů opraveno
+        - cli/dice_factory.php
         - public/index.php   # front controller (8.12.2026: do té doby mimo kontrolu, 39 nálezů opraveno)
     parallel:
         maximumNumberOfProcesses: 4

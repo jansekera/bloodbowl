@@ -331,7 +331,7 @@ final class LearningAICoach implements AICoachInterface
                 //   `min(count($a), count($b))` = min(5, 73) = 5 a zbytek
                 //   TIŠE USEKNE -- bez chyby, bez hlášky. Stav se tedy
                 //   hodnotil jako `f1 + f2 + f4` a celý trénink se zahazoval.
-                //   Tatáž třída jako `try/catch` v `cli/simulate.php:157`:
+                //   Tatáž třída jako `try/catch` v `cli/simulate.php` (`simulateMatch`, `catch` kolem `resolve`):
                 //   pojistka, která vadu schová před měřením.
                 //
                 // ⚠️ `array_map` nad plochým seznamem byl nejspíš správný pro

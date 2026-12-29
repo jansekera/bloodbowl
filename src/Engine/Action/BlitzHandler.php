@@ -134,7 +134,7 @@ final class BlitzHandler implements ActionHandlerInterface
             //
             // ⛔ A živá hra ji NECHYTALA: `AITurnService::playTurn` nemá
             //   `try/catch` ani jednou (`GameOrchestrator.php:122`). Spolkl ji
-            //   jen simulátor (`cli/simulate.php:157`) -- proto v korpusu
+            //   jen simulátor (`simulateMatch` v `cli/simulate.php`, `catch` kolem `resolve`) -- proto v korpusu
             //   nebyla vidět. Uživatel 11.09.: „vadu opravit, ne schovat."
             //   ⇒ Záplata do `AITurnService` se schválně NEDĚLÁ.
             //

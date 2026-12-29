@@ -29,17 +29,24 @@ use App\ValueObject\PlayerStats;
 use App\ValueObject\Position;
 
 // Parse arguments
+// P441 (29.12.2026): textové volby přes `volbaSimulace` (simulate_start.php) — zopakovaná volba (getopt ⇒ pole) skončí
+//   hned se jménem volby, ne TypeErrorem hluboko v simulaci. Chybějící hodnotu (`--log --verbose`) getopt vezme z dalšího
+//   argumentu nebo volbu vynechá — to se tu nepozná. Číselné volby (`(int)`/`(float)`) zatím ne — P443.
+require_once __DIR__ . '/simulate_start.php';
 $options = getopt('', ['home-ai:', 'away-ai:', 'matches:', 'verbose', 'weights:', 'epsilon:', 'log:', 'home-race:', 'away-race:', 'away-weights:', 'away-epsilon:', 'tv:']);
-$homeAiType = $options['home-ai'] ?? 'greedy';
-$awayAiType = $options['away-ai'] ?? 'random';
+if ($options === false) {
+    $options = [];
+}
+$homeAiType = volbaSimulace($options, 'home-ai') ?? 'greedy';
+$awayAiType = volbaSimulace($options, 'away-ai') ?? 'random';
 $numMatches = (int) ($options['matches'] ?? 1);
 $verbose = isset($options['verbose']);
-$weightsFile = $options['weights'] ?? null;
+$weightsFile = volbaSimulace($options, 'weights');
 $epsilon = (float) ($options['epsilon'] ?? 0.0);
-$logDir = $options['log'] ?? null;
-$homeRace = $options['home-race'] ?? 'Human';
-$awayRace = $options['away-race'] ?? 'Human';
-$awayWeightsFile = $options['away-weights'] ?? $weightsFile;
+$logDir = volbaSimulace($options, 'log');
+$homeRace = volbaSimulace($options, 'home-race') ?? 'Human';
+$awayRace = volbaSimulace($options, 'away-race') ?? 'Human';
+$awayWeightsFile = volbaSimulace($options, 'away-weights') ?? $weightsFile;
 $awayEpsilon = (float) ($options['away-epsilon'] ?? $epsilon);
 $tv = (int) ($options['tv'] ?? 1000);
 
@@ -55,12 +62,14 @@ function createAI(string $type, ?string $weightsFile, float $epsilon): AICoachIn
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
-require_once __DIR__ . '/simulate_start.php';
 require_once __DIR__ . '/dice_factory.php';   // P294 krok 0: BB_DICE_SEED ⇒ opakovatelné zápasy (refaktor = stejné zápasy)
 
-/** @var list<string> Available race names for random selection */
+// Available race names for random selection
 $availableRaces = array_keys(RACE_ROSTERS);
 
+/**
+ * @return array{homeScore: int, awayScore: int, totalActions: int, phase: string, half: int}
+ */
 function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool $verbose, ?GameLogger $logger, string $homeRace = 'Human', string $awayRace = 'Human', int $tv = 1000, int $gameIndex = 0): array
 {
     $dice = bbDice($gameIndex);
@@ -100,8 +109,8 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     $maxTurnActions = 50;
 
     while ($state->getPhase() !== GamePhase::GAME_OVER && $totalActions < $maxTotalActions) {
-        if (!$state->getPhase()->isPlayable()) {
-            if ($state->getPhase()->isSetup()) {
+        if ($state->getPhase()->isPlayable() === false) {
+            if ($state->getPhase()->isSetup() === true) {
                 $side = $state->getActiveTeam();
                 $ai = $side === TeamSide::HOME ? $homeAi : $awayAi;
                 $onPitch = $state->getPlayersOnPitch($side);
@@ -117,11 +126,11 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
                 $state = $htResult['state'];
                 vypisUdalostiPolocasu($htResult['events'], $logger, $verbose);
                 $totalActions++;
-                if ($verbose) {
+                if ($verbose === true) {
                     fwrite(STDERR, "Half-time resolved, entering 2nd half setup.\n");
                 }
             } else {
-                if ($verbose) {
+                if ($verbose === true) {
                     fwrite(STDERR, "Stuck in phase: {$state->getPhase()->value}\n");
                 }
                 break;
@@ -154,7 +163,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
         try {
             $result = $resolver->resolve($state, $decision['action'], $decision['params']);
         } catch (\Exception $e) {
-            if ($verbose) {
+            if ($verbose === true) {
                 fwrite(STDERR, "Error: {$e->getMessage()} - forcing END_TURN\n");
             }
             $result = $resolver->resolve($state, ActionType::END_TURN, []);
@@ -188,7 +197,7 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
             $state = poTouchdownuSimulace($gameFlow, $state, $scoringTeam, $logger, $verbose);
             $turnActions = 0;
 
-            if ($verbose) {
+            if ($verbose === true) {
                 fwrite(STDERR, "TOUCHDOWN by {$scoringTeam->value}! Score: {$state->getHomeTeam()->getScore()} - {$state->getAwayTeam()->getScore()}\n");
             }
         }
@@ -220,7 +229,7 @@ $awayWins = 0;
 $draws = 0;
 
 // Prepare log directory
-if ($logDir !== null && !is_dir($logDir)) {
+if ($logDir !== null && is_dir($logDir) === false) {
     mkdir($logDir, 0777, true);
 }
 
@@ -229,7 +238,7 @@ for ($i = 0; $i < $numMatches; $i++) {
     $matchHomeRace = $homeRace === 'random' ? $availableRaces[array_rand($availableRaces)] : $homeRace;
     $matchAwayRace = $awayRace === 'random' ? $availableRaces[array_rand($availableRaces)] : $awayRace;
 
-    if ($verbose) {
+    if ($verbose === true) {
         fwrite(STDERR, "Match " . ($i + 1) . "/{$numMatches} ({$matchHomeRace} vs {$matchAwayRace})...\n");
     }
 
