@@ -83,6 +83,10 @@ def _role_lide(p, st, sk):
 
 
 def _role_orkove(p, st, sk):
+    if st == (4, 5, 1, 9):
+        return "TR"                          # Troll (Orc B, P421: hod spoluhráčem; Really Stupid, Regeneration)
+    if st == (6, 2, 3, 7):
+        return "RT"                          # Goblin (Orc B, P421: Right Stuff, Stunty) — ne „G“ (= Guard)
     if st == (4, 4, 2, 9):
         if "Grab" in sk:
             return "KX"                      # Black Orc +Guard+Grab (20.10.: Grab místo Mighty Blow)
@@ -137,6 +141,10 @@ _RASY = {"dwarf": ("TRPASLÍCI", "TRP", "D", "trpaslík", _role_trpaslici,
          "orc": ("ORKOVÉ", "ORK", "O", "ork", _role_orkove,
                  "role orkové: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
                  " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB"),
+         # P439: Orc B = orkové + troll a goblin (hod spoluhráčem, P421); legenda orků beze změny
+         "orc-b": ("ORKOVÉ B", "ORB", "O", "ork", _role_orkove,
+                   "role orkové B: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
+                   " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB · TR troll · RT goblin (Right Stuff)"),
          "human": ("LIDÉ", "LID", "H", "člověk", _role_lide,
                    "role lidé: L lineman · LW lineman Wrestle · T thrower (Pro) · C catcher · BG blitzer s GUARD"
                    " · BT blitzer MB+Tackle · BH lovec míče · OG ogre"),
@@ -145,10 +153,34 @@ _RASY = {"dwarf": ("TRPASLÍCI", "TRP", "D", "trpaslík", _role_trpaslici,
                     " · RW runner Horns+Wrestle · RS runner Sprint · OG rat ogre")}
 
 
+def _rasa(klic):
+    """Údaje rasy z `_RASY`. P439 (29.12.2026): klíč se čte jako engine (roster.cpp: velikost písmen, mezery, `_` a `-`
+    se neberou v potaz — `orc-b`, `orcb`, `Orc B`); varianta známé rasy (`human-b`, `dwarf-nw`, `orc-mb`) bez vlastního
+    záznamu převezme údaje základní rasy se jménem „… B“ / „… NW“; rasa mimo `_RASY` (např. `halfling-b`, `woodelf`)
+    dostane obecné údaje (role „?“) — dřív KeyError."""
+    norm = lambda x: "".join(c for c in x.lower() if c not in " _-")   # noqa: E731
+    znamy = {norm(k): k for k in _RASY}
+    n = norm(klic)
+    if n in znamy:
+        return _RASY[znamy[n]]
+    for varianta in ("b", "nw", "mb"):
+        if n.endswith(varianta) and n[:-len(varianta)] in znamy:
+            jmeno, kratce, pismeno, kdo, role, legenda = _RASY[znamy[n[:-len(varianta)]]]
+            return (f"{jmeno} {varianta.upper()}", kratce[:2] + varianta[0].upper(), pismeno, kdo, role, legenda)
+    return (klic.upper(), klic[:3].upper(), klic[0].upper(), klic, lambda p, st, sk: "?", "")
+
+
 def _strany(home, away):
-    """Klíče partie, které závisí jen na rasách (jmena, kratce, pismena, kdo, role, legenda) pro HOME a AWAY."""
+    """Klíče partie, které závisí jen na rasách (jmena, kratce, pismena, kdo, role, legenda) pro HOME a AWAY.
+    Stejné písmeno na desce u obou stran (např. human × human-b) by hráče nerozlišilo ⇒ hosté dostanou X (Y, Z);
+    stejná zkratka (dwarf × dwarf) ⇒ hosté „TR2“ a jméno „… 2“."""
     keys = ("jmena", "kratce", "pismena", "kdo", "role", "legenda")
-    return dict(zip(keys, zip(_RASY[home], _RASY[away])))
+    h, a = _rasa(home), _rasa(away)
+    if a[2] == h[2]:
+        a = a[:2] + (next(c for c in "XYZ" if c != h[2]),) + a[3:]
+    if a[1] == h[1]:                       # stejná rasa: zkratka ve výpisu hráčů a jméno týmu by strany nerozlišily
+        a = (a[0] + " 2", a[1][:2] + "2") + a[2:]
+    return dict(zip(keys, zip(h, a)))
 
 
 # Partie = soupisky, jména a kódy rolí; BB_PARTIE vybírá. Uživatel je vždy HOME (kouč).
@@ -186,8 +218,6 @@ def _partie_z_logu(cesta, idx):
     t = tl[idx]
     L = lambda v: ast.literal_eval(v) if isinstance(v, str) else v   # noqa: E731
     rasy = (g["home_race"], g["away_race"])
-    for x in rasy:
-        _RASY.setdefault(x, (x.upper(), x[:3].upper(), x[0].upper(), x, lambda p, st, sk: "?", ""))
     na_tahu = t["active_team"].upper()
     ceka = "away" if t["active_team"] == "home" else "home"
     kolo_ceka = t["turn"] - 1                       # soupeř v tomto poločase ještě nehrál toto kolo
@@ -594,7 +624,7 @@ def board(state):
     vztah = ("jejich", "náš") if NASI_AWAY else ("náš", "jejich")
     lines.append(f"{P['pismena'][0]} {P['kdo'][0]} ({vztah[0]}, HOME) · {P['pismena'][1]} {P['kdo'][1]} ({vztah[1]}, AWAY)"
                  " · +role +ID")
-    lines += list(P["legenda"])
+    lines += list(dict.fromkeys(P["legenda"]))   # P439: stejná legenda obou stran (human × human-b) jen jednou
     lines.append("G v kódu role = Guard (asistuje i v soupeřově zóně)")
     lines.append("cislo v prazdnem poli = kolik JEJICH tacklezon na nej dosahuje")
     lines.append(f"/n u {P['pismena'][nas]}.. = VZDY (i /0) -- v kolika JEJICH zonach stoji")
