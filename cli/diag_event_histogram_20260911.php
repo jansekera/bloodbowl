@@ -29,6 +29,7 @@ use App\Enum\{ActionType, GameEventType, GamePhase, TeamSide};
 require_once __DIR__ . '/dice_factory.php';
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 $coachName = (string) ($argv[1] ?? 'learning');
 $games     = (int) ($argv[2] ?? 30);
@@ -163,11 +164,13 @@ for ($g = 0; $g < $games; $g++) {
 
         if ($turnActions > 50) { $decision = ['action' => ActionType::END_TURN, 'params' => []]; $turnActions = 0; }
 
+        $akceTyp = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akceTyp, $decision['params']);
         } catch (\Exception $e) {
             $vyjimky++;
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akceTyp = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akceTyp, []);
         }
 
         // Spolecny zapis udalosti do obou kosu.
@@ -192,26 +195,30 @@ for ($g = 0; $g < $games; $g++) {
             }
         }
 
-        $state = $result->getNewState();
-        if ($result->isTurnover()) {
-            $state = $resolver->resolve($state, ActionType::END_TURN, [])->getNewState();
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        //   Události, které dohratAkci přidá za události akce: konec tahu po turnoveru jde do vlastního koše
+        //   `konec_tahu_po_turnoveru` (dřív se nesbíral vůbec — stejná past jako 12.09. níž), touchdown a co po něm
+        //   (ko_recovery, half_time, game_over) do `game_flow` jako dřív.
+        $po = dohratAkciSimulace($resolver, $state, $akceTyp, $result, null, false);
+        $state = $po['state'];
+        $pridane = array_slice($po['events'], count($result->getEvents()));
+        // Dělí se na první `touchdown`: ten vyrábí jen `GameFlowResolver::resolveTouchdown` a dohratAkci jeho události
+        //   přidává až za konec tahu. Kdyby touchdown vznikal i jinde (např. v END_TURN), dělení přestane platit.
+        $zacatekTd = count($pridane);
+        foreach ($pridane as $i => $ev) {
+            if ($ev->getType() === 'touchdown') { $zacatekTd = $i; break; }
+        }
+        $zapis(array_slice($pridane, 0, $zacatekTd), 'konec_tahu_po_turnoveru');
+        $zapis(array_slice($pridane, $zacatekTd), 'game_flow');
+        if ($po['turnover'] === true || $po['touchdown'] === true) {
             $turnActions = 0;
         }
         // ⛔⛔ OPRAVA 12.09.: prvni beh hlasil `touchdown`, `kickoff`, `half_time`
         //   i `game_over` jako NULOVE -- a byla to vada MERIDLA, ne enginu:
         //   udalosti z `GameFlowResolver` se vubec nesbiraly, protoze se sem
         //   nechodi pres `resolve()`. Presne ta past, o ktere plati pravidlo
-        //   "nula se necte bez pozitivni kontroly".
-        $sc = $gameFlow->checkTouchdown($state);
-        if ($sc !== null) {
-            $td = $gameFlow->resolveTouchdown($state, $sc);
-            $state = $td['state'];
-            $zapis($td['events'] ?? [], 'game_flow');
-            $post = $gameFlow->resolvePostTouchdown($state);
-            $state = $post['state'];
-            $zapis($post['events'] ?? [], 'game_flow');
-            $turnActions = 0;
-        }
+        //   "nula se necte bez pozitivni kontroly". (Od P435 je sbírá `$zapis` výš.)
         if ($decision['action'] === ActionType::END_TURN) { $turnActions = 0; }
     }
 }

@@ -39,6 +39,7 @@ use App\Enum\{ActionType, GamePhase, SkillName, TeamSide};
 require_once __DIR__ . '/dice_factory.php';
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 $coachName  = (string) ($argv[1] ?? 'greedy');
 $games      = (int) ($argv[2] ?? 12);
@@ -158,11 +159,13 @@ for ($g = 0; $g < $games; $g++) {
         if ($turnActions > 50) { $decision = ['action' => ActionType::END_TURN, 'params' => []]; $turnActions = 0; }
 
         $predStavem = $state;
+        $akceTyp = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akceTyp, $decision['params']);
         } catch (\Exception $e) {
             $vyjimky++;
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akceTyp = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akceTyp, []);
         }
 
         foreach ($result->getEvents() as $ev) {
@@ -199,15 +202,11 @@ for ($g = 0; $g < $games; $g++) {
             }
         }
 
-        $state = $result->getNewState();
-        if ($result->isTurnover()) {
-            $state = $resolver->resolve($state, ActionType::END_TURN, [])->getNewState();
-            $turnActions = 0;
-        }
-        $sc = $gameFlow->checkTouchdown($state);
-        if ($sc !== null) {
-            $state = $gameFlow->resolveTouchdown($state, $sc)['state'];
-            $state = $gameFlow->resolvePostTouchdown($state)['state'];
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        $po = dohratAkciSimulace($resolver, $predStavem, $akceTyp, $result, null, false);
+        $state = $po['state'];
+        if ($po['turnover'] === true || $po['touchdown'] === true) {
             $turnActions = 0;
         }
         if ($decision['action'] === ActionType::END_TURN) { $turnActions = 0; }

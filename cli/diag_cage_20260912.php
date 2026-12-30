@@ -26,6 +26,7 @@ use App\ValueObject\Position;
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 $coachName  = (string) ($argv[1] ?? 'learning');
 $games      = (int) ($argv[2] ?? 20);
@@ -367,15 +368,12 @@ for ($g = 0; $g < $games; $g++) {
             }
         }
         if ($turnActions > 50) { $decision = ['action' => ActionType::END_TURN, 'params' => []]; }
-        try { $result = $resolver->resolve($state, $decision['action'], $decision['params']); }
-        catch (\Exception $e) { $result = $resolver->resolve($state, ActionType::END_TURN, []); }
-        $state = $result->getNewState();
-        if ($result->isTurnover()) { $state = $resolver->resolve($state, ActionType::END_TURN, [])->getNewState(); }
-        $sc = $gameFlow->checkTouchdown($state);
-        if ($sc !== null) {
-            $state = $gameFlow->resolveTouchdown($state, $sc)['state'];
-            $state = $gameFlow->resolvePostTouchdown($state)['state'];
-        }
+        $akceTyp = $decision['action'];
+        try { $result = $resolver->resolve($state, $akceTyp, $decision['params']); }
+        catch (\Exception $e) { $akceTyp = ActionType::END_TURN; $result = $resolver->resolve($state, $akceTyp, []); }
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        $state = dohratAkciSimulace($resolver, $state, $akceTyp, $result, null, false)['state'];
     }
     $uzavri($start, $state); $start = null; $klic = null;
 }

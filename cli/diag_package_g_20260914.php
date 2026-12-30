@@ -34,6 +34,7 @@ $awayAiType = $options['away-ai'] ?? 'greedy';
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 function createAI(string $type): AICoachInterface
 {
@@ -148,10 +149,12 @@ for ($g = 0; $g < $numMatches; $g++) {
             $turnActions = 0;
         }
 
+        $akceTyp = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akceTyp, $decision['params']);
         } catch (\Exception $e) {
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akceTyp = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akceTyp, []);
         }
 
         $prevActiveTeam = $activeTeam;
@@ -181,6 +184,8 @@ for ($g = 0; $g < $numMatches; $g++) {
             }
         }
 
+        $predAkci = $state;
+        // surf se čte ze stavu hned po akci (před koncem tahu a přípravou výkopu po TD)
         $state = $result->getNewState();
 
         foreach ($surfedNow as $pid) {
@@ -198,25 +203,15 @@ for ($g = 0; $g < $numMatches; $g++) {
             ));
         }
 
-        if ($result->isTurnover() || $decision['action'] === ActionType::END_TURN) {
-            if ($decision['action'] !== ActionType::END_TURN) {
-                $endResult = $resolver->resolve($state, ActionType::END_TURN, []);
-                $state = $endResult->getNewState();
-            }
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        $po = dohratAkciSimulace($resolver, $predAkci, $akceTyp, $result, null, false);
+        $state = $po['state'];
+        if ($po['turnover'] === true || $po['touchdown'] === true || $decision['action'] === ActionType::END_TURN) {
             $turnActions = 0;
         }
 
         if ($state->getActiveTeam() !== $prevActiveTeam) {
-            $turnActions = 0;
-        }
-
-        $gameFlow = $resolver->getGameFlowResolver();
-        $scoringTeam = $gameFlow->checkTouchdown($state);
-        if ($scoringTeam !== null) {
-            $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
-            $state = $tdResult['state'];
-            $postResult = $gameFlow->resolvePostTouchdown($state);
-            $state = $postResult['state'];
             $turnActions = 0;
         }
     }

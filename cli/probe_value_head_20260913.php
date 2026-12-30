@@ -22,6 +22,7 @@ use App\Enum\{ActionType, GamePhase, TeamSide};
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 $games = (int) ($argv[1] ?? 4);
 $seed  = (int) ($argv[2] ?? 20260913);
@@ -110,15 +111,9 @@ for ($g = 0; $g < $games; $g++) {
         if ($rozA == $rozB) { $stat['shodne']++; } else { $stat['rozdilne']++; }
 
         $vysl = $resolver->resolve($state, $rozA['action'], $rozA['params']);
-        $state = $vysl->getNewState();
-        if ($vysl->isTurnover()) {
-            $state = $resolver->resolve($state, ActionType::END_TURN, [])->getNewState();
-        }
-        $sc = $gameFlow->checkTouchdown($state);
-        if ($sc !== null) {
-            $state = $gameFlow->resolveTouchdown($state, $sc)['state'];
-            $state = $gameFlow->resolvePostTouchdown($state)['state'];
-        }
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        $state = dohratAkciSimulace($resolver, $state, $rozA['action'], $vysl, null, false)['state'];
         $total++;
     }
 }

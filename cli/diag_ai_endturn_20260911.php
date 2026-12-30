@@ -34,6 +34,7 @@ use App\Enum\TeamSide;
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/simulate_start.php';   // P435: dohratAkciSimulace (po akci jako webová hra)
 
 /**
  * Kolik akcí v nabídce by skórer vůbec vzal do ruky.
@@ -289,8 +290,9 @@ for ($g = 0; $g < $games; $g++) {
         $typAkce = $decision['action']->value;
         $akciCelkem[$typAkce] = ($akciCelkem[$typAkce] ?? 0) + 1;
 
+        $akceTyp = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akceTyp, $decision['params']);
             if ($result->isTurnover()) {
                 $akciTurnover[$typAkce] = ($akciTurnover[$typAkce] ?? 0) + 1;
             }
@@ -298,9 +300,13 @@ for ($g = 0; $g < $games; $g++) {
             $stat['vyjimky']++;
             $kl = $decision['action']->value . ': ' . $e->getMessage();
             $vyjimkyPodle[$kl] = ($vyjimkyPodle[$kl] ?? 0) + 1;
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akceTyp = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akceTyp, []);
         }
-        $state = $result->getNewState();
+        // P435 (29.12.2026): po akci jako webová hra a cli/simulate.php — `ActionResolver::dohratAkci` (turnover, touchdown,
+        //   ukazatele kol, příprava výkopu). Dřív resolvePostTouchdown($state) bez skórujícího týmu ⇒ ArgumentCountError po 1. TD.
+        $po = dohratAkciSimulace($resolver, $state, $akceTyp, $result, null, false);
+        $state = $po['state'];
 
         if ($result->isTurnover()) {
             $ev = $result->getEvents();
@@ -315,20 +321,11 @@ for ($g = 0; $g < $games; $g++) {
             $turnoverPricina[$kl] = ($turnoverPricina[$kl] ?? 0) + 1;
         }
 
-        if ($result->isTurnover() || $decision['action'] === ActionType::END_TURN) {
-            if ($decision['action'] !== ActionType::END_TURN) {
-                $state = $resolver->resolve($state, ActionType::END_TURN, [])->getNewState();
-            }
+        if ($po['turnover'] === true || $decision['action'] === ActionType::END_TURN) {
             $turnActions = 0;
-            if ($pojistka)                 $cekaKonec = 'konec_pojistka';
-            elseif ($result->isTurnover()) $cekaKonec = 'konec_turnover';
-            else                           $cekaKonec = 'konec_endturn';
-        }
-
-        $scoring = $gameFlow->checkTouchdown($state);
-        if ($scoring !== null) {
-            $state = $gameFlow->resolveTouchdown($state, $scoring)['state'];
-            $state = $gameFlow->resolvePostTouchdown($state)['state'];
+            if ($pojistka)                  $cekaKonec = 'konec_pojistka';
+            elseif ($po['turnover'] === true) $cekaKonec = 'konec_turnover';
+            else                            $cekaKonec = 'konec_endturn';
         }
     }
 }
