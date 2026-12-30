@@ -102,3 +102,72 @@ function volbaSimulace(array $volby, string $klic): ?string
 
     return $hodnota;
 }
+
+/**
+ * Celočíselná volba simulace (`--matches`, `--tv`), nebo `$vychozi`, když zadaná není. P443 (30.12.2026): dřív
+ * `(int) $options[...]` — zopakovaná volba (pole) dala tiše 1 (`--matches=3 --matches=5` odehrálo 1 zápas) a text 0
+ * (`--tv=abc`). Teď zopakování (přes `volbaSimulace`) i hodnota, která není celé číslo, skončí chybou se jménem volby.
+ *
+ * @param array<string, mixed> $volby
+ */
+function celeCisloSimulace(array $volby, string $klic, int $vychozi): int
+{
+    $text = volbaSimulace($volby, $klic);
+    if ($text === null) {
+        return $vychozi;
+    }
+    $cislo = filter_var($text, FILTER_VALIDATE_INT);
+    if ($cislo === false) {
+        throw new \InvalidArgumentException("Volba --{$klic} má být celé číslo (např. 3; bez úvodní nuly, desetinné tečky a exponentu), zadáno „{$text}“.");
+    }
+
+    return $cislo;
+}
+
+/**
+ * Desetinná volba simulace (`--epsilon`, `--away-epsilon`), nebo `$vychozi`, když zadaná není. P443 (30.12.2026): dřív
+ * `(float) $options[...]` — zopakovaná volba dala tiše 1.0 (kouč `learning` hrál úplně náhodně) a text 0.0.
+ *
+ * @param array<string, mixed> $volby
+ */
+function desetinneCisloSimulace(array $volby, string $klic, float $vychozi): float
+{
+    $text = volbaSimulace($volby, $klic);
+    if ($text === null) {
+        return $vychozi;
+    }
+    $cislo = filter_var($text, FILTER_VALIDATE_FLOAT);
+    if ($cislo === false) {
+        throw new \InvalidArgumentException("Volba --{$klic} má být číslo, zadáno „{$text}“.");
+    }
+
+    return $cislo;
+}
+
+/**
+ * Všechny volby `cli/simulate.php` z `getopt` s výchozími hodnotami (P443, 30.12.2026 — samostatně, ať jdou otestovat
+ * i výchozí hodnoty: `--away-epsilon` bez zadání převezme `--epsilon`, `--away-weights` převezme `--weights`).
+ *
+ * @param array<string, mixed> $volby
+ * @return array{homeAi: string, awayAi: string, matches: int, verbose: bool, weights: ?string, epsilon: float, log: ?string, homeRace: string, awayRace: string, awayWeights: ?string, awayEpsilon: float, tv: int}
+ */
+function volbySimulace(array $volby): array
+{
+    $weights = volbaSimulace($volby, 'weights');
+    $epsilon = desetinneCisloSimulace($volby, 'epsilon', 0.0);
+
+    return [
+        'homeAi' => volbaSimulace($volby, 'home-ai') ?? 'greedy',
+        'awayAi' => volbaSimulace($volby, 'away-ai') ?? 'random',
+        'matches' => celeCisloSimulace($volby, 'matches', 1),
+        'verbose' => array_key_exists('verbose', $volby),
+        'weights' => $weights,
+        'epsilon' => $epsilon,
+        'log' => volbaSimulace($volby, 'log'),
+        'homeRace' => volbaSimulace($volby, 'home-race') ?? 'Human',
+        'awayRace' => volbaSimulace($volby, 'away-race') ?? 'Human',
+        'awayWeights' => volbaSimulace($volby, 'away-weights') ?? $weights,
+        'awayEpsilon' => desetinneCisloSimulace($volby, 'away-epsilon', $epsilon),
+        'tv' => celeCisloSimulace($volby, 'tv', 1000),
+    ];
+}

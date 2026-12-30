@@ -31,24 +31,19 @@ use App\ValueObject\Position;
 // Parse arguments
 // P441 (29.12.2026): textové volby přes `volbaSimulace` (simulate_start.php) — zopakovaná volba (getopt ⇒ pole) skončí
 //   hned se jménem volby, ne TypeErrorem hluboko v simulaci. Chybějící hodnotu (`--log --verbose`) getopt vezme z dalšího
-//   argumentu nebo volbu vynechá — to se tu nepozná. Číselné volby (`(int)`/`(float)`) zatím ne — P443.
+//   argumentu nebo volbu vynechá — to se tu nepozná. P443 (30.12.2026): všechny volby čte `volbySimulace`
+//   (číselné přes `celeCisloSimulace` / `desetinneCisloSimulace` — zopakování i nečíselný text skončí chybou, dřív tiše
+//   1 / 1.0 / 0). Rozbalení níž (který klíč do které proměnné) testy nekryjí — jen párový běh.
 require_once __DIR__ . '/simulate_start.php';
 $options = getopt('', ['home-ai:', 'away-ai:', 'matches:', 'verbose', 'weights:', 'epsilon:', 'log:', 'home-race:', 'away-race:', 'away-weights:', 'away-epsilon:', 'tv:']);
 if ($options === false) {
     $options = [];
 }
-$homeAiType = volbaSimulace($options, 'home-ai') ?? 'greedy';
-$awayAiType = volbaSimulace($options, 'away-ai') ?? 'random';
-$numMatches = (int) ($options['matches'] ?? 1);
-$verbose = isset($options['verbose']);
-$weightsFile = volbaSimulace($options, 'weights');
-$epsilon = (float) ($options['epsilon'] ?? 0.0);
-$logDir = volbaSimulace($options, 'log');
-$homeRace = volbaSimulace($options, 'home-race') ?? 'Human';
-$awayRace = volbaSimulace($options, 'away-race') ?? 'Human';
-$awayWeightsFile = volbaSimulace($options, 'away-weights') ?? $weightsFile;
-$awayEpsilon = (float) ($options['away-epsilon'] ?? $epsilon);
-$tv = (int) ($options['tv'] ?? 1000);
+[
+    'homeAi' => $homeAiType, 'awayAi' => $awayAiType, 'matches' => $numMatches, 'verbose' => $verbose,
+    'weights' => $weightsFile, 'epsilon' => $epsilon, 'log' => $logDir, 'homeRace' => $homeRace, 'awayRace' => $awayRace,
+    'awayWeights' => $awayWeightsFile, 'awayEpsilon' => $awayEpsilon, 'tv' => $tv,
+] = volbySimulace($options);
 
 function createAI(string $type, ?string $weightsFile, float $epsilon): AICoachInterface
 {
