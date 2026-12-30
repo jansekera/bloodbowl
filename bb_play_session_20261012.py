@@ -96,7 +96,8 @@ def _role_orkove(p, st, sk):
             return "BP"                      # +Mighty Blow+Pro
         if "StripBall" in sk:
             return "BH"                      # lovec míče +Tackle
-        return "BG"                          # +Guard
+        # P442 (30.12.2026): „G“ jen s Guardem — dřív „BG“ podle statů i bez Guardu (TV 1000 jen Block, TV 1200 +MB)
+        return "BG" if "Guard" in sk else "B"
     if st == (5, 3, 3, 8):
         return "T"                           # Thrower +Block
     if "Wrestle" in sk:
@@ -113,8 +114,13 @@ def _role_skaveni(p, st, sk):
         if "Wrestle" in sk:
             return "RW"                      # +Horns+Wrestle
         return "R"                           # +Block
-    if st == (7, 3, 3, 8):
-        return "BG"                          # Storm Vermin +Block+Guard (+Mighty Blow)
+    if st == (7, 3, 3, 8):                   # Storm Vermin
+        # P442 (30.12.2026): „G“ jen s Guardem — dřív „BG“ podle statů (TV 1500 Block+MB+Strip Ball bez Guardu)
+        if "Guard" in sk:
+            return "BG"                      # +Block+Guard (+Mighty Blow)
+        if "StripBall" in sk:
+            return "BH"                      # lovec míče (+Mighty Blow / +Tackle)
+        return "B"                           # +Block
     if "Pass" in sk:
         return "T"                           # Thrower +Block+Pro (Sure Hands, Kick-Off Return)
     return "LW"                              # Lineman +Wrestle
@@ -123,10 +129,14 @@ def _role_skaveni(p, st, sk):
 def _role_trpaslici(p, st, sk):
     if st == (6, 3, 3, 8):
         return "R"                           # Runner (Sure Hands; jeden +Kick+Kick-Off Return)
+    # P442 (30.12.2026): „G“ jen s Guardem — dřív troll slayer „SG“ i bez Guardu (TV 1000) a blitzer s Guardem
+    #   (TV 1200) jen „B“
     if st == (5, 3, 2, 8):
-        return "SG"                          # Troll Slayer +Guard+Stand Firm+Mighty Blow (Frenzy, Dauntless)
-    if st == (5, 3, 3, 9):
-        return "BP" if "Pro" in sk else "B"  # Blitzer +Mighty Blow+Stand Firm+Tackle (+Pro)
+        return "SG" if "Guard" in sk else "S"    # Troll Slayer (+Guard+Stand Firm+Mighty Blow; Frenzy, Dauntless)
+    if st == (5, 3, 3, 9):                   # Blitzer +Mighty Blow+Stand Firm+Tackle (+Pro) / +Guard+Tackle
+        if "Guard" in sk:
+            return "BG"                      # Pro s Guardem žádná soupiska nemá (kontrola P442)
+        return "BP" if "Pro" in sk else "B"
     if "Guard" in sk:
         return "LG"                          # Longbeard +Guard+Stand Firm+Tackle
     if "Wrestle" in sk:
@@ -137,19 +147,20 @@ def _role_trpaslici(p, st, sk):
 # Rasy pro desku a výpis: jméno týmu, zkratka, písmeno na desce, „kdo“, kódy rolí, legenda (jedno místo — review 29.11.)
 _RASY = {"dwarf": ("TRPASLÍCI", "TRP", "D", "trpaslík", _role_trpaslici,
                    "role trpaslíci: L longbeard · LW longbeard Wrestle · LG longbeard s GUARD · R runner"
-                   " · B blitzer · BP blitzer s Pro · SG troll slayer s GUARD"),
+                   " · B blitzer · BG blitzer s GUARD · BP blitzer s Pro · SG troll slayer s GUARD · S troll slayer"),
          "orc": ("ORKOVÉ", "ORK", "O", "ork", _role_orkove,
-                 "role orkové: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
+                 "role orkové: L · LW lineman Wrestle · T thrower · B blitzer · BG blitzer s GUARD · BP blitzer MB+Pro"
                  " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB"),
          # P439: Orc B = orkové + troll a goblin (hod spoluhráčem, P421); legenda orků beze změny
          "orc-b": ("ORKOVÉ B", "ORB", "O", "ork", _role_orkove,
-                   "role orkové B: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
+                   "role orkové B: L · LW lineman Wrestle · T thrower · B blitzer · BG blitzer s GUARD · BP blitzer MB+Pro"
                    " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB · TR troll · RT goblin (Right Stuff)"),
          "human": ("LIDÉ", "LID", "H", "člověk", _role_lide,
                    "role lidé: L lineman · LW lineman Wrestle · T thrower (Pro) · C catcher · BG blitzer s GUARD"
                    " · BT blitzer MB+Tackle · BH lovec míče · OG ogre"),
          "skaven": ("SKAVENI", "SKA", "S", "skaven", _role_skaveni,
-                    "role skaveni: LW lineman Wrestle · T thrower (Pro) · BG storm vermin s GUARD · R gutter runner"
+                    "role skaveni: LW lineman Wrestle · T thrower (Pro) · B storm vermin · BG storm vermin s GUARD"
+                    " · BH storm vermin lovec míče · R gutter runner"
                     " · RW runner Horns+Wrestle · RS runner Sprint · OG rat ogre")}
 
 
@@ -625,7 +636,8 @@ def board(state):
     lines.append(f"{P['pismena'][0]} {P['kdo'][0]} ({vztah[0]}, HOME) · {P['pismena'][1]} {P['kdo'][1]} ({vztah[1]}, AWAY)"
                  " · +role +ID")
     lines += list(dict.fromkeys(P["legenda"]))   # P439: stejná legenda obou stran (human × human-b) jen jednou
-    lines.append("G v kódu role = Guard (asistuje i v soupeřově zóně)")
+    lines.append("G v kódu role = Guard (asistuje i v soupeřově zóně) · výjimky: OG ogre (bez Guardu),"
+                 " KX black orc s Guardem a Grabem")
     lines.append("cislo v prazdnem poli = kolik JEJICH tacklezon na nej dosahuje")
     lines.append(f"/n u {P['pismena'][nas]}.. = VZDY (i /0) -- v kolika JEJICH zonach stoji")
     lines.append(f"u {P['pismena'][jej]}.. cislo NENI (matoucí) · '_' lezi · 'o' drzi mic · 'B' blitzoval · '-' uz hral · malymi = stunned")

@@ -21,16 +21,18 @@ RASY_ENGINU = ("human", "human-b", "orc", "orc-b", "halfling-b", "halfling", "dw
                "chaos", "underworld", "chaospact")
 
 
-# Hodnoty partií z HEAD před P439 doslovně (kontrola P439: porovnání s `_RASY` téhož modulu bylo kruhové)
+# Hodnoty partií z HEAD před P439 doslovně (kontrola P439: porovnání s `_RASY` téhož modulu bylo kruhové);
+# P442 (30.12.2026): legendy orků, skavenů a trpaslíků záměrně doplněny o kódy B / BH / BG / S (G jen s Guardem)
 _LEGENDA = {
     "human": "role lidé: L lineman · LW lineman Wrestle · T thrower (Pro) · C catcher · BG blitzer s GUARD"
              " · BT blitzer MB+Tackle · BH lovec míče · OG ogre",
-    "orc": "role orkové: L · LW lineman Wrestle · T thrower · BG blitzer s GUARD · BP blitzer MB+Pro"
+    "orc": "role orkové: L · LW lineman Wrestle · T thrower · B blitzer · BG blitzer s GUARD · BP blitzer MB+Pro"
            " · BH lovec míče · KG black orc s GUARD · KX black orc s GUARD a GRAB",
-    "skaven": "role skaveni: LW lineman Wrestle · T thrower (Pro) · BG storm vermin s GUARD · R gutter runner"
+    "skaven": "role skaveni: LW lineman Wrestle · T thrower (Pro) · B storm vermin · BG storm vermin s GUARD"
+              " · BH storm vermin lovec míče · R gutter runner"
               " · RW runner Horns+Wrestle · RS runner Sprint · OG rat ogre",
     "dwarf": "role trpaslíci: L longbeard · LW longbeard Wrestle · LG longbeard s GUARD · R runner"
-             " · B blitzer · BP blitzer s Pro · SG troll slayer s GUARD",
+             " · B blitzer · BG blitzer s GUARD · BP blitzer s Pro · SG troll slayer s GUARD · S troll slayer",
 }
 _HEAD = {"human": ("LIDÉ", "LID", "H", "člověk", "_role_lide"), "orc": ("ORKOVÉ", "ORK", "O", "ork", "_role_orkove"),
          "skaven": ("SKAVENI", "SKA", "S", "skaven", "_role_skaveni"),
@@ -71,12 +73,18 @@ def test_varianty_klice_jako_engine(klic, jmeno, kratce):
         assert r == ps._RASY["orc-b"]                      # vlastní záznam Orc B (legenda s TR, RT), ne obecní orkové
 
 
+_DEATHROLLER = (4, 7, 1, 10)
+
+
 # Lineman základní rasy — jediný hráč, který smí mít kód „L“ (kontrola P439: troll a goblin Orc B byli „L“)
 _LINEMAN = {"human": (6, 3, 3, 8), "orc": (5, 3, 3, 9), "dwarf": (4, 3, 2, 9)}
 
 
 @pytest.mark.parametrize("soupisky,tv", [(("human-b", "orc-b"), 1500), (("dwarf-nw", "orc-mb"), 1200),
-                                          (("orc", "human"), 1500), (("skaven", "dwarf"), 1500)])
+                                          (("orc", "human"), 1500), (("skaven", "dwarf"), 1500),
+                                          (("skaven", "dwarf"), 1200), (("orc", "human"), 1200),
+                                          (("skaven", "dwarf"), 1000), (("orc", "human"), 1000),
+                                          (("dwarf-nw", "orc-mb"), 1500)])
 def test_role_na_skutecne_soupisce(monkeypatch, soupisky, tv):
     """Kódy rolí ze skutečných soupisek enginu (po rozestavení): žádné „?“ a „L“ jen lineman základní rasy."""
     monkeypatch.setattr(ps, "ROSTERS", getattr(ps, "ROSTERS", None), raising=False)   # new_game ho přepisuje; vrátit
@@ -95,12 +103,30 @@ def test_role_na_skutecne_soupisce(monkeypatch, soupisky, tv):
         kody.add((rasa, kod))
         if st in ((4, 5, 1, 9), (6, 2, 3, 7)):            # troll a goblin: žádné „G“ (= Guard) bez Guardu
             assert "G" not in kod, (rasa, st, kod)
-        if kod == "L":
+        if kod == "L" and st != _DEATHROLLER:              # deathroller „L“ = P447 (vlastní test níž)
             assert st == _LINEMAN.get(rasa.split("-")[0], st), (rasa, st, ps.skilly(p))
+        # P442 (30.12.2026): deska tvrdí „G v kódu role = Guard“ — platí pro každého hráče kromě OG (ogre lidí, rat ogre:
+        #   „G“ bez Guardu) a KX (black orc s Guardem a Grabem). Dřív „BG“/„SG“ podle statů i bez Guardu.
+        if kod not in ("OG", "KX"):
+            assert ("G" in kod) == ("Guard" in ps.skilly(p)), (rasa, tv, st, kod, ps.skilly(p))
+        if st == (7, 3, 3, 8) and rasa.startswith("skaven"):  # storm vermin: BH = Strip Ball (P442)
+            assert (kod == "BH") == ("StripBall" in ps.skilly(p)), (tv, kod, ps.skilly(p))
         pocet += 1
     assert pocet >= 22
     if "orc-b" in soupisky:
         assert {("orc-b", "TR"), ("orc-b", "RT")} <= kody
+
+
+@pytest.mark.xfail(strict=True, reason="P447: deathroller trpaslíků (TV 1000) má kód role L (= lineman)")
+def test_deathroller_neni_lineman(monkeypatch):
+    monkeypatch.setattr(ps, "ROSTERS", getattr(ps, "ROSTERS", None), raising=False)
+    monkeypatch.delenv("BB_SEED", raising=False)
+    monkeypatch.setattr(ps, "P", dict(ps.P, soupisky=("dwarf", "orc"), tv=1000, seminko=7, **ps._strany("dwarf", "orc")))
+    state, dice = ps.new_game()
+    ps.zahaj(state, dice, bb.TeamSide.AWAY)
+    kody = [ps.role(p) for p in ps._hraci(state) if p.team_side == bb.TeamSide.HOME
+            and (p.stats.movement, p.stats.strength, p.stats.agility, p.stats.armour) == _DEATHROLLER]
+    assert kody and "L" not in kody, kody
 
 
 def test_rasa_mimo_rasy_obecne_udaje():
@@ -146,6 +172,7 @@ def test_ziva_partie_s_becky_vykresli_desku(monkeypatch):
         assert h != a
         pismena = [b.upper() for b in bunky]
         assert pismena.count(h) == 11 and pismena.count(a) == 11, (soupisky, bunky)
+        assert "výjimky: OG ogre (bez Guardu), KX black orc s Guardem a Grabem" in ps.board(state)   # P442
 
 
 def test_legenda_stejne_rasy_jen_jednou(monkeypatch):
