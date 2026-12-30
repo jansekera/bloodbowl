@@ -207,10 +207,10 @@ for ($g = 0; $g < $games; $g++) {
     $players = $rosterMode === 'base'
         ? getRaceRoster(TeamSide::HOME, $homeRace) + getRaceRoster(TeamSide::AWAY, $awayRace)
         : getDevelopedRaceRoster(TeamSide::HOME, $homeRace) + getDevelopedRaceRoster(TeamSide::AWAY, $awayRace);
-    $state = GameState::create(1,
-        \App\DTO\TeamStateDTO::create(1, 'H', $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace)),
-        \App\DTO\TeamStateDTO::create(2, 'A', $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace)),
-        $players, TeamSide::HOME);
+    // P435b (30.12.2026): začátek zápasu jako cli/simulate.php — `pocatecniStavSimulace` (přehozy i kuchař podle soupisky,
+    //   kuchař a Leader na začátku 1. poločasu). Dřív TeamStateDTO bez kuchaře a bez `zacatekPolocasu`.
+    $udalostiZacatku = [];
+    $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
     $resolver = new ActionResolver($dice);

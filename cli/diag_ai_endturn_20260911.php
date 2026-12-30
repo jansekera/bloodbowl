@@ -166,13 +166,10 @@ for ($g = 0; $g < $games; $g++) {
     $awayAi = $makeCoach();
 
     $players = getRaceRoster(TeamSide::HOME, $homeRace) + getRaceRoster(TeamSide::AWAY, $awayRace);
-    $state = GameState::create(
-        matchId: 1,
-        homeTeam: \App\DTO\TeamStateDTO::create(1, 'H', $homeRace, TeamSide::HOME, 3),
-        awayTeam: \App\DTO\TeamStateDTO::create(2, 'A', $awayRace, TeamSide::AWAY, 3),
-        players: $players,
-        receivingTeam: TeamSide::HOME,
-    );
+    // P435b (30.12.2026): začátek zápasu jako cli/simulate.php — `pocatecniStavSimulace` (přehozy i kuchař podle soupisky,
+    //   kuchař a Leader na začátku 1. poločasu). Dřív TeamStateDTO bez kuchaře a bez `zacatekPolocasu`.
+    $udalostiZacatku = [];
+    $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
 

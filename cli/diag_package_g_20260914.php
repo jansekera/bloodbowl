@@ -18,7 +18,6 @@ use App\AI\AICoachInterface;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\AI\RandomAICoach;
-use App\DTO\GameState;
 use App\Engine\ActionResolver;
 use App\Engine\RandomDiceRoller;
 use App\Engine\RulesEngine;
@@ -68,16 +67,10 @@ for ($g = 0; $g < $numMatches; $g++) {
     $awayPlayers = getRaceRoster(TeamSide::AWAY, 'Human');
     $players = $homePlayers + $awayPlayers;
 
-    $homeTeam = \App\DTO\TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3);
-    $awayTeam = \App\DTO\TeamStateDTO::create(2, 'Away', 'Human', TeamSide::AWAY, 3);
-
-    $state = GameState::create(
-        matchId: 1,
-        homeTeam: $homeTeam,
-        awayTeam: $awayTeam,
-        players: $players,
-        receivingTeam: TeamSide::HOME,
-    );
+    // P435b (30.12.2026): začátek zápasu jako cli/simulate.php — `pocatecniStavSimulace` (přehozy i kuchař podle soupisky,
+    //   kuchař a Leader na začátku 1. poločasu). Dřív TeamStateDTO bez kuchaře a bez `zacatekPolocasu`.
+    $udalostiZacatku = [];
+    $state = pocatecniStavSimulace($players, 'Human', 'Human', $dice, $udalostiZacatku);
 
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);

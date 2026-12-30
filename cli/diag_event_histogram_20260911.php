@@ -22,7 +22,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\AI\{AICoachInterface, GreedyAICoach, LearningAICoach, RandomAICoach};
-use App\DTO\GameState;
 use App\Engine\{ActionResolver, FixedDiceRoller, RandomDiceRoller, RulesEngine};
 use App\Enum\{ActionType, GameEventType, GamePhase, TeamSide};
 
@@ -102,13 +101,10 @@ for ($g = 0; $g < $games; $g++) {
     $players = $rosterMode === 'base'
         ? getRaceRoster(TeamSide::HOME, $homeRace) + getRaceRoster(TeamSide::AWAY, $awayRace)
         : getDevelopedRaceRoster(TeamSide::HOME, $homeRace) + getDevelopedRaceRoster(TeamSide::AWAY, $awayRace);
-    $state = GameState::create(
-        matchId: 1,
-        homeTeam: \App\DTO\TeamStateDTO::create(1, 'H', $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace)),
-        awayTeam: \App\DTO\TeamStateDTO::create(2, 'A', $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace)),
-        players: $players,
-        receivingTeam: TeamSide::HOME,
-    );
+    // P435b (30.12.2026): začátek zápasu jako cli/simulate.php — `pocatecniStavSimulace` (přehozy i kuchař podle soupisky,
+    //   kuchař a Leader na začátku 1. poločasu). Dřív TeamStateDTO bez kuchaře a bez `zacatekPolocasu`.
+    $udalostiZacatku = [];
+    $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
 
@@ -116,6 +112,12 @@ for ($g = 0; $g < $games; $g++) {
     $state = $resolver->resolve($state, ActionType::END_SETUP, [])->getNewState();
     $gameFlow = $resolver->getGameFlowResolver();
     $celkem['hry']++;
+    foreach ($udalostiZacatku as $ev) {   // kuchař / Leader na začátku zápasu do `game_flow` jako události poločasu níž
+        $t = $ev->getType();
+        $podleTypu[$t] = ($podleTypu[$t] ?? 0) + 1;
+        $podleAkce['game_flow'][$t] = ($podleAkce['game_flow'][$t] ?? 0) + 1;
+        $celkem['udalosti']++;
+    }
 
     $total = 0; $turnActions = 0; $klic = null;
     while ($state->getPhase() !== GamePhase::GAME_OVER && $total < 2000) {
