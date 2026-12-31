@@ -318,12 +318,14 @@ final class LearningAICoach implements AICoachInterface
         if ($weightsFile !== null) {
             $json = file_get_contents($weightsFile);
             $data = $json !== false ? json_decode($json, true) : null;
+            // P459 (31.12.2026): cesta ve zprávě chyby formátu — dřív jen „value_weights[]: čekáno číslo…“ bez souboru.
+            $kde = "soubor vah {$weightsFile}: ";
             if (is_array($data) && isset($data['type']) && $data['type'] === 'neural') {
                 $this->modelType = 'neural';
-                $this->W1 = Raw::floatRows($data['W1'] ?? null, 'W1');
-                $this->b1 = Raw::floats($data['b1'] ?? null, 'b1');
-                $this->W2 = Raw::floatRows($data['W2'] ?? null, 'W2');
-                $this->b2 = Raw::floats($data['b2'] ?? null, 'b2');
+                $this->W1 = Raw::floatRows($data['W1'] ?? null, $kde . 'W1');
+                $this->b1 = Raw::floats($data['b1'] ?? null, $kde . 'b1');
+                $this->W2 = Raw::floatRows($data['W2'] ?? null, $kde . 'W2');
+                $this->b2 = Raw::floats($data['b2'] ?? null, $kde . 'b2');
             } else {
                 // ⛔⛔⛔ OPRAVA 11.09.2026: TADY SE NAČÍTAL CELÝ OBJEKT JSON.
                 //   `array_map('floatval', $data)` jelo přes KLÍČE NEJVYŠŠÍ
@@ -348,7 +350,7 @@ final class LearningAICoach implements AICoachInterface
                 $raw = (is_array($data) && isset($data['value_weights']) && is_array($data['value_weights']))
                     ? $data['value_weights']
                     : $data;
-                $this->weights = self::normalizeWeights(Raw::floats($raw, 'value_weights'));
+                $this->weights = self::normalizeWeights(Raw::floats($raw, $kde . 'value_weights'));
             }
         } else {
             $this->weights = array_fill(0, FeatureExtractor::NUM_FEATURES, 0.0);

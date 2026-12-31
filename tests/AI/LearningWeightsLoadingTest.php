@@ -114,6 +114,38 @@ final class LearningWeightsLoadingTest extends TestCase
         new LearningAICoach($cesta, 0.0);
     }
 
+    /**
+     * P459 (31.12.2026): chyba formátu souboru vah neříkala, o který soubor jde („value_weights[]: čekáno číslo…“).
+     * Zpráva musí obsahovat cestu — pro lineární i neuronový tvar a pro prázdný / rozbitý JSON.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function vadneSoubory(): iterable
+    {
+        yield 'prázdný soubor' => [''];
+        yield 'rozbitý JSON' => ['{bad'];
+        yield 'value_weights s textem' => ['{"type": "alphazero_linear", "value_weights": ["x"]}'];
+        yield 'neural bez W1' => ['{"type": "neural", "b1": [0.1]}'];
+        yield 'neural s b1 textem' => ['{"type": "neural", "W1": [[0.1]], "b1": "x"}'];
+        yield 'neural s W2 textem' => ['{"type": "neural", "W1": [[0.1]], "b1": [0.1], "W2": "x"}'];
+        yield 'neural s b2 textem' => ['{"type": "neural", "W1": [[0.1]], "b1": [0.1], "W2": [[0.1]], "b2": "x"}'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('vadneSoubory')]
+    public function testChybaFormatuObsahujeCestuKSouboru(string $obsah): void
+    {
+        $cesta = sys_get_temp_dir() . '/bb_weights_vadny_' . uniqid() . '.json';
+        file_put_contents($cesta, $obsah);
+        try {
+            new LearningAICoach($cesta, 0.0);
+            self::fail('vadný soubor vah musí skončit chybou');
+        } catch (\App\Exception\ValidationException $e) {
+            self::assertStringContainsString($cesta, $e->getMessage());
+        } finally {
+            unlink($cesta);
+        }
+    }
+
     public function testAdresarMistoSouboruVahJeChyba(): void
     {
         $this->expectException(\InvalidArgumentException::class);

@@ -32,6 +32,7 @@ use App\Event\EventDispatcherInterface;
 use App\Event\GameEventOccurred;
 use App\Event\Listener\EventCollector;
 use App\Event\Listener\GameLogListener;
+use App\Exception\ValidationException;
 use App\Service\AuthService;
 use App\Service\MatchService;
 use App\Service\SPPService;
@@ -85,13 +86,7 @@ final class ServiceProvider
         ));
 
         // AI — use LearningAICoach if trained weights exist, otherwise GreedyAICoach
-        $container->set(AICoachInterface::class, function () {
-            $weightsFile = __DIR__ . '/../../weights.json';
-            if (file_exists($weightsFile) === true) {
-                return new LearningAICoach($weightsFile, 0.0);
-            }
-            return new GreedyAICoach();
-        });
+        $container->set(AICoachInterface::class, fn() => self::aiKoucZeSouboruVah(dirname(__DIR__, 2) . '/weights.json'));
 
         // Event system
         $container->set(EventDispatcherInterface::class, function (Container $c) {
@@ -164,5 +159,23 @@ final class ServiceProvider
             $c->get(RaceRepository::class),
             $c->get(Environment::class),
         ));
+    }
+
+    /**
+     * Kouč webové hry: LearningAICoach, když soubor vah existuje, jinak GreedyAICoach.
+     * P459 (31.12.2026): vadný soubor vah je chyba konfigurace serveru, ne vstupu hráče — `ValidationException`
+     * (od P459 s cestou k souboru) by `ErrorResponse` ukázal jako 422 s textem; jako `RuntimeException` je to
+     * obecná 500 a celý text i s cestou jde jen do logu (P115).
+     */
+    public static function aiKoucZeSouboruVah(string $weightsFile): AICoachInterface
+    {
+        if (file_exists($weightsFile) === true) {
+            try {
+                return new LearningAICoach($weightsFile, 0.0);
+            } catch (ValidationException $e) {
+                throw new \RuntimeException('Soubor vah AI kouče na serveru je vadný.', 0, $e);
+            }
+        }
+        return new GreedyAICoach();
     }
 }
