@@ -281,7 +281,8 @@ final class LearningAICoach implements AICoachInterface
     private array $b2 = [];
 
     /**
-     * @param string|null $weightsFile Path to weights JSON file (null = zero weights)
+     * @param string|null $weightsFile Path to weights JSON file (null = zero weights; zadaná cesta, která není
+     *                                 čitelný soubor ⇒ InvalidArgumentException, P454)
      */
     public function __construct(?string $weightsFile = null, float $epsilon = 0.0)
     {
@@ -308,7 +309,13 @@ final class LearningAICoach implements AICoachInterface
             new \App\Engine\Action\MoveHandler($kostky, $tz, new \App\Engine\Pathfinder($tz), $this->ballResolver, new \App\Engine\InjuryResolver()),
         );
 
-        if ($weightsFile !== null && file_exists($weightsFile)) {
+        // OPRAVENO 31.12.2026 (P454) — tady bylo `&& file_exists($weightsFile)`: zadaný, ale neexistující soubor
+        //   (překlep v `--weights`) spadl do větve „bez souboru“ ⇒ TIŠE nulové váhy, bez chyby. Nulové váhy dává jen
+        //   `null`; zadaná cesta, která není čitelný soubor, je chyba (vadu ukázat, ne schovat).
+        if ($weightsFile !== null && (is_file($weightsFile) === false || is_readable($weightsFile) === false)) {
+            throw new \InvalidArgumentException("Soubor vah {$weightsFile} neexistuje nebo není čitelný soubor.");
+        }
+        if ($weightsFile !== null) {
             $json = file_get_contents($weightsFile);
             $data = $json !== false ? json_decode($json, true) : null;
             if (is_array($data) && isset($data['type']) && $data['type'] === 'neural') {

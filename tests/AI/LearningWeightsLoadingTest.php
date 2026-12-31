@@ -99,4 +99,24 @@ final class LearningWeightsLoadingTest extends TestCase
         self::assertCount(FeatureExtractor::NUM_FEATURES, $w);
         self::assertSame(0.0, $w[0]);
     }
+
+    /**
+     * P454 (31.12.2026): zadaný, ale neexistující soubor vah dával TIŠE nulové váhy (stejné jako `null`) — překlep
+     * v `--weights` hrál s nulami bez chyby. Zadaná cesta, která není soubor, musí skončit chybou se jménem souboru.
+     */
+    public function testNeexistujiciSouborVahJeChyba(): void
+    {
+        $cesta = sys_get_temp_dir() . '/bb_weights_neexistuje_' . uniqid() . '.json';
+        self::assertFileDoesNotExist($cesta);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($cesta);
+        new LearningAICoach($cesta, 0.0);
+    }
+
+    public function testAdresarMistoSouboruVahJeChyba(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new LearningAICoach(sys_get_temp_dir(), 0.0);
+    }
 }
