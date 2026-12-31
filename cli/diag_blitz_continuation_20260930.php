@@ -29,7 +29,8 @@ declare(strict_types=1);
  *
  * Usage: php cli/diag_blitz_continuation_20260930.php --home-ai=greedy --away-ai=random [--matches=1] [--verbose]
  *        [--weights=weights.json] [--epsilon=0.0] [--log=<dir>]
- *        [--home-race=Human] [--away-race=Human] [--away-weights=…] [--away-epsilon=…] [--tv=1000]
+ *        [--home-race=Human] [--away-race=Human] [--away-weights=<--weights>] [--away-epsilon=<--epsilon>]
+ *        [--tv=1000]
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
