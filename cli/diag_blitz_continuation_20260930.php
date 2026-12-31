@@ -1,12 +1,35 @@
 <?php
+
 declare(strict_types=1);
 
 /**
- * Headless Blood Bowl match simulator.
+ * DIAG P81 / P444 (31.12.2026): kolikrát se po ráně v blitzu nabídlo dojít zbytkem pohybu a kolikrát to AI vzala.
+ *   `rules_bb2016.txt` r. 551-552: „The player may carry on moving after the effects of the block have been worked
+ *   out if he has any squares of movement left.“ Zápas běží jako `cli/simulate.php` (táž smyčka, `bbDice`,
+ *   `pocatecniStavSimulace`, `dohratAkciSimulace`) a se stejným BB_DICE_SEED a `mt_srand` dává stejné zápasy, stejný
+ *   JSON a navíc jen řádek DIAG na stderr. `mt_srand` je potřeba, protože kouč random bere `shuffle` / `array_rand`,
+ *   learning při ε > 0 `mt_rand` / `array_rand` a náhodné rasy `array_rand` — to BB_DICE_SEED neřídí; skript
+ *   `mt_srand` sám nevolá; zvenku např. `-d auto_prepend_file=` se `mt_srand((int) getenv('BB_DICE_SEED'))`.
+ *   P444: dřív vlastní stará kopie simulace s `getBlitzContinuationPlayerId()`, které od P296 (krokový pohyb)
+ *   neexistuje ⇒ pád v 1. hře. Dnešní obdoba: `GameState::openMovePlayerId()` — otevřený pohyb aktivního hráče;
+ *   po ráně v blitzu je to útočník (stojí, jednal, pohyb neukončil).
+ *   Řádek DIAG: `blitz s cilem` = rozhodnutí BLITZ s cílem (rána nemusí padnout — pád na úhybu / GFI cestou, cíl
+ *   z dosahu); `ran v blitzu` = blitzy, v nichž útočník opravdu dal ránu (událost `block` s jeho `attackerId`, i
+ *   když padne až v pozdějším rozhodnutí, např. po volbě kostky — v zápasech AI×AI neověřeno, AI pending volby
+ *   nevyvolává); nabídka a vzato jen po skutečné ráně; `vyjimek` = výjimky (`\Exception`, ne `\Error`) z `resolve`,
+ *   které simulace (jako `simulate.php`) změnila v END_TURN.
+ *   Řádky navíc proti `cli/simulate.php` jsou označené `DIAG P444` — `DiagBlitzContinuationSouladTest` je odfiltruje
+ *   a zbytek (od `require_once` dál) musí být shodný se `simulate.php` (P444: ruční kopie simulace zastarala);
+ *   týž test staticky (tokeny PHP) odmítá vyjmenované formy zásahu označeného kódu do simulace: neúplný příkaz,
+ *   zápis mimo čítač, volání mimo čtecí seznam, `if` / `foreach` bez `{`, neuzavřený komentář, `echo` / `print` /
+ *   `fwrite` mimo STDERR aj. (seznam v testu). Označený kód nedávat do `try` simulace: výjimka by se tam tiše změnila
+ *   v END_TURN. Chyby za běhu ani jiné formy nepozná — úplnou jistotu dává jen párový běh se `simulate.php`
+ *   (stejný BB_DICE_SEED + `mt_srand` ⇒ shodný JSON i stderr bez řádku DIAG a času v GAME_DONE), ruční při změně
+ *   skriptu.
  *
- * Usage: php cli/simulate.php --home-ai=greedy --away-ai=random [--matches=1] [--verbose]
+ * Usage: php cli/diag_blitz_continuation_20260930.php --home-ai=greedy --away-ai=random [--matches=1] [--verbose]
  *        [--weights=weights.json] [--epsilon=0.0] [--log=<dir>]
- *        [--home-race=Human] [--away-race=Human]
+ *        [--home-race=Human] [--away-race=Human] [--away-weights=…] [--away-epsilon=…] [--tv=1000]
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -16,11 +39,8 @@ use App\AI\GameLogger;
 use App\AI\GreedyAICoach;
 use App\AI\LearningAICoach;
 use App\AI\RandomAICoach;
-use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
-use App\DTO\TeamStateDTO;
 use App\Engine\ActionResolver;
-use App\Engine\RandomDiceRoller;
 use App\Engine\RulesEngine;
 use App\Enum\ActionType;
 use App\Enum\GamePhase;
@@ -29,21 +49,24 @@ use App\Enum\SkillName;
 use App\Enum\TeamSide;
 use App\ValueObject\PlayerStats;
 use App\ValueObject\Position;
+use App\ValueObject\Raw;   // DIAG P444
 
 // Parse arguments
+// P441 (29.12.2026): textové volby přes `volbaSimulace` (simulate_start.php) — zopakovaná volba (getopt ⇒ pole) skončí
+//   hned se jménem volby, ne TypeErrorem hluboko v simulaci. Chybějící hodnotu (`--log --verbose`) getopt vezme z dalšího
+//   argumentu nebo volbu vynechá — to se tu nepozná. P443 (30.12.2026): všechny volby čte `volbySimulace`
+//   (číselné přes `celeCisloSimulace` / `desetinneCisloSimulace` — zopakování i nečíselný text skončí chybou, dřív tiše
+//   1 / 1.0 / 0). Rozbalení níž (který klíč do které proměnné) testy nekryjí — jen párový běh.
+require_once __DIR__ . '/simulate_start.php';
 $options = getopt('', ['home-ai:', 'away-ai:', 'matches:', 'verbose', 'weights:', 'epsilon:', 'log:', 'home-race:', 'away-race:', 'away-weights:', 'away-epsilon:', 'tv:']);
-$homeAiType = $options['home-ai'] ?? 'greedy';
-$awayAiType = $options['away-ai'] ?? 'random';
-$numMatches = (int) ($options['matches'] ?? 1);
-$verbose = isset($options['verbose']);
-$weightsFile = $options['weights'] ?? null;
-$epsilon = (float) ($options['epsilon'] ?? 0.0);
-$logDir = $options['log'] ?? null;
-$homeRace = $options['home-race'] ?? 'Human';
-$awayRace = $options['away-race'] ?? 'Human';
-$awayWeightsFile = $options['away-weights'] ?? $weightsFile;
-$awayEpsilon = (float) ($options['away-epsilon'] ?? $epsilon);
-$tv = (int) ($options['tv'] ?? 1000);
+if ($options === false) {
+    $options = [];
+}
+[
+    'homeAi' => $homeAiType, 'awayAi' => $awayAiType, 'matches' => $numMatches, 'verbose' => $verbose,
+    'weights' => $weightsFile, 'epsilon' => $epsilon, 'log' => $logDir, 'homeRace' => $homeRace, 'awayRace' => $awayRace,
+    'awayWeights' => $awayWeightsFile, 'awayEpsilon' => $awayEpsilon, 'tv' => $tv,
+] = volbySimulace($options);
 
 function createAI(string $type, ?string $weightsFile, float $epsilon): AICoachInterface
 {
@@ -57,13 +80,29 @@ function createAI(string $type, ?string $weightsFile, float $epsilon): AICoachIn
 
 require_once __DIR__ . '/race_rosters.php';
 require_once __DIR__ . '/developed_rosters.php';
+require_once __DIR__ . '/dice_factory.php';   // P294 krok 0: BB_DICE_SEED ⇒ opakovatelné zápasy (refaktor = stejné zápasy)
 
-/** @var list<string> Available race names for random selection */
+// DIAG P444 začátek
+/** Čítače za všechny zápasy běhu (blitzy s cílem, rány v blitzu, nabídnuté / vzaté dojití, výjimky z `resolve`). */
+final class DiagP444
+{
+    public static int $blitzySCilem = 0;
+    public static int $rany = 0;
+    public static int $nabidnuto = 0;
+    public static int $vzato = 0;
+    public static int $vyjimky = 0;
+}
+// DIAG P444 konec
+
+// Available race names for random selection
 $availableRaces = array_keys(RACE_ROSTERS);
 
-function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool $verbose, ?GameLogger $logger, string $homeRace = 'Human', string $awayRace = 'Human', int $tv = 1000): array
+/**
+ * @return array{homeScore: int, awayScore: int, totalActions: int, phase: string, half: int}
+ */
+function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool $verbose, ?GameLogger $logger, string $homeRace = 'Human', string $awayRace = 'Human', int $tv = 1000, int $gameIndex = 0): array
 {
-    $dice = new RandomDiceRoller();
+    $dice = bbDice($gameIndex);
     $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 
     // Build initial state
@@ -76,54 +115,51 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
     }
     $players = $homePlayers + $awayPlayers;
 
-    $homeTeam = TeamStateDTO::create(1, "Home ({$homeRace})", $homeRace, TeamSide::HOME, getDevelopedTeamRerolls($homeRace));
-    $awayTeam = TeamStateDTO::create(2, "Away ({$awayRace})", $awayRace, TeamSide::AWAY, getDevelopedTeamRerolls($awayRace));
-
-    $state = GameState::create(
-        matchId: 1,
-        homeTeam: $homeTeam,
-        awayTeam: $awayTeam,
-        players: $players,
-        receivingTeam: TeamSide::HOME,
-    );
+    // Začátek 1. poločasu (`pocatecniStavSimulace` ⇒ `zacatekPolocasu`): Halfling Master Chef (ř. 2883-2891) a po něm
+    //   Leader (ř. 8259-8262). Kuchaře mají jen Human B a Halfling B (P423, --tv 1500); bez kuchaře se nehází nic.
+    //   Události kuchaře a Leadera jdou do logu (--log) a výpisu (--verbose) přes `vypisUdalostiPolocasu`; bez kuchaře a
+    //   Leadera žádné nejsou.
+    $udalostiZacatku = [];
+    $state = pocatecniStavSimulace($players, $homeRace, $awayRace, $dice, $udalostiZacatku);
+    vypisUdalostiPolocasu($udalostiZacatku, $logger, $verbose);
 
     // Setup phase: auto-setup both teams
     $state = $homeAi->setupFormation($state, TeamSide::HOME);
     $state = $awayAi->setupFormation($state, TeamSide::AWAY);
 
-    // Kickoff
+    // Kickoff — i výkop dohrát (touchdown kopajících po Blitz!, P355) jako webová hra (`GameOrchestrator`)
     $resolver = new ActionResolver($dice);
-    $result = $resolver->resolve($state, ActionType::END_SETUP, []);
-    $state = $result->getNewState();
-    $gameFlow = $resolver->getGameFlowResolver();
+    $state = dohratAkciSimulace($resolver, $state, ActionType::END_SETUP, $resolver->resolve($state, ActionType::END_SETUP, []), $logger, $verbose)['state'];
 
     $totalActions = 0;
     $maxTotalActions = 2000;
     $turnActions = 0;
     $maxTurnActions = 50;
 
+    $blitzer = null;   // DIAG P444
+    $poRaneBlitzu = null;   // DIAG P444
     while ($state->getPhase() !== GamePhase::GAME_OVER && $totalActions < $maxTotalActions) {
-        if (!$state->getPhase()->isPlayable()) {
-            if ($state->getPhase()->isSetup()) {
+        if ($state->getPhase()->isPlayable() === false) {
+            if ($state->getPhase()->isSetup() === true) {
                 $side = $state->getActiveTeam();
                 $ai = $side === TeamSide::HOME ? $homeAi : $awayAi;
                 $onPitch = $state->getPlayersOnPitch($side);
                 if (count($onPitch) < 11) {
                     $state = $ai->setupFormation($state, $side);
                 }
-                $endSetupResult = $resolver->resolve($state, ActionType::END_SETUP, []);
-                $state = $endSetupResult->getNewState();
+                $state = dohratAkciSimulace($resolver, $state, ActionType::END_SETUP, $resolver->resolve($state, ActionType::END_SETUP, []), $logger, $verbose)['state'];
                 $totalActions++;
             } elseif ($state->getPhase() === GamePhase::HALF_TIME) {
                 // Resolve half-time (KO recovery, reset for 2nd half)
                 $htResult = $resolver->getGameFlowResolver()->resolveHalfTime($state);
                 $state = $htResult['state'];
+                vypisUdalostiPolocasu($htResult['events'], $logger, $verbose);
                 $totalActions++;
-                if ($verbose) {
+                if ($verbose === true) {
                     fwrite(STDERR, "Half-time resolved, entering 2nd half setup.\n");
                 }
             } else {
-                if ($verbose) {
+                if ($verbose === true) {
                     fwrite(STDERR, "Stuck in phase: {$state->getPhase()->value}\n");
                 }
                 break;
@@ -153,58 +189,68 @@ function simulateMatch(AICoachInterface $homeAi, AICoachInterface $awayAi, bool 
             $turnActions = 0;
         }
 
-        // DIAG P81 (30.09.2026): nabizelo se pokracovani a vzala ho AI?
-        $contId = $state->getBlitzContinuationPlayerId();
-        if ($contId !== null && $state->getActiveTeam() === $activeTeam) {
-            $GLOBALS['diagOffered'] = ($GLOBALS['diagOffered'] ?? 0) + 1;
-            if ($decision['action'] === ActionType::MOVE && (int) ($decision['params']['playerId'] ?? -1) === $contId) {
-                $GLOBALS['diagTaken'] = ($GLOBALS['diagTaken'] ?? 0) + 1;
+        // DIAG P444 začátek
+        // P81: nabízí se útočníkovi po ráně v blitzu dojít (otevřený pohyb téhož hráče) a vzala to AI? `$blitzer` =
+        //   hráč s blitzem s cílem v tomto kole, `$poRaneBlitzu` = týž hráč, jakmile padla jeho rána (událost `block`);
+        //   oba se smažou s koncem kola (níž po `dohratAkciSimulace`). Počítá se každé rozhodnutí, dokud je pohyb
+        //   otevřený (dílčí krok kouče = další nabídka).
+        $otevreny = $state->openMovePlayerId();
+        if ($otevreny !== null && $otevreny === $poRaneBlitzu) {
+            DiagP444::$nabidnuto++;
+            if ($decision['action'] === ActionType::MOVE && Raw::nullableInt($decision['params'], 'playerId') === $otevreny) {
+                DiagP444::$vzato++;
             }
         }
-        if ($decision['action'] === ActionType::BLITZ) {
-            $GLOBALS['diagBlitzes'] = ($GLOBALS['diagBlitzes'] ?? 0) + 1;
+        if ($decision['action'] === ActionType::BLITZ && isset($decision['params']['targetId'])) {
+            DiagP444::$blitzySCilem++;
+            $blitzer = Raw::nullableInt($decision['params'], 'playerId');
         }
+        // DIAG P444 konec
+
+        $akce = $decision['action'];
         try {
-            $result = $resolver->resolve($state, $decision['action'], $decision['params']);
+            $result = $resolver->resolve($state, $akce, $decision['params']);
         } catch (\Exception $e) {
-            $GLOBALS['diagErrors'] = ($GLOBALS['diagErrors'] ?? 0) + 1;
-            $GLOBALS['diagErrorMsgs'][$e->getMessage()] = ($GLOBALS['diagErrorMsgs'][$e->getMessage()] ?? 0) + 1;
-            if ($verbose) {
+            DiagP444::$vyjimky++;   // DIAG P444
+            if ($verbose === true) {
                 fwrite(STDERR, "Error: {$e->getMessage()} - forcing END_TURN\n");
             }
-            $result = $resolver->resolve($state, ActionType::END_TURN, []);
+            $akce = ActionType::END_TURN;
+            $result = $resolver->resolve($state, $akce, []);
         }
 
         $prevActiveTeam = $activeTeam;
-        $state = $result->getNewState();
-
-        if ($result->isTurnover() || $decision['action'] === ActionType::END_TURN) {
-            if ($decision['action'] !== ActionType::END_TURN) {
-                $endResult = $resolver->resolve($state, ActionType::END_TURN, []);
-                $state = $endResult->getNewState();
+        // P440 (29.12.2026): turnover, touchdown, ukazatele kol a další drive přes `ActionResolver::dohratAkci` — jedno
+        //   místo s webovou hrou (`AITurnService`, `GameOrchestrator`). Dřív vlastní kopie bez `ukazatelPriTouchdownu`
+        //   (TD v kole soupeře, po turnoveru i po dopadu výkopu po Blitz!, ř. 997-1004) a bez turnoveru po Pass Block
+        //   (ř. 8357-8360).
+        $po = dohratAkciSimulace($resolver, $state, $akce, $result, $logger, $verbose);
+        $state = $po['state'];
+        // DIAG P444 začátek
+        // Konec kola = turnover, touchdown, END_TURN nebo změna týmu na tahu. Změna týmu ani číslo kola samy nestačí
+        //   (kontrola P444): tým, který končí 1. poločas, může začínat i 2., a bonusové kolo Blitz! po TD má totéž číslo
+        //   kola (`resetForBonusTurn` ukazatel neposune) — stav z minulého kola by pak ránu téhož hráče nezapočetl.
+        foreach ($result->getEvents() as $udalost) {
+            if ($blitzer !== null && $udalost->getType() === 'block' && Raw::nullableInt($udalost->getData(), 'attackerId') === $blitzer) {
+                if ($poRaneBlitzu !== $blitzer) {
+                    DiagP444::$rany++;   // jednou za blitz (Frenzy = druhá rána téhož blitzu)
+                }
+                $poRaneBlitzu = $blitzer;
             }
+        }
+        if ($po['turnover'] === true || $po['touchdown'] === true || $akce === ActionType::END_TURN || $state->getActiveTeam() !== $prevActiveTeam) {
+            $blitzer = null;
+            $poRaneBlitzu = null;
+        }
+        // DIAG P444 konec
+
+        if ($po['turnover'] === true || $po['touchdown'] === true || $decision['action'] === ActionType::END_TURN) {
             $turnActions = 0;
         }
 
         // Reset turn actions when active team changes
         if ($state->getActiveTeam() !== $prevActiveTeam) {
             $turnActions = 0;
-        }
-
-        // Check touchdown
-        $gameFlow = $resolver->getGameFlowResolver();
-        $scoringTeam = $gameFlow->checkTouchdown($state);
-        if ($scoringTeam !== null) {
-            $tdResult = $gameFlow->resolveTouchdown($state, $scoringTeam);
-            $state = $tdResult['state'];
-
-            $postResult = $gameFlow->resolvePostTouchdown($state);
-            $state = $postResult['state'];
-            $turnActions = 0;
-
-            if ($verbose) {
-                fwrite(STDERR, "TOUCHDOWN by {$scoringTeam->value}! Score: {$state->getHomeTeam()->getScore()} - {$state->getAwayTeam()->getScore()}\n");
-            }
         }
     }
 
@@ -234,7 +280,7 @@ $awayWins = 0;
 $draws = 0;
 
 // Prepare log directory
-if ($logDir !== null && !is_dir($logDir)) {
+if ($logDir !== null && is_dir($logDir) === false) {
     mkdir($logDir, 0777, true);
 }
 
@@ -243,7 +289,7 @@ for ($i = 0; $i < $numMatches; $i++) {
     $matchHomeRace = $homeRace === 'random' ? $availableRaces[array_rand($availableRaces)] : $homeRace;
     $matchAwayRace = $awayRace === 'random' ? $availableRaces[array_rand($availableRaces)] : $awayRace;
 
-    if ($verbose) {
+    if ($verbose === true) {
         fwrite(STDERR, "Match " . ($i + 1) . "/{$numMatches} ({$matchHomeRace} vs {$matchAwayRace})...\n");
     }
 
@@ -254,7 +300,7 @@ for ($i = 0; $i < $numMatches; $i++) {
     }
 
     $gameStart = microtime(true);
-    $result = simulateMatch($homeAi, $awayAi, $verbose, $logger, $matchHomeRace, $matchAwayRace, $tv);
+    $result = simulateMatch($homeAi, $awayAi, $verbose, $logger, $matchHomeRace, $matchAwayRace, $tv, $i);
     $results[] = $result;
 
     if ($result['homeScore'] > $result['awayScore']) {
@@ -284,7 +330,13 @@ $output = [
 ];
 
 echo json_encode($output, JSON_PRETTY_PRINT) . "\n";
-
-fwrite(STDERR, sprintf("DIAG blitzu %d | pokracovani nabidnuto %d | vzato %d | vyjimek %d\n",
-    $GLOBALS['diagBlitzes'] ?? 0, $GLOBALS['diagOffered'] ?? 0, $GLOBALS['diagTaken'] ?? 0, $GLOBALS['diagErrors'] ?? 0));
-foreach (($GLOBALS['diagErrorMsgs'] ?? []) as $m => $n) { fwrite(STDERR, "  {$n}x {$m}\n"); }
+// DIAG P444 začátek
+fwrite(STDERR, sprintf(
+    "DIAG blitz s cilem %d | ran v blitzu %d | pokracovani nabidnuto %d | vzato %d | vyjimek %d\n",
+    DiagP444::$blitzySCilem,
+    DiagP444::$rany,
+    DiagP444::$nabidnuto,
+    DiagP444::$vzato,
+    DiagP444::$vyjimky,
+));
+// DIAG P444 konec
