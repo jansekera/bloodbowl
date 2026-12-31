@@ -199,7 +199,7 @@ for ($g = 0; $g < $games; $g++) {
     $bal = new \App\Engine\BallResolver($dice, new \App\Engine\TacklezoneCalculator(), new \App\Engine\ScatterCalculator());
     $mk = static fn(): AICoachInterface => match ($coachName) {
         'greedy' => new GreedyAICoach(),
-        'learning' => new LearningAICoach(__DIR__ . '/../weights.json', 0.0),
+        'learning' => new LearningAICoach(null, 0.0),
         'random' => new RandomAICoach(),
         default => throw new \InvalidArgumentException("neznamy kouc: {$coachName}"),
     };

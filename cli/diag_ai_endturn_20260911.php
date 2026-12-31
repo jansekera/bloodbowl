@@ -108,12 +108,15 @@ $games = (int) ($argv[2] ?? 30);
 $seed  = (int) ($argv[3] ?? 20260911);
 
 // ⭐ Kouč se vyrábí TOUTÉŽ cestou jako v aplikaci, ať se neměří něco jiného,
-//    než co hraje člověk. `ServiceProvider.php:121-127`: když existuje
+//    než co hraje člověk. `ServiceProvider.php:87-94`: když existuje
 //    `weights.json`, aplikace bere LearningAICoach, jinak GreedyAICoach.
+//    P458 (31.12.2026): místo `weights.json` (v `.gitignore`; `value_weights` samé nuly, `policy_weights` PHP kouč
+//    nečte) `null` — týž kouč jako aplikace s tímto souborem (stav kouče shodný), ale skript běží i na klonu bez
+//    toho souboru (od P454 by tam skončil chybou).
 $makeCoach = static function () use ($coachName): AICoachInterface {
     return match ($coachName) {
         'greedy'   => new GreedyAICoach(),
-        'learning' => new LearningAICoach(__DIR__ . '/../weights.json', 0.0),
+        'learning' => new LearningAICoach(null, 0.0),
         'random'   => new RandomAICoach(),
         default    => throw new \InvalidArgumentException("neznamy kouc: {$coachName}"),
     };

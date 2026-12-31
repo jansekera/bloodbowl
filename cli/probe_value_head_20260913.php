@@ -35,7 +35,7 @@ for ($i = 0; $i < 73; $i++) {
 $soubor = sys_get_temp_dir() . '/probe_value_weights.json';
 file_put_contents($soubor, json_encode(['type' => 'alphazero_linear', 'value_weights' => $vahy]));
 
-$A = new LearningAICoach(__DIR__ . '/../weights.json', 0.0);   // nuly
+$A = new LearningAICoach(null, 0.0);                           // nuly (P458: dřív `weights.json` — value váhy nulové)
 $B = new LearningAICoach($soubor, 0.0);                        // nenulové
 
 echo "POZITIVNÍ KONTROLA MĚŘIDLA (běží PŘED korpusem):\n";
@@ -54,7 +54,7 @@ if ($hodnotaA !== 0.0 || $hodnotaB === 0.0) {
 }
 
 // (b) umí čítač vůbec najít rozdíl? Kouč proti sobě s epsilon = 1 (náhodný výběr).
-$nahodny = new LearningAICoach(__DIR__ . '/../weights.json', 1.0);
+$nahodny = new LearningAICoach(null, 1.0);
 $rules = new RulesEngine(new \App\Engine\Pathfinder(new \App\Engine\TacklezoneCalculator()));
 $rozdilKontrola = 0;
 for ($i = 0; $i < 40; $i++) {

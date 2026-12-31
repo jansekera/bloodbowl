@@ -50,7 +50,7 @@ $fixAway    = $argv[6] ?? $fixHome;
 $makeCoach = static function () use ($coachName): AICoachInterface {
     return match ($coachName) {
         'greedy'   => new GreedyAICoach(),
-        'learning' => new LearningAICoach(__DIR__ . '/../weights.json', 0.0),
+        'learning' => new LearningAICoach(null, 0.0),
         'random'   => new RandomAICoach(),
         default    => throw new \InvalidArgumentException("neznamy kouc: {$coachName}"),
     };
