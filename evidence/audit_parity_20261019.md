@@ -1,6 +1,6 @@
 # AUDIT PARITY PHP × C++ — 19.10.2026 (pondělní kontrola)
 
-Rozsah: commity v `src/`, `engine/src/`, `engine/include/` od auditu 16.10. 13:19 (`8ad46904`). Audit čtením.
+Rozsah: commity v `src/`, `engine/src/`, `engine/include/` od auditu 16.10. 13:19 (`cdadb0b9`). Audit čtením.
 
 ## Bezpečnost závislostí
 
@@ -12,12 +12,12 @@ Rozsah: commity v `src/`, `engine/src/`, `engine/include/` od auditu 16.10. 13:1
 
 | commit | co | C++ |
 |---|---|---|
-| `d1016332` follow-up chytá míč odražený na uvolněné pole | oprava PHP | C++ správně (audit 08.10. (c)) |
-| `22f97d7c`, `e823ad23`, `4b93b03e` P206 (b) lékárník — volba kouče-člověka, KO hráč drží pole | web PHP | C++ má vlastní volbu v serveru partie (P130/P201); AI netýká |
-| `4b93b03e` nález 19 i pro vhazování (hráč bez zón nechytá) | oprava PHP | C++ `ball_handler.cpp:42` — jedno místo pro všechna chytání ✅ |
-| `4b93b03e` Stakes předán do odložené volby lékárníka | oprava PHP | C++ `injury.cpp:157,190` Stakes ruší Regeneration ✅ |
-| `db8a8c14` P210 (1) blitz bez cíle; Wrestle obránce | PHP + oba | P156 v C++ ✅; Wrestle v obou týmž commitem ✅ |
-| `cac74872` Foul Appearance v blitzu | oprava PHP | C++ P209 ✅ |
+| `e24deb15` follow-up chytá míč odražený na uvolněné pole | oprava PHP | C++ správně (audit 08.10. (c)) |
+| `ddb8a08b`, `f380a520`, `9faa4fb9` P206 (b) lékárník — volba kouče-člověka, KO hráč drží pole | web PHP | C++ má vlastní volbu v serveru partie (P130/P201); AI netýká |
+| `9faa4fb9` nález 19 i pro vhazování (hráč bez zón nechytá) | oprava PHP | C++ `ball_handler.cpp:42` — jedno místo pro všechna chytání ✅ |
+| `9faa4fb9` Stakes předán do odložené volby lékárníka | oprava PHP | C++ `injury.cpp:157,190` Stakes ruší Regeneration ✅ |
+| `83fc403c` P210 (1) blitz bez cíle; Wrestle obránce | PHP + oba | P156 v C++ ✅; Wrestle v obou týmž commitem ✅ |
+| `de2a806e` Foul Appearance v blitzu | oprava PHP | C++ P209 ✅ |
 
 ## C++ → PHP
 

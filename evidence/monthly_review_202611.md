@@ -1,6 +1,6 @@
 # Měsíční obšírná kontrola — listopad 2026 (provedeno 3. 12. 2026)
 
-Rozsah 045e47d9..13d0d754 (189 commitů). Tým recenzentů podle technologií (`.claude/agents/bb-*.md`, 9 průchodů),
+Rozsah e9ade2eb..2dec972d (189 commitů). Tým recenzentů podle technologií (`.claude/agents/bb-*.md`, 9 průchodů),
 vedoucí sloučil a HIGH + část MED ověřil v kódu (✔). ⛔ Uživatel: všechny nálezy opravit hned, i LOW.
 Stav oprav se vede v `task_queue.md` (P330–P336) a tady ve sloupci „stav“.
 

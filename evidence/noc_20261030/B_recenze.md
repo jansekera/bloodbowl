@@ -1,6 +1,6 @@
 # Noc 30.10. — úkol B: recenze (oddělený průchod)
 
-Recenzent, čerstvý kontext. Předmět: `git diff main...noc-p223-nalezy` (commity `a876c3c2`, `6cf86184`, `818f37cc`),
+Recenzent, čerstvý kontext. Předmět: `git diff main...noc-p223-nalezy` (commity `83bf8897`, `0c9b78be`, `8599470b`),
 zadání `B_autor.txt`, zápis `B_autor.md`. Pravidla: `rules_bb2016.txt` (v main, necommitovaný).
 
 ## Co jsem sám ověřil

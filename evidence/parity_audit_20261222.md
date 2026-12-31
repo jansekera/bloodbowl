@@ -1,7 +1,7 @@
 # AUDIT SHODY PHP × C++ — DATA I CHOVÁNÍ — 22.12.2026 (P406, první běh)
 
 Rozsah: celé oblasti pravidel a všechna data soupisek, ne commity za týden (tím se liší od auditů 12.12. a 19.12.).
-Stav kódu: HEAD `800da8b29` + necommitnutá práce P404 v `engine/` (čítač lavičky; do pravidel nesahá). C++ moduly
+Stav kódu: HEAD `55a3480d4` + necommitnutá práce P404 v `engine/` (čítač lavičky; do pravidel nesahá). C++ moduly
 z `engine/build` (nepřestavováno). Pravidla `rules_bb2016.txt`. Repo nezměněno kromě tohoto souboru.
 
 Nástroje (vše ve `/tmp/claude-1000/s/049017867966/scratchpad/p406/`, mimo repo):
@@ -85,7 +85,7 @@ přečteny. Řádky „převzato“ odkazují na audit, který oblast už porovn
 | Dodge přehoz 1× za kolo, Tackle ruší | `MoveHandler.php` (převzato) | `move_handler.cpp:126-160` | ano (hod); odhad C++ nehlídá „Dodge použit“ | audit 19.12. + kód | **P395h** |
 | skok (Leap, Very Long Legs) | `Pathfinder.php:333-336` | `helpers.cpp:94-97` | ano | běh: 4000 LEAP, 0 rozdílů | GFI skoku v šanci → **P395f** |
 | vstání 4+, Timmm-ber! | `Pathfinder.php:77-99` | `standUpTarget` | ano | běh: 4000 STANDUP, 0 | — |
-| Tentacles, Shadowing, Diving Tackle, Break Tackle (volba po hodu) | `MoveHandler.php:278-540` | `move_handler.cpp:40-160`, `helpers.cpp:789-883` | ano | převzato: audit 19.12. (`abed50cb`, `3a1c183d`, `fd77792b`); P394 | odhad PHP bez Tentacles → **P395e** |
+| Tentacles, Shadowing, Diving Tackle, Break Tackle (volba po hodu) | `MoveHandler.php:278-540` | `move_handler.cpp:40-160`, `helpers.cpp:789-883` | ano | převzato: audit 19.12. (`82c19772`, `49c2e487`, `84c2201e`); P394 | odhad PHP bez Tentacles → **P395e** |
 | zvednutí (Big Hand, Extra Arms, déšť) | `BallResolver.php:524-560` | `helpers.cpp:188-…` | ano | běh: 4000 PICKUP, 0 | — |
 | chytání (NoS, Extra Arms, Diving Catch jen přesná, DP, déšť) | `BallResolver.php:571-612` | `calculateCatchTarget` | ano | běh: 12 000 CATCH, 0 | — |
 | zachycení (−2, NoS, DP, déšť, Extra Arms, VLL) | `PassResolver.php:306-331` | `interceptionTarget` `pass_handler.h:26` | ano | běh: 4000 INTERCEPT, 0 | — |

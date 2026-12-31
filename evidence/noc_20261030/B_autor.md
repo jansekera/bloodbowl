@@ -109,6 +109,6 @@ Chování bylo v obou enginech správné ⇒ testy jsou strážní; že umí spa
   v novém testu — opraveno.
 - Python `python/tests/test_coach_choice.py`: 16 passed (`check-py` celé nespuštěno).
 
-Commity: `a876c3c2` (PHP), `6cf86184` (C++ a Python testy), souhrn tento soubor. Větev pushnuta na origin/noc-p223-nalezy.
+Commity: `83bf8897` (PHP), `0c9b78be` (C++ a Python testy), souhrn tento soubor. Větev pushnuta na origin/noc-p223-nalezy.
 
 HOTOVO

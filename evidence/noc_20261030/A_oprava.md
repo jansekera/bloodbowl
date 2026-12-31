@@ -31,7 +31,7 @@ Autor, opravný průchod. Nálezy z `A_recenze.md`.
 
 ## Kontrola
 
-- `make check` (HEAD fb7c39a9 + tyto změny): **„== check: vše zelené“**, EXIT=0 (log mimo git `/tmp/noc_A_oprava/make_check.log`).
+- `make check` (HEAD bc9eac25 + tyto změny): **„== check: vše zelené“**, EXIT=0 (log mimo git `/tmp/noc_A_oprava/make_check.log`).
 - Žádný nález neodmítnut, žádná nová logika AI.
 
 HOTOVO

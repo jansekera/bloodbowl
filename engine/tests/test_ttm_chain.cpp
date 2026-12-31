@@ -826,7 +826,7 @@ TEST(TtmChain, P418b1DryRunCountsInTheLastTurnOnly) {
     EXPECT_EQ(last.targetPos, seventh.targetPos);
 }
 
-// Leader (26.12.2026, přenos na main 85757d48f): počáteční zásoba týmového přehozu řetězu (`startVec`) jde přes
+// Leader (26.12.2026, přenos na main 0d37765f8): počáteční zásoba týmového přehozu řetězu (`startVec`) jde přes
 //   `canUseTeamReroll` ⇒ s Leader přehozem a Leaderem na hřišti je odhad totéž jako s běžným přehozem, s Leaderem KO totéž
 //   jako bez přehozu (dřív tu zbylo odstraněné `TeamState::canUseReroll`, které Leader přehoz nečetlo).
 TEST(TtmChain, LeaderRerollCountsInTheChainEstimateOnlyWithTheLeaderOnThePitch) {

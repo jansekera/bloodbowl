@@ -48,10 +48,10 @@ Průběžný zápis.
   `g_extraFeaturesOff = 0` (`engine/src/macro_actions.cpp:63,66`; bit = úprava VYPNUTA) ⇒ vše zapnuto:
   P228 špinavý roh 1024 · P229 prolomení zdi 2048 · P230 posun po řadách 4096, záloha 8192, hranice do strany 16384 ·
   P232 vpřed s rizikem 32768, hrozba i po tahu 65536 · P233 čištění zdi od kraje 131072
-  (`engine/include/bb/macro_actions.h:113-120`). Řetěz jen od klece (cd5c04da, `hitKeepsCage`,
+  (`engine/include/bb/macro_actions.h:113-120`). Řetěz jen od klece (dc08977c, `hitKeepsCage`,
   `engine/src/one_cage.cpp:1728`) **masku nemá — platí vždy**. `mcts_cli` masky taky nenastavuje (grep setterů
   v `engine/cli`, `engine/src` = jen definice) ⇒ stejné chování jako v main.
-- Větev `noc-partie-zrcadlo` = main 8d27dff5 (obsahuje 7b645027 sloučení P228–P233 i cd5c04da).
+- Větev `noc-partie-zrcadlo` = main 461a310c (obsahuje be699bf5 sloučení P228–P233 i dc08977c).
   ⚠️ Python modul se staví zvlášť: v worktree jsem `engine/build` nově nakonfiguroval (CMake jako v main)
   a postavil `bb_engine_py` z tohoto kódu. Kdyby se ráno hrálo z jiného checkoutu, napřed `make check-cpp` tam.
 - **Pozitivní kontrola** (`/tmp/noc_A/kontrola_masek.py`, mimo git): pozice `zed-lide`, `macro_mcts` 200 iterací,

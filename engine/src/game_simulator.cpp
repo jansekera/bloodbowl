@@ -370,7 +370,7 @@ namespace {
 //   hřišti (ř. 8264-8266, `canUseTeamReroll`). Volá se po buildTeam a AŽ PO kuchaři ⇒ kuchař ho nesebere; o poločase se
 //   nastavuje znovu (nevyužitý z 1. poločasu nepřibývá — „a single … counter“). Jako PHP GameFlowResolver::
 //   applyLeaderBonus se nedává za Leadera zraněného nebo vyloučeného (do zápasu se nevrátí, použít by ho nešlo); tak ani
-//   za mrtvého (PHP 5d8bd4839 ho také nepočítá). KO Leader přehoz dá — použít půjde, až se vrátí na hřiště.
+//   za mrtvého (PHP 27d4154ad ho také nepočítá). KO Leader přehoz dá — použít půjde, až se vrátí na hřiště.
 void applyLeaderReroll(GameState& state) {
     for (TeamSide side : {TeamSide::HOME, TeamSide::AWAY}) {
         bool has = false;

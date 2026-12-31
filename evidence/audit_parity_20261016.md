@@ -14,17 +14,17 @@ Pravidla = `rules_bb2016.txt`. Audit čtením; kde je oprava, je u ní test (nap
 
 | commit | co | PHP |
 |---|---|---|
-| `ed775193` nález 3b — u lajny bez volného pole dav, ne řetěz | C++ vada | PHP má správně od 08.10. (3a) |
-| `4e5efa03` M3 — řetěz zaseknutý o Stand Firm nikým nepohne | | PHP `d70ca56a` ✅ |
-| `d29993a0` nález 17 — Side Step neplatí ležícímu v řetězu | | PHP správně (`canAct()`) |
-| `2a518964` nález 19 — **hráč bez tackle zón nechytá** (ř. 7983-7986, 8401-8405, 8185-8188) | | ⛔ **PHP chytání to nehlídá** — `hasLostTacklezones` je jen u zachycení (`PassResolver.php:496`), ne v `BallResolver` při chytání ⇒ **do P210** |
-| `2dcd207e` T5.26 — míč nosiče opouštějícího hřiště z jeho pole | | PHP správně |
-| `db241358` T5.24 — vhazování 2D6 − 1 | | P197 ✅ |
-| `1faf6b33` P194 (6) — follow-up před dalšími hody | | P198 (1) ✅; (2) otevřené (jen pořadí uvnitř odtlačení, výsledek stejný) |
-| `3715b73e` P192 (1) — hráč pryč, pak odraz | | P199 ✅ |
+| `af55421c` nález 3b — u lajny bez volného pole dav, ne řetěz | C++ vada | PHP má správně od 08.10. (3a) |
+| `26b3975e` M3 — řetěz zaseknutý o Stand Firm nikým nepohne | | PHP `109d38dd` ✅ |
+| `ed2e49e7` nález 17 — Side Step neplatí ležícímu v řetězu | | PHP správně (`canAct()`) |
+| `027b679e` nález 19 — **hráč bez tackle zón nechytá** (ř. 7983-7986, 8401-8405, 8185-8188) | | ⛔ **PHP chytání to nehlídá** — `hasLostTacklezones` je jen u zachycení (`PassResolver.php:496`), ne v `BallResolver` při chytání ⇒ **do P210** |
+| `86bc5984` T5.26 — míč nosiče opouštějícího hřiště z jeho pole | | PHP správně |
+| `8e86a648` T5.24 — vhazování 2D6 − 1 | | P197 ✅ |
+| `fae86592` P194 (6) — follow-up před dalšími hody | | P198 (1) ✅; (2) otevřené (jen pořadí uvnitř odtlačení, výsledek stejný) |
+| `5b4914f1` P192 (1) — hráč pryč, pak odraz | | P199 ✅ |
 | P130, P201, P200 — volby kouče v živé partii (C++ server partie) | | PHP má vlastní dialogy; výkop v PHP dál neportovaný (známé) |
-| `204d26bd`, `0b7d3eb7` P209 — blitz: jeden blok, pohyb po bloku, Foul Appearance | | **P210** |
-| `8211af77` P156 — Wild Animal ohlásí blitz bez cíle | | **P210** |
+| `92494859`, `0a1b92a6` P209 — blitz: jeden blok, pohyb po bloku, Foul Appearance | | **P210** |
+| `fa8cd162` P156 — Wild Animal ohlásí blitz bez cíle | | **P210** |
 | 16.10. P199 zbytek — **Stab bez účinku míč nevyrazí** | | PHP správně (míč jen když obránce nestojí, `BlockHandler.php:743`) |
 | 16.10. P212 — opravy z review (AI, Python vazby, maska otázky KOR) | | netýká se PHP |
 

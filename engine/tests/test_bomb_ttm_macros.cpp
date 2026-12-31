@@ -438,7 +438,7 @@ static GameState p418iParityState(int k, Position& t) {
             place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier, SkillName::Stunty, SkillName::Pro});
             gs.homeTeam.rerolls = 1;
             break;
-        case 8:   // Leader (26.12.2026, parita s PHP 5d8bd4839): stav 7, běžný přehoz 0, Leader přehoz 1, Leader (hráč 2) na hřišti
+        case 8:   // Leader (26.12.2026, parita s PHP 27d4154ad): stav 7, běžný přehoz 0, Leader přehoz 1, Leader (hráč 2) na hřišti
         case 9:   // totéž, Leader KO ⇒ Leader přehoz nejde použít
             place(gs, 1, {5, 7}, TeamSide::HOME, {SkillName::Bombardier});
             place(gs, 14, {11, 7}, TeamSide::AWAY, {SkillName::Catch});
@@ -492,7 +492,7 @@ TEST(BombTtmMacros, P418iEstimateEqualsThePhpNumbers) {
         {0.54550782501487571, 0.21496674997021478}, {0.16015755169273704, 0.1782071888778487},
         {0.1322066267199441, 0.25345037369926393}, {-0.23163863100973198, 0.33703452888834595},
         {0.26399739583333343, 0.16666666666666666}, {0.28004483999444918, 0.18215223523531521},
-        // Leader (stavy 8, 9): PHP BombTarget::odhad v kopii main 5d8bd4839 (rr 0, Leader přehoz 1; Leader na hřišti / KO)
+        // Leader (stavy 8, 9): PHP BombTarget::odhad v kopii main 27d4154ad (rr 0, Leader přehoz 1; Leader na hřišti / KO)
         {0.28004483996922991, 0.18215223524935287}, {0.0071424802846350999, 0.26314702221391512},
         // Leader (stavy 10-17, viz p418iLeaderState): PHP BombTarget::odhad na main, skript php_bomb_g3.php
         {-0.61488512152223473, 0.42128171320857566}, {-0.61488512152223473, 0.42128171320857566},
