@@ -5,10 +5,13 @@ declare(strict_types=1);
 /**
  * Headless Blood Bowl match simulator.
  *
- * Usage: php cli/simulate.php --home-ai=greedy --away-ai=random [--matches=1] [--verbose]
- *        [--weights=weights.json] [--epsilon=0.0] [--log=<dir>]
+ * Usage: php cli/simulate.php [--home-ai=greedy] [--away-ai=random] [--matches=1] [--verbose]
+ *        [--weights=<soubor.json>] [--epsilon=0.0] [--log=<dir>]
  *        [--home-race=Human] [--away-race=Human] [--away-weights=<--weights>] [--away-epsilon=<--epsilon>]
  *        [--tv=1000]
+ *   Kouč: greedy | random | learning. --weights / --epsilon (a away-) používá jen learning (zápis voleb se
+ *   kontroluje u každého kouče); bez --weights má nulové váhy. Rasa `random` = v každé hře náhodná
+ *   z `RACE_ROSTERS` (bez béček z `TV1500_ROSTERS`).
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';

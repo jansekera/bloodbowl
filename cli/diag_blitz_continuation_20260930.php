@@ -27,10 +27,13 @@ declare(strict_types=1);
  *   (stejný BB_DICE_SEED + `mt_srand` ⇒ shodný JSON i stderr bez řádku DIAG a času v GAME_DONE), ruční při změně
  *   skriptu.
  *
- * Usage: php cli/diag_blitz_continuation_20260930.php --home-ai=greedy --away-ai=random [--matches=1] [--verbose]
- *        [--weights=weights.json] [--epsilon=0.0] [--log=<dir>]
+ * Usage: php cli/diag_blitz_continuation_20260930.php [--home-ai=greedy] [--away-ai=random] [--matches=1] [--verbose]
+ *        [--weights=<soubor.json>] [--epsilon=0.0] [--log=<dir>]
  *        [--home-race=Human] [--away-race=Human] [--away-weights=<--weights>] [--away-epsilon=<--epsilon>]
  *        [--tv=1000]
+ *   Kouč: greedy | random | learning. --weights / --epsilon (a away-) používá jen learning (zápis voleb se
+ *   kontroluje u každého kouče); bez --weights má nulové váhy. Rasa `random` = v každé hře náhodná
+ *   z `RACE_ROSTERS` (bez béček z `TV1500_ROSTERS`).
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
