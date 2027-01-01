@@ -62,7 +62,8 @@ final class PassResolver
         $animosityEvents = [];
         $receiver = $state->getPlayerAtPosition($target);
         if ($receiver !== null && $receiver->getTeamSide() === $thrower->getTeamSide()) {
-            $komu = Animosity::hod($this->dice, $this->coach, $state, $thrower, $receiver, false, $animosityEvents);
+            ['state' => $state, 'komu' => $komu] = Animosity::hod($this->dice, $this->coach, $state, $thrower, $receiver, false, $animosityEvents);
+            $thrower = $state->requirePlayer($thrower->getId());   // P427a: přehoz Pro mění házeče
             if ($komu === null) {
                 $activeSide = $thrower->getTeamSide();
                 $state = $state->withTeamState($activeSide, $state->getTeamState($activeSide)->withPassUsed());

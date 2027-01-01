@@ -33,12 +33,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class AnimosityTest extends TestCase
 {
-    private static function stav(int $goblinX, int $goblinY, ?string $rasaDvojky = 'Goblin', bool $sAnimosity = true): GameStateBuilder
+    /**
+     * P427a (31.12.2026): hod Animosity jde přehodit (Pro, týmový přehoz) ⇒ testy cesty „na 1 míč zůstane /
+     * přesměrování“ jsou bez přehozů (`$prehozy` false), testy přehozu je zapnou.
+     *
+     * @param list<SkillName> $dovednostiHazece
+     */
+    private static function stav(int $goblinX, int $goblinY, ?string $rasaDvojky = 'Goblin', bool $sAnimosity = true, bool $prehozy = false, array $dovednostiHazece = []): GameStateBuilder
     {
-        return (new GameStateBuilder())
-            ->addPlayer(TeamSide::HOME, 5, 7, skills: $sAnimosity ? [SkillName::Animosity] : [], id: 1, raceName: 'Skaven')
+        $b = (new GameStateBuilder())
+            ->addPlayer(TeamSide::HOME, 5, 7, skills: array_merge($sAnimosity ? [SkillName::Animosity] : [], $dovednostiHazece), id: 1, raceName: 'Skaven')
             ->addPlayer(TeamSide::HOME, $goblinX, $goblinY, id: 2, raceName: $rasaDvojky)
             ->withBallCarried(1);
+
+        return $prehozy ? $b : $b->withNoRerolls();
     }
 
     /**
@@ -307,6 +315,7 @@ final class AnimosityTest extends TestCase
             ->addPlayer(TeamSide::HOME, 8, 7, id: 2, raceName: 'Goblin')
             ->addPlayer(TeamSide::HOME, 20, 7, id: 3, raceName: 'Skaven')
             ->withBallCarried(1)
+            ->withNoRerolls()   // P427a: bez přehozu ⇒ po 1 rovnou volba přesměrování
             ->build();
         $q = self::prihravka(self::resolver([1], [TeamSide::HOME]), $s, 8, 7)->getNewState();
         self::assertSame([['playerId' => 3]], $q->getPendingVolba()?->getOptions());
@@ -343,5 +352,76 @@ final class AnimosityTest extends TestCase
                 self::assertNotNull(Catalog::rasaHrace($p[0], $p[1]), "{$p[0]} {$p[1]}");
             }
         }
+    }
+
+    /**
+     * P427a R1: AI, hod 1, týmový přehoz (ř. 929-932) 4 ⇒ přihrávka proběhne původnímu příjemci; týmový přehoz
+     * spotřebovaný (kostky: Animosity 1, přehoz 4, přihrávka 4, chycení 5).
+     */
+    public function testR1AiPrehodiTymovymPrehozem(): void
+    {
+        $r = self::prihravka(self::resolver([1, 4, 4, 5]), self::stav(8, 7, prehozy: true)->build(), 8, 7);
+
+        $a = self::animosity($r);
+        self::assertCount(2, $a, 'první hod i přehoz se zapíšou');
+        self::assertFalse($a[0]->getData()['success']);
+        self::assertTrue($a[1]->getData()['success']);
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME), 'týmový přehoz spotřebován');
+    }
+
+    /** P427a R2: AI s Pro (ř. 8381-8386): Pro 4+ (4), přehoz 3 ⇒ předávka proběhne, týmový přehoz zůstane (kostky: 1, Pro 4, přehoz 3, chycení 5). */
+    public function testR2AiPrehodiPro(): void
+    {
+        $r = self::predavka(self::resolver([1, 4, 3, 5]), self::stav(6, 7, prehozy: true, dovednostiHazece: [SkillName::Pro])->build(), 2);
+
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->getNewState()->canUseTeamReroll(TeamSide::HOME), 'Pro nespotřebuje týmový přehoz');
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn());
+    }
+
+    /** P427a R3: přehoz znovu 1 ⇒ míč zůstane (žádný spoluhráč téže rasy), týmový přehoz pryč, turnover není (kostky: 1, 1). */
+    public function testR3PrehozZnovuJednaMicZustane(): void
+    {
+        $r = self::predavka(self::resolver([1, 1]), self::stav(6, 7, prehozy: true)->build(), 2);
+
+        self::assertFalse($r->isTurnover());
+        self::assertSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
+    }
+
+    /** P427a R4: Loner (ř. 8287-8290): 1-3 ⇒ přehoz propadne a je spotřebovaný, výsledek 1 platí (kostky: 1, Loner 3). */
+    public function testR4LonerPrehozPropadne(): void
+    {
+        $r = self::predavka(self::resolver([1, 3]), self::stav(6, 7, prehozy: true, dovednostiHazece: [SkillName::Loner])->build(), 2);
+
+        self::assertSame(1, $r->getNewState()->getBall()->getCarrierId());
+        self::assertFalse($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
+    }
+
+    /** P427a R5: kouč-člověk dostane po 1 otázku na přehoz druhu Animosity; týmový přehoz 2 ⇒ předávka proběhne (kostky: 1 | přehoz 2, chycení 5). */
+    public function testR5KoucDostaneOtazkuNaPrehoz(): void
+    {
+        $q = self::predavka(self::resolver([1], [TeamSide::HOME]), self::stav(6, 7, prehozy: true)->build(), 2)->getNewState();
+        $otazka = $q->getPendingReroll();
+        self::assertNotNull($otazka, 'po 1 otázka na přehoz');
+        self::assertSame('animosity', $otazka->toArray()['rollType']);
+
+        $r = self::resolver([2, 5], [TeamSide::HOME])->resolve($q, ActionType::RESOLVE_REROLL, ['choice' => 'team_reroll']);
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+    }
+
+    /**
+     * P427a R6 (kontrola 1.1.2027): PŘIHRÁVKA s Pro — Pro 4, přehoz 3 ⇒ přihrávka proběhne a Pro zůstane zapsaný jako
+     * použitý (PassResolver po hodu obnoví házeče ze stavu; bez toho by se zapsala stará kopie). Kostky: 1, Pro 4, přehoz 3,
+     * přihrávka 4, chycení 5.
+     */
+    public function testR6PrihravkaSProZapiseProPouzity(): void
+    {
+        $r = self::prihravka(self::resolver([1, 4, 3, 4, 5]), self::stav(8, 7, prehozy: true, dovednostiHazece: [SkillName::Pro])->build(), 8, 7);
+
+        self::assertSame(2, $r->getNewState()->getBall()->getCarrierId());
+        self::assertTrue($r->getNewState()->requirePlayer(1)->isProUsedThisTurn(), 'Pro spotřebován i u přihrávky');
+        self::assertTrue($r->getNewState()->canUseTeamReroll(TeamSide::HOME));
     }
 }

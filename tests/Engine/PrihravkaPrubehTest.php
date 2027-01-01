@@ -63,6 +63,7 @@ final class PrihravkaPrubehTest extends TestCase
             ->addPlayer(TeamSide::HOME, 5, 5, agility: 3, skills: [SkillName::Animosity], raceName: 'Goblin', id: 1)
             ->addPlayer(TeamSide::HOME, 7, 5, agility: 3, raceName: 'Orc', id: 2)
             ->withBallCarried(1)
+            ->withNoRerolls()   // P427a: s týmovým přehozem by AI 1 přehodila (AnimosityTest R1–R5)
             ->build();
 
         $r = self::prihraj($s, 7, 5, [1]);

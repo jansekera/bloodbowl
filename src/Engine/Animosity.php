@@ -8,6 +8,7 @@ use App\DTO\GameEvent;
 use App\DTO\GameState;
 use App\DTO\MatchPlayerDTO;
 use App\Enum\PlayerState;
+use App\Enum\RollType;
 use App\Enum\SkillName;
 
 /**
@@ -58,11 +59,14 @@ final class Animosity
     }
 
     /**
-     * Hod a volba kouče. Vrací příjemce (původní = hod prošel nebo se nehází, jiný = přesměrováno), null = házeč si míč
-     * nechá (akce propadla, turnover není). AI nepřesměruje (`suggested` null — přesměrovaná přihrávka nese nové riziko,
-     * které plán nepočítal); kouč-člověk volí `animosity`. Přehoz hodu: samostatný úkol (zatím se nepřehazuje).
+     * Hod a volba kouče. Vrací příjemce (původní = hod prošel nebo se nehází, jiný = přesměrováno; null = házeč si míč
+     * nechá, akce propadla, turnover není) a stav (přehoz spotřebuje Pro / týmový přehoz). AI nepřesměruje (`suggested`
+     * null — přesměrovaná přihrávka nese nové riziko, které plán nepočítal); kouč-člověk volí `animosity`.
+     * P427a (31. 12. 2026): ZMĚNĚNO — dřív se 1 nepřehazovala. Hod je „any dice roll“ ve vlastním tahu (ř. 929-932) ⇒
+     * Pro (ř. 8381-8386) nebo týmový přehoz (Loner 4+, ř. 8287-8290); kouč-člověk dostane otázku, AI přehodí, smí-li.
      *
      * @param list<GameEvent> $events
+     * @return array{state: GameState, komu: ?MatchPlayerDTO}
      */
     public static function hod(
         DiceRollerInterface $dice,
@@ -72,22 +76,42 @@ final class Animosity
         MatchPlayerDTO $receiver,
         bool $predavka,
         array &$events,
-    ): ?MatchPlayerDTO {
+    ): array {
         if (self::hazi($giver, $receiver) === false) {
-            return $receiver;
+            return ['state' => $state, 'komu' => $receiver];
         }
         $roll = $dice->rollD6();
         $events[] = GameEvent::animosity($giver->getId(), $receiver->getId(), $roll, $roll >= 2);
         if ($roll >= 2) {
-            return $receiver;
+            return ['state' => $state, 'komu' => $receiver];
         }
+        $giverId = $giver->getId();
+        $receiverId = $receiver->getId();
+        // házeč ze stavu, ne z argumentu — volající ho už mohl označit (hasActed); přehoz ho do stavu zapíše zpět
+        $prehoz = ThrowReroll::prehoditNaCil(
+            $dice,
+            $state,
+            $state->requirePlayer($giverId),
+            true,
+            $events,
+            $coach,
+            RollType::ANIMOSITY,
+            $roll,
+            2,
+            udalost: static fn(int $r, bool $ok): GameEvent => GameEvent::animosity($giverId, $receiverId, $r, $ok),
+        );
+        $state = $prehoz['state']->withPlayer($prehoz['thrower']);
+        if ($prehoz['ok'] === true) {
+            return ['state' => $state, 'komu' => $receiver];
+        }
+        $giver = $state->requirePlayer($giverId);
         $kandidati = self::kandidati($state, $giver, $predavka);
         if ($kandidati === []) {
-            return null;
+            return ['state' => $state, 'komu' => null];
         }
         $nabidka = array_map(static fn(MatchPlayerDTO $p): array => ['playerId' => $p->getId()], $kandidati);
         $volba = $coach->volba($giver->getTeamSide(), 'animosity', $nabidka, null, true, $state);
 
-        return $volba === null ? null : $state->requirePlayer($volba['playerId']);
+        return ['state' => $state, 'komu' => $volba === null ? null : $state->requirePlayer($volba['playerId'])];
     }
 }

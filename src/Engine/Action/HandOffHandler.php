@@ -108,7 +108,7 @@ final class HandOffHandler implements ActionHandlerInterface
         //   rasy. ZMĚNĚNO 25. 12. 2026 — dřív bez přesměrování a propadlá předávka NESPOTŘEBOVALA týmovou Hand-off Action
         //   (ř. 360-362: „may NOT BE DECLARED by more than one player per turn“ — deklarace, ne dokončení; C++ ji
         //   spotřebuje vždy).
-        $komu = Animosity::hod($this->dice, $this->coach, $state, $giver, $receiver, true, $events);
+        ['state' => $state, 'komu' => $komu] = Animosity::hod($this->dice, $this->coach, $state, $giver, $receiver, true, $events);
         if ($komu === null) {
             return ActionResult::success($state, $events);
         }

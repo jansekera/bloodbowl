@@ -350,3 +350,69 @@ TEST(Animosity, MacroHandOffTdChanceCountsAnimosity) {
     ASSERT_GT(sk, 0.0);
     EXPECT_NEAR(gob, sk * 5.0 / 6.0, 1e-12);
 }
+
+// P427a (31.12.2026): hod Animosity je „any dice roll“ ve vlastním tahu (ř. 929-932) ⇒ Pro (ř. 8381-8386) nebo týmový
+// přehoz (Loner 4+, ř. 8287-8290). Tytéž vektory R1-R5 jako PHP AnimosityTest. Ostatní testy mají rerolls = 0.
+
+// R1: AI, hod 1, týmový přehoz 4 ⇒ přihrávka proběhne původnímu příjemci, přehoz spotřebovaný (kostky 1, 4, 4, 5).
+TEST(Animosity, R1_AiTeamRerollProceeds) {
+    auto gs = animState({8, 7});
+    gs.homeTeam.rerolls = 1;
+    FixedDiceRoller dice({1, 4, 4, 5});
+    auto r = resolvePass(gs, 1, {8, 7}, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 2);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_FALSE(canUseTeamReroll(gs, TeamSide::HOME));
+}
+
+// R2: AI s Pro: Pro 4, přehoz 3 ⇒ předávka proběhne, týmový přehoz zůstane (kostky 1, 4, 3, 5).
+TEST(Animosity, R2_AiProProceeds) {
+    auto gs = animState({6, 7});
+    gs.homeTeam.rerolls = 1;
+    gs.getPlayer(1).skills.add(SkillName::Pro);
+    FixedDiceRoller dice({1, 4, 3, 5});
+    auto r = resolveHandOff(gs, 1, 2, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 2);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_TRUE(canUseTeamReroll(gs, TeamSide::HOME));
+    EXPECT_TRUE(gs.getPlayer(1).proUsedThisTurn);
+}
+
+// R3: přehoz znovu 1 ⇒ míč zůstane, přehoz pryč, turnover není (kostky 1, 1).
+TEST(Animosity, R3_RerollAgainOneBallStays) {
+    auto gs = animState({6, 7});
+    gs.homeTeam.rerolls = 1;
+    FixedDiceRoller dice({1, 1});
+    auto r = resolveHandOff(gs, 1, 2, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 1);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_FALSE(canUseTeamReroll(gs, TeamSide::HOME));
+}
+
+// R4: Loner 3 ⇒ přehoz propadne a je spotřebovaný, výsledek 1 platí (kostky 1, 3).
+TEST(Animosity, R4_LonerRerollLost) {
+    auto gs = animState({6, 7});
+    gs.homeTeam.rerolls = 1;
+    gs.getPlayer(1).skills.add(SkillName::Loner);
+    FixedDiceRoller dice({1, 3});
+    auto r = resolveHandOff(gs, 1, 2, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 1);
+    EXPECT_EQ(dice.remaining(), 0u);
+    EXPECT_FALSE(canUseTeamReroll(gs, TeamSide::HOME));
+}
+
+// R5: kouč-člověk dostane otázku na přehoz a vezme týmový; přehoz 2 ⇒ předávka proběhne (kostky 1, 2, 5).
+TEST(Animosity, R5_CoachTakesTeamReroll) {
+    auto gs = animState({6, 7});
+    gs.homeTeam.rerolls = 1;
+    FixedDiceRoller dice({1, 2, 5});
+    CoachChoiceScope scope(TeamSide::HOME, {CoachAnswer::TEAM});
+    auto r = resolveHandOff(gs, 1, 2, dice, nullptr);
+    EXPECT_FALSE(r.turnover);
+    EXPECT_EQ(gs.ball.carrierId, 2);
+    EXPECT_EQ(dice.remaining(), 0u);
+}

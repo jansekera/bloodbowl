@@ -27,6 +27,7 @@ enum RollType: string
     case ALWAYS_HUNGRY = 'always_hungry';
     case JUMP_UP = 'jump_up';
     case STAND_UP = 'stand_up';
+    case ANIMOSITY = 'animosity';
 
     public function label(): string
     {
@@ -47,6 +48,7 @@ enum RollType: string
             self::ALWAYS_HUNGRY => 'Always Hungry',
             self::JUMP_UP => 'Jump Up (blok z lehu)',
             self::STAND_UP => 'Stand Up (4+)',
+            self::ANIMOSITY => 'Animosity',
         };
     }
 
@@ -57,7 +59,7 @@ enum RollType: string
             self::PICKUP, self::CATCH => RollCategory::BALL,
             self::BONE_HEAD, self::REALLY_STUPID, self::WILD_ANIMAL => RollCategory::BIG_GUY,
             // bez `default` (review P306): nový druh hodu musí dostat kategorii vědomě
-            self::PASS, self::BOMB, self::TTM, self::TTM_LANDING, self::ALWAYS_HUNGRY, self::JUMP_UP => RollCategory::THROW,
+            self::PASS, self::BOMB, self::TTM, self::TTM_LANDING, self::ALWAYS_HUNGRY, self::JUMP_UP, self::ANIMOSITY => RollCategory::THROW,
         };
     }
 
@@ -75,6 +77,8 @@ enum RollType: string
             // akce propadne (ř. 7980-7986, 8398-8401, 8668-8669)
             self::BONE_HEAD, self::REALLY_STUPID => 'Accept Failure = the player loses the declared action and his tackle zones.',
             self::WILD_ANIMAL => 'Accept Failure = the player loses the declared action.',
+            // ř. 7796-7811: na 1 házeč odmítne dát míč jiné rase; smí přesměrovat na spoluhráče své rasy
+            self::ANIMOSITY => 'Accept Failure = the player refuses; you may redirect the ball to a team-mate of his own race.',
             default => null,
         };
     }

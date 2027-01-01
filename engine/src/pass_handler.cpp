@@ -260,11 +260,16 @@ static long g_animosity[3] = {0, 0, 0};
 // allowed …, so the current Action may be lost for the turn.“ Vrací id příjemce (původní = hod prošel nebo hod nebyl,
 // jiný = přesměrováno), -1 = házeč si míč nechá (akce propadla, turnover není — žádné pravidlo ho nedává).
 // AI míč nepřesměruje (bez hodu si ho nechá — přesměrovaná přihrávka by nesla nové riziko, které plán nepočítal);
-// kouč volí `ANIMOSITY_TARGET`. Přehoz hodu: samostatný úkol (zatím se nepřehazuje, jako dřív v PHP).
+// kouč volí `ANIMOSITY_TARGET`.
+// P427a (31.12.2026): ZMĚNĚNO — dřív se 1 nepřehazovala. Hod je „any dice roll“ ve vlastním tahu (ř. 929-932) ⇒ přes
+// `attemptRoll` (cíl 2+): Pro (ř. 8381-8386) nebo týmový přehoz (Loner 4+, ř. 8287-8290); kouč-člověk dostane otázku
+// REROLL, AI přehodí, smí-li. Událost Animosity nese platný (konečný) hod, přehoz má vlastní události.
 static int animosityCheck(GameState& state, const Player& giver, const Player& receiver, bool handOff,
                           DiceRollerBase& dice, std::vector<GameEvent>* events) {
     if (!animosityRollNeeded(giver, receiver)) return receiver.id;
-    const int roll = dice.rollD6();
+    int roll = 0;
+    attemptRoll(state, giver.id, dice, 2, SkillName::SKILL_COUNT, /*skillNegatedByOpponent=*/false,
+                /*canUseTeamReroll=*/true, events, &roll, nullptr);
     ++g_animosity[0];
     emitEvent(events, {GameEvent::Type::SKILL_USED, giver.id, receiver.id, giver.position, receiver.position,
                        static_cast<int>(SkillName::Animosity), roll >= 2, roll});
