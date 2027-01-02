@@ -74,15 +74,15 @@ use App\\ValueObject\\Position;
 $homeTeam = TeamStateDTO::create(1, 'Home', 'Human', TeamSide::HOME, 3)->withScore(1);
 $awayTeam = TeamStateDTO::create(2, 'Away', 'Orc', TeamSide::AWAY, 2);
 
-$p1 = MatchPlayerDTO::create(1, 1, 'P1', 1, 'Blitzer', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(10, 7));
-$p2 = MatchPlayerDTO::create(2, 2, 'P2', 2, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::AWAY, new Position(15, 7));
+$p1 = MatchPlayerDTO::create(1, 1, 'P1', 1, 'Blitzer', new PlayerStats(6, 3, 3, 8), [], TeamSide::HOME, new Position(10, 7), 50000);
+$p2 = MatchPlayerDTO::create(2, 2, 'P2', 2, 'Lineman', new PlayerStats(6, 3, 3, 8), [], TeamSide::AWAY, new Position(15, 7), 50000);
 
 $state = new GameState(
     matchId: 1, half: 1, phase: GamePhase::PLAY, activeTeam: TeamSide::HOME,
     homeTeam: $homeTeam, awayTeam: $awayTeam,
     players: [1 => $p1, 2 => $p2],
     ball: BallState::carried(new Position(10, 7), 1),
-    turnoverPending: false, kickingTeam: TeamSide::AWAY, weather: Weather::NICE,
+    kickingTeam: TeamSide::AWAY, weather: Weather::NICE,
 );
 
 $features = FeatureExtractor::extract($state, TeamSide::HOME);
@@ -95,8 +95,9 @@ echo json_encode(['features' => $features, 'state' => $state->toArray()]);
                 capture_output=True, text=True, timeout=10,
                 cwd=project_root,
             )
-            if result.returncode != 0:
-                pytest.skip(f'PHP execution failed: {result.stderr}')
+            # OPRAVENO 2.1.2027 (P470): dřív `pytest.skip` — od 9.12. (P351 přidal `cost` do MatchPlayerDTO::create)
+            # PHP skript padal a test se tiše přeskakoval, parita příznaků PHP × Python se nehlídala 3 týdny.
+            assert result.returncode == 0, f'PHP execution failed: {result.stderr}'
 
             data = json.loads(result.stdout)
             php_features = data['features']
