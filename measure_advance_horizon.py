@@ -43,7 +43,7 @@ except Exception as e:
 # Q1 + Q3: play N self-play games, instrument macro decisions.
 # Requires a build that can log child-visits per decision (lastChildVisits is
 # already exposed internally; expose a per-game counter of TOUCHDOWN-leaf hits).
-# If unavailable, this block prints a TODO and we fall back to Q2 (pure leaf eval).
+# If unavailable, this block prints a TODO P465 and we fall back to Q2 (pure leaf eval).
 # ---------------------------------------------------------------------------
 def main():
     print("=== measure_advance_horizon.py (NEEDS ENGINE RUN) ===")
@@ -57,7 +57,7 @@ def main():
     # Otherwise build states via the scenario constructor and call the macro policy
     # with sims=100, reading lastBestValue / child-visit split for ADVANCE vs CAGE.
     if not hasattr(bb_engine, "make_scenario") and not hasattr(bb_engine, "eval_leaf"):
-        print("TODO/NEEDS-HOOK: add a read-only `eval_leaf(state, side, vfBlend)` or")
+        print("TODO P465 (NEEDS-HOOK): add a read-only `eval_leaf(state, side, vfBlend)` or")
         print("`make_scenario(carrier_x=..., turn=...)` getter to bb_module.cpp.")
         print("No control-flow change; just exposes simulate() for offline sweep.")
         print("\nUntil then: results UNMEASURED. Do not claim numbers.")
