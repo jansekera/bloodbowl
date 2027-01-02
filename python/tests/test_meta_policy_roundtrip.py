@@ -229,12 +229,18 @@ def test_backup_retention_keeps_newest_30(tmp_path):
     bdir = tmp_path / 'policy_backups'
     bdir.mkdir()
     for i in range(35):
-        (bdir / f'weights_policy_20260701_{i:06d}_old.json').write_text('{}')
+        (bdir / f'weights_policy_20000101_{i:06d}_old.json').write_text('{}')
     az.write_text(json.dumps({'type': 'alphazero_neural', **_policy_head()}))
     ri._stash_policy(az, stash)
     backups = sorted(bdir.glob('weights_policy_*.json'))
     assert len(backups) == 30
-    assert backups[-1].name.endswith('.json') and '2026' in backups[-1].name
+    # OPRAVENO 2.1.2027 (P466): test četl letopočet („'2026' in name“), takže 1. 1. 2027 spadl bez vady kódu.
+    # Požadavek: nová záloha zůstane (obsah = stash) a retence smaže NEJSTARŠÍ (0–5), ne libovolné. Staré zálohy
+    # mají rok 2000, aby test nezávisel ani na hodinách vrácených do minulosti (retence třídí podle jména = času).
+    nove = [b for b in backups if not b.name.endswith('_old.json')]
+    assert len(nove) == 1 and json.loads(nove[0].read_text()) == json.loads(stash.read_text())
+    assert [b.name for b in backups if b.name.endswith('_old.json')] == [
+        f'weights_policy_20000101_{i:06d}_old.json' for i in range(6, 35)]
 
 
 def test_archive_epoch_metrics_creates_labeled_copy(tmp_path):
