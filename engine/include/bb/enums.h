@@ -65,7 +65,7 @@ inline bool requiresPlayer(ActionType t) {
 }
 
 // --- SkillName ---
-// Values 0-73 for bitset indexing. Order matches PHP enum.
+// Values 0-77 for bitset indexing (SKILL_COUNT = 78). Order matches PHP enum — hlídá tests/Architecture/EnumParityTest.php (R47).
 enum class SkillName : uint8_t {
     Block = 0,
     Catch,
